@@ -16,6 +16,8 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <mutex>
 #include <vector>
 
 using ParamValues = QVariantMap;
@@ -130,6 +132,27 @@ struct EffectProgress {
         const qint64 t = std::max<qint64>(1, total.load());
         return int(std::min<qint64>(999, done.load() * 1000 / t));
     }
+
+    // La vista previa por partes, como en Paint.NET: mientras se calcula, la imagen de destino y
+    // qué filas tienen ya su valor final. Solo las marcan los efectos que dejan cada fila terminada
+    // en su sitio (los del histograma local, como Contorno o Mediana); los demás se ven al final.
+    void beginRows(QImage* image);
+    void endRows();
+    void rowDone(int y)
+    {
+        if (y >= 0 && y < m_rowCount)
+            m_rows[size_t(y)].store(1, std::memory_order_release);
+    }
+    // Copia en 'into' las filas terminadas desde la última vez (si su tamaño o su formato no son los
+    // de la imagen, la convierte antes); devuelve si había alguna.
+    bool takeRows(QImage& into);
+
+private:
+    std::mutex m_mutex;
+    QImage* m_image = nullptr;
+    // 0, por calcular; 1, terminada; 2, ya copiada.
+    std::unique_ptr<std::atomic<uchar>[]> m_rows;
+    int m_rowCount = 0;
 };
 
 struct EffectContext {

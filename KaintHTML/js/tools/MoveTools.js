@@ -181,33 +181,37 @@ function edgeHandle(corners, p) {
     return { handle, distance };
 }
 
-// Tiradores de Kaint (Handles::draw): redondos, el botón azul de restablecer el punto de giro y el
-// icono de mover (cuadro con cuatro flechas).
-// 'hot': con el puntero encima (el botón de volver a centrar el punto de giro cambia de colores).
-function drawHandle(ctx, c, shape, hot = false, angle = 0) {
+// Tiradores de Kaint (Handles::draw): redondos, el botón de restablecer el punto de giro y el icono
+// de mover (cuadro con cuatro flechas).
+// 'hot': con el puntero encima y 'pressed', pulsado (el botón de volver a centrar el punto de giro
+// cambia de colores).
+function drawHandle(ctx, c, shape, hot = false, angle = 0, pressed = false) {
     const dark = "rgba(30,30,30,0.9)", light = "rgba(255,255,255,0.94)";
     ctx.save();
     ctx.lineWidth = 1;
     if (shape === "circle" && hollowHandles()) {
         ringHandle(ctx, c, true);
     } else if (shape === "circle") {
+        // (Con más borde que antes, para que se vean bien.)
         ctx.beginPath();
-        ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, 5, 0, Math.PI * 2);
         ctx.fillStyle = light;
         ctx.fill();
         ctx.strokeStyle = dark;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
     } else if (shape === "resetPivot") {
         ctx.translate(c.x, c.y);
-        // Gira según hacia dónde quedó el punto de giro respecto al centro (al que vuelve).
+        // Inclinado según hacia dónde se movió el punto de giro desde el centro.
         ctx.rotate(angle);
         ctx.rotate(Math.PI / 4);
-        // En reposo, el cuadrado blanco con la flecha azul; con el puntero encima, al revés.
-        const blue = "#0078d7", ink = hot ? light : blue;
-        ctx.fillStyle = hot ? blue : light;
-        ctx.strokeStyle = dark;
-        ctx.fillRect(-6.5, -6.5, 13, 13);
-        ctx.strokeRect(-6.5, -6.5, 13, 13);
+        // Como el de Paint.NET: un rombo pequeño con la flecha de volver, gris claro en reposo, azul
+        // claro con el puntero encima y algo más oscuro al pulsarlo.
+        const ink = "rgb(0,103,192)";
+        ctx.fillStyle = pressed ? "rgb(204,228,247)" : hot ? "rgb(229,241,251)" : "rgba(238,238,238,0.96)";
+        ctx.strokeStyle = pressed ? "rgb(0,84,153)" : hot ? "rgb(0,120,215)" : "rgb(160,160,160)";
+        ctx.fillRect(-6, -6, 12, 12);
+        ctx.strokeRect(-6, -6, 12, 12);
         ctx.rotate(-Math.PI / 4);
         ctx.beginPath();
         ctx.arc(0, 0, 3.5, (-30 * Math.PI) / 180, (-300 * Math.PI) / 180, true);
@@ -307,17 +311,23 @@ class MoveToolBase extends Tool {
     }
 
     // Caja que se ve y se agarra: la de la sesión o la de la selección (guardada mientras la
-    // selección no cambie, para conservar su punto de giro).
+    // selección y su recuadro no cambien, para conservar su punto de giro).
     restBox() {
         const s = this.session();
         if (s)
             return s.box;
-        const sel = this.doc?.selection, b = sel?.shapeBounds?.() ?? sel?.bounds();
+        const sel = this.doc?.selection, b = this.restBounds(sel);
         if (!b)
             return null;
-        if (this.rest?.selection !== sel)
-            this.rest = { selection: sel, box: new TransformBox(b) };
+        const r = this.rest?.bounds;
+        if (this.rest?.selection !== sel || r.x !== b.x || r.y !== b.y || r.w !== b.w || r.h !== b.h)
+            this.rest = { selection: sel, bounds: { ...b }, box: new TransformBox(b) };
         return this.rest.box;
+    }
+
+    // El recuadro de la caja sin nada levantado: el de la selección.
+    restBounds(sel) {
+        return sel?.shapeBounds?.() ?? sel?.bounds() ?? null;
     }
 
     // Lo que se ve de la caja en la pantalla: tiradores, esquinas, límites, punto de giro, botón de
@@ -328,12 +338,14 @@ class MoveToolBase extends Tool {
         const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
         const bounds = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
         const pivot = toView(box.pivotPoint());
-        // El botón de volver al centro, junto al punto de giro del lado del centro (movido a la
-        // izquierda, a su derecha); gira hacia él y según lo lejos que quedó.
+        // El botón de volver al centro, junto al punto de giro del lado hacia el que se movió (como
+        // Paint.NET): movido a la derecha, a su derecha; a la izquierda, a su izquierda (y lo mismo
+        // arriba y abajo). Se inclina solo según esa dirección (antes también giraba según lo lejos
+        // que quedaba y, al arrastrar el punto, daba vueltas).
         const center = { x: (corners[0].x + corners[2].x) / 2, y: (corners[0].y + corners[2].y) / 2 };
-        const dx = center.x - pivot.x, dy = center.y - pivot.y, dist = Math.hypot(dx, dy);
-        const reset = dist < 1 ? { x: pivot.x + 18, y: pivot.y - 18 } : { x: pivot.x + (dx / dist) * 26, y: pivot.y + (dy / dist) * 26 };
-        return { handles: box.handles().map(toView), corners, bounds, pivot, reset, resetAngle: Math.atan2(dy, dx) + (dist * 1.5 * Math.PI) / 180,
+        const dx = pivot.x - center.x, dy = pivot.y - center.y, dist = Math.hypot(dx, dy);
+        const reset = dist < 1 ? { x: pivot.x + 18, y: pivot.y + 18 } : { x: pivot.x + (dx / dist) * 24, y: pivot.y + (dy / dist) * 24 };
+        return { handles: box.handles().map(toView), corners, bounds, pivot, reset, resetAngle: Math.atan2(dy, dx),
                  moveIcon: { x: bounds.x1 + 16, y: bounds.y1 + 16 } };
     }
 
@@ -371,9 +383,10 @@ class MoveToolBase extends Tool {
             return;
         const rest = this.restBox();
         let hit = this.hit(e, rest);
-        // El punto de giro no levanta nada: solo se coloca (o vuelve al centro).
+        // El punto de giro no levanta nada: solo se coloca (o vuelve al centro: al soltar encima del
+        // botón, como un botón; mientras, se ve pulsado).
         if (hit.kind === "resetPivot") {
-            rest.pivot = null;
+            this.resetPress = rest;
             this.view.update();
             return;
         }
@@ -459,6 +472,14 @@ class MoveToolBase extends Tool {
     }
 
     onPointerUp(e) {
+        if (this.resetPress) {
+            const box = this.resetPress;
+            this.resetPress = null;
+            if (e && this.hit(e, box).kind === "resetPivot")
+                box.pivot = null;
+            this.view.update();
+            return;
+        }
         const d = this.drag;
         if (!d)
             return;
@@ -507,6 +528,10 @@ class MoveToolBase extends Tool {
 
     // Se deja de arrastrar sin aplicar nada (Esc, deshacer durante el arrastre).
     cancel() {
+        if (this.resetPress) {
+            this.resetPress = null;
+            this.view.update();
+        }
         const d = this.drag;
         if (!d)
             return;
@@ -575,7 +600,7 @@ class MoveToolBase extends Tool {
             drawPivot(ctx, g.pivot, box.angle);
             ctx.globalAlpha = 1;
             if (box.pivotMoved() && !hide)
-                drawHandle(ctx, g.reset, "resetPivot", !!this.resetHot, g.resetAngle);
+                drawHandle(ctx, g.reset, "resetPivot", !!this.resetHot, g.resetAngle, this.resetPress === box);
         }
         ctx.globalAlpha = handlePulse(9);
         drawHandle(ctx, g.moveIcon, "move");
@@ -618,6 +643,59 @@ export class MoveSelectedTool extends MoveToolBase {
     get icon() { return "moveselectedpixels"; }
     get letter() { return "M"; }
 
+    // Todo el lienzo seleccionado (sin selección o con Seleccionar todo): el recuadro se ajusta a lo
+    // que tiene píxeles la capa activa (como Paint.NET y MoveSelectedTool::lift de Kaint: los
+    // tiradores, en las esquinas del dibujo y no del lienzo; antes, al girar un dibujo más pequeño
+    // que el lienzo, quedaban lejos de él).
+    restBounds(sel) {
+        const b = super.restBounds(sel);
+        return b && this.wholeCanvas(sel) ? this.contentRect() ?? b : b;
+    }
+
+    // Con todo el lienzo seleccionado, el contorno va donde los tiradores (lo que tiene píxeles):
+    // antes rodeaba el lienzo entero y los tiradores solo el dibujo, y la selección parecía rota
+    // (MoveSelectedTool::selectionOutlineRect de Kaint). Al mover, la selección ya es la de lo levantado.
+    selectionOutlineRect() {
+        return this.wholeCanvas(this.doc?.selection) ? this.contentRect() : null;
+    }
+
+    wholeCanvas(sel) {
+        const r = sel?.rect, doc = this.doc;
+        return !!r && !sel.path && r.x === 0 && r.y === 0 && r.w === doc.width && r.h === doc.height;
+    }
+
+    // Lo que tiene píxeles la capa activa (null si está vacía o llena), mientras no cambie (cada
+    // cambio de sus píxeles es un paso del historial).
+    contentRect() {
+        const doc = this.doc, layer = doc?.activeLayer, h = doc?.history, step = h ? h.steps[h.index] ?? null : null;
+        if (!layer)
+            return null;
+        const c = this.content;
+        if (c?.doc === doc && c.layer === layer && c.step === step && c.width === doc.width && c.height === doc.height)
+            return c.rect;
+        const w = doc.width, hh = doc.height, d = layer.ctx.getImageData(0, 0, w, hh).data;
+        let x0 = w, y0 = hh, x1 = -1, y1 = -1;
+        for (let y = 0; y < hh; ++y) {
+            const row = y * w * 4;
+            let first = -1, last = -1;
+            for (let x = 0; x < w; ++x)
+                if (d[row + x * 4 + 3]) {
+                    if (first < 0)
+                        first = x;
+                    last = x;
+                }
+            if (first >= 0) {
+                x0 = Math.min(x0, first);
+                x1 = Math.max(x1, last);
+                y0 = Math.min(y0, y);
+                y1 = y;
+            }
+        }
+        const rect = x1 < 0 || (x0 === 0 && y0 === 0 && x1 === w - 1 && y1 === hh - 1) ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+        this.content = { doc, layer, step, width: w, height: hh, rect };
+        return rect;
+    }
+
     // Sesión para arrastrar: la que sigue viva o, si no, los píxeles de la selección levantados.
     // Sin selección, como en Paint.NET, el clic selecciona todo el lienzo (ya se ve al pulsar).
     begin(e) {
@@ -640,7 +718,12 @@ export class MoveSelectedTool extends MoveToolBase {
 
     // Levanta los píxeles seleccionados y deja el hueco (con Ctrl, una copia donde estaban).
     lift(keepCopy) {
-        const doc = this.doc, sel = doc.selection, layer = doc.activeLayer;
+        const doc = this.doc, layer = doc.activeLayer;
+        // Con todo el lienzo seleccionado, solo lo que tiene píxeles (restBounds).
+        let sel = doc.selection;
+        const content = this.wholeCanvas(sel) ? this.contentRect() : null;
+        if (content)
+            sel = Selection.rect(doc.width, doc.height, content.x, content.y, content.w, content.h);
         const b = sel.bounds();
         const floating = createCanvas(b.w, b.h);
         const f = context(floating);

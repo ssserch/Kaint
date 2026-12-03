@@ -5,6 +5,7 @@
 #include "app/Icons.h"
 #include "core/Commands.h"
 #include "core/Document.h"
+#include "core/Parallel.h"
 #include "core/Pixels.h"
 #include "core/Raster.h"
 
@@ -25,7 +26,9 @@ using namespace retouch;
 struct RetouchJob::State {
     std::atomic_bool stop{false};
     bool ok = false;
-    std::thread thread;
+    // (En un hilo de parallel::post, no en uno propio: esperar con join a un hilo que termina
+    // congelaba la interfaz en Windows; ver Parallel.h.)
+    std::shared_ptr<parallel::Task> task;
     Done done;
 };
 
@@ -41,7 +44,7 @@ void RetouchJob::start(Work work, Done done)
     s->done = std::move(done);
     m_state = s;
     QPointer<RetouchJob> self(this);
-    s->thread = std::thread([s, work = std::move(work), self] {
+    s->task = parallel::post([s, work = std::move(work), self] {
         bool ok = true;
         try {
             work(Stop(&s->stop));
@@ -57,7 +60,7 @@ void RetouchJob::start(Work work, Done done)
                     self->deliver(s);
             },
             Qt::QueuedConnection);
-    });
+    }, false);
     emit runningChanged(true);
 }
 
@@ -65,8 +68,7 @@ void RetouchJob::deliver(const std::shared_ptr<State>& s)
 {
     if (m_state != s)
         return;
-    if (s->thread.joinable())
-        s->thread.join();
+    s->task->wait();
     m_state.reset();
     emit runningChanged(false);
     if (s->done)
@@ -79,8 +81,7 @@ void RetouchJob::cancel()
         return;
     const std::shared_ptr<State> s = m_state;
     s->stop = true;
-    if (s->thread.joinable())
-        s->thread.join();
+    s->task->wait();
     m_state.reset();
     emit runningChanged(false);
 }
@@ -90,8 +91,7 @@ void RetouchJob::wait()
     if (!m_state)
         return;
     const std::shared_ptr<State> s = m_state;
-    if (s->thread.joinable())
-        s->thread.join();
+    s->task->wait();
     deliver(s);
 }
 

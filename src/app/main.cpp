@@ -281,6 +281,9 @@ int main(int argc, char** argv)
     if (preview) {
         if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
             qputenv("QT_QPA_PLATFORM", "offscreen");
+        // Sin el color de énfasis de Windows en la barra superior (Theme.cpp): las capturas del
+        // README no dependen de cómo tenga Windows quien las saca.
+        qputenv("KAINT_SCREENPREVIEW", "1");
         const QString scale = rawOption(argc, argv, QStringLiteral("--preview-scale"));
         if (!scale.isEmpty())
             qputenv("QT_SCALE_FACTOR", scale.toLatin1());

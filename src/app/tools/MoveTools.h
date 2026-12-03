@@ -24,8 +24,10 @@ public:
     bool keyPress(QKeyEvent* e) override;
     void paintOverlay(QPainter& p) override;
     bool hidesSelectionOutline() const override;
+    QRect selectionOutlineRect() const override;
     void finish() override;
     void deactivate() override;
+    void historyChanged() override { repaint(); }
     const Layer* editingLayer() const override { return m_active && m_float ? m_float->layer.get() : nullptr; }
 
     // Píxeles flotantes de la última operación, si se puede continuar con ellos.
@@ -44,6 +46,9 @@ private:
     void endMove();
     void applySampling();
     void boxForCurrentState(TransformBox& box) const;
+    // Con todo el lienzo seleccionado (o nada), lo que tiene píxeles en la capa activa (sin capas
+    // vinculadas, como lift con 'fitContent'); si no, vacío.
+    QRect wholeCanvasContent() const;
     void syncBox();
     void applyLive(const QTransform& t);
     void push();
@@ -88,7 +93,8 @@ public:
 
 private:
     bool continuing() const;
-    void push();
+    // 'nudge': con las flechas del teclado (los toques seguidos son un solo paso del historial).
+    void push(bool nudge = false);
     void syncBox();
 
     bool m_active = false;

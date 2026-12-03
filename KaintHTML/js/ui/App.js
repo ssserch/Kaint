@@ -1385,6 +1385,7 @@ export class App extends EventTarget {
         A("crop", tr("&Recortar según la selección"), "transform-crop", "Ctrl+Shift+X", c(() => this.cropToSelection()), sel);
         A("resize", tr("Cambiar el &tamaño..."), "transform-scale", "Ctrl+R", c(() => this.resizeImage()), has);
         A("canvasSize", tr("Tamaño del &lienzo..."), "transform-crop-and-resize", "Ctrl+Shift+R", c(() => this.canvasSize()), has);
+        A("reduceColors", tr("Reducir &colores..."), "effect-quantize", null, c(() => this.reduceColors()), has);
         A("flipH", tr("Voltear &horizontalmente"), "object-flip-horizontal", null, c(() => this.transformImage("flipH")), has);
         A("flipV", tr("Voltear &verticalmente"), "object-flip-vertical", null, c(() => this.transformImage("flipV")), has);
         A("rotCW", tr("Girar 90° en sentido &horario"), "object-rotate-right", "Ctrl+H", c(() => this.transformImage("cw")), has);
@@ -1466,7 +1467,7 @@ export class App extends EventTarget {
                                                       a("growSel"), a("shrinkSel"), a("featherSel"), a("selectionShape")] },
             { title: tr("&Ver"), entries: () => [a("zoomIn"), a("zoomOut"), a("zoomFit"), a("zoomSel"), a("actualSize"), "-", a("rotateViewLeft"), a("rotateViewRight"),
                                                   a("rotateViewReset"), a("smoothRotation"), "-", a("pixelGrid"), a("rulers"), "-", a("unit0"), a("unit1"), a("unit2"), "-", a("fullscreen")] },
-            { title: tr("&Imagen"), entries: () => [a("crop"), a("resize"), a("canvasSize"), "-", a("flipH"), a("flipV"), "-", a("rotCW"), a("rotCCW"),
+            { title: tr("&Imagen"), entries: () => [a("crop"), a("resize"), a("canvasSize"), a("reduceColors"), "-", a("flipH"), a("flipV"), "-", a("rotCW"), a("rotCCW"),
                                                      a("rot180"), "-", a("colorProfile"), a("animation"), "-", a("flatten")] },
             { id: "layers", title: tr("&Capas"), entries: () => [a("addLayer"), a("deleteLayer"), a("duplicateLayer"), a("mergeDown"), a("toggleLayer"), a("alphaLock"), "-",
                                                     a("importLayer"), "-", a("flipLayerH"), a("flipLayerV"), a("rotateLayer180"), a("rotateZoom"), "-", a("layerTop"),
@@ -2785,6 +2786,21 @@ export class App extends EventTarget {
         const names = { flipH: ["Voltear horizontalmente", "layer-flip-horizontal"], flipV: ["Voltear verticalmente", "layer-flip-vertical"],
                         180: ["Girar 180°", "layer-rotate-180"] };
         doc.pushPixels(layer, doc.rect, before, tr(names[kind][0]), names[kind][1]);
+    }
+
+    // Imagen > Reducir colores (ReduceColors.js): la capa activa con 2 a 256 colores.
+    async reduceColors() {
+        const doc = this.doc, layer = doc?.activeLayer;
+        if (!layer)
+            return;
+        const { reduceColorsDialog } = await import("./ReduceColors.js");
+        const result = await reduceColorsDialog(doc, layer);
+        if (!result || this.doc !== doc || !doc.layers.includes(layer))
+            return;
+        const before = layer.ctx.getImageData(0, 0, doc.width, doc.height);
+        layer.ctx.putImageData(result, 0, 0);
+        doc.pixelsChanged(layer, null);
+        doc.pushPixels(layer, doc.rect, before, tr("Reducir colores"), "effect-quantize");
     }
 
     // Imagen > Perfil de colores: convertir los colores a otro perfil o asignarlo.

@@ -2062,6 +2062,14 @@ export class GifEditor {
             }
             if (e.pointerId !== d.id)
                 return;
+            // Hasta que el puntero se aleja un poco de donde se pulsó, nada cambia: mantener el clic
+            // sobre la línea entre dos puntos (o el temblor de la mano) movía el tramo o le cambiaba la
+            // forma, y en «Posición XY» la otra curva tomaba la forma de esta (KeyGraph de Kaint).
+            if (!d.moved) {
+                if (Math.abs(x - d.x) + Math.abs(y - d.y) < (e.pointerType === "mouse" ? 4 : 8))
+                    return;
+                d.moved = true;
+            }
             const duration = Math.max(1, this.delay(this.selected())), [lo, hi] = this.graphRange(d.base), shown = this.graphProps();
             const clip = Motion.cloneClip(d.base), keys = Motion.editTrack(clip, d.hit.prop).keys;
             if (d.hit.kind === "key") {

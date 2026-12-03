@@ -198,11 +198,11 @@ class EditableTool extends Tool {
         if (hollowHandles())
             return ringHandle(ctx, v, round);
         ctx.beginPath();
-        round ? ctx.arc(v.x, v.y, 4.5, 0, Math.PI * 2) : ctx.rect(v.x - 4, v.y - 4, 8, 8);
+        round ? ctx.arc(v.x, v.y, 5, 0, Math.PI * 2) : ctx.rect(v.x - 4.5, v.y - 4.5, 9, 9);
         ctx.fillStyle = "#fff";
         ctx.fill();
         ctx.strokeStyle = "#000";
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
     }
 

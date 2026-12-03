@@ -933,6 +933,22 @@ input[type="checkbox"] {
     width: 100%;
 }
 
+/* La textura del pincel: su nombre y los botones de elegirla y quitarla. */
+.brush-advanced .texture-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.brush-advanced .texture-row .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .brush-advanced .check {
     grid-column: 1 / -1;
     display: flex;
@@ -3019,6 +3035,67 @@ fieldset.group > legend {
 }
 
 /* Imagen > Perfil de colores */
+/* Imagen > Reducir colores (ReduceColors.js): la paleta en filas de 16 (un clic en un color lo
+   cambia), el número de colores y los botones de ordenar. */
+.reduce-colors {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 289px;
+    max-width: 380px;
+}
+
+.reduce-colors .palette {
+    display: grid;
+    grid-template-columns: repeat(16, 18px);
+    grid-auto-rows: 18px;
+    min-height: 19px;
+    padding: 0 1px 1px 0;
+}
+
+.reduce-colors .palette .cell {
+    margin: 0 -1px -1px 0;
+    padding: 0;
+    min-width: 0;
+    width: 19px;
+    height: 19px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: linear-gradient(var(--c), var(--c)), repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px;
+    cursor: pointer;
+}
+
+.reduce-colors .palette .cell:hover,
+.reduce-colors .palette .cell:focus-visible {
+    position: relative;
+    border-color: var(--accent, #0078d7);
+    outline: none;
+}
+
+.reduce-colors .sort {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.reduce-colors .sort .count {
+    flex: 1;
+    white-space: nowrap;
+}
+
+.reduce-colors .sort .pushbutton {
+    white-space: nowrap;
+}
+
+.reduce-colors .note {
+    white-space: normal;
+}
+
+.dialog.busy .reduce-colors .palette {
+    opacity: 0.6;
+    cursor: progress;
+}
+
 .profile-grid {
     display: grid;
     grid-template-columns: auto 1fr;

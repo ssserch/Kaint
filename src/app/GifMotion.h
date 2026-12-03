@@ -74,6 +74,8 @@ private:
     bool m_dragging = false;
     bool m_moveSegment = false;
     QPointF m_pressPos;
+    // El ratón ya se alejó de donde se pulsó (hasta entonces, nada cambia).
+    bool m_dragMoved = false;
     int m_dragT = 0;
     std::array<double, 4> m_bendStart{};
     Motion::Clip m_dragBase;

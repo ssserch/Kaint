@@ -121,8 +121,9 @@ Canvas::Canvas(QWidget* parent)
         // Lo que ocupa su contorno, también lo que sale de la imagen (la máscara solo llega a su
         // borde: fuera, las hormigas se quedaban quietas).
         const Selection& sel = m_doc->selection();
-        QRectF area(sel.bounds());
-        if (!sel.path().isEmpty())
+        const QRect shown = m_tool && sel.isRectangular() ? m_tool->selectionOutlineRect() : QRect();
+        QRectF area(shown.isValid() ? shown : sel.bounds());
+        if (!shown.isValid() && !sel.path().isEmpty())
             area = area.united(sel.path().boundingRect());
         // (Con margen: los tiradores de las herramientas Mover, que laten, y su icono de mover.)
         const QRect r = imageToView(area).toAlignedRect().adjusted(-34, -34, 34, 34);
@@ -1088,9 +1089,15 @@ void Canvas::drawSelection(QPainter& p) const
     const Selection& sel = m_doc->selection();
     if (sel.isEmpty() || (m_tool && m_tool->hidesSelectionOutline()))
         return;
+    const bool highlight = m_tool && m_tool->highlightSelection();
+    // Con todo el lienzo seleccionado, el rectángulo que muestra la herramienta (Mover píxeles: lo
+    // que tiene píxeles, donde están sus tiradores).
+    if (const QRect shown = m_tool && sel.isRectangular() ? m_tool->selectionOutlineRect() : QRect(); shown.isValid()) {
+        drawMarchingRect(p, QRectF(shown), highlight);
+        return;
+    }
     p.save();
     const QTransform t = imageToViewTransform();
-    const bool highlight = m_tool && m_tool->highlightSelection();
     // Un rectángulo en píxeles enteros lleva el interior y el contorno en los mismos píxeles de
     // la pantalla (la imagen del interior, escalada, podía quedar un píxel corrida).
     const QRectF box = sel.isRectangular() && !t.isRotating() ? sel.path().boundingRect() : QRectF();
@@ -1543,6 +1550,9 @@ void Canvas::mousePressEvent(QMouseEvent* e)
     }
     if (m_panning)
         return;
+    // El mismo botón otra vez sin haberse soltado antes: el aviso de soltarlo se perdió.
+    if (m_toolButton != Qt::NoButton && e->button() == m_toolButton)
+        releaseLostButton(e);
     if (m_toolButton != Qt::NoButton) {
         if (e->button() != m_toolButton && m_tool && !m_extraButtons.contains(e->button())) {
             m_extraButtons.append(e->button());
@@ -1585,6 +1595,9 @@ void Canvas::mouseMoveEvent(QMouseEvent* e)
         m_panLast = toLogical(e->position());
         return;
     }
+    // Se mueve sin el botón de la herramienta pulsado: se soltó y el aviso no llegó.
+    if (m_toolButton != Qt::NoButton && !(e->buttons() & m_toolButton))
+        releaseLostButton(e);
     if (m_tool) {
         m_tool->mouseMove(makeEvent(e));
         if (m_tool->brushOutlineDiameter() > 0) {
@@ -1652,6 +1665,26 @@ void Canvas::followPointer()
     ev.modifiers = m_lastModifiers;
     ev.pressure = m_tabletDown ? m_pressure : 1.0;
     m_tool->mouseMove(ev);
+}
+
+// Windows se queda a veces con el aviso de soltar el botón (si la ventana deja de responder un
+// momento mientras se arrastra, o al cambiar de ventana con el botón pulsado). Sin él, el lienzo
+// seguía creyendo el botón pulsado y no atendía más clics de ese botón: el lazo magnético no se
+// podía cerrar, porque sus clics (fijar un punto, cerrar en el inicio) no llegaban. Se suelta ahora,
+// en la posición de este evento.
+void Canvas::releaseLostButton(QMouseEvent* e)
+{
+    const Qt::MouseButton button = m_toolButton;
+    m_toolButton = Qt::NoButton;
+    m_autoScrollTimer.stop();
+    m_extraButtons.clear();
+    if (m_tool && m_doc) {
+        ToolEvent ev = makeEvent(e);
+        ev.button = button;
+        ev.buttons = e->buttons() & ~Qt::MouseButtons(button);
+        m_tool->mouseRelease(ev);
+    }
+    emit toolButtonChanged();
 }
 
 void Canvas::mouseReleaseEvent(QMouseEvent* e)

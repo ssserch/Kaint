@@ -110,9 +110,11 @@ export function hollowHandles() {
 
 export function ringHandle(ctx, c, round) {
     ctx.save();
-    for (const [color, width] of [["rgba(255,255,255,0.92)", 2.6], ["#000", 1]]) {
+    // (Con más borde: un contorno oscuro por fuera del halo blanco, para que se vean también sobre
+    // fondos claros y con imágenes con mucho detalle.)
+    for (const [color, width] of [["rgba(0,0,0,0.47)", 4.8], ["rgba(255,255,255,0.96)", 3.2], ["#000", 1.3]]) {
         ctx.beginPath();
-        round ? ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2) : ctx.rect(c.x - 3.5, c.y - 3.5, 7, 7);
+        round ? ctx.arc(c.x, c.y, 4, 0, Math.PI * 2) : ctx.rect(c.x - 4, c.y - 4, 8, 8);
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.stroke();

@@ -97,6 +97,13 @@ export const defaultTools = () => ({
     stabilizer: 0,
     taperIn: 0,
     taperOut: 0,
+    // Desenfoque del pincel (0 a 100: el borde de cada toque más difuminado) y textura (el nombre de
+    // una imagen guardada en el navegador, BrushTexture.js: su brillo marca dónde pinta el trazo;
+    // vacía, sin textura), con su escala (%) y profundidad (0 a 100: cuánto se nota).
+    brushBlur: 0,
+    brushTexture: "",
+    textureScale: 100,
+    textureDepth: 60,
     sideSliders: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches,
     // Simetría del pincel, la goma y el lápiz (0 ninguna, 1 a izquierda y derecha, 2 arriba y abajo, 3
     // las dos, 4 radial) y sus copias en la radial; formas rápidas (QuickShape.js).

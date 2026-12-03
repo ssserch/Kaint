@@ -178,6 +178,8 @@ private:
     void centerOn(const QPointF& imagePoint);
     qreal edgeOrigin(Qt::Orientation axis, bool start) const;
     ToolEvent makeEvent(QMouseEvent* e) const;
+    // El botón de la herramienta se soltó sin que llegara el aviso: se suelta ahora.
+    void releaseLostButton(QMouseEvent* e);
     // Pincel y demás herramientas de trazos: una flecha mueve el puntero un píxel de la imagen.
     bool nudgePointer(QKeyEvent* e);
     void onPixelsChanged(const QRect& r);

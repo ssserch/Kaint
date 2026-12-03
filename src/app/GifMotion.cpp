@@ -425,12 +425,15 @@ void KeyGraph::mousePressEvent(QMouseEvent* e)
         return;
     if (hit.kind == Hit::Key)
         m_editor->selectKeyTime(track.keys[hit.key].t);
+    // La escala que se queda mientras se arrastra: antes de marcar el arrastre (con él marcado, range()
+    // la mezclaba con la del arrastre anterior y, solo con pulsar, la gráfica cambiaba de escala).
+    range(&m_dragLo, &m_dragHi);
     m_drag = hit;
     m_dragging = true;
     m_dragBase = clip;
     m_dragResult = clip;
     m_pressPos = e->position();
-    range(&m_dragLo, &m_dragHi);
+    m_dragMoved = false;
     // Un tramo plano no se puede curvar (no avanza): se mueve entero. Con Alt, siempre.
     m_moveSegment = hit.kind == Hit::Segment
                     && ((e->modifiers() & Qt::AltModifier)
@@ -447,6 +450,14 @@ void KeyGraph::mouseMoveEvent(QMouseEvent* e)
                   : hit.kind == Hit::Segment                      ? ((e->modifiers() & Qt::AltModifier) ? Qt::SizeAllCursor : Qt::SizeVerCursor)
                                                                   : Qt::ArrowCursor);
         return;
+    }
+    // Hasta que el ratón se aleja un poco de donde se pulsó, nada cambia: mantener el clic sobre la
+    // línea entre dos puntos (o el temblor de la mano) movía el tramo o le cambiaba la forma, y en
+    // «Posición XY» la otra curva tomaba la forma de esta.
+    if (!m_dragMoved) {
+        if ((e->position() - m_pressPos).manhattanLength() < 4)
+            return;
+        m_dragMoved = true;
     }
     const int frame = m_editor->selectedFrame();
     const int duration = std::max(1, m_editor->frameDelay(frame));

@@ -775,7 +775,29 @@ EffectPreview::EffectPreview(Document* doc, LayerPtr layer, const Effect& effect
     m_debounce.setInterval(40);
     connect(&m_debounce, &QTimer::timeout, this, &EffectPreview::start);
     m_progressTimer.setInterval(100);
-    connect(&m_progressTimer, &QTimer::timeout, this, [this] { emit progress(m_progress->permille()); });
+    connect(&m_progressTimer, &QTimer::timeout, this, [this] {
+        emit progress(m_progress->permille());
+        showFinishedRows();
+    });
+}
+
+void EffectPreview::showFinishedRows()
+{
+    if (!m_running || !m_shown || m_runClock.elapsed() < 150
+        || (m_partialClock.isValid() && m_partialClock.elapsed() < std::max<qint64>(150, m_partialCost * 4)))
+        return;
+    QElapsedTimer cost;
+    cost.start();
+    // (Debajo, lo último que se vio: al cambiar un valor no vuelve a aparecer la imagen sin el efecto.)
+    if (m_partial.isNull())
+        m_partial = m_lastResult.isNull() ? m_source : m_lastResult;
+    if (!m_progress->takeRows(m_partial))
+        return;
+    QImage shown = m_partial.convertToFormat(m_source.format());
+    Effects::maskToSelection(m_source, shown, m_selection);
+    m_doc->setPreview(m_layer.get(), shown, previewArea());
+    m_partialCost = cost.elapsed();
+    m_partialClock.start();
 }
 
 EffectPreview::~EffectPreview()
@@ -810,8 +832,9 @@ void EffectPreview::start()
 {
     if (m_running || !m_hasPending)
         return;
-    if (m_thread.joinable())
-        m_thread.join();
+    // (El anterior ya avisó de que terminó; si no, aquí se espera a que acabe de soltar lo suyo.)
+    if (m_task)
+        m_task->wait();
     m_hasPending = false;
     m_running = true;
     m_runClock.start();
@@ -822,16 +845,15 @@ void EffectPreview::start()
     EffectContext ctx = m_ctx;
     ctx.progress = m_progress.get();
     m_progressTimer.start();
-    m_thread = std::thread([this, cancel, values, generation, src = m_source, sel = m_selection, ctx,
-                            progress = m_progress, effect = &m_effect] {
-        // Por debajo de la interfaz: el deslizador y el lienzo siguen respondiendo mientras tanto.
-        parallel::enterBackground();
+    // Por debajo de la interfaz: el deslizador y el lienzo siguen respondiendo mientras tanto.
+    m_task = parallel::post([this, cancel, values, generation, src = m_source, sel = m_selection, ctx,
+                             progress = m_progress, effect = &m_effect] {
         const QImage out = Effects::apply(*effect, src, sel, values, ctx, *cancel);
         const bool cancelled = cancel->load();
         QMetaObject::invokeMethod(
             this, [this, out, values, cancelled, generation] { onFinished(out, values, cancelled, generation); },
             Qt::QueuedConnection);
-    });
+    }, true);
 }
 
 QRect EffectPreview::previewArea() const
@@ -845,8 +867,8 @@ void EffectPreview::stop()
     ++m_generation;
     if (m_cancel)
         m_cancel->store(true);
-    if (m_thread.joinable())
-        m_thread.join();
+    if (m_task)
+        m_task->wait();
     m_running = false;
     m_progressTimer.stop();
 }
@@ -856,13 +878,13 @@ void EffectPreview::onFinished(const QImage& result, const ParamValues& values, 
     if (generation != m_generation)
         return;
     m_running = false;
-    if (m_thread.joinable())
-        m_thread.join();
     if (!cancelled)
         m_lastDuration = m_runClock.elapsed();
     if (!cancelled && !result.isNull()) {
         m_lastResult = result;
         m_lastValues = values;
+        // (El siguiente cálculo por partes empieza desde este resultado.)
+        m_partial = QImage();
         if (m_shown)
             m_doc->setPreview(m_layer.get(), result, previewArea());
     }
@@ -910,11 +932,10 @@ QImage applyEffectWithProgress(const Effect& effect, const QImage& src, const Se
     QImage result;
     // (Con copias: mientras tanto la ventana sigue atendiendo eventos, y la capa de la que viene
     // 'src' puede cambiar o desaparecer —la colaboración, el autoguardado...—.)
-    std::thread worker([&result, &effect, done, cancel, ctx, src = QImage(src), selection = Selection(selection), values] {
-        parallel::enterBackground();
+    const auto task = parallel::post([&result, &effect, done, cancel, ctx, src = QImage(src), selection = Selection(selection), values] {
         result = Effects::apply(effect, src, selection, values, ctx, *cancel);
         done->store(true);
-    });
+    }, true);
 
     // Ventana de progreso solo si tarda más de medio segundo.
     QApplication::setOverrideCursor(Qt::WaitCursor);
@@ -937,7 +958,7 @@ QImage applyEffectWithProgress(const Effect& effect, const QImage& src, const Se
         QApplication::processEvents(dialog ? QEventLoop::AllEvents : QEventLoop::ExcludeUserInputEvents, 30);
         std::this_thread::sleep_for(std::chrono::milliseconds(15));
     }
-    worker.join();
+    task->wait();
     if (!dialog)
         QApplication::restoreOverrideCursor();
     return cancel->load() ? QImage() : result;

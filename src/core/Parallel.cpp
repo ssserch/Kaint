@@ -151,4 +151,92 @@ bool inBackground()
     return g_background;
 }
 
+void Task::wait()
+{
+    std::unique_lock lock(m_mutex);
+    m_done.wait(lock, [this] { return m_finished; });
+}
+
+bool Task::finished()
+{
+    std::lock_guard lock(m_mutex);
+    return m_finished;
+}
+
+void finishTask(Task& task)
+{
+    {
+        std::lock_guard lock(task.m_mutex);
+        task.m_finished = true;
+    }
+    task.m_done.notify_all();
+}
+
+namespace {
+// Los hilos de post(): se crean cuando todos los que hay están ocupados y no terminan nunca.
+class Runner {
+public:
+    explicit Runner(bool background)
+        : m_background(background)
+    {
+    }
+
+    void post(std::function<void()> work, std::shared_ptr<Task> task)
+    {
+        {
+            std::lock_guard lock(m_mutex);
+            m_queue.push_back({std::move(work), std::move(task)});
+            if (m_idle == 0)
+                std::thread([this] { loop(); }).detach();
+        }
+        m_wake.notify_one();
+    }
+
+private:
+    struct Job {
+        std::function<void()> work;
+        std::shared_ptr<Task> task;
+    };
+
+    void loop()
+    {
+        if (m_background)
+            enterBackground();
+        for (;;) {
+            Job job;
+            {
+                std::unique_lock lock(m_mutex);
+                ++m_idle;
+                m_wake.wait(lock, [this] { return !m_queue.empty(); });
+                --m_idle;
+                job = std::move(m_queue.front());
+                m_queue.pop_front();
+            }
+            try {
+                job.work();
+            } catch (...) {
+            }
+            // (Lo que capturaba el trabajo se suelta antes de avisar: quien espera puede contar con ello.)
+            job.work = nullptr;
+            finishTask(*job.task);
+        }
+    }
+
+    bool m_background;
+    std::mutex m_mutex;
+    std::condition_variable m_wake;
+    std::deque<Job> m_queue;
+    int m_idle = 0;
+};
+} // namespace
+
+std::shared_ptr<Task> post(std::function<void()> work, bool background)
+{
+    static Runner* normal = new Runner(false);
+    static Runner* low = new Runner(true);
+    auto task = std::make_shared<Task>();
+    (background ? low : normal)->post(std::move(work), task);
+    return task;
+}
+
 } // namespace parallel

@@ -2,6 +2,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <condition_variable>
+#include <functional>
+#include <memory>
+#include <mutex>
 #include <thread>
 #include <type_traits>
 #include <vector>
@@ -14,6 +18,27 @@ namespace parallel {
 // (Contorno con mucho grosor...), los deslizadores y el lienzo siguen respondiendo.
 void enterBackground();
 bool inBackground();
+
+// Un trabajo suelto en otro hilo (la vista previa de un efecto, aplicarlo, un retoque...), para no
+// crear un std::thread cada vez y esperarlo con join: en Windows, al terminar un hilo que usó Qt
+// (basta con convertir una QImage grande), Qt tarda en soltarlo, de 50 ms a más de un segundo, y
+// la interfaz se quedaba congelada ese rato esperándolo (cada cambio de Contorno, por ejemplo).
+// Los hilos de aquí no terminan nunca: se quedan dormidos esperando el siguiente trabajo.
+class Task {
+public:
+    // Hasta que termine el trabajo.
+    void wait();
+    bool finished();
+
+private:
+    friend void finishTask(Task&);
+    std::mutex m_mutex;
+    std::condition_variable m_done;
+    bool m_finished = false;
+};
+
+// 'background': con la prioridad baja de enterBackground (los efectos); si no, la normal.
+std::shared_ptr<Task> post(std::function<void()> work, bool background);
 
 } // namespace parallel
 

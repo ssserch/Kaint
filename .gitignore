@@ -40,15 +40,7 @@ build-appimage-compat-*/
 releasetext.md
 testing_img/
 releaseimg/
-7.css/
 third_party/pdn5/**/bin/
 third_party/pdn5/**/obj/
 src/pdnhost5/bin/
 src/pdnhost5/obj/
-aero.msstyles
-photoc/
-prs/
-tiled_test/
-
-PLAN-1.2.1.md
-HANDOFF-WINDOWS.md

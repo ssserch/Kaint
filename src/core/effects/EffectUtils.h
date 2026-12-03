@@ -215,8 +215,10 @@ struct LocalHistogram {
     const int* coarseA() const { return coarse ? ca : nullptr; }
 };
 
-// Hasta este radio el histograma lleva las cuentas de 16 en 16.
-constexpr int kCoarseHistogramRadius = 32;
+// Hasta este radio el histograma lleva las cuentas de 16 en 16. (Al deslizar el círculo, los
+// píxeles iguales a los dos lados no cuentan: en los dibujos, con mucho color plano, mantenerlas
+// casi no cuesta, y ahorra recorrer los 256 valores en cada píxel.)
+constexpr int kCoarseHistogramRadius = 64;
 
 // Los bucles de Paint.NET sobre un canal del histograma, iguales pero saltando de 16 en 16 cuando
 // hay cuentas por bloques ('coarse' no nulo). El primer valor con cuenta (255 si no hay):
@@ -262,11 +264,13 @@ inline int histogramCountBelow(const int* hist, const int* coarse, int v)
 
 namespace detail {
 
-template <bool Coarse, typename Apply>
-void localHistogramRows(const RenderArgs& a, int rad, Apply& apply)
+// Si todos los píxeles son opacos.
+bool allOpaque(const QImage& straight);
+
+// 'Alpha': lleva el histograma del alfa (con todo opaco, no hace falta: todo cae en 255).
+template <bool Coarse, bool Alpha, typename Apply>
+void localHistogramRows(const RenderArgs& a, int rad, Apply& apply, const QImage& straight, const QRect& region)
 {
-    const QRect region = a.roi.adjusted(-(rad + 1), -(rad + 1), rad + 1, rad + 1).intersected(a.src.rect());
-    const QImage straight = a.src.copy(region).convertToFormat(QImage::Format_ARGB32);
     const ConstPixels s(straight);
     const Pixels out(a.dst);
     const int ox = region.left(), oy = region.top();
@@ -284,16 +288,18 @@ void localHistogramRows(const RenderArgs& a, int rad, Apply& apply)
         LocalHistogram h{};
         h.coarse = Coarse;
         auto add = [&h](QRgb p, int sign) {
-            const int b = qBlue(p), g = qGreen(p), r = qRed(p), al = qAlpha(p);
+            const int b = qBlue(p), g = qGreen(p), r = qRed(p);
             h.b[b] += sign;
             h.g[g] += sign;
             h.r[r] += sign;
-            h.a[al] += sign;
+            if constexpr (Alpha)
+                h.a[qAlpha(p)] += sign;
             if constexpr (Coarse) {
                 h.cb[b >> 4] += sign;
                 h.cg[g >> 4] += sign;
                 h.cr[r >> 4] += sign;
-                h.ca[al >> 4] += sign;
+                if constexpr (Alpha)
+                    h.ca[qAlpha(p) >> 4] += sign;
             }
             h.area += sign;
         };
@@ -309,7 +315,8 @@ void localHistogramRows(const RenderArgs& a, int rad, Apply& apply)
             widths[size_t(v - top)] = edge[size_t(std::abs(v))];
         }
         const int x0 = a.roi.left();
-        for (size_t i = 0; i < rows.size(); ++i) {
+        const size_t n = rows.size();
+        for (size_t i = 0; i < n; ++i) {
             const int w = widths[i];
             for (int u = std::max(-w, -x0); u <= std::min(w, width - 1 - x0); ++u)
                 add(rows[i][x0 + u], +1);
@@ -317,17 +324,39 @@ void localHistogramRows(const RenderArgs& a, int rad, Apply& apply)
         const QRgb* center = s.row(y - oy) - ox;
         QRgb* d = out.row(y);
         for (int x = a.roi.left(); x <= a.roi.right(); ++x) {
+            if constexpr (!Alpha) {
+                h.a[255] = h.area;
+                if constexpr (Coarse)
+                    h.ca[15] = h.area;
+            }
             d[x] = qPremultiply(apply(center[x], const_cast<const LocalHistogram&>(h)));
             if (x == a.roi.right())
                 break;
-            for (size_t i = 0; i < rows.size(); ++i) {
-                const int w = widths[i];
-                if (x - w >= 0)
-                    add(rows[i][x - w], -1);
-                if (x + 1 + w < width)
-                    add(rows[i][x + 1 + w], +1);
+            if (x >= rad && x + 1 + rad < width) {
+                // Lejos de los bordes, cada fila del círculo pierde un píxel por la izquierda y gana
+                // uno por la derecha; si son iguales (lo plano de un dibujo), nada cambia.
+                for (size_t i = 0; i < n; ++i) {
+                    const QRgb* row = rows[i];
+                    const int w = widths[i];
+                    const QRgb gone = row[x - w], come = row[x + 1 + w];
+                    if (gone != come) {
+                        add(gone, -1);
+                        add(come, +1);
+                    }
+                }
+            } else {
+                for (size_t i = 0; i < n; ++i) {
+                    const int w = widths[i];
+                    if (x - w >= 0)
+                        add(rows[i][x - w], -1);
+                    if (x + 1 + w < width)
+                        add(rows[i][x + 1 + w], +1);
+                }
             }
         }
+        // (La fila ya está: la vista previa la puede enseñar.)
+        if (a.ctx.progress)
+            a.ctx.progress->rowDone(y);
     });
 }
 
@@ -339,10 +368,19 @@ template <typename Apply>
 void localHistogram(const RenderArgs& a, int radius, Apply&& apply)
 {
     const int rad = std::max(0, radius);
-    if (rad <= kCoarseHistogramRadius)
-        detail::localHistogramRows<true>(a, rad, apply);
-    else
-        detail::localHistogramRows<false>(a, rad, apply);
+    const QRect region = a.roi.adjusted(-(rad + 1), -(rad + 1), rad + 1, rad + 1).intersected(a.src.rect());
+    const QImage straight = a.src.copy(region).convertToFormat(QImage::Format_ARGB32);
+    const bool alpha = !detail::allOpaque(straight);
+    if (rad <= kCoarseHistogramRadius) {
+        if (alpha)
+            detail::localHistogramRows<true, true>(a, rad, apply, straight, region);
+        else
+            detail::localHistogramRows<true, false>(a, rad, apply, straight, region);
+    } else if (alpha) {
+        detail::localHistogramRows<false, true>(a, rad, apply, straight, region);
+    } else {
+        detail::localHistogramRows<false, false>(a, rad, apply, straight, region);
+    }
 }
 
 QRgb histogramPercentile(const LocalHistogram& h, int percentile);

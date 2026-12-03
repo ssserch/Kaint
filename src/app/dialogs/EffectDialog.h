@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/Document.h"
+#include "core/Parallel.h"
 #include "core/effects/Effect.h"
 
 #include <QDialog>
@@ -77,6 +78,9 @@ private:
     void stop();
     void onFinished(const QImage& result, const ParamValues& values, bool cancelled, int generation);
     QRect previewArea() const;
+    // Lo que tarda se va viendo por partes, como en Paint.NET: las filas ya calculadas encima de lo
+    // que se veía (EffectProgress::takeRows).
+    void showFinishedRows();
 
     Document* m_doc;
     LayerPtr m_layer;
@@ -93,7 +97,7 @@ private:
     qint64 m_lastDuration = -1;
     ParamValues m_pending;
     bool m_hasPending = false;
-    std::thread m_thread;
+    std::shared_ptr<parallel::Task> m_task;
     std::shared_ptr<std::atomic_bool> m_cancel;
     std::shared_ptr<EffectProgress> m_progress;
     bool m_running = false;
@@ -101,6 +105,11 @@ private:
     QImage m_lastResult;
     ParamValues m_lastValues;
     bool m_shown = true;
+    // Lo que se ve mientras se calcula (en el formato del cálculo), cuándo se enseñó por última vez
+    // y lo que costó (para no quitarle a la interfaz más de una quinta parte del tiempo).
+    QImage m_partial;
+    QElapsedTimer m_partialClock;
+    qint64 m_partialCost = 0;
 };
 
 // Aplica un efecto en otro hilo con una ventana de progreso cancelable (Repetir efecto,

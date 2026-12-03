@@ -233,18 +233,37 @@ void MoveSelectedTool::boxForCurrentState(TransformBox& box) const
         return;
     }
     QRect b = doc->selection().isEmpty() ? doc->rect() : doc->selection().bounds();
-    // Todo el lienzo: lo que tiene píxeles (como lift con fitContent; sin capas vinculadas).
-    const Selection& sel = doc->selection();
-    if (doc->activeLayer() && doc->linkedLayers().isEmpty() && b == doc->rect() && (sel.isEmpty() || sel.isRectangular())) {
-        const QImage& image = doc->activeLayer()->image;
-        if (m_contentKey != image.cacheKey()) {
-            m_contentKey = image.cacheKey();
-            m_contentRect = contentBounds(image);
-        }
-        if (m_contentRect.isValid())
-            b = m_contentRect;
-    }
+    if (const QRect content = wholeCanvasContent(); content.isValid())
+        b = content;
     box.set(QRectF(QPointF(0, 0), QSizeF(b.size())), QTransform::fromTranslate(b.left(), b.top()));
+}
+
+QRect MoveSelectedTool::wholeCanvasContent() const
+{
+    Document* doc = document();
+    const Selection& sel = doc->selection();
+    const QRect b = sel.isEmpty() ? doc->rect() : sel.bounds();
+    if (!doc->activeLayer() || !doc->linkedLayers().isEmpty() || b != doc->rect() || !(sel.isEmpty() || sel.isRectangular()))
+        return {};
+    const QImage& image = doc->activeLayer()->image;
+    if (m_contentKey != image.cacheKey()) {
+        m_contentKey = image.cacheKey();
+        m_contentRect = contentBounds(image);
+    }
+    return m_contentRect;
+}
+
+QRect MoveSelectedTool::selectionOutlineRect() const
+{
+    // Antes de mover, con todo el lienzo seleccionado, el contorno va donde los tiradores (lo que
+    // tiene píxeles): antes rodeaba el lienzo entero y los tiradores solo el dibujo, y la selección
+    // parecía rota. Al mover, la selección ya es la de lo levantado.
+    Document* doc = document();
+    if (!doc || currentFloating(doc))
+        return {};
+    if (m_active)
+        return m_float && doc->selection().bounds() == doc->rect() ? QRect(m_float->origin, m_float->pixels.size()) : QRect();
+    return wholeCanvasContent();
 }
 
 void MoveSelectedTool::syncBox()
@@ -657,13 +676,15 @@ void MoveSelectionTool::mouseMove(const ToolEvent& e)
     repaint();
 }
 
-void MoveSelectionTool::push()
+void MoveSelectionTool::push(bool nudge)
 {
     Document* doc = document();
     if (doc->selection() == m_before)
         return;
     HistoryIcons::registerIcon(name(), QStringLiteral("moveselection"));
-    doc->undoStack()->push(new SelectionCommand(doc, m_before, doc->selection(), name(), kMergeMoveSelection));
+    // Cada arrastre es su propio paso, como en Paint.NET (antes se juntaban todos en el primero y
+    // parecía que los demás no se registraban); solo se juntan los toques seguidos de las flechas.
+    doc->undoStack()->push(new SelectionCommand(doc, m_before, doc->selection(), name(), nudge ? kMergeMoveSelection : -1));
 }
 
 void MoveSelectionTool::mouseRelease(const ToolEvent& e)
@@ -709,7 +730,7 @@ bool MoveSelectionTool::keyPress(QKeyEvent* e)
     m_transform = m_transform * QTransform::fromTranslate(d.x(), d.y());
     m_result = m_base.transformed(m_transform);
     doc->setSelection(m_result);
-    push();
+    push(true);
     m_pivotFor = doc->selection();
     repaint();
     return true;

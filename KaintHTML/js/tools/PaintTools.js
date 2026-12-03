@@ -1,6 +1,7 @@
 // Pincel, goma, lápiz, tampón de clonar y volver a colorear (src/app/tools/PaintTools.cpp).
 import { Tool } from "./Tool.js";
 import { Stroke } from "./Stroke.js";
+import { brushTexture, preloadBrushTexture } from "./BrushTexture.js";
 import { recognize, shapeNames } from "../core/QuickShape.js";
 import { AppState } from "../AppState.js";
 import { Settings } from "../Settings.js";
@@ -151,9 +152,20 @@ export class StrokeTool extends Tool {
         const s = this.settings;
         if (!s.advancedBrush)
             return null;
+        // La textura, ya en gris y a su escala (si aún se está leyendo, desde el próximo trazo).
+        const texture = s.brushTexture && s.textureDepth > 0 ? brushTexture(s.brushTexture, s.textureScale ?? 100) : null;
         return { tipShape: s.tipShape, angle: s.tipAngle, roundness: s.tipRoundness / 100, flow: s.flow / 100, sizeJitter: s.sizeJitter / 100,
                  opacityJitter: s.opacityJitter / 100, angleJitter: s.angleJitter / 100, scatter: s.scatter / 100, pressureOpacity: !!s.pressureOpacity,
-                 stabilizer: s.stabilizer, taperIn: s.taperIn, taperOut: s.taperOut };
+                 stabilizer: s.stabilizer, taperIn: s.taperIn, taperOut: s.taperOut, blur: (s.brushBlur || 0) / 100,
+                 texture, textureDepth: texture ? (s.textureDepth ?? 60) / 100 : 0 };
+    }
+
+    // La textura del pincel avanzado se lee del navegador al elegir la herramienta (así ya está
+    // para el primer trazo).
+    activate() {
+        super.activate();
+        if (this.settings.advancedBrush && this.settings.brushTexture)
+            preloadBrushTexture(this.settings.brushTexture);
     }
 
     // Con la trayectoria suavizada, el trazo pasa por los puntos del puntero con una curva (sin

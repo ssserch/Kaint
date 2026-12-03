@@ -1788,7 +1788,7 @@ EffectDialog QToolButton#EffectReset:pressed { background: #cce4f7; border-color
 EffectDialog QAbstractSpinBox { border: 1px solid %1; border-radius: 0px; padding: 1px 2px; min-height: 20px; }
 EffectDialog QAbstractSpinBox:focus { border-color: #0078d7; }
 EffectDialog QAbstractSpinBox::up-button, EffectDialog QAbstractSpinBox::down-button { background: #ffffff; border: none;
-    width: 14px; subcontrol-origin: border; }
+    width: 14px; subcontrol-origin: padding; }
 EffectDialog QAbstractSpinBox::up-button { subcontrol-position: top right; }
 EffectDialog QAbstractSpinBox::down-button { subcontrol-position: bottom right; }
 EffectDialog QAbstractSpinBox::up-button:hover, EffectDialog QAbstractSpinBox::down-button:hover { background: #e5f1fb; }
@@ -2295,7 +2295,7 @@ QToolButton::menu-arrow:disabled { image: url("%2"); }
                .arg(indicatorImage("down", arrow), indicatorImage("down", disabled), css(mix(field, s.base, 0.5)),
                     css(s.hover), css(s.selection), indicatorImage("up", arrow), indicatorImage("up", disabled));
     if (s.classic) {
-        qss.remove(QRegularExpression(QStringLiteral("^QPushButton[^\n]*\n"), QRegularExpression::MultilineOption));
+        qss.remove(QRegularExpression(QStringLiteral("^QPushButton[^{]*\\{[^}]*\\}[^\n]*\n?"), QRegularExpression::MultilineOption));
         qss += classicStyleSheet(s);
     }
     // Tirador de los deslizadores mientras se pulsa (SliderBehavior): del color del texto, como el
@@ -2335,9 +2335,11 @@ QWidget#PanelButtons { background: #d5dde7; border-top: 1px solid #58769c; }
     // Windows XP: lo mismo, con los de Luna.
     if (s.xp)
         qss += xpStyleSheet();
-    // Paint.NET: los deslizadores los dibuja KaintStyle (el tirador azul con punta), no la hoja.
+    // Paint.NET: los deslizadores los dibuja KaintStyle (el tirador azul con punta), no la hoja. Se
+    // quita cada regla entera: las de Windows 7 ocupan dos líneas, y la segunda, suelta, estropeaba
+    // el resto de la hoja (la flecha de abajo de las cajas numéricas salía con el dibujo de Qt).
     if (s.paintNet && !s.classic)
-        qss.remove(QRegularExpression(QStringLiteral("^QSlider[^\n]*\n"), QRegularExpression::MultilineOption));
+        qss.remove(QRegularExpression(QStringLiteral("^QSlider[^{]*\\{[^}]*\\}[^\n]*\n?"), QRegularExpression::MultilineOption));
     return qss;
 }
 
@@ -2572,9 +2574,12 @@ Spec active()
 namespace {
 #ifdef Q_OS_WIN
 // El color de énfasis de Windows (AccentColor está en ABGR); con 'onlyIfShown', solo si está activado
-// «Mostrar el color de énfasis en las barras de título».
+// «Mostrar el color de énfasis en las barras de título». En las capturas (--screenpreview), nunca
+// el de las barras de título: no deben depender de cómo tenga Windows quien las saca.
 QColor windowsAccent(bool onlyIfShown)
 {
+    if (onlyIfShown && qEnvironmentVariableIsSet("KAINT_SCREENPREVIEW"))
+        return {};
     const QSettings dwm(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\DWM"), QSettings::NativeFormat);
     if (onlyIfShown && dwm.value(QStringLiteral("ColorPrevalence")).toInt() != 1)
         return {};

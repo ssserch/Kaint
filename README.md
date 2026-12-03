@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="img/other/kaintqt6logo.png" alt="kaint.qt6 logo" width="460">
+  <img src="img/other/kaintlogo.png" alt="Kaint logo" width="340">
 
   <h3>The Paint.NET experience on Linux, Windows, macOS, FreeBSD, Android and the web</h3>
   <p>A free raster image editor built with C++20 and Qt 6, with a web version in plain JavaScript.</p>
@@ -22,8 +22,14 @@
 </div>
 
 <div align="center">
-  <img src="img/other/screenshot.png" alt="Kaint in the dark theme with the tools, colors, history and layers windows" width="900">
-  <a href="https://ssserch.github.io/kainthtml/"><img src="img/other/tryitonline.png" alt="kainthtml" width="250"></a>
+  <video src="video/kaint-trailer.mp4" poster="https://img.youtube.com/vi/13E8OImTI0Q/maxresdefault.jpg" width="900" controls muted playsinline></video>
+  <p><a href="https://www.youtube.com/watch?v=13E8OImTI0Q">▶ Watch the Kaint trailer on YouTube</a></p>
+</div>
+
+---
+
+<div align="center">
+  <a href="https://ssserch.github.io/kainthtml/"><img src="img/other/tryitonline.png" alt="Try Kaint online" width="250"></a>
 </div>
 
 ---
@@ -600,6 +606,10 @@ heavy the GIF will be and how long it lasts, turning yellow and red as it gets c
   **Warp**, each corner moves on its own (in perspective); with **3D**, dragging tilts it. With
   keyframes, the change becomes a keyframe at the playhead. **Convert to frames** turns the motion
   into ordinary frames.
+
+<div align="center">
+  <img src="img/other/gifeditor-keyframes.png" alt="GIF editor with keyframes: the image on its dotted motion path, the keyframe diamonds on the timeline, the Position XY graph and an audio track with volume keyframes" width="900">
+</div>
 
 <div align="center">
   <img src="img/other/gifeditor-audio.png" alt="GIF editor with two audio tracks, one of them muted, and volume keyframes" width="900">

@@ -148,6 +148,9 @@ public:
     virtual bool highlightSelection() const { return false; }
     // Oculta el contorno de la selección (Mover píxeles mientras se arrastra).
     virtual bool hidesSelectionOutline() const { return false; }
+    // Con todo el lienzo seleccionado, el rectángulo que se ve como contorno en su lugar (Mover
+    // píxeles: lo que tiene píxeles, donde están sus tiradores); vacío, la selección tal cual.
+    virtual QRect selectionOutlineRect() const { return {}; }
 
     // Termina la operación en curso (botón "Terminar", Intro, cambio de herramienta...).
     virtual void finish() {}

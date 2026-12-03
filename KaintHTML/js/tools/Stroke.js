@@ -40,14 +40,20 @@ function blurredDisc(u, edge, sigma) {
 
 // Perfil del toque en radios del pincel (StrokeEngine::buildProfile de Kaint): con la dureza crece
 // el disco (de un 59 % del radio al radio entero) y se afina el desenfoque (de un tercio del radio a
-// nada), en luz lineal. Vale para cualquier tamaño; se guarda el de cada dureza.
+// nada), en luz lineal. Con el desenfoque del pincel avanzado ('blur', 0..1), más difuminado
+// alrededor del borde. Vale para cualquier tamaño; se guarda el de cada dureza y desenfoque.
 const profiles = new Map();
-function brushProfile(hardness) {
-    const h = Math.min(1, Math.max(0, hardness / 100));
-    let p = profiles.get(h);
+function brushProfile(hardness, blur = 0) {
+    const h = Math.min(1, Math.max(0, hardness / 100)), b = Math.min(1, Math.max(0, blur || 0)), key = `${h}|${b}`;
+    let p = profiles.get(key);
     if (p)
         return p;
-    const edge = 0.594375 + 0.405625 * h, sigma = (1 - h) / 3, hard = sigma < 0.004;
+    let edge = 0.594375 + 0.405625 * h, sigma = (1 - h) / 3;
+    if (b > 0) {
+        sigma += b * 0.45;
+        edge = Math.max(0.25, edge - b * 0.3);
+    }
+    const hard = sigma < 0.004;
     const extent = edge + (hard ? 0 : 3.5 * sigma) + 0.01, entries = 1024, lut = new Float32Array(entries + 2);
     for (let i = 0; i <= entries; ++i) {
         const u = (i * extent) / entries, ink = hard ? (u <= edge ? 1 : 0) : blurredDisc(u, edge, sigma);
@@ -59,7 +65,7 @@ function brushProfile(hardness) {
         const f = (u / extent) * entries, i = f | 0;
         return lut[i] + (lut[i + 1] - lut[i]) * (f - i);
     } };
-    profiles.set(h, p);
+    profiles.set(key, p);
     return p;
 }
 
@@ -87,7 +93,7 @@ export class Stroke {
         this.blend = blend;
         this.antialias = antialias;
         this.hardness = hardness;
-        this.profile = brushProfile(hardness);
+        this.profile = brushProfile(hardness, advanced?.blur || 0);
         this.spacing = Math.max(1, spacing) / 100;
         this.smoothing = smoothing;
         this.cloneOffset = cloneOffset;
@@ -98,8 +104,12 @@ export class Stroke {
         this.background = background;
         // Opciones avanzadas del pincel (Configuración > Herramientas), como en Ibis Paint y FireAlpaca:
         // { tipShape (0 redonda, 1 cuadrada), angle, roundness, flow, sizeJitter, opacityJitter,
-        // angleJitter, scatter, pressureOpacity, stabilizer (0..20), taperIn, taperOut } o null.
+        // angleJitter, scatter, pressureOpacity, stabilizer (0..20), taperIn, taperOut, blur (0..1),
+        // texture ({ width, height, data } en gris, ya a su escala), textureDepth (0..1) } o null.
         this.advanced = advanced;
+        // La textura se repite por toda la capa: donde es oscura, el trazo pinta menos.
+        this.texture = advanced?.texture?.data && advanced.textureDepth > 0 ? advanced.texture : null;
+        this.textureDepth = this.texture ? Math.round(clamp(advanced.textureDepth, 0, 1) * 256) : 0;
         // Simetría alrededor del centro de la imagen: 0 ninguna, 1 a izquierda y derecha, 2 arriba y
         // abajo, 3 las dos, 4 radial ('symmetryCount' copias girando).
         this.symmetry = symmetry;
@@ -516,6 +526,26 @@ export class Stroke {
         }
     }
 
+    // La cobertura del trazo en 'rect' (una fila tras otra): la máscara y, con la textura del pincel
+    // avanzado, lo que deja pintar la textura (StrokeEngine::composite de Kaint).
+    coverage(rect) {
+        const out = new Uint8Array(rect.w * rect.h), w = this.width, mask = this.mask, tex = this.texture;
+        for (let y = 0; y < rect.h; ++y)
+            out.set(mask.subarray((rect.y + y) * w + rect.x, (rect.y + y) * w + rect.x + rect.w), y * rect.w);
+        if (tex) {
+            const depth = this.textureDepth, tw = tex.width, th = tex.height, t = tex.data;
+            for (let y = 0; y < rect.h; ++y) {
+                const row = ((rect.y + y) % th) * tw;
+                for (let x = 0, i = y * rect.w; x < rect.w; ++x, ++i) {
+                    const m = out[i];
+                    if (m)
+                        out[i] = (m * (256 - (((depth * (255 - t[row + ((rect.x + x) % tw)])) / 255) | 0))) >> 8;
+                }
+            }
+        }
+        return out;
+    }
+
     // Recompone la vista previa en 'rect' a partir de la copia inicial y la máscara.
     refresh(rect) {
         if (!rect || rect.w <= 0 || rect.h <= 0)
@@ -526,7 +556,7 @@ export class Stroke {
             this.doc.pixelsChanged(this.layer, rect);
             return;
         }
-        const w = this.width, src = this.startData.data;
+        const w = this.width, src = this.startData.data, cov = this.coverage(rect);
         const out = this.previewCtx.createImageData(rect.w, rect.h), o = out.data;
         for (let y = 0; y < rect.h; ++y) {
             const row = (rect.y + y) * w + rect.x;
@@ -541,7 +571,7 @@ export class Stroke {
             const top = new ImageData(rect.w, rect.h), t = top.data, overwrite = this.blend === "overwrite";
             for (let y = 0; y < rect.h; ++y)
                 for (let x = 0; x < rect.w; ++x) {
-                    const m = this.mask[(rect.y + y) * w + rect.x + x];
+                    const m = cov[y * rect.w + x];
                     if (!m) continue;
                     const j = (y * rect.w + x) * 4;
                     // La trama de relleno: el color principal donde tiene bit y el otro donde no.
@@ -560,7 +590,7 @@ export class Stroke {
             const k = (this.color?.a ?? 255) / 255;
             for (let y = 0; y < rect.h; ++y)
                 for (let x = 0; x < rect.w; ++x) {
-                    const m = this.mask[(rect.y + y) * w + rect.x + x];
+                    const m = cov[y * rect.w + x];
                     if (m && (!this.fill || patternBit(this.fill, rect.x + x, rect.y + y)))
                         o[(y * rect.w + x) * 4 + 3] *= 1 - (m / 255) * k;
                 }
@@ -570,7 +600,7 @@ export class Stroke {
             const opacity = this.color?.a ?? 255, overwrite = this.blend === "overwrite";
             for (let y = 0; y < rect.h; ++y)
                 for (let x = 0; x < rect.w; ++x) {
-                    const m = this.mask[(rect.y + y) * w + rect.x + x];
+                    const m = cov[y * rect.w + x];
                     if (!m) continue;
                     const sx = rect.x + x + off.x, sy = rect.y + y + off.y, j = (y * rect.w + x) * 4;
                     const inside = sx >= 0 && sy >= 0 && sx < w && sy < this.height, i = (sy * w + sx) * 4;
@@ -590,7 +620,7 @@ export class Stroke {
             const from = this.recolorFrom, c = this.color, ref = [from.r, from.g, from.b, from.a ?? 255], opacity = c.a ?? 255;
             for (let y = 0; y < rect.h; ++y)
                 for (let x = 0; x < rect.w; ++x) {
-                    const m = this.mask[(rect.y + y) * w + rect.x + x];
+                    const m = cov[y * rect.w + x];
                     const j = (y * rect.w + x) * 4;
                     if (!m || !similar(o, j, ref, this.recolorLimit, this.recolorStraight))
                         continue;
@@ -637,14 +667,14 @@ export class Stroke {
     // Los píxeles RGBA 'pixels' (del tamaño de 'rect') sobre la capa de antes del trazo, a través de
     // la cobertura (con la selección) y el modo de fusión del trazo; 'opacity' escala su alfa.
     applyThroughCoverage(rect, pixels, opacity = 255) {
-        const w = this.width, src = this.startData.data;
+        const w = this.width, src = this.startData.data, cov = this.coverage(rect);
         const out = this.previewCtx.createImageData(rect.w, rect.h), o = out.data;
         const top = new ImageData(rect.w, rect.h), t = top.data, overwrite = this.blend === "overwrite";
         for (let y = 0; y < rect.h; ++y)
             for (let x = 0; x < rect.w; ++x) {
                 const i = ((rect.y + y) * w + rect.x + x) * 4, j = (y * rect.w + x) * 4;
                 o[j] = src[i]; o[j + 1] = src[i + 1]; o[j + 2] = src[i + 2]; o[j + 3] = src[i + 3];
-                const m = this.mask[(rect.y + y) * w + rect.x + x];
+                const m = cov[y * rect.w + x];
                 if (!m)
                     continue;
                 const a = scaleAlpha(pixels[j + 3], opacity);

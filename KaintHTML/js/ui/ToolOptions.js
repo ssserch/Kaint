@@ -4,6 +4,7 @@ import { AppState, defaultTools } from "../AppState.js";
 import { BlendModes, BlendNames } from "../core/Raster.js";
 import { FillPatterns } from "../core/FillPattern.js";
 import { el } from "./Dialogs.js";
+import { BrushTextureAccept, preloadBrushTexture, storeBrushTexture } from "../tools/BrushTexture.js";
 import { dashIcon, icon, ShapeGroups, shapeName } from "./Icons.js";
 import { CustomShapes } from "../core/CustomShapes.js";
 import { popupMenu } from "./Menu.js";
@@ -216,9 +217,9 @@ function kit(model) {
     return { set, tools, choice, toggles, barSlider, editableCombo, stepPreset, model };
 }
 
-// «Avanzado…» del pincel, la goma y el tampón (AdvancedBrushPanel de Kaint): la punta, la presión,
-// el estabilizador, la entrada y la salida en punta, la variación al azar y los deslizadores al lado
-// del lienzo, en un panel que se abre bajo el botón.
+// «Avanzado…» del pincel, la goma y el tampón (AdvancedBrushPanel de Kaint): la punta, el desenfoque,
+// la textura, la presión, el estabilizador, la entrada y la salida en punta, la variación al azar y
+// los deslizadores al lado del lienzo, en un panel que se abre bajo el botón.
 function openAdvancedBrush(kitObj, anchor) {
     const old = document.querySelector(".brush-advanced");
     old?.close?.();
@@ -248,6 +249,37 @@ function openAdvancedBrush(kitObj, anchor) {
     slider(tr("Ángulo:"), "tipAngle", -180, 180, "°", tr("El giro de la punta"));
     slider(tr("Redondez:"), "tipRoundness", 5, 100, "%", tr("100 %: la punta entera; menos, aplastada (como una pluma o un rotulador de punta biselada)"));
     slider(tr("Flujo:"), "flow", 1, 100, "%", tr("La opacidad de cada toque: con menos, el color se acumula al repasar"));
+    slider(tr("Desenfoque:"), "brushBlur", 0, 100, "%", tr("El borde de cada toque más difuminado (como el desenfoque del pincel de ibis Paint y FireAlpaca)"));
+    // Textura (como el papel de PhotoCraft y FireAlpaca): una imagen cuyo brillo marca dónde pinta el
+    // trazo. Se guarda una copia en el navegador (BrushTexture.js).
+    section(tr("Textura"));
+    const textureName = el("span", { className: "name" });
+    const picker = el("input", { type: "file", accept: BrushTextureAccept, hidden: true });
+    const chooseTexture = el("button", { className: "pushbutton", type: "button", textContent: tr("Elegir…"),
+                                         title: tr("Una imagen (papel, lienzo, ruido...): donde es oscura, el pincel pinta menos") });
+    const clearTexture = el("button", { className: "pushbutton", type: "button", textContent: tr("Quitar") });
+    chooseTexture.addEventListener("click", () => picker.click());
+    picker.addEventListener("change", async () => {
+        const file = picker.files?.[0];
+        picker.value = "";
+        const name = file ? await storeBrushTexture(file) : null;
+        if (name)
+            set({ brushTexture: name });
+    });
+    clearTexture.addEventListener("click", () => set({ brushTexture: "" }));
+    const textureRow = el("div", { className: "texture-row" }, [textureName, chooseTexture, clearTexture, picker]);
+    textureRow.refresh = () => {
+        const name = tools().brushTexture || "";
+        textureName.textContent = name || tr("Ninguna");
+        textureName.title = name;
+        clearTexture.disabled = !name;
+        if (name)
+            preloadBrushTexture(name);
+    };
+    controls.push(textureRow);
+    rows.push(el("div", { className: "row" }, [el("span", { textContent: tr("Imagen:") }), textureRow]));
+    slider(tr("Escala:"), "textureScale", 10, 400, "%", tr("El tamaño de la textura"));
+    slider(tr("Profundidad:"), "textureDepth", 0, 100, "%", tr("Cuánto se nota la textura"));
     section(tr("Presión"));
     slider(tr("Curva:"), "pressureCurve", 20, 400, "%", tr("100 %: lineal; menos, responde antes (trazos gruesos con poca fuerza); más, hace falta más fuerza"));
     slider(tr("Tamaño mínimo:"), "minSize", 1, 100, "%", tr("El tamaño con la presión más leve"));
@@ -270,7 +302,8 @@ function openAdvancedBrush(kitObj, anchor) {
     reset.addEventListener("click", () => {
         const d = defaultTools();
         set(Object.fromEntries(["tipShape", "tipAngle", "tipRoundness", "flow", "sizeJitter", "opacityJitter", "angleJitter", "scatter", "pressureCurve",
-                                "minSize", "pressureOpacity", "speedPressure", "stabilizer", "taperIn", "taperOut"].map((k) => [k, d[k]])));
+                                "minSize", "pressureOpacity", "speedPressure", "stabilizer", "taperIn", "taperOut", "brushBlur", "brushTexture",
+                                "textureScale", "textureDepth"].map((k) => [k, d[k]])));
     });
     rows.push(el("div", { className: "buttons" }, [reset]));
 

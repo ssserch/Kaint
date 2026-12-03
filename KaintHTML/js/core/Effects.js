@@ -460,7 +460,9 @@ function boxBlur(src, area, radius) {
 // el histograma lleva también las cuentas de 16 en 16 valores (cr, cg, cb, ca; coarse = true):
 // los percentiles se buscan saltando bloques enteros (histFirst, histAdvance) en vez de recorrer
 // los 256 valores en cada píxel. Con radios grandes mantenerlas costaría más de lo que ahorran.
-const COARSE_HISTOGRAM_RADIUS = 12;
+// (Al deslizar el círculo, los píxeles iguales a los dos lados no cuentan: en los dibujos, con mucho
+// color plano, mantenerlas casi no cuesta.)
+const COARSE_HISTOGRAM_RADIUS = 32;
 function localHistogram(a, radius, apply) {
     const rad = Math.max(0, radius);
     const region = intersected(adjusted(band(a), rad + 1), imageRect(a.src));
@@ -510,9 +512,14 @@ function localHistogram(a, radius, apply) {
             d[y * W + x] = qPremultiply(apply(S[center + x], h));
             if (x === a.roi.right)
                 break;
+            // Lejos de los bordes, cada fila del círculo pierde un píxel por la izquierda y gana uno
+            // por la derecha; si son iguales (lo plano de un dibujo), nada cambia.
+            const inside = x >= rad && x + 1 + rad < width;
             if (coarse) {
                 for (let i = 0; i < rows; ++i) {
                     const w = rowWidth[i], start = rowStart[i];
+                    if (inside && S[start + x - w] === S[start + x + 1 + w])
+                        continue;
                     if (x - w >= 0) {
                         const p = S[start + x - w];
                         const b = (p >>> 16) & 255, g = (p >>> 8) & 255, r = p & 255, al = p >>> 24;
@@ -531,6 +538,8 @@ function localHistogram(a, radius, apply) {
             } else {
                 for (let i = 0; i < rows; ++i) {
                     const w = rowWidth[i], start = rowStart[i];
+                    if (inside && S[start + x - w] === S[start + x + 1 + w])
+                        continue;
                     if (x - w >= 0) {
                         const p = S[start + x - w];
                         HB[(p >>> 16) & 255]--; HG[(p >>> 8) & 255]--; HR[p & 255]--; HA[p >>> 24]--;

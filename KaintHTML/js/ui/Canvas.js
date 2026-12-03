@@ -1373,6 +1373,14 @@ export class CanvasView extends EventTarget {
         const sel = this.doc.selection;
         if (sel.isEmpty() || this.tool?.hidesSelectionOutline?.())
             return;
+        // Con todo el lienzo seleccionado, el rectángulo que muestra la herramienta (Mover píxeles: lo
+        // que tiene píxeles, donde están sus tiradores).
+        const shown = sel.rect && !sel.path ? this.tool?.selectionOutlineRect?.() : null;
+        if (shown) {
+            const { x, y, w, h } = shown;
+            this.strokeOutline(ctx, [[x, y, x + w, y, x + w, y + h, x, y + h]]);
+            return;
+        }
         if (this.tool?.highlightSelection) {
             if (sel.tintCanvas === undefined) {
                 const b = sel.bounds();

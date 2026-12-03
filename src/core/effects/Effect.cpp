@@ -7,6 +7,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <cstring>
 
 // ---------------------------------------------------------------------------
 // Parámetros
@@ -592,6 +593,20 @@ QRgb histogramPercentile(const LocalHistogram& h, int percentile)
     return qRgba(channel(h.r, h.coarseR()), channel(h.g, h.coarseG()), channel(h.b, h.coarseB()), channel(h.a, h.coarseA()));
 }
 
+namespace detail {
+bool allOpaque(const QImage& straight)
+{
+    const ConstPixels s(straight);
+    for (int y = 0; y < s.h; ++y) {
+        const QRgb* row = s.row(y);
+        for (int x = 0; x < s.w; ++x)
+            if (qAlpha(row[x]) != 255)
+                return false;
+    }
+    return true;
+}
+} // namespace detail
+
 QRgb quantizeBits(QRgb c, int bits)
 {
     if (bits >= 8 || bits <= 0)
@@ -883,6 +898,47 @@ ParamValues defaults(const Effect& effect, const EffectContext& ctx)
     return v;
 }
 
+} // namespace Effects
+
+void EffectProgress::beginRows(QImage* image)
+{
+    std::lock_guard lock(m_mutex);
+    m_image = image;
+    m_rowCount = image ? image->height() : 0;
+    m_rows.reset(m_rowCount > 0 ? new std::atomic<uchar>[size_t(m_rowCount)] : nullptr);
+    for (int y = 0; y < m_rowCount; ++y)
+        m_rows[size_t(y)].store(0, std::memory_order_relaxed);
+}
+
+void EffectProgress::endRows()
+{
+    std::lock_guard lock(m_mutex);
+    m_image = nullptr;
+    m_rows.reset();
+    m_rowCount = 0;
+}
+
+bool EffectProgress::takeRows(QImage& into)
+{
+    std::lock_guard lock(m_mutex);
+    if (!m_image || m_rowCount != m_image->height())
+        return false;
+    bool any = false;
+    for (int y = 0; y < m_rowCount; ++y) {
+        if (m_rows[size_t(y)].load(std::memory_order_acquire) != 1)
+            continue;
+        if (!any && (into.size() != m_image->size() || into.format() != m_image->format()))
+            into = into.isNull() || into.size() != m_image->size() ? m_image->copy() : into.convertToFormat(m_image->format());
+        // (Una fila terminada ya no cambia: se puede leer mientras se calculan las demás.)
+        std::memcpy(into.scanLine(y), m_image->constScanLine(y), size_t(std::min(into.bytesPerLine(), m_image->bytesPerLine())));
+        m_rows[size_t(y)].store(2, std::memory_order_relaxed);
+        any = true;
+    }
+    return any;
+}
+
+namespace Effects {
+
 void maskToSelection(const QImage& before, QImage& after, const Selection& selection)
 {
     if (selection.isEmpty() || before.size() != after.size())
@@ -925,7 +981,11 @@ QImage apply(const Effect& effect, const QImage& src, const Selection& selection
         ctx.progress->total = roi.height();
     }
     const std::any state = effect.prepare(work, roi, values, ctx);
+    if (ctx.progress)
+        ctx.progress->beginRows(&dst);
     effect.render(RenderArgs{work, dst, roi, values, ctx, cancel, state, &selection});
+    if (ctx.progress)
+        ctx.progress->endRows();
     if (cancel)
         return {};
 

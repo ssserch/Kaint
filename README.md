@@ -21,8 +21,9 @@
 
 </div>
 
+https://github.com/user-attachments/assets/f09fb353-c9d4-4195-9e35-df1dc4c0a02c
+
 <div align="center">
-  <video src="video/kaint-trailer.mp4" poster="https://img.youtube.com/vi/13E8OImTI0Q/maxresdefault.jpg" width="900" controls muted playsinline></video>
   <p><a href="https://www.youtube.com/watch?v=13E8OImTI0Q">▶ Watch the Kaint trailer on YouTube</a></p>
 </div>
 

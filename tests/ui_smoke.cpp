@@ -506,8 +506,21 @@ static void testTheme()
     // Cursores de Paint.NET en pixel art (los de data/cursors).
     for (const char* name : {"cross", "rectselect", "pencil", "colorpicker", "hand-open", "hand-closed"})
         CHECK(!Icons::pixelCursor(QLatin1String(name)).pixmap().isNull());
-    // Sin color de énfasis en las barras de título (fuera de Windows), cabeceras del tema.
+    // De fábrica, la barra superior automática (como Paint.NET): negra con el tema oscuro y blanca
+    // con el claro y el Azul; las cabeceras de las ventanas flotantes la llevan. «La del tema»: sin color.
+    CHECK(AppSettings().titleBarMode == 0);
+    Theme::setAutomaticTitleBar(true);
+    Theme::apply(Theme::Scheme::Dark);
+    CHECK(Theme::titleBarColor() == QColor(0, 0, 0) && Theme::active().panelTitle == QColor(0, 0, 0));
+    Theme::apply(Theme::Scheme::Light);
+    CHECK(Theme::titleBarColor() == QColor(Qt::white) && Theme::active().panelTitleText == QColor(Qt::black));
+    Theme::apply(Theme::Scheme::Blue);
+    CHECK(Theme::titleBarColor() == QColor(Qt::white));
+    Theme::setAutomaticTitleBar(false);
+    Theme::apply(Theme::Scheme::Dark);
     CHECK(!Theme::titleBarColor().isValid() && Theme::active().panelTitle == Theme::preset(true).panelTitle);
+    Theme::setAutomaticTitleBar(true);
+    Theme::apply(Theme::Scheme::Dark);
     // Con él (morado de Windows), las cabeceras de las ventanas flotantes lo llevan, como en Paint.NET.
     const QColor purple(0x74, 0x4d, 0xa9);
     const Theme::Spec accented = Theme::withTitleBarColor(Theme::preset(true), purple);
@@ -2751,10 +2764,12 @@ int main(int argc, char** argv)
         QAction* effectsMenu = findAction(&w, QStringLiteral("Efectos"));
         CHECK(effectsMenu && effectsMenu->menu() && effectsMenu->menu()->actions().value(0) == repeat);
         QStringList help;
+        // (El menú es hijo del botón: se abre con el clic, sin la flecha de desplegar.)
         for (QToolButton* b : w.findChildren<QToolButton*>())
-            if (b->menu() && b->toolTip() == QStringLiteral("Ayuda"))
-                for (QAction* a : b->menu()->actions())
-                    help << a->text().remove(QLatin1Char('&'));
+            if (b->toolTip() == QStringLiteral("Ayuda"))
+                if (auto* menu = b->findChild<QMenu*>(QString(), Qt::FindDirectChildrenOnly))
+                    for (QAction* a : menu->actions())
+                        help << a->text().remove(QLatin1Char('&'));
         CHECK(help.contains(QStringLiteral("Sitio web de Kaint")) && help.contains(QStringLiteral("Donar"))
               && help.contains(QStringLiteral("Enviar comentarios o informe de errores...")) && help.contains(QStringLiteral("Acerca de")));
         CHECK(help.value(0) == QStringLiteral("Documentación") && help.contains(QStringLiteral("Foro"))
@@ -2777,6 +2792,7 @@ int main(int argc, char** argv)
         Recovery::setRootForTesting(recoveryDir.path());
         CHECK(d->isModified());
         w.autosave();
+        Recovery::wait();
         const QString mine = recoveryDir.filePath(QString::number(QCoreApplication::applicationPid()));
         CHECK(!QDir(mine).entryList({QStringLiteral("*.ora")}, QDir::Files).isEmpty());
         CHECK(Recovery::orphaned().isEmpty());
@@ -3111,7 +3127,8 @@ int main(int argc, char** argv)
         CHECK(d->linkedLayers().size() == 1 && d->activeIndex() == 1);
         const int steps = d->undoStack()->count();
         drag(canvas, {QPointF(110, 100), QPointF(130, 130), QPointF(150, 160)});
-        CHECK(d->undoStack()->count() == steps + 1 && d->activeIndex() == 1 && d->linkedLayers().isEmpty());
+        // (Las capas vinculadas siguen vinculadas después de moverlas, para corregir la posición.)
+        CHECK(d->undoStack()->count() == steps + 1 && d->activeIndex() == 1 && d->linkedLayers().size() == 1);
         CHECK(QColor(d->layer(1)->image.pixel(140, 160)) == QColor(200, 0, 0));
         CHECK(QColor(d->layer(0)->image.pixel(140, 200)) == QColor(0, 0, 200));
         findAction(&w, QStringLiteral("Deshacer"))->trigger();

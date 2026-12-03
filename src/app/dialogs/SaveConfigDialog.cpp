@@ -66,8 +66,16 @@ SaveConfigDialog::SaveConfigDialog(const QImage& flattened, const QString& path,
         m_depth->addItem(tr("Automática"), 0);
         if (ImageIO::supportsAlpha(path))
             m_depth->addItem(tr("32 bits"), 32);
+        // BMP: también 16 bits (sin transparencia) y con paleta de 16, 4 y 2 colores.
+        if (QFileInfo(path).suffix().compare(QLatin1String("bmp"), Qt::CaseInsensitive) == 0)
+            m_depth->addItem(tr("16 bits"), 16);
         m_depth->addItem(tr("24 bits"), 24);
         m_depth->addItem(tr("8 bits"), 8);
+        if (QFileInfo(path).suffix().compare(QLatin1String("bmp"), Qt::CaseInsensitive) == 0) {
+            m_depth->addItem(tr("4 bits (16 colores)"), 4);
+            m_depth->addItem(tr("2 bits (4 colores)"), 2);
+            m_depth->addItem(tr("1 bit (2 colores)"), 1);
+        }
         m_depth->setCurrentIndex(std::max(0, m_depth->findData(initial.bitDepth)));
         connect(m_depth, &QComboBox::currentIndexChanged, this, [this] {
             updateControls();
@@ -403,7 +411,9 @@ void SaveConfigDialog::updateHiddenButton()
 void SaveConfigDialog::updateControls()
 {
     // El GIF siempre es de 8 bits.
-    const bool eight = (m_depth && m_depth->currentData().toInt() == 8) || ImageIO::isAnimation(m_path);
+    // (Y los BMP con paleta de 1, 2 y 4 bits.)
+    const int depth = m_depth ? m_depth->currentData().toInt() : 0;
+    const bool eight = depth == 8 || depth == 4 || depth == 2 || depth == 1 || ImageIO::isAnimation(m_path);
     if (m_dither)
         m_dither->setEnabled(eight);
     if (m_threshold)

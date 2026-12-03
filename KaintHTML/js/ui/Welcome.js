@@ -9,7 +9,7 @@ import { Document } from "../core/Document.js";
 import { encode, openFile, SaveFormats } from "../core/ImageIO.js";
 import { tr } from "../i18n.js";
 import { VERSION } from "../version.js";
-import { el } from "./Dialogs.js";
+import { confirmDialog, el } from "./Dialogs.js";
 import { icon } from "./Icons.js";
 import { popupMenu } from "./Menu.js";
 
@@ -100,6 +100,16 @@ export const Recents = {
         }
     },
 
+    // Quita una de la lista (y su copia guardada).
+    async forget(key) {
+        try {
+            await request("readwrite", (s) => s.delete(key));
+            await request("readwrite", (s) => s.delete(key), DATA);
+        } catch {
+            // Sin IndexedDB: nada que quitar.
+        }
+    },
+
     async open(app, entry) {
         const stored = await request("readonly", (s) => s.get(entry.key), DATA);
         if (!stored?.data)
@@ -185,14 +195,67 @@ export async function showWelcome(app) {
         node.style.setProperty("--d", d);
         return node;
     };
+    // Lo que se ve ahora (la portada o Abrir): se vuelve a pintar al quitar una reciente.
+    let rerender = () => render();
+    // Mantener el dedo (o el clic derecho) sobre una reciente pregunta si quitarla de la lista.
+    const forgetRecent = async (entry) => {
+        if (!(await confirmDialog(tr("Imágenes recientes"), tr("¿Quitar «%1» de las imágenes recientes?", entry.name || "Kaint"),
+                                  tr("Quitar"), "edit-delete")))
+            return;
+        await Recents.forget(entry.key);
+        const i = recents.findIndex((r) => r.key === entry.key);
+        if (i >= 0)
+            recents.splice(i, 1);
+        if (i === 0)
+            background = "";
+        rerender();
+    };
     const thumbs = (entries, className) => el("div", { className }, entries.map((entry) => {
         const b = el("button", { className: "welcome-recent", title: entry.name },
                      [el("img", { src: entry.thumb, alt: "", loading: "lazy", decoding: "async" }), el("span", { textContent: entry.name })]);
-        b.addEventListener("click", () => openRecent(entry));
+        let timer = 0, longPressed = false, start = null;
+        const cancel = () => {
+            clearTimeout(timer);
+            timer = 0;
+        };
+        b.addEventListener("pointerdown", (e) => {
+            longPressed = false;
+            start = { x: e.clientX, y: e.clientY };
+            cancel();
+            timer = setTimeout(() => {
+                timer = 0;
+                longPressed = true;
+                navigator.vibrate?.(20);
+                forgetRecent(entry);
+            }, 550);
+        });
+        b.addEventListener("pointermove", (e) => {
+            if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10)
+                cancel();
+        });
+        for (const type of ["pointerup", "pointercancel", "pointerleave"])
+            b.addEventListener(type, cancel);
+        b.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            if (!longPressed) {
+                cancel();
+                longPressed = true;
+                forgetRecent(entry);
+            }
+        });
+        b.addEventListener("click", (e) => {
+            if (longPressed) {
+                e.preventDefault();
+                longPressed = false;
+                return;
+            }
+            openRecent(entry);
+        });
         return b;
     }));
     let background = "";
     const render = async () => {
+        rerender = () => render();
         const showBackground = Settings.get("welcomeBackground") !== false && recents.length > 0;
         if (showBackground && !background)
             background = await blurredBackground(recents[0].background);
@@ -207,6 +270,7 @@ export async function showWelcome(app) {
             return b;
         };
         const openPage = () => {
+            rerender = openPage;
             // Abrir: las recientes en grande y el botón para importar del dispositivo.
             const back = el("button", { className: "welcome-back", textContent: "‹ " + tr("Volver") });
             back.addEventListener("click", render);

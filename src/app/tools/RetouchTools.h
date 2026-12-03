@@ -284,6 +284,10 @@ private:
     P m_lastPressPoint;
     QElapsedTimer m_lastPress;
     QTimer m_frame;
+    // show() rehace la máscara de toda la imagen: como mucho unas 30 veces por segundo (antes, en
+    // cada movimiento del ratón y en cada paso de m_frame, y daba tirones con imágenes grandes).
+    QElapsedTimer m_lastShow;
+    QTimer m_showLater;
 };
 
 // ---------------------------------------------------------------------------------------------

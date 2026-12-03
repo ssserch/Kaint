@@ -1,5 +1,7 @@
 #include "app/panels/LayersPanel.h"
 
+#include <QGuiApplication>
+
 #include "app/Icons.h"
 
 #include "app/Animations.h"
@@ -46,7 +48,9 @@ public:
         return QRect(item.right() - 24, item.center().y() - 9, 18, 18);
     }
 
-    QSize sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const override { return {180, kRowHeight}; }
+    // (Estrecha: las filas ocupan el ancho de la lista y el nombre se recorta con «…» según el que
+    // haya; con 180 px, en una ventana más estrecha salía una barra para desplazarse a los lados.)
+    QSize sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const override { return {kThumb + 60, kRowHeight}; }
 
     void paint(QPainter* p, const QStyleOptionViewItem& optionIn, const QModelIndex& index) const override
     {
@@ -62,6 +66,9 @@ public:
         initStyleOption(&opt, index);
         const QWidget* w = option.widget;
         QStyle* style = w ? w->style() : QApplication::style();
+        // Mientras se desliza, con su fondo: si no, al cruzarse con otra se veían las dos mezcladas.
+        if (offset != 0)
+            p->fillRect(option.rect, option.palette.color(QPalette::Base));
         opt.text.clear();
         opt.icon = QIcon();
         style->drawControl(QStyle::CE_ItemViewItem, &opt, p, w);
@@ -87,7 +94,9 @@ public:
         const bool selected = option.state & QStyle::State_Selected;
         p->setPen(option.palette.color(selected ? QPalette::HighlightedText : QPalette::Text));
         const bool locked = index.data(AlphaLockRole).toBool();
-        const QRect textRect(thumbBox.right() + 8, r.top(), r.width() - kThumb - (locked ? 64 : 44), r.height());
+        const int textLeft = thumbBox.right() + 8;
+        const int textRight = (locked ? checkRect(r).left() - 24 : checkRect(r).left() - 6);
+        const QRect textRect(textLeft, r.top(), std::max(0, textRight - textLeft), r.height());
         if (locked) {
             const QRect lock(checkRect(r).left() - 20, r.top() + (r.height() - 16) / 2, 16, 16);
             Icons::theme({"object-locked", "lock"}).paint(p, lock);
@@ -137,6 +146,8 @@ LayersPanel::LayersPanel(const QList<QAction*>& actions, QWidget* parent)
     m_list->setFrameShape(QFrame::NoFrame);
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
     m_list->setUniformItemSizes(true);
+    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_list->setTextElideMode(Qt::ElideRight);
     m_list->viewport()->installEventFilter(this);
 
     auto* strip = new QWidget(this);
@@ -338,6 +349,7 @@ void LayersPanel::startLiveDrag()
     // Las filas que aún se deslizaban (una capa recién añadida) se quedan en su sitio.
     if (m_slide)
         m_slide->stop();
+    endSlideGhost();
     for (int row = 0; row < m_list->count(); ++row)
         m_list->item(row)->setData(OffsetRole, 0.0);
     const QRect r = m_list->visualRect(m_list->model()->index(m_dragRow, 0));
@@ -514,6 +526,7 @@ void LayersPanel::slideMovedRows(const QList<const Layer*>& before)
     // arrastrarlas o al añadir y quitar otras) se deslizan desde donde estaban.
     if (m_slide)
         m_slide->stop();
+    endSlideGhost();
     if (before.isEmpty() || m_list->count() == 0 || !Animations::enabled())
         return;
     const int rowHeight = m_list->visualRect(m_list->model()->index(0, 0)).height();
@@ -525,12 +538,46 @@ void LayersPanel::slideMovedRows(const QList<const Layer*>& before)
     }
     if (start.isEmpty())
         return;
-    m_slide = Animations::run(this, 1.0, 0.0, Animations::kListMove, Animations::listMoveCurve(), [this, start](qreal v) {
+    // La elegida va por encima: su imagen (ya en su sitio nuevo) se desliza y la fila no se pinta.
+    endSlideGhost();
+    const int activeRow = m_list->currentRow();
+    QRect ghostRect;
+    qreal ghostStart = 0;
+    if (start.contains(activeRow)) {
+        ghostRect = m_list->visualRect(m_list->model()->index(activeRow, 0));
+        ghostStart = start.value(activeRow);
+        m_slideGhost = new QLabel(m_list->viewport());
+        m_slideGhost->setAttribute(Qt::WA_TransparentForMouseEvents);
+        m_slideGhost->setFrameShape(QFrame::NoFrame);
+        m_slideGhost->setPixmap(m_list->viewport()->grab(ghostRect));
+        m_slideGhost->setGeometry(ghostRect.translated(0, qRound(ghostStart)));
+        m_slideGhost->show();
+        m_slideGhost->raise();
+        m_list->item(activeRow)->setData(DraggedRole, true);
+    }
+    const int slideTime = Animations::kListMove + 80;
+    m_slide = Animations::run(this, 1.0, 0.0, slideTime, Animations::listMoveCurve(), [this, start, ghostRect, ghostStart](qreal v) {
         for (auto it = start.constBegin(); it != start.constEnd(); ++it)
             if (QListWidgetItem* item = m_list->item(it.key()))
                 item->setData(OffsetRole, it.value() * v);
+        if (m_slideGhost)
+            m_slideGhost->move(ghostRect.left(), ghostRect.top() + qRound(ghostStart * v));
+        if (v <= 0.0)
+            endSlideGhost();
         m_list->viewport()->update();
     });
+    m_slideRow = m_slideGhost ? activeRow : -1;
+}
+
+void LayersPanel::endSlideGhost()
+{
+    // La imagen de la capa elegida que se deslizaba se quita y su fila vuelve a verse (al terminar o
+    // al cortarse la animación).
+    delete m_slideGhost;
+    if (m_slideRow >= 0 && !m_ghost)
+        if (QListWidgetItem* item = m_list->item(m_slideRow))
+            item->setData(DraggedRole, false);
+    m_slideRow = -1;
 }
 
 void LayersPanel::glideRow(const Layer* layer, qreal offset)
@@ -542,6 +589,7 @@ void LayersPanel::glideRow(const Layer* layer, qreal offset)
         return;
     if (m_slide)
         m_slide->stop();
+    endSlideGhost();
     m_slide = Animations::run(this, 1.0, 0.0, Animations::kListMove + 60, Animations::listMoveCurve(), [this, row, offset](qreal v) {
         if (QListWidgetItem* item = m_list->item(row))
             item->setData(OffsetRole, offset * v);
@@ -561,6 +609,12 @@ void LayersPanel::updateThumbnails()
 {
     if (!m_doc)
         return;
+    // Mientras se pinta o se arrastra algo, espera a que se suelte el botón (como la de la pestaña).
+    if (QGuiApplication::mouseButtons() != Qt::NoButton) {
+        m_thumbTimer.start(150);
+        return;
+    }
+    m_thumbTimer.setInterval(250);
     const qreal dpr = devicePixelRatioF();
     for (int index : std::as_const(m_dirty)) {
         QListWidgetItem* item = m_list->item(rowForLayer(index));

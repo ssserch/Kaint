@@ -184,6 +184,9 @@ await drag([[300, 300], [400, 300], [400, 400], [300, 400]]);
 check(await page.evaluate(() => window.kaint.doc.selection.value(350, 350) === 255), "el lazo selecciona su interior");
 await page.keyboard.press("Control+d");
 
+// (Las comprobaciones de abajo se escribieron con el pincel de 10 px, el de fábrica de antes.)
+await page.evaluate(async () => (await import("./js/AppState.js")).AppState.updateTools({ brushSize: 10 }));
+
 // Selector de color y volver a colorear
 await tool("colorpicker");
 await click(400, 300, "right");
@@ -363,8 +366,8 @@ await click(200, 150);
 check(await lastStep() === "Seleccionar todo", "un clic con Mover píxeles seleccionados sin selección selecciona todo");
 await drag([[55, 50], [55, 80]]);
 // Se mueve toda la capa (con su fondo blanco): arriba queda el hueco transparente.
-check(await lastStep() === "Mover píxeles seleccionados" && JSON.stringify(await pixel(55, 80)) === "[0,0,0,255]" && (await pixel(55, 10))[3] === 0,
-      "mover píxeles deja un paso al soltar");
+check(await lastStep() === "Mover píxeles" && JSON.stringify(await pixel(55, 80)) === "[0,0,0,255]" && (await pixel(55, 10))[3] === 0,
+      `mover píxeles deja un paso al soltar (${await lastStep()} ${JSON.stringify(await pixel(55, 80))} ${JSON.stringify(await pixel(55, 10))})`);
 await page.keyboard.press("Control+z");
 check(JSON.stringify(await pixel(55, 50)) === "[0,0,0,255]" && (await pixel(55, 10))[3] === 255, "deshacer el movimiento");
 await page.keyboard.press("Control+d");
@@ -827,6 +830,10 @@ check(misc.light === 200 && misc.dark === 150 && misc.classic && misc.custom && 
     const done = page.evaluate(() => window.kaint.resizeImage());
     await page.waitForSelector(".dialog .size-editor");
     const methods = await page.evaluate(() => [...document.querySelector(".dialog select").options].map((o) => o.value));
+    // (De fábrica está en tamaño absoluto, como Paint.NET: se pasa a porcentaje.)
+    const absoluteFirst = await page.evaluate(() => document.querySelectorAll(".dialog .size-editor input[type=radio]")[1]?.checked);
+    check(absoluteFirst, "Cambiar el tamaño se abre en tamaño absoluto");
+    await page.click(".dialog .size-editor input[type=radio] >> nth=0");
     await page.fill(".dialog .size-editor input[type=number] >> nth=0", "50");
     await page.click(".dialog .pushbutton.default");
     await done;
@@ -1477,7 +1484,7 @@ check(misc.light === 200 && misc.dark === 150 && misc.classic && misc.custom && 
         Settings.set("programTitle", "");
         Settings.set("programIcon", null);
         await new Promise((resolve) => setTimeout(resolve, 50));
-        out.back = document.title.endsWith("Kaint") && document.querySelector('link[rel="icon"]').href.endsWith("assets/kaint-32.png");
+        out.back = /Kaint( v[\d.]+)?$/.test(document.title) && document.querySelector('link[rel="icon"]').href.endsWith("assets/kaint-32.png");
         return out;
     });
     check(r.title.endsWith(" - Mi Paint") && r.favicon && r.caption && r.back, `icono y nombre del programa (${JSON.stringify(r)})`);

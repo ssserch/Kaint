@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
+  <defs id="defs3051">
+    <style type="text/css" id="current-color-scheme">
+      .ColorScheme-Text {
+        color:#232629;
+      }
+      .ColorScheme-Highlight {
+        color:#3daee9;
+      }
+      </style>
+  </defs>
+  <!-- Editor de GIF clásico: una tira de fotogramas (película) con tres cuadros. -->
+  <path style="fill:currentColor;fill-opacity:1;stroke:none" class="ColorScheme-Text"
+     d="M2 3v16h18V3zm1 1h2v2H3zm4 0h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2zM3 7h16v8H3zm0 9h2v2H3zm4 0h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/>
+  <path style="fill:currentColor;fill-opacity:1;stroke:none" class="ColorScheme-Highlight"
+     d="M4 8h4v6H4zm5 0h4v6H9zm5 0h4v6h-4z"/>
+</svg>

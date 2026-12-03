@@ -194,13 +194,21 @@ void MoveSelectedTool::startPaste(Document* doc, const QImage& image, QPoint pos
     doc->undoStack()->push(new MovePixelsCommand(doc, f, QTransform(), QTransform(), true, true, doc->selection(), text));
 }
 
-FloatingPtr MoveSelectedTool::lift(bool keepCopy, LayerPtr layer)
+FloatingPtr MoveSelectedTool::lift(bool keepCopy, LayerPtr layer, bool fitContent)
 {
     Document* doc = document();
     auto f = std::make_shared<FloatingPixels>();
     f->layer = layer ? layer : doc->activeLayerPtr();
     f->original = f->layer->image;
-    const Selection sel = doc->selection().isEmpty() ? Selection::fromRect(doc->rect(), doc->size()) : doc->selection();
+    Selection sel = doc->selection().isEmpty() ? Selection::fromRect(doc->rect(), doc->size()) : doc->selection();
+    // Todo el lienzo (sin selección o con Seleccionar todo): el recuadro se ajusta a lo que tiene
+    // píxeles. Antes rodeaba el lienzo entero y, al girar un dibujo más pequeño que el lienzo, los
+    // tiradores quedaban lejos de sus esquinas.
+    if (fitContent && sel.isRectangular() && sel.bounds() == doc->rect()) {
+        const QRect content = contentBounds(f->original);
+        if (content.isValid() && content != doc->rect())
+            sel = Selection::fromRect(content, doc->size());
+    }
     f->selectionBase = sel;
     f->pixels = Raster::extractSelection(f->original, sel);
     f->origin = sel.bounds().topLeft();
@@ -224,7 +232,18 @@ void MoveSelectedTool::boxForCurrentState(TransformBox& box) const
         box.set(QRectF(f->pixels.rect()), f->pixelsToCanvas(f->transform));
         return;
     }
-    const QRect b = doc->selection().isEmpty() ? doc->rect() : doc->selection().bounds();
+    QRect b = doc->selection().isEmpty() ? doc->rect() : doc->selection().bounds();
+    // Todo el lienzo: lo que tiene píxeles (como lift con fitContent; sin capas vinculadas).
+    const Selection& sel = doc->selection();
+    if (doc->activeLayer() && doc->linkedLayers().isEmpty() && b == doc->rect() && (sel.isEmpty() || sel.isRectangular())) {
+        const QImage& image = doc->activeLayer()->image;
+        if (m_contentKey != image.cacheKey()) {
+            m_contentKey = image.cacheKey();
+            m_contentRect = contentBounds(image);
+        }
+        if (m_contentRect.isValid())
+            b = m_contentRect;
+    }
     box.set(QRectF(QPointF(0, 0), QSizeF(b.size())), QTransform::fromTranslate(b.left(), b.top()));
 }
 
@@ -257,7 +276,8 @@ void MoveSelectedTool::mousePress(const ToolEvent& e)
         handle = -1;
     }
     if (mode == TransformBox::Mode::ResetPivot) {
-        m_box.resetPivot();
+        // Al soltar encima (como un botón): mientras, se ve pulsado.
+        m_box.setResetPressed(true);
         repaint();
         return;
     }
@@ -288,7 +308,7 @@ void MoveSelectedTool::mousePress(const ToolEvent& e)
     m_float = copy || !linked.isEmpty() ? nullptr : currentFloating(doc);
     m_first = !m_float;
     if (m_first)
-        m_float = lift(copy);
+        m_float = lift(copy, nullptr, linked.isEmpty());
     m_extra.clear();
     for (const LayerPtr& layer : std::as_const(linked))
         m_extra << lift(copy, layer);
@@ -349,6 +369,7 @@ void MoveSelectedTool::mouseMove(const ToolEvent& e)
         repaint();
         return;
     }
+    const QRectF before = m_box.canvasCorners().boundingRect();
     QTransform canvasMap = m_box.update(e.pos, e.modifiers);
     // Píxel a píxel (por defecto): nada queda a medio píxel, como la selección.
     if (!AppState::instance()->tools().selectionAntialias) {
@@ -363,7 +384,13 @@ void MoveSelectedTool::mouseMove(const ToolEvent& e)
         // La flecha de girar sigue al puntero alrededor del centro.
         canvas()->setToolCursor(Icons::rotateCursor(rotateAngle(m_box, canvas()->imageToViewTransform(), e.viewPos), true));
     }
-    repaint();
+    // Solo lo que ocupaban y ocupan el recuadro y sus tiradores (antes, toda la vista en cada
+    // movimiento del ratón: con imágenes grandes, tirones). Con Deformar o Snap (sus guías cruzan
+    // la imagen), todo.
+    if (Effects::extrasEnabled())
+        repaint();
+    else
+        canvas()->updateOverlay(before.united(m_box.canvasCorners().boundingRect()), 48);
 }
 
 void MoveSelectedTool::push()
@@ -401,16 +428,23 @@ void MoveSelectedTool::restoreUnmoved()
 
 void MoveSelectedTool::endMove()
 {
-    // Tras mover varias capas se vuelve solo a la del principio.
+    // Las capas vinculadas siguen vinculadas después de moverlas (antes se volvía solo a la del
+    // principio y, para corregir un poco la posición, había que volver a elegirlas todas). Cada
+    // arrastre las levanta de nuevo juntas.
     m_float.reset();
-    if (!m_extra.isEmpty()) {
-        m_extra.clear();
-        document()->setLinkedLayers({});
-    }
+    m_extra.clear();
 }
 
-void MoveSelectedTool::mouseRelease(const ToolEvent&)
+void MoveSelectedTool::mouseRelease(const ToolEvent& e)
 {
+    if (m_box.resetPressed()) {
+        m_box.setResetPressed(false);
+        int handle = -1;
+        if (m_box.hit(e.viewPos, canvas()->imageToViewTransform(), false, &handle) == TransformBox::Mode::ResetPivot)
+            m_box.resetPivot();
+        repaint();
+        return;
+    }
     if (!m_active)
         return;
     m_active = false;
@@ -439,7 +473,7 @@ void MoveSelectedTool::nudge(QPoint d)
     m_float = currentFloating(doc);
     m_first = !m_float;
     if (m_first)
-        m_float = lift(false);
+        m_float = lift(false, nullptr, true);
     m_startTransform = m_float->transform;
     m_current = m_startTransform;
     applyLive(m_startTransform * QTransform::fromTranslate(d.x(), d.y()));
@@ -560,7 +594,8 @@ void MoveSelectionTool::mousePress(const ToolEvent& e)
     int handle = -1;
     TransformBox::Mode mode = m_box.hit(e.viewPos, canvas()->imageToViewTransform(), e.button == Qt::RightButton, &handle);
     if (mode == TransformBox::Mode::ResetPivot) {
-        m_box.resetPivot();
+        // Al soltar encima (como un botón): mientras, se ve pulsado.
+        m_box.setResetPressed(true);
         repaint();
         return;
     }
@@ -631,8 +666,16 @@ void MoveSelectionTool::push()
     doc->undoStack()->push(new SelectionCommand(doc, m_before, doc->selection(), name(), kMergeMoveSelection));
 }
 
-void MoveSelectionTool::mouseRelease(const ToolEvent&)
+void MoveSelectionTool::mouseRelease(const ToolEvent& e)
 {
+    if (m_box.resetPressed()) {
+        m_box.setResetPressed(false);
+        int handle = -1;
+        if (m_box.hit(e.viewPos, canvas()->imageToViewTransform(), false, &handle) == TransformBox::Mode::ResetPivot)
+            m_box.resetPivot();
+        repaint();
+        return;
+    }
     if (!m_active)
         return;
     m_active = false;

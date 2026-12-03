@@ -22,7 +22,7 @@ qreal pulse(int index)
     return std::min(1.0, 0.875 + 0.625 * std::sin(2 * M_PI * phase));
 }
 
-void draw(QPainter& p, const QPointF& c, Shape shape, bool hot, double angle)
+void draw(QPainter& p, const QPointF& c, Shape shape, bool hot, double angle, bool pressed)
 {
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
@@ -30,28 +30,31 @@ void draw(QPainter& p, const QPointF& c, Shape shape, bool hot, double angle)
     const QColor light(255, 255, 255, 240);
     // Paint.NET 5: los tiradores son anillos huecos (se ve la imagen dentro), una línea negra fina
     // sobre un halo blanco para que se vean en cualquier fondo.
+    // (Con más borde que antes: un contorno oscuro por fuera del halo blanco, para que se vean
+    // también sobre fondos claros y con imágenes con mucho detalle.)
     if (Theme::paintNetLook() && (shape == Shape::Circle || shape == Shape::Square)) {
         p.setBrush(Qt::NoBrush);
-        for (const auto& [color, width] : {std::pair{QColor(255, 255, 255, 235), 2.6}, std::pair{QColor(0, 0, 0), 1.0}}) {
+        for (const auto& [color, width] : {std::pair{QColor(0, 0, 0, 120), 4.8}, std::pair{QColor(255, 255, 255, 245), 3.2},
+                                           std::pair{QColor(0, 0, 0), 1.3}}) {
             p.setPen(QPen(color, width));
             if (shape == Shape::Circle)
-                p.drawEllipse(c, 3.5, 3.5);
+                p.drawEllipse(c, 4, 4);
             else
-                p.drawRect(QRectF(c - QPointF(3.5, 3.5), QSizeF(7, 7)));
+                p.drawRect(QRectF(c - QPointF(4, 4), QSizeF(8, 8)));
         }
         p.restore();
         return;
     }
     switch (shape) {
     case Shape::Square:
-        p.setPen(QPen(dark, 1));
+        p.setPen(QPen(dark, 1.6));
         p.setBrush(light);
-        p.drawRect(QRectF(c - QPointF(4, 4), QSizeF(8, 8)));
+        p.drawRect(QRectF(c - QPointF(4.5, 4.5), QSizeF(9, 9)));
         break;
     case Shape::Circle:
-        p.setPen(QPen(dark, 1));
+        p.setPen(QPen(dark, 1.6));
         p.setBrush(light);
-        p.drawEllipse(c, 4.5, 4.5);
+        p.drawEllipse(c, 5, 5);
         break;
     case Shape::Rotate:
         p.setPen(QPen(dark, 1));
@@ -61,16 +64,23 @@ void draw(QPainter& p, const QPointF& c, Shape shape, bool hot, double angle)
         p.drawLine(c - QPointF(0, 4), c + QPointF(0, 4));
         break;
     case Shape::ResetPivot: {
-        // En reposo, el cuadrado blanco con la flecha azul; con el puntero encima, al revés (azul
-        // con la flecha blanca).
-        const QColor blue(0, 120, 215);
-        const QColor fill = hot ? blue : light, ink = hot ? light : blue;
+        // Como el de Paint.NET: un rombo pequeño con la flecha de volver, gris claro en reposo,
+        // azul claro con el puntero encima y algo más oscuro al pulsarlo.
+        const QColor ink(0, 103, 192);
+        QColor fill(238, 238, 238, 245), border(160, 160, 160);
+        if (pressed) {
+            fill = QColor(204, 228, 247);
+            border = QColor(0, 84, 153);
+        } else if (hot) {
+            fill = QColor(229, 241, 251);
+            border = QColor(0, 120, 215);
+        }
         p.translate(c);
         p.rotate(angle);
         p.rotate(45);
-        p.setPen(QPen(dark, 1));
+        p.setPen(QPen(border, 1));
         p.setBrush(fill);
-        p.drawRect(QRectF(-6.5, -6.5, 13, 13));
+        p.drawRect(QRectF(-6, -6, 12, 12));
         p.rotate(-45);
         p.setPen(QPen(ink, 1.4));
         p.setBrush(Qt::NoBrush);

@@ -537,6 +537,78 @@ u {
     height: 36px;
 }
 
+/* El campo con lista de Kaint (tamaño del pincel, de la letra...): el número y la flecha juntos en un
+   solo recuadro, como un QComboBox editable. */
+.tool-options .kcombo {
+    display: inline-flex;
+    align-items: stretch;
+    box-sizing: border-box;
+    border: 1px solid var(--field);
+    background: var(--base);
+    vertical-align: middle;
+}
+
+.tool-options .kcombo > input[type="number"] {
+    border: none;
+    background: transparent;
+    -moz-appearance: textfield;
+    appearance: textfield;
+    min-width: 0;
+}
+
+.tool-options .kcombo > input[type="number"]::-webkit-inner-spin-button,
+.tool-options .kcombo > input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.tool-options .kcombo:focus-within {
+    border-color: var(--accent);
+}
+
+.tool-options .kcombo-arrow {
+    width: 18px;
+    min-width: 18px;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-left: 1px solid transparent;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 5.5l4.5 4.5 4.5-4.5' fill='none' stroke='%23707070' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px no-repeat;
+    cursor: default;
+}
+
+.tool-options .kcombo-arrow:hover {
+    background-color: #e5f1fb;
+    box-shadow: inset 0 0 0 1px #0078d7;
+}
+
+.tool-options .kcombo-arrow:active {
+    background-color: #cce4f7;
+    box-shadow: inset 0 0 0 1px #005499;
+}
+
+/* Paint.NET 5 en oscuro: 2 px de blanco alrededor y la flecha gris oscuro sobre una franja blanca. */
+:root.pdn.dark:not(.classic) .tool-options .kcombo {
+    border: 2px solid #ffffff;
+    background: #1e1e1e;
+}
+
+:root.pdn.dark:not(.classic) .tool-options .kcombo > input[type="number"] {
+    border: none;
+    background: transparent;
+}
+
+:root.pdn.dark:not(.classic) .tool-options .kcombo-arrow {
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 5.5l4.5 4.5 4.5-4.5' fill='none' stroke='%235c5c5c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.popup-menu.kcombo-list {
+    min-width: 60px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
 /* La flecha de los campos con lista (tamaño del pincel, de la letra...), bajo el puntero, como en
    Windows 10 y Paint.NET 5: azul muy claro con el borde azul; al pulsarla, algo más oscura. */
 .tool-options input[list]::-webkit-calendar-picker-indicator:hover {
@@ -3098,6 +3170,17 @@ fieldset.group > legend {
     gap: 10px;
     width: min(760px, calc(100vw - 60px));
     height: min(460px, calc(100vh - 140px));
+    /* Se puede cambiar de tamaño desde la esquina de abajo a la derecha (como la de Kaint). */
+    resize: both;
+    overflow: hidden;
+    min-width: min(520px, calc(100vw - 60px));
+    min-height: min(300px, calc(100vh - 140px));
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 100px);
+}
+
+:root.phone .settings {
+    resize: none;
 }
 
 .settings .sections {
@@ -7298,4 +7381,166 @@ body:has(.kaint-welcome) .popup-menu {
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+/* --- 1.2.1: como Paint.NET 5 ------------------------------------------------------------- */
+
+/* Menús en oscuro (medidos en una captura suya): más oscuros que la ventana y lo elegido en azul
+   marino con el borde azul (como Kaint para el escritorio). */
+:root.pdn.dark:not(.classic) .popup-menu {
+    background: #1c1c1c;
+}
+
+:root.pdn.dark:not(.classic) .popup-menu .item {
+    border-radius: 0;
+}
+
+:root.pdn.dark:not(.classic):not(.own-selection) .popup-menu .item.active:not(.disabled) {
+    background: #152f48;
+    border-color: #0754a1;
+}
+
+/* Los diálogos de los efectos y ajustes: Aceptar y Cancelar claros (el de por defecto con el borde
+   azul) y el botón de restablecer como un cuadrado blanco con la flecha azul. */
+:root.pdn:not(.classic) .effect-dialog > .buttons button {
+    background: #e1e1e1;
+    color: #000000;
+    border: 1px solid #adadad;
+    border-radius: 0;
+    min-width: 72px;
+}
+
+:root.pdn:not(.classic) .effect-dialog > .buttons button:hover {
+    background: #e5f1fb;
+    border-color: #0078d7;
+}
+
+:root.pdn:not(.classic) .effect-dialog > .buttons button:active {
+    background: #cce4f7;
+    border-color: #005499;
+}
+
+:root.pdn:not(.classic) .effect-dialog > .buttons button.default {
+    border: 2px solid #0078d7;
+}
+
+:root.pdn:not(.classic) .effect-dialog .fx-reset {
+    background: #ffffff;
+    border: 1px solid #adadad;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+:root.pdn:not(.classic) .effect-dialog .fx-reset > .kicon {
+    visibility: hidden;
+}
+
+:root.pdn:not(.classic) .effect-dialog .fx-reset {
+    background: #ffffff center / 14px 14px no-repeat
+        url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 12.5C9.5 13.5 13 11 13 8s-2.5-4.5-5-4.5H5.5' fill='none' stroke='%231f6fc5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M2.2 3.5l4-2.9v5.8z' fill='%231f6fc5'/%3E%3C/svg%3E");
+}
+
+:root.pdn:not(.classic) .effect-dialog .fx-reset:hover {
+    background-color: #e5f1fb;
+    border-color: #0078d7;
+}
+
+:root.pdn:not(.classic) .effect-dialog .fx-reset:active {
+    background-color: #cce4f7;
+    border-color: #005499;
+}
+
+/* Las flechas de deshacer y rehacer del Historial: azules y, sin nada que hacer, grises. */
+.history-step .history-arrow {
+    color: #1f6fc5;
+    display: block;
+}
+
+:root.dark .history-step .history-arrow {
+    color: #6caef0;
+}
+
+.history-step:disabled .history-arrow,
+.history-step.disabled .history-arrow {
+    color: var(--disabled);
+}
+
+.dialog > .buttons .reset-all {
+    margin-right: auto;
+}
+
+/* El deslizador del zum, como el de Paint.NET 5 (y Kaint): un riel fino, el tirador gris claro con la
+   punta abajo y, con el puntero encima o al arrastrarlo, el tirador azul y una marca en el centro. */
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 22px;
+    /* La marca del centro, siempre. */
+    background: transparent no-repeat center / 1px 12px linear-gradient(var(--zoom-rail), var(--zoom-rail));
+}
+
+:root.pdn:not(.classic) {
+    --zoom-rail: #808080;
+}
+
+:root.pdn.dark:not(.classic) {
+    --zoom-rail: #e6e6e6;
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider::-webkit-slider-runnable-track {
+    height: 2px;
+    background: var(--zoom-rail);
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider::-moz-range-track {
+    height: 2px;
+    background: var(--zoom-rail);
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 11px;
+    height: 18px;
+    margin-top: -8px;
+    border: 1px solid #8c8c8c;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(#fafafa, #d2d2d2);
+    clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider::-moz-range-thumb {
+    width: 9px;
+    height: 16px;
+    border: 1px solid #8c8c8c;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(#fafafa, #d2d2d2);
+    clip-path: polygon(0 0, 100% 0, 100% 68%, 50% 100%, 0 68%);
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider:hover::-webkit-slider-thumb {
+    border-color: #2f7fd0;
+    background: linear-gradient(#f4faff, #bfe0f8);
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider:hover::-moz-range-thumb {
+    border-color: #2f7fd0;
+    background: linear-gradient(#f4faff, #bfe0f8);
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider:active::-webkit-slider-thumb {
+    border-color: #1f6fc5;
+    background: linear-gradient(#e1f1fd, #3d9ae2);
+}
+
+:root.pdn:not(.classic) .status-bar input[type="range"].zoom-slider:active::-moz-range-thumb {
+    border-color: #1f6fc5;
+    background: linear-gradient(#e1f1fd, #3d9ae2);
+}
+
+/* Los selectores de color desactivados (como el de «Color propio» de la barra superior sin elegir
+   ese modo): apagados y sin poder pulsarse, como en Kaint (si no, uno negro se veía igual). */
+input[type="color"]:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    filter: grayscale(1);
 }

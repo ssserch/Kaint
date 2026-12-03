@@ -1176,6 +1176,68 @@
     transform: rotate(-45deg);
 }
 
+/* Windows 11 (como paintGlyph11 de Kaint para el escritorio): los dibujos finos y nítidos de sus
+   botones —la cruz de 10 px, el cuadro con las esquinas redondeadas—, recortados con una máscara del
+   color del texto (antes la cruz eran dos rayas giradas, borrosas y algo gruesas). */
+:root.btn-win11 .caption-button.close::before,
+:root.btn-win11 .caption-button.close::after,
+:root.btn-win11 .caption-button.max::before,
+:root.btn-win11 .caption-button.max::after {
+    content: none;
+}
+
+:root.btn-win11 .caption-button {
+    width: 46px;
+}
+
+:root.btn-win11 .caption-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    -webkit-mask: center / 10px 10px no-repeat;
+    mask: center / 10px 10px no-repeat;
+}
+
+:root.btn-win11 .caption-button.close::before {
+    -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M.6.6l8.8 8.8m0-8.8L.6 9.4' stroke='%23000' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M.6.6l8.8 8.8m0-8.8L.6 9.4' stroke='%23000' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+:root.btn-win11 .caption-button.max::before {
+    -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.5' y='.5' width='9' height='9' rx='1.6' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.5' y='.5' width='9' height='9' rx='1.6' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+:root.btn-win11 .caption-button.max.restore::before {
+    -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.5' y='2.5' width='7' height='7' rx='1.4' fill='none' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M2.5.5h5.3a1.7 1.7 0 0 1 1.7 1.7v5.3' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect x='.5' y='2.5' width='7' height='7' rx='1.4' fill='none' stroke='%23000' stroke-width='1'/%3E%3Cpath d='M2.5.5h5.3a1.7 1.7 0 0 1 1.7 1.7v5.3' fill='none' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+:root.btn-win11 .caption-button.close:hover {
+    background: #c42b1c;
+    color: #ffffff;
+}
+
+/* Windows 10: también con máscaras (la cruz nítida); el cuadro, recto. */
+:root.btn-win10 .caption-button.close::before,
+:root.btn-win10 .caption-button.close::after {
+    content: none;
+}
+
+:root.btn-win10 .caption-button.close::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: auto;
+    height: auto;
+    transform: none;
+    background: currentColor;
+    -webkit-mask: center / 10px 10px no-repeat url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M.5.5l9 9m0-9l-9 9' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+    mask: center / 10px 10px no-repeat url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M.5.5l9 9m0-9l-9 9' stroke='%23000' stroke-width='1'/%3E%3C/svg%3E");
+}
+
 /* --- Windows 7 (y Basic): la ventana como la de Kaint para el escritorio ------------------------- */
 /* El marco de cristal alrededor (los bordes de los lados y de abajo, del color de las ventanas), el
    título más alto con el brillo blanco de Aero y los botones de la ventana colgando del borde de
@@ -1576,4 +1638,70 @@
     width: 8px;
     height: 8px;
     margin: -4px 0 0 -4px;
+}
+
+/* --- CachyOS (1.2.1): botones finos y sin fondo, flechas para minimizar y maximizar y una cruz ---- */
+:root.btn-cachyos .caption-button.close::before,
+:root.btn-cachyos .caption-button.close::after,
+:root.btn-cachyos .caption-button.max::before,
+:root.btn-cachyos .caption-button.max::after {
+    content: none;
+}
+
+:root.btn-cachyos .caption-button {
+    width: 34px;
+}
+
+:root.btn-cachyos .caption-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    opacity: 0.85;
+    -webkit-mask: center / 11px 11px no-repeat;
+    mask: center / 11px 11px no-repeat;
+}
+
+:root.btn-cachyos .caption-button.max::before {
+    -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 7l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 7l4-4 4 4' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root.btn-cachyos .caption-button.max.restore::before {
+    -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1l4 4-4 4-4-4z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1l4 4-4 4-4-4z' fill='none' stroke='%23000' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+:root.btn-cachyos .caption-button.close::before {
+    -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1.5l7 7m0-7l-7 7' stroke='%23000' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1.5l7 7m0-7l-7 7' stroke='%23000' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+:root.btn-cachyos .caption-button:hover {
+    background: radial-gradient(circle, color-mix(in srgb, currentColor 18%, transparent) 0 11px, transparent 12px);
+}
+
+:root.btn-cachyos .caption-button.close:hover {
+    background: radial-gradient(circle, #da4453 0 11px, transparent 12px);
+    color: #ffffff;
+}
+
+/* La X de las ventanas: la cruz fina sin fondo (roja bajo el puntero). */
+:root.btn-cachyos:not(#k) :is(.floating-panel, .dialog) > .title .close {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: transparent center / 9px 9px no-repeat
+                url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 1.5l7 7m0-7l-7 7' stroke='%23d0d0d0' stroke-width='1.3' stroke-linecap='round'/%3E%3C/svg%3E");
+    box-shadow: none;
+}
+
+:root.btn-cachyos:not(#k) :is(.floating-panel, .dialog) > .title .close:hover {
+    background-color: #da4453;
+}
+
+:root.btn-cachyos:not(#k) :is(.floating-panel, .dialog) > .title .close::before,
+:root.btn-cachyos:not(#k) :is(.floating-panel, .dialog) > .title .close::after {
+    content: none;
 }

@@ -121,6 +121,9 @@ const LinuxDesktops = {
                dark: ["#3584e4", "#242424", "#303030", "#1e1e1e", "#ffffff", "#3a3a3a", "#444444", "#1a1a1a"], font: "Adwaita Sans", radius: 6 },
     mint: { light: ["#35a854", "#f2f2f2", "#e8e8e8", "#ffffff", "#303030", "#f7f7f7", "#cfcfcf", "#c4c4c4"],
             dark: ["#35a854", "#383838", "#2f2f2f", "#404040", "#dadada", "#444444", "#525252", "#262626"], font: "Ubuntu", radius: 4 },
+    // CachyOS (su KDE): solo oscuro, con el turquesa de su logo.
+    cachyos: { light: ["#1fbf9f", "#2b2934", "#31363a", "#232129", "#eff0f1", "#3a3845", "#4a4757", "#1d1c24"],
+               dark: ["#1fbf9f", "#2b2934", "#31363a", "#232129", "#eff0f1", "#3a3845", "#4a4757", "#1d1c24"], font: "Noto Sans", radius: 4 },
     elementary: { light: ["#3689e6", "#fafafa", "#f0f0f0", "#ffffff", "#333333", "#fafafa", "#c3c3c3", "#cfcfcf"],
                   dark: ["#3689e6", "#333333", "#2b2b2b", "#292929", "#fafafa", "#404040", "#4d4d4d", "#1f1f1f"], font: "Inter", radius: 4 },
 };
@@ -135,7 +138,7 @@ function linuxColors(desktop, dark) {
 }
 
 // Los temas 11 a 22 (los mismos números que en Kaint): Windows 8, Windows 7 Basic y los de Linux.
-const LinuxSchemes = { 15: "yaru", 16: "yaru", 17: "adwaita", 18: "adwaita", 19: "mint", 20: "mint", 21: "elementary", 22: "elementary" };
+const LinuxSchemes = { 15: "yaru", 16: "yaru", 17: "adwaita", 18: "adwaita", 19: "mint", 20: "mint", 21: "elementary", 22: "elementary", 23: "cachyos" };
 
 // Windows 7 Basic (13 y 14) no sale en la lista: es una opción de Windows 7 y de su oscuro. En la
 // lista se ve el tema del que es la variante.
@@ -149,7 +152,7 @@ export function themeChoices(tr) {
             [7, tr("Windows 7")], [10, tr("Windows 7 oscuro")],
             [11, tr("Windows 8")], [12, tr("Windows 8 oscuro")], [8, tr("Windows XP")], [4, tr("Windows 98")], [9, tr("Windows 98 ALT")],
             [15, "Ubuntu"], [16, tr("Ubuntu oscuro")], [17, "GNOME"], [18, tr("GNOME oscuro")], [19, "Linux Mint"], [20, tr("Linux Mint oscuro")],
-            [21, "elementary OS"], [22, tr("elementary OS oscuro")], [5, tr("Personalizado")]];
+            [21, "elementary OS"], [22, tr("elementary OS oscuro")], [23, "CachyOS"], [5, tr("Personalizado")]];
 }
 
 // De qué parte el tema personalizado: el modo de la hoja de estilo, los colores y el estilo de los
@@ -248,7 +251,7 @@ export function resolveScheme(scheme, systemDark) {
     if (scheme === 13 || scheme === 14)
         return { base: scheme === 14 ? "dark" : "light", colors: scheme === 14 ? Win7BasicDarkColors : Win7BasicColors, win7: true, basic: true };
     if (LinuxSchemes[scheme]) {
-        const dark = scheme % 2 === 0, desktop = LinuxSchemes[scheme];
+        const dark = scheme % 2 === 0 || scheme === 23, desktop = LinuxSchemes[scheme];
         return { base: dark ? "dark" : "light", colors: linuxColors(desktop, dark), linux: desktop };
     }
     if (scheme === 4)
@@ -286,12 +289,13 @@ export function resolveScheme(scheme, systemDark) {
 // los temas Windows 98, 7 y XP, «Windows 10» son los suyos.
 // (Los mismos números que WindowFrame::Buttons de Kaint: Windows 8 y GNOME van después de «Auto»,
 // el 6, que aquí es «Windows 10».)
-export const WindowButtons = ["win10", "win11", "macos", "win7", "xp", "win98", "win10", "win8", "gnome"];
+export const WindowButtons = ["win10", "win11", "macos", "win7", "xp", "win98", "win10", "win8", "gnome", "cachyos"];
 export function applyWindowButtons(root) {
     let style = WindowButtons[Math.max(0, Math.min(WindowButtons.length - 1, Number(Settings.get("titleButtons")) || 0))];
     if (style === "win10")
         style = root.classList.contains("classic") ? "win98" : root.classList.contains("win7") ? "win7" : root.classList.contains("xp") ? "xp"
-              : root.classList.contains("win8") ? "win8" : root.classList.contains("linux") ? "gnome" : style;
+              : root.classList.contains("win8") ? "win8" : root.classList.contains("desk-cachyos") ? "cachyos"
+              : root.classList.contains("linux") ? "gnome" : style;
     for (const name of WindowButtons)
         root.classList.toggle(`btn-${name}`, name === style);
     root.classList.toggle("btn-left", !!Settings.get("titleButtonsLeft"));
@@ -346,7 +350,8 @@ export function applyThemeColors(root, scheme, systemDark) {
     // Como el color de énfasis en las barras de título de Windows (y el color propio de Kaint en
     // Linux): con los temas de Paint.NET, la barra superior y las cabeceras de las ventanas lo llevan
     // (Windows 98, XP y 7 tienen las suyas: con Windows 7, el título salía blanco sobre el cristal).
-    const title = Settings.get("titleBarColor");
+    // La del tema (de fábrica): negra con los temas oscuros y blanca con los claros y el Azul.
+    const title = Number(Settings.get("titleBarMode")) === 2 ? Settings.get("titleBarColor") : base === "dark" ? "#000000" : "#ffffff";
     if (title && /^#[0-9a-f]{6}$/i.test(title) && (scheme === 0 || scheme === 1 || scheme === 2 || scheme === 6)) {
         const n = parseInt(title.slice(1), 16), light = Math.max(n >> 16, (n >> 8) & 255, n & 255) + Math.min(n >> 16, (n >> 8) & 255, n & 255);
         for (const cssVar of ["--menubar", "--panel-title", "--panel-title-end", "--win-title"])

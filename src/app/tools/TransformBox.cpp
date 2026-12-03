@@ -104,14 +104,14 @@ bool TransformBox::pivotMoved() const
 
 QPointF TransformBox::resetButtonView(const QTransform& imageToView) const
 {
-    // Junto al punto de giro, del lado del centro al que vuelve: movido a la izquierda, a su derecha
-    // (y al revés), siguiéndolo al moverlo.
+    // Junto al punto de giro, del lado hacia el que se movió (como Paint.NET): movido a la derecha, a
+    // su derecha; a la izquierda, a su izquierda (y lo mismo arriba y abajo), siguiéndolo al moverlo.
     const QTransform toView = m_transform * imageToView;
     const QPointF pivot = toView.map(m_localPivot), center = toView.map(m_rect.center());
-    const QLineF toCenter(pivot, center);
-    if (toCenter.length() < 1)
-        return pivot + QPointF(18, -18);
-    return pivot + (center - pivot) * (26.0 / toCenter.length());
+    const QLineF away(center, pivot);
+    if (away.length() < 1)
+        return pivot + QPointF(18, 18);
+    return pivot + (pivot - center) * (24.0 / away.length());
 }
 
 QPolygonF TransformBox::canvasCorners() const
@@ -326,11 +326,11 @@ void TransformBox::draw(QPainter& p, const QTransform& imageToView, int parts) c
         Handles::drawPivot(p, toView.map(m_localPivot), rotationDegrees());
         p.setOpacity(1.0);
         if (pivotMoved()) {
-            // Gira hacia el centro al que vuelve y, además, según lo lejos que quedó (se nota al
-            // arrastrar el punto).
-            const QLineF toCenter(toView.map(m_localPivot), toView.map(m_rect.center()));
-            Handles::draw(p, resetButtonView(imageToView), Handles::Shape::ResetPivot, m_resetHot,
-                          -toCenter.angle() + toCenter.length() * 1.5);
+            // Inclinado solo según hacia dónde se movió el punto (antes también giraba según lo lejos
+            // que quedaba y, al arrastrarlo, daba vueltas).
+            const QLineF away(toView.map(m_rect.center()), toView.map(m_localPivot));
+            Handles::draw(p, resetButtonView(imageToView), Handles::Shape::ResetPivot, m_resetHot, -away.angle(),
+                          m_resetPressed);
         }
     }
     if (parts & MoveIcon) {

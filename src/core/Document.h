@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QUndoStack>
 
+#include <memory>
+
 // Documento: pila de capas (índice 0 = fondo), selección, historial propio y ruta del archivo.
 class Document : public QObject {
     Q_OBJECT
@@ -17,6 +19,11 @@ public:
     ~Document() override;
 
     static Document* createBlank(QSize size, QColor background);
+    // Una copia para leerla en otro hilo (guardar sin congelar la ventana, las copias de
+    // recuperación): las capas son copias propias, pero sus píxeles se comparten hasta que la
+    // original cambie (QImage). Sin historial ni selección; con sus propiedades (textos del PNG...).
+    // Se puede usar y destruir en cualquier hilo.
+    std::unique_ptr<Document> snapshot() const;
     static Document* createFromImage(const QImage& image, const QString& layerName);
 
     QSize size() const { return m_size; }
@@ -60,7 +67,8 @@ public:
 
     // Vista previa de efectos: sustituye temporalmente la imagen de una capa al componer, sin
     // tocar los datos reales.
-    void setPreview(const Layer* layer, const QImage& image);
+    // 'changed': la parte que puede ser distinta de la capa (la selección del efecto); vacía, toda.
+    void setPreview(const Layer* layer, const QImage& image, const QRect& changed = QRect());
     void clearPreview();
     bool hasPreview() const { return m_previewLayer != nullptr; }
 
@@ -120,4 +128,5 @@ private:
     QString m_historyRoot;
     const Layer* m_previewLayer = nullptr;
     QImage m_previewImage;
+    QRect m_previewArea;
 };

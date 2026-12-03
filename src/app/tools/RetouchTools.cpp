@@ -1032,6 +1032,8 @@ std::optional<std::pair<std::vector<PointF>, PointF>> cutAt(const std::vector<Po
 MagneticLassoTool::MagneticLassoTool(QObject* parent)
     : SelectToolBase(parent)
 {
+    m_showLater.setSingleShot(true);
+    connect(&m_showLater, &QTimer::timeout, this, &MagneticLassoTool::show);
     m_frame.setInterval(16);
     connect(&m_frame, &QTimer::timeout, this, [this] {
         if (m_pending.empty()) {
@@ -1324,6 +1326,16 @@ void MagneticLassoTool::show()
     Document* doc = document();
     if (!doc || !active())
         return;
+    constexpr qint64 kShowEveryMs = 33;
+    if (m_lastShow.isValid() && m_lastShow.elapsed() < kShowEveryMs) {
+        if (!m_showLater.isActive())
+            m_showLater.start(int(kShowEveryMs - m_lastShow.elapsed()));
+        // (El trazo sí se ve al momento.)
+        repaint();
+        return;
+    }
+    m_showLater.stop();
+    m_lastShow.start();
     const QPolygonF poly = polygon();
     if (poly.size() < 3) {
         repaint();

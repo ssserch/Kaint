@@ -30,6 +30,8 @@ namespace {
 // Lo que tarda la línea en llegar al otro extremo con Intro pulsada, y en volver al soltarla.
 constexpr double kHoldMs = 1400;
 constexpr double kBackMs = 260;
+// Lo que dura el aviso de cómo saltar la intro (la primera vez).
+constexpr qint64 kHintMs = 4500;
 
 // El vídeo va en los recursos: el reproductor lo lee de una copia en la caché.
 QString introFile()
@@ -128,7 +130,9 @@ void Intro::start(QWidget* window, bool always, const QString& customVideo, std:
         settings.setValue(QStringLiteral("intro/shown"), true);
         const QString video = always && !customVideo.isEmpty() && QFileInfo::exists(customVideo) ? customVideo : introFile();
         if (!video.isEmpty()) {
-            new Intro(window, always, video, std::move(done));
+            // La primera vez también se puede saltar (manteniendo Espacio o Intro), con un aviso en
+            // la esquina; con «siempre», sin aviso.
+            new Intro(window, true, first && !always, video, std::move(done));
             return;
         }
     }
@@ -142,12 +146,14 @@ void Intro::start(QWidget* window, bool always, const QString& customVideo, std:
         done();
 }
 
-Intro::Intro(QWidget* window, bool skippable, const QString& video, std::function<void()> done)
+Intro::Intro(QWidget* window, bool skippable, bool hint, const QString& video, std::function<void()> done)
     : QWidget(window)
     , m_frames(std::make_shared<IntroFrames>())
     , m_skippable(skippable)
+    , m_hint(hint)
     , m_done(std::move(done))
 {
+    m_hintClock.start();
     setAttribute(Qt::WA_DeleteOnClose);
     setAttribute(Qt::WA_OpaquePaintEvent);
     setFocusPolicy(Qt::StrongFocus);
@@ -279,6 +285,22 @@ void Intro::paintEvent(QPaintEvent*)
     }
     for (const QRect& r : bars)
         p.fillRect(r, Qt::black);
+    // El aviso de la primera vez: pequeño y blanco abajo a la derecha, unos segundos.
+    if (m_hint && m_hintClock.elapsed() < kHintMs) {
+        const qint64 t = m_hintClock.elapsed();
+        const qreal fade = t < 400 ? t / 400.0 : t > kHintMs - 600 ? (kHintMs - t) / 600.0 : 1.0;
+        p.save();
+        QFont font = p.font();
+        font.setPointSizeF(std::max(8.0, font.pointSizeF() * 0.95));
+        p.setFont(font);
+        p.setOpacity(std::clamp(fade, 0.0, 1.0));
+        const QRect r = hintRect();
+        p.setPen(QColor(0, 0, 0, 160));
+        p.drawText(r.translated(1, 1), Qt::AlignRight | Qt::AlignBottom, tr("Mantén presionado Espacio para saltar"));
+        p.setPen(Qt::white);
+        p.drawText(r, Qt::AlignRight | Qt::AlignBottom, tr("Mantén presionado Espacio para saltar"));
+        p.restore();
+    }
     // La línea de saltar, de un extremo a otro.
     if (m_progress > 0) {
         p.fillRect(QRect(0, height() - 5, width(), 5), QColor(255, 255, 255, 40));
@@ -315,6 +337,13 @@ void Intro::step()
     }
     if (m_progress != before)
         update(QRect(0, height() - 6, width(), 6));
+    if (m_hint && m_hintClock.elapsed() < kHintMs + 100)
+        update(hintRect().adjusted(-4, -4, 4, 4));
+}
+
+QRect Intro::hintRect() const
+{
+    return QRect(width() / 2, height() - 40, width() / 2 - 18, 24);
 }
 
 void Intro::finish()

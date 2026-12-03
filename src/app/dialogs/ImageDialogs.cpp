@@ -133,7 +133,8 @@ SizeEditor::SizeEditor(QSize original, double dpi, bool allowPercent, QWidget* p
         m_percent = new QSpinBox(this);
         m_percent->setRange(1, 10000);
         m_percent->setValue(100);
-        m_byPercent->setChecked(true);
+        // De fábrica, por tamaño absoluto (como Paint.NET).
+        m_byAbsolute->setChecked(true);
         row->addWidget(m_byPercent);
         row->addWidget(withUnit(m_percent, QStringLiteral("%"), QString(), this));
         row->addStretch();

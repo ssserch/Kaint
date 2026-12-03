@@ -3,6 +3,7 @@
 #include "core/Parallel.h"
 
 #include "app/Icons.h"
+#include "app/Theme.h"
 #include "app/dialogs/DialogButtons.h"
 #include "app/widgets/CurvesEditor.h"
 #include "app/widgets/EffectControls.h"
@@ -23,6 +24,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QProgressDialog>
 #include <QPushButton>
@@ -67,9 +69,12 @@ QWidget* header(const QString& text, QWidget* parent, bool line = true)
 // tirador encima.
 class GradientSlider : public QSlider {
 public:
-    GradientSlider(const QList<QColor>& colors, QWidget* parent)
+    // 'fade': como la Saturación de Paint.NET, los colores de Matiz y, encima, un blanco grisáceo que
+    // se desvanece de la izquierda (sin saturación) hacia el centro (la saturación de la imagen).
+    GradientSlider(const QList<QColor>& colors, QWidget* parent, bool fade = false)
         : QSlider(Qt::Horizontal, parent)
         , m_colors(colors)
+        , m_fade(fade)
     {
     }
 
@@ -95,6 +100,13 @@ protected:
             p.setOpacity(0.4);
         p.fillRect(track, border);
         p.fillRect(track.adjusted(1, 1, -1, -1), g);
+        if (m_fade) {
+            QLinearGradient white(QPointF(groove.left() + half, 0), QPointF(groove.right() + 1 - half, 0));
+            white.setColorAt(0, QColor(214, 214, 214, 255));
+            white.setColorAt(0.5, QColor(214, 214, 214, 90));
+            white.setColorAt(1, QColor(214, 214, 214, 0));
+            p.fillRect(track.adjusted(1, 1, -1, -1), white);
+        }
         p.restore();
         opt.subControls = QStyle::SC_SliderHandle;
         style()->drawComplexControl(QStyle::CC_Slider, &opt, &p, this);
@@ -102,14 +114,47 @@ protected:
 
 private:
     QList<QColor> m_colors;
+    bool m_fade = false;
 };
+
+// La flecha azul de volver de los botones de restablecer de Paint.NET (dibujada: la del tema de
+// iconos no se parecía).
+QIcon resetArrow()
+{
+    QIcon icon;
+    for (qreal dpr : {1.0, 1.5, 2.0}) {
+        for (const auto& [mode, color] : {std::pair{QIcon::Normal, QColor(0x1f, 0x6f, 0xc5)}, std::pair{QIcon::Disabled, QColor(0x9a, 0x9a, 0x9a)}}) {
+            QPixmap pm(QSize(16, 16) * dpr);
+            pm.setDevicePixelRatio(dpr);
+            pm.fill(Qt::transparent);
+            QPainter p(&pm);
+            p.setRenderHint(QPainter::Antialiasing);
+            QPainterPath arc;
+            arc.moveTo(5, 12.5);
+            arc.cubicTo(9.5, 13.5, 13, 11, 13, 8);
+            arc.cubicTo(13, 5, 10.5, 3.5, 8, 3.5);
+            arc.lineTo(5.5, 3.5);
+            p.setPen(QPen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawPath(arc);
+            p.setPen(Qt::NoPen);
+            p.setBrush(color);
+            p.drawPolygon(QPolygonF{QPointF(2.2, 3.5), QPointF(6.2, 0.6), QPointF(6.2, 6.4)});
+            p.end();
+            icon.addPixmap(pm, mode);
+        }
+    }
+    return icon;
+}
 
 QToolButton* resetButton(QWidget* parent)
 {
     auto* b = new QToolButton(parent);
-    b->setIcon(Icons::theme({"edit-reset", "edit-undo", "view-refresh"}));
+    // Con el aspecto de Paint.NET, su botón: un cuadrado blanco con la flecha azul (la hoja de
+    // estilo le da el marco por el nombre).
+    b->setObjectName(QStringLiteral("EffectReset"));
+    b->setIcon(Theme::paintNetLook() ? resetArrow() : Icons::theme({"edit-reset", "edit-undo", "view-refresh"}));
     b->setToolTip(QObject::tr("Restablecer"));
-    b->setAutoRaise(true);
+    b->setAutoRaise(!Theme::paintNetLook());
     return b;
 }
 
@@ -242,7 +287,8 @@ EffectDialog::EffectDialog(const Effect& effect, const ParamValues& initial, con
             title(false);
             describe();
             auto* row = new QHBoxLayout;
-            QSlider* slider = p.gradient.isEmpty() ? new QSlider(Qt::Horizontal, this) : new GradientSlider(p.gradient, this);
+            QSlider* slider = p.gradient.isEmpty() ? new QSlider(Qt::Horizontal, this)
+                                                   : new GradientSlider(p.gradient, this, p.key == QLatin1String("saturation") && p.gradient.size() > 3);
             slider->setRange(int(std::round(p.min * scale)), int(std::round(p.max * scale)));
             auto* reset = resetButton(this);
             const double current = m_values.value(key, p.def).toDouble();
@@ -788,6 +834,12 @@ void EffectPreview::start()
     });
 }
 
+QRect EffectPreview::previewArea() const
+{
+    // Los efectos solo cambian lo de dentro de la selección (sin selección, toda la capa).
+    return m_selection.isEmpty() ? QRect() : m_selection.bounds();
+}
+
 void EffectPreview::stop()
 {
     ++m_generation;
@@ -812,10 +864,14 @@ void EffectPreview::onFinished(const QImage& result, const ParamValues& values, 
         m_lastResult = result;
         m_lastValues = values;
         if (m_shown)
-            m_doc->setPreview(m_layer.get(), result);
+            m_doc->setPreview(m_layer.get(), result, previewArea());
     }
-    if (m_hasPending && !m_debounce.isActive())
-        start();
+    // Lo siguiente, después de un respiro para la interfaz (antes empezaba enseguida y, mientras se
+    // arrastraba un deslizador de un ajuste rápido, la ventana apenas tenía tiempo de repintarse).
+    if (m_hasPending && !m_debounce.isActive()) {
+        m_debounce.setInterval(16);
+        m_debounce.start();
+    }
     if (!m_running) {
         m_progressTimer.stop();
         emit progress(-1);
@@ -830,7 +886,7 @@ void EffectPreview::setShown(bool shown)
     if (!shown)
         m_doc->clearPreview();
     else if (!m_lastResult.isNull())
-        m_doc->setPreview(m_layer.get(), m_lastResult);
+        m_doc->setPreview(m_layer.get(), m_lastResult, previewArea());
 }
 
 QImage EffectPreview::finalResult(const ParamValues& values, QWidget* parent)
@@ -852,7 +908,9 @@ QImage applyEffectWithProgress(const Effect& effect, const QImage& src, const Se
     auto done = std::make_shared<std::atomic_bool>(false);
     ctx.progress = progress.get();
     QImage result;
-    std::thread worker([&, ctx] {
+    // (Con copias: mientras tanto la ventana sigue atendiendo eventos, y la capa de la que viene
+    // 'src' puede cambiar o desaparecer —la colaboración, el autoguardado...—.)
+    std::thread worker([&result, &effect, done, cancel, ctx, src = QImage(src), selection = Selection(selection), values] {
         parallel::enterBackground();
         result = Effects::apply(effect, src, selection, values, ctx, *cancel);
         done->store(true);

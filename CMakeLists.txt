@@ -308,6 +308,8 @@ add_library(kaintui STATIC
     src/app/dialogs/GifFramesDialog.cpp
     src/app/dialogs/IconPackEditor.cpp
     src/app/dialogs/ImageDialogs.cpp
+    src/app/dialogs/ReduceColorsDialog.cpp
+    src/app/MediaControls.cpp
     src/app/dialogs/PluginCatalogDialog.cpp
     src/app/dialogs/LanguageEditorDialog.cpp
     src/app/CustomLanguages.cpp

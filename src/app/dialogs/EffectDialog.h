@@ -76,6 +76,7 @@ private:
     void start();
     void stop();
     void onFinished(const QImage& result, const ParamValues& values, bool cancelled, int generation);
+    QRect previewArea() const;
 
     Document* m_doc;
     LayerPtr m_layer;

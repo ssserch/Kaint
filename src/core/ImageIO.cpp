@@ -465,6 +465,12 @@ QImage readImage(const QString& path, QString* error)
     QImageReader reader(path);
     reader.setAutoTransform(true);
     QImage image = reader.read();
+    // BMP de 2 bits por píxel (los escribe Kaint; Qt no los lee).
+    if (image.isNull() && suffix == QLatin1String("bmp")) {
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly))
+            image = BmpLow::decode(file.readAll());
+    }
     // «circle@2x.png»: Qt le pone devicePixelRatio 2 por el nombre; en Kaint, un píxel es un píxel.
     image.setDevicePixelRatio(1.0);
     // Lo que Qt no entiende (un HEIC llamado .jpg, por ejemplo): en Windows, con sus códecs, que
@@ -511,6 +517,8 @@ QImage decode(const QByteArray& data, const QString& path)
     image.loadFromData(data, writerFormat(suffix).constData());
     if (image.isNull())
         image.loadFromData(data);
+    if (image.isNull() && suffix == QLatin1String("bmp"))
+        image = BmpLow::decode(data);
     return image;
 }
 
@@ -615,8 +623,9 @@ int automaticBitDepth(const QImage& image)
     return 24;
 }
 
-QImage toIndexed8(const QImage& image, int dither, int alphaThreshold, bool transparentSlot, int algorithm)
+QImage toIndexed8(const QImage& image, int dither, int alphaThreshold, bool transparentSlot, int algorithm, int maxColors)
 {
+    maxColors = std::clamp(maxColors, 2, 256);
     // Paleta óptima con el mismo cuantificador que el efecto Cuantificar.
     const Effect* quantize = Effects::find(QStringLiteral("quantize"));
     QImage img = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
@@ -640,7 +649,7 @@ QImage toIndexed8(const QImage& image, int dither, int alphaThreshold, bool tran
     }
     if (quantize) {
         ParamValues v = Effects::defaults(*quantize);
-        v.insert(QStringLiteral("colors"), transparent || transparentSlot ? 255 : 256);
+        v.insert(QStringLiteral("colors"), transparent || transparentSlot ? maxColors - 1 : maxColors);
         v.insert(QStringLiteral("algorithm"), std::clamp(algorithm, 0, 1));
         v.insert(QStringLiteral("dither"), std::clamp(dither, 0, 8));
         const std::atomic_bool never{false};
@@ -675,6 +684,17 @@ QImage prepare(const QImage& flattened, const QString& path, const SaveOptions& 
 
     if (depth == 8)
         return toIndexed8(flattened, options.dither, options.alphaThreshold, false, options.quantization);
+    // BMP de 1, 2 y 4 bits (2, 4 y 16 colores, sin transparencia) y de 16 (X1R5G5B5).
+    if (suffix == QLatin1String("bmp") && (depth == 1 || depth == 2 || depth == 4 || depth == 16)) {
+        QImage opaque(flattened.size(), QImage::Format_RGB32);
+        opaque.fill(Qt::white);
+        QPainter p(&opaque);
+        p.drawImage(0, 0, flattened);
+        p.end();
+        if (depth == 16)
+            return opaque;
+        return toIndexed8(opaque, options.dither, options.alphaThreshold, false, options.quantization, 1 << depth);
+    }
     if (depth == 24) {
         QImage opaque(flattened.size(), QImage::Format_RGB32);
         opaque.fill(Qt::white);
@@ -712,6 +732,14 @@ QByteArray encode(const QImage& prepared, const QString& path, const SaveOptions
         return png;
     }
     const QString format = suffixOf(path);
+    // BMP con la profundidad elegida, tal cual (Qt escribía 4 bits si había pocos colores aunque se
+    // pidieran 8, y 24 si no había transparencia aunque se pidieran 32).
+    if (format == QLatin1String("bmp") && options.bitDepth > 0) {
+        const QByteArray bmp = BmpLow::encode(prepared, options.bitDepth);
+        if (bmp.isEmpty() && error)
+            *error = QObject::tr("No se pudo comprimir la imagen.");
+        return bmp;
+    }
     if (ModernFormats::canWrite(format))
         return ModernFormats::encode(format, prepared, options.quality, error);
     if (wicWrites(format))

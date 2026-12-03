@@ -51,6 +51,12 @@ struct StrokeParams {
     qreal taperOut = 0;
     // Sin presión (ratón o dedo): la velocidad hace de presión (más rápido, más fino).
     bool speedPressure = false;
+    // Desenfoque (0 a 1): el borde de cada toque más difuminado.
+    qreal blur = 0;
+    // Textura (en escala de grises, ya a su tamaño): donde es oscura, el trazo pinta menos; 'textureDepth'
+    // (0 a 1), cuánto. Se repite por toda la capa.
+    QImage texture;
+    qreal textureDepth = 0;
 
     // Simetría alrededor del centro de la imagen (como Ibis Paint): 0 ninguna, 1 espejo a izquierda y
     // derecha, 2 arriba y abajo, 3 las dos (cuatro copias), 4 radial ('symmetryCount' copias girando).

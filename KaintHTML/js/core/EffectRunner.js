@@ -8,6 +8,21 @@
 // vez: con un efecto lento, como Contorno, eso se notaba en cada cambio).
 
 export const MAX_WORKERS = Math.max(1, Math.min(8, (typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 4));
+
+// Cada hilo guarda su propia copia de la imagen: en el teléfono (Kaint.APK o poca memoria) y con
+// fotos grandes, varios hilos agotaban la memoria del WebView y el efecto no hacía nada.
+function workersFor(pixels) {
+    const lowMemory = (typeof window !== "undefined" && !!window.KaintAndroid)
+                      || (typeof navigator !== "undefined" && navigator.deviceMemory && navigator.deviceMemory <= 4);
+    let limit = MAX_WORKERS;
+    if (lowMemory)
+        limit = Math.min(limit, 2);
+    if (pixels > 8e6)
+        limit = Math.min(limit, lowMemory ? 1 : 3);
+    else if (pixels > 3e6 && lowMemory)
+        limit = Math.min(limit, 2);
+    return Math.max(1, limit);
+}
 const idle = [];
 let supported = typeof Worker !== "undefined";
 let runs = 0;
@@ -70,7 +85,7 @@ export function startEffect(effect, src, values, rect, info, onProgress = null) 
 
     clearTimeout(forgetTimer);
     const run = ++runs, w = src.width, h = src.height, srcId = sourceId(src);
-    const groups = effect.serial ? 1 : Math.min(MAX_WORKERS, Math.max(1, Math.ceil(rect.h / 16)));
+    const groups = effect.serial ? 1 : Math.min(workersFor(w * h), Math.max(1, Math.ceil(rect.h / 16)));
     // Franjas pequeñas: un hilo deja un cálculo cancelado al terminar la franja que tiene entre manos.
     const count = effect.serial ? 1 : Math.min(rect.h, groups * 16);
     const bands = [];

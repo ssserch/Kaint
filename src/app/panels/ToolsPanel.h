@@ -28,9 +28,15 @@ public:
 
 protected:
     void resizeEvent(QResizeEvent* e) override;
+    void changeEvent(QEvent* e) override;
+    void leaveEvent(QEvent* e) override;
 
 private:
     void onToolChanged(Tool* tool);
+    // Al cambiar de ventana (Alt+Tab, otro programa, otra imagen) con el puntero encima de un botón,
+    // Qt no siempre le avisa de que el puntero se fue y se quedaba pintado como «encima»: parecía que
+    // había dos herramientas elegidas. Se vuelve a mirar qué botón tiene de verdad el puntero.
+    void refreshHover();
     QSize cell() const;
     QSize sizeFor(int columns) const;
     void layoutButtons();

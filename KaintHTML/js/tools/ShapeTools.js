@@ -709,7 +709,24 @@ export class ShapesTool extends EditableTool {
             if (s.shapeStyle !== "fill") {
                 strokeStyle(ctx, s, paint(line));
                 ctx.lineWidth = lw;
-                if (solid) {
+                if (solid && s.shape === "rectangle") {
+                    // El rectángulo, con las esquinas en punta (como Paint.NET): un trazo cerrado con
+                    // uniones en inglete, no tramos sueltos con los extremos redondos.
+                    ctx.beginPath();
+                    for (const polyline of lines) {
+                        polyline.forEach((point, i) => {
+                            const [x, y] = place(point);
+                            if (i === 0)
+                                ctx.moveTo(x, y);
+                            else
+                                ctx.lineTo(x, y);
+                        });
+                        ctx.closePath();
+                    }
+                    ctx.lineJoin = "miter";
+                    ctx.miterLimit = 8;
+                    ctx.lineCap = "butt";
+                } else if (solid) {
                     ctx.beginPath();
                     for (const polyline of lines)
                         for (let i = 0; i + 1 < polyline.length; ++i) {
@@ -718,6 +735,8 @@ export class ShapesTool extends EditableTool {
                             ctx.lineTo(x1, y1);
                         }
                     ctx.lineCap = "round";
+                } else if (s.shape === "rectangle") {
+                    ctx.lineJoin = "miter";
                 }
                 ctx.stroke();
             }

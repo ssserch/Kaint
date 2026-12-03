@@ -77,6 +77,9 @@ public:
         m_resetHot = hot;
         return true;
     }
+    // El botón de devolver el punto de giro al centro, pulsado (como los botones, actúa al soltarlo).
+    void setResetPressed(bool pressed) { m_resetPressed = pressed; }
+    bool resetPressed() const { return m_resetPressed; }
 
     // Píxel a píxel: sin giro (o girado 90° o 270°), las esquinas del rectángulo transformado
     // quedan en píxeles enteros; con otros giros no se toca (girar alrededor del punto central no
@@ -93,6 +96,7 @@ private:
     QPointF m_pivot;
     QPointF m_localPivot;
     bool m_resetHot = false;
+    bool m_resetPressed = false;
     QList<SnapTarget> m_snapX, m_snapY;
     double m_snapTol = 0;
     QList<SnapLine> m_snapLines;

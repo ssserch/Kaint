@@ -20,7 +20,9 @@ QString rootDir();
 void setRootForTesting(const QString& dir);
 
 // Guarda las imágenes con cambios y borra las copias de las que ya no los tienen.
+// Se escribe en otro hilo (solo las que cambiaron desde la última copia); wait() espera a que termine.
 void save(const QList<Document*>& docs);
+void wait();
 void clear();
 // Copias de sesiones que ya no están abiertas (Kaint se cerró de golpe).
 QList<Entry> orphaned();

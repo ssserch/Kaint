@@ -58,6 +58,16 @@ export function programTitle() {
     return String(Settings.get("programTitle") || "").trim().slice(0, 60) || "Kaint";
 }
 
+// El nombre en la barra de título: «Kaint v1.2.1» (sin la última cifra si es 0: «Kaint v1.2»), solo
+// con el nombre de Kaint y si no se desactivó en Configuración.
+function titleProgram() {
+    const own = String(Settings.get("programTitle") || "").trim();
+    if (own || Settings.get("titleVersion") === false)
+        return programTitle();
+    const version = VERSION.split(".").length >= 3 && VERSION.endsWith(".0") ? VERSION.slice(0, -2) : VERSION;
+    return `Kaint v${version}`;
+}
+
 // El icono del programa (el de Kaint o el propio) en la pestaña, en la barra de título simulada y
 // al añadir la página a la pantalla de inicio.
 function applyProgramIcon() {
@@ -266,7 +276,7 @@ export class App extends EventTarget {
     applyTheme() {
         const root = document.documentElement;
         const key = JSON.stringify([Settings.get("colorScheme"), Settings.get("customTheme"), Settings.get("canvasBorderLight"),
-                                    Settings.get("canvasBorderDark"), Settings.get("titleBarColor"), Settings.get("win7Glass"), Settings.get("win8Color"),
+                                    Settings.get("canvasBorderDark"), Settings.get("titleBarColor"), Settings.get("titleBarMode"), Settings.get("win7Glass"), Settings.get("win8Color"),
                                     Settings.get("selectionColorLight"), Settings.get("selectionColorDark"),
                                     matchMedia("(prefers-color-scheme: dark)").matches]);
         if (this.themeKey !== key) {
@@ -286,7 +296,7 @@ export class App extends EventTarget {
 
     applySettings() {
         applyProgramIcon();
-        setWindowTitle(this.doc ? `${this.doc.isModified() ? "*" : ""}${this.doc.displayName()} - ${programTitle()}` : programTitle());
+        setWindowTitle(this.doc ? `${this.doc.isModified() ? "*" : ""}${this.doc.displayName()} - ${titleProgram()}` : titleProgram());
         this.applyTheme();
         applyAnimations();
         document.getElementById("workspace").classList.toggle("translucent", !!Settings.get("translucentPanels"));
@@ -384,7 +394,7 @@ export class App extends EventTarget {
         this.rebuildTabs();
         this.updateStatus();
         updateActions();
-        setWindowTitle(doc ? `${doc.isModified() ? "*" : ""}${doc.displayName()} - ${programTitle()}` : programTitle());
+        setWindowTitle(doc ? `${doc.isModified() ? "*" : ""}${doc.displayName()} - ${titleProgram()}` : titleProgram());
         this.updateCentralView();
     }
 
@@ -771,7 +781,7 @@ export class App extends EventTarget {
         strip.updateArrows();
         // La imagen actual, a la vista.
         this.doc?.tab?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-        setWindowTitle(this.doc ? `${this.doc.isModified() ? "*" : ""}${this.doc.displayName()} - ${programTitle()}` : programTitle());
+        setWindowTitle(this.doc ? `${this.doc.isModified() ? "*" : ""}${this.doc.displayName()} - ${titleProgram()}` : titleProgram());
     }
 
     makeTab(strip, doc) {
@@ -1197,7 +1207,7 @@ export class App extends EventTarget {
             }
             tab.title = doc.displayName();
             if (doc === this.doc)
-                setWindowTitle(`${doc.isModified() ? "*" : ""}${doc.displayName()} - ${programTitle()}`);
+                setWindowTitle(`${doc.isModified() ? "*" : ""}${doc.displayName()} - ${titleProgram()}`);
         };
         clearTimeout(doc.tabTimer);
         now ? paint() : (doc.tabTimer = setTimeout(paint, 400));
@@ -1543,13 +1553,33 @@ export class App extends EventTarget {
                                   r.left, r.bottom + 1);
                     });
                     // En Kaint.APK y las pantallas táctiles (sin el modo teléfono, que ya tiene el suyo):
-                    // Guardar y su flecha son un solo botón con todas las opciones de guardado.
+                    // un solo botón, sin flecha (no hacía falta: guardar ya pregunta todo lo necesario).
+                    // Manteniendo el dedo encima, las demás opciones de guardado.
                     const merged = el("button", { className: "tbutton touch-save", type: "button", title: tr("Guardar") },
-                                      [icon("document-save", 16), el("span", { className: "arrow", textContent: "▾" })]);
-                    merged.addEventListener("click", () => {
+                                      [icon("document-save", 16)]);
+                    let holdTimer = 0, held = false;
+                    const saveOptions = () => {
                         const r = merged.getBoundingClientRect();
                         popupMenu([this.actions.get("save"), this.actions.get("saveAs"), "-", this.actions.get("saveAll"), this.actions.get("saveAllAs")],
                                   r.left, r.bottom + 1);
+                    };
+                    merged.addEventListener("pointerdown", () => {
+                        held = false;
+                        clearTimeout(holdTimer);
+                        holdTimer = setTimeout(() => {
+                            held = true;
+                            saveOptions();
+                        }, 550);
+                    });
+                    for (const type of ["pointerup", "pointercancel", "pointerleave"])
+                        merged.addEventListener(type, () => clearTimeout(holdTimer));
+                    merged.addEventListener("contextmenu", (e) => e.preventDefault());
+                    merged.addEventListener("click", () => {
+                        if (held) {
+                            held = false;
+                            return;
+                        }
+                        this.actions.get("save").trigger();
                     });
                     const sync = () => {
                         arrow.disabled = !this.actions.get("save").isEnabled();
@@ -1670,7 +1700,7 @@ export class App extends EventTarget {
             else if (parseFloat(v) > 0) this.view.setZoom(parseFloat(v) / 100);
             this.updateZoomBox();
         });
-        this.zoomSlider = el("input", { type: "range", min: 0, max: 1000, step: 1, title: tr("Zum") });
+        this.zoomSlider = el("input", { type: "range", className: "zoom-slider", min: 0, max: 1000, step: 1, title: tr("Zum") });
         this.zoomSlider.addEventListener("input", () => {
             const t = Number(this.zoomSlider.value) / 1000;
             this.view.setZoom(Math.exp(Math.log(0.01) + t * (Math.log(64) - Math.log(0.01))));
@@ -2681,8 +2711,9 @@ export class App extends EventTarget {
     async canvasSize() {
         const doc = this.doc, r = await canvasSizeDialog(doc.width, doc.height, doc.dpi);
         if (r && (r.width !== doc.width || r.height !== doc.height || Math.abs(r.dpi - doc.dpi) > 1e-9))
+            // En el editor de GIF cada capa es un fotograma: lo nuevo, transparente en todos.
             this.resizeCanvas(r.width, r.height, r.anchor, tr("Tamaño del lienzo"), r.dpi,
-                              r.fill === 0 ? null : r.fill === 1 ? AppState.primary : AppState.secondary);
+                              r.fill === 0 || this.inGifEditor() ? null : r.fill === 1 ? AppState.primary : AppState.secondary);
     }
 
     // El lienzo de otro tamaño; anchor [0..2, 0..2] dice dónde queda la imagen. Lo nuevo de la capa

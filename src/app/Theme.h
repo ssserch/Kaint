@@ -27,8 +27,8 @@ namespace Theme {
 enum class Scheme { System = 0, Light = 1, Dark = 2, Kde = 3, Custom = 4, Windows98 = 5, Blue = 6, Windows7 = 7, WindowsXP = 8,
                     Windows98Alt = 9, Windows7Dark = 10, Windows8 = 11, Windows8Dark = 12, Windows7Basic = 13,
                     Windows7BasicDark = 14, Ubuntu = 15, UbuntuDark = 16, Gnome = 17, GnomeDark = 18, Mint = 19, MintDark = 20,
-                    Elementary = 21, ElementaryDark = 22 };
-constexpr int kLastScheme = 22;
+                    Elementary = 21, ElementaryDark = 22, CachyOS = 23 };
+constexpr int kLastScheme = 23;
 enum class ImageMode { Tile = 0, Center = 1, Stretch = 2, Fit = 3, Fill = 4 };
 enum class ButtonStyle { Flat = 0, Framed = 1, Rounded = 2 };
 enum class Density { Compact = 0, Normal = 1, Comfortable = 2 };
@@ -242,6 +242,13 @@ QColor inactiveTitleBarColor();
 // Windows (no válido: el del tema; en Windows, solo con la barra de título de Kaint). Se ve al
 // volver a aplicar el tema.
 void setCustomTitleBarColor(const QColor& color);
+// La barra superior del tema (Configuración, de fábrica): negra con los temas oscuros y blanca con
+// los claros y el Azul, como Paint.NET.
+void setAutomaticTitleBar(bool on);
+bool automaticTitleBar();
+// «Color del sistema» (Windows): el color de énfasis de Windows en la barra superior.
+void setSystemTitleBar(bool on);
+bool systemTitleBar();
 // Fuente de la interfaz elegida en Configuración (familia vacía o tamaño 0: los del sistema o del
 // tema). Se ve al volver a aplicar el tema.
 void setUiFont(const QString& family, int pointSize);

@@ -276,7 +276,10 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
     if (t.quality)
         row(tr("Calidad:"), (c.quality = barSlider(1, 100, initial.quality, schedule)));
     if (t.depth) {
-        const depths = [[0, tr("Automática")], ...(t.opaque ? [] : [[32, tr("32 bits")]]), [24, tr("24 bits")], [8, tr("8 bits")]];
+        // BMP: también 16 bits y con paleta de 16, 4 y 2 colores (como Kaint).
+        const bmp = ext === "bmp";
+        const depths = [[0, tr("Automática")], ...(t.opaque ? [] : [[32, tr("32 bits")]]), ...(bmp ? [[16, tr("16 bits")]] : []), [24, tr("24 bits")],
+                        [8, tr("8 bits")], ...(bmp ? [[4, tr("4 bits (16 colores)")], [2, tr("2 bits (4 colores)")], [1, tr("1 bit (2 colores)")]] : [])];
         c.depth = el("select", {}, depths.map(([v, text]) => el("option", { value: v, textContent: text })));
         c.depth.value = depths.some(([v]) => v === initial.bitDepth) ? initial.bitDepth : 0;
         c.depth.addEventListener("change", () => {
@@ -457,7 +460,7 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
     };
     function updateControls() {
         // El GIF siempre es de 8 bits.
-        const eight = (c.depth && Number(c.depth.value) === 8) || !!t.animation;
+        const eight = (c.depth && [8, 4, 2, 1].includes(Number(c.depth.value))) || !!t.animation;
         c.dither?.setEnabled(eight);
         c.threshold?.setEnabled(eight);
         c.thresholdNote?.classList.toggle("disabled", !eight);

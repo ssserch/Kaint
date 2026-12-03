@@ -147,6 +147,7 @@ AppSettings AppSettings::load()
     a.translucentPanels = get("translucentPanels", a.translucentPanels);
     a.translucentOverImage = get("translucentOverImage", a.translucentOverImage);
     a.overscroll = get("overscroll", a.overscroll);
+    a.smoothNavigation = get("smoothNavigation", a.smoothNavigation);
     a.autoScroll = get("autoScroll", a.autoScroll);
     a.autoSelectVisibleLayer = get("autoSelectVisibleLayer", a.autoSelectVisibleLayer);
     a.coloredToolIcons = get("coloredToolIcons", a.coloredToolIcons);
@@ -179,6 +180,7 @@ AppSettings AppSettings::load()
     a.wheelStep = std::clamp(get("wheelStep", a.wheelStep), 0, 3);
     a.stripFullHeight = get("stripFullHeight", a.stripFullHeight);
     a.boltBaitEffects = s.value(QStringLiteral("boltBaitEffects")).toStringList();
+    a.kaintFeatures = s.value(QStringLiteral("kaintFeatures")).toStringList();
     a.paletteTranslucent = get("paletteTranslucent", a.paletteTranslucent);
     a.panelStyle = std::clamp(get("panelStyle", a.panelStyle), 0, 1);
     a.panelBorder = std::clamp(get("panelBorder", a.panelBorder), 1, 12);
@@ -190,8 +192,24 @@ AppSettings AppSettings::load()
     if (a.uiFontSize < 6)
         a.uiFontSize = 0;
     a.titleBarColor = s.value(QStringLiteral("titleBarColor"), QColor()).value<QColor>();
+    // 1.2.1: el modo (antes solo había color propio o el del tema). Quien tenía un color propio
+    // elegido lo conserva; los demás pasan al automático, el de fábrica.
+    if (s.contains(QStringLiteral("titleBarMode"))) {
+        const int mode = get("titleBarMode", a.titleBarMode);
+        a.titleBarMode = mode == 2 || mode == 3 ? mode : 0;
+    } else {
+        const bool devBlack = s.contains(QStringLiteral("titleBlack121")) && a.titleBarColor == QColor(0, 0, 0);
+        a.titleBarMode = a.titleBarColor.isValid() && !devBlack ? 2 : 0;
+    }
+#ifndef Q_OS_WIN
+    if (a.titleBarMode == 3)
+        a.titleBarMode = 0;
+#endif
+    if (!a.titleBarColor.isValid())
+        a.titleBarColor = QColor(0, 0, 0);
     a.programTitle = s.value(QStringLiteral("programTitle")).toString().left(60);
     a.programIcon = s.value(QStringLiteral("programIcon")).toString();
+    a.titleVersion = get("titleVersion", a.titleVersion);
     a.selectionColorLight = s.value(QStringLiteral("selectionColorLight"), QColor()).value<QColor>();
     a.selectionColorDark = s.value(QStringLiteral("selectionColorDark"), QColor()).value<QColor>();
     a.uiStyle = std::clamp(get("uiStyle", a.uiStyle), 0, 1);
@@ -201,7 +219,7 @@ AppSettings AppSettings::load()
     // Los automáticos (6) son los de siempre; antes los hacían los de Windows 10 (0): esos pasan a
     // automáticos una vez (titleButtonsAuto), para que con Windows 7 o XP sigan siendo los del tema.
     const int defaultButtons = 6;
-    int buttons = s.contains(QStringLiteral("titleButtons")) ? std::clamp(get("titleButtons", defaultButtons), -1, 8)
+    int buttons = s.contains(QStringLiteral("titleButtons")) ? std::clamp(get("titleButtons", defaultButtons), -1, 9)
                                                              : defaultButtons;
     if (buttons == 0 && !s.contains(QStringLiteral("titleButtonsAuto")))
         buttons = 6;
@@ -293,6 +311,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("translucentPanels"), translucentPanels);
     s.setValue(QStringLiteral("translucentOverImage"), translucentOverImage);
     s.setValue(QStringLiteral("overscroll"), overscroll);
+    s.setValue(QStringLiteral("smoothNavigation"), smoothNavigation);
     s.setValue(QStringLiteral("autoScroll"), autoScroll);
     s.setValue(QStringLiteral("autoSelectVisibleLayer"), autoSelectVisibleLayer);
     s.setValue(QStringLiteral("coloredToolIcons"), coloredToolIcons);
@@ -313,6 +332,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("wheelStep"), wheelStep);
     s.setValue(QStringLiteral("stripFullHeight"), stripFullHeight);
     s.setValue(QStringLiteral("boltBaitEffects"), boltBaitEffects);
+    s.setValue(QStringLiteral("kaintFeatures"), kaintFeatures);
     s.setValue(QStringLiteral("paletteTranslucent"), paletteTranslucent);
     s.remove(QStringLiteral("allPaletteColors"));
     s.setValue(QStringLiteral("panelStyle"), panelStyle);
@@ -321,8 +341,10 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("uiFontFamily"), uiFontFamily);
     s.setValue(QStringLiteral("uiFontSize"), uiFontSize);
     s.setValue(QStringLiteral("titleBarColor"), titleBarColor);
+    s.setValue(QStringLiteral("titleBarMode"), titleBarMode);
     s.setValue(QStringLiteral("programTitle"), programTitle);
     s.setValue(QStringLiteral("programIcon"), programIcon);
+    s.setValue(QStringLiteral("titleVersion"), titleVersion);
     s.setValue(QStringLiteral("selectionColorLight"), selectionColorLight);
     s.setValue(QStringLiteral("selectionColorDark"), selectionColorDark);
     s.setValue(QStringLiteral("customWindowFrame"), customFrame);
@@ -697,6 +719,27 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
     QPushButton* close = box->addButton(tr("Cerrar"), QDialogButtonBox::AcceptRole);
     close->setDefault(true);
     connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    // Reinicio completo: toda la configuración de fábrica (pregunta antes, por si se pulsa sin querer).
+    QPushButton* resetEverything = box->addButton(tr("Restablecer toda la configuración…"), QDialogButtonBox::ResetRole);
+    resetEverything->setToolTip(tr("Borra toda la configuración de Kaint (tema, ventanas, atajos, herramientas...) y lo "
+                                   "reinicia como recién instalado."));
+    connect(resetEverything, &QPushButton::clicked, this, [this] {
+        QMessageBox ask(QMessageBox::Warning, tr("Restablecer toda la configuración"),
+                        tr("Se borrará toda la configuración de Kaint y se reiniciará como recién instalado: el tema, las "
+                           "ventanas, los atajos de teclado, las opciones de las herramientas y todo lo demás."),
+                        QMessageBox::NoButton, this);
+        ask.setInformativeText(tr("Las imágenes abiertas se cerrarán (antes se pregunta si quieres guardar los cambios). Los "
+                                  "complementos, las fuentes y los paquetes de iconos instalados se conservan.\n\n¿Restablecer "
+                                  "toda la configuración?"));
+        QPushButton* yes = ask.addButton(tr("Restablecer y reiniciar"), QMessageBox::DestructiveRole);
+        ask.addButton(QMessageBox::Cancel);
+        ask.setDefaultButton(QMessageBox::Cancel);
+        ask.exec();
+        if (ask.clickedButton() != yes)
+            return;
+        m_resetAll = true;
+        accept();
+    });
 
     auto* top = new QHBoxLayout;
     top->addWidget(m_sections);
@@ -811,6 +854,8 @@ QWidget* SettingsDialog::createInterfacePage()
     check(tr("Desplazamiento más allá del borde de la imagen (overscroll)"), &AppSettings::overscroll,
           tr("Permite ver un margen alrededor de la imagen; así el zum hacia el cursor funciona también en las esquinas."));
     check(tr("Desplazamiento automático al dibujar en el borde de la ventana"), &AppSettings::autoScroll);
+    check(tr("Zum y desplazamiento suaves"), &AppSettings::smoothNavigation,
+          tr("Con la rueda del ratón, el zum y el desplazamiento se animan en lugar de saltar (como PhotoCraft)."));
     check(tr("Seleccionar automáticamente la capa visible más cercana tras ocultar una capa"),
           &AppSettings::autoSelectVisibleLayer);
     check(tr("Iconos de herramientas con los colores activos"), &AppSettings::coloredToolIcons,
@@ -913,6 +958,8 @@ QWidget* SettingsDialog::createInterfacePage()
     addScheme(tr("Ubuntu oscuro"), Theme::Scheme::UbuntuDark, tr("Yaru oscuro."));
     addScheme(tr("GNOME"), Theme::Scheme::Gnome, tr("Adwaita: el azul de GNOME y sus botones redondos grises."));
     addScheme(tr("GNOME oscuro"), Theme::Scheme::GnomeDark, tr("Adwaita oscuro."));
+    addScheme(tr("CachyOS"), Theme::Scheme::CachyOS,
+              tr("El de CachyOS: gris oscuro, el turquesa de su logo y sus botones de ventana finos, en forma de flecha."));
     addScheme(tr("Linux Mint"), Theme::Scheme::Mint, tr("Mint-Y: el verde de Linux Mint."));
     addScheme(tr("Linux Mint oscuro"), Theme::Scheme::MintDark, tr("Mint-Y oscuro."));
     addScheme(tr("elementary OS"), Theme::Scheme::Elementary, tr("El azul arándano de elementary y sus botones redondos."));
@@ -1434,6 +1481,16 @@ QWidget* SettingsDialog::createInterfacePage()
     programRow->addWidget(programReset);
     mark(tr("Programa y colores"));
     page.layout->addWidget(programRowWidget);
+    {
+        auto* box = new QCheckBox(tr("Mostrar la versión junto al nombre en la barra de título"), page.widget);
+        box->setToolTip(tr("«Kaint v%1». Solo con el nombre de Kaint (no con un nombre propio).").arg(QStringLiteral(KAINT_VERSION)));
+        box->setChecked(m_settings.titleVersion);
+        connect(box, &QCheckBox::toggled, this, [this](bool on) {
+            m_settings.titleVersion = on;
+            changed();
+        });
+        page.layout->addWidget(box);
+    }
 
     // El color de la barra superior (y de las cabeceras de las ventanas), como el color de énfasis
     // en las barras de título de Windows. En Windows, con la barra de título de Kaint (sin ella, la
@@ -1441,24 +1498,36 @@ QWidget* SettingsDialog::createInterfacePage()
     auto* titleRowWidget = new QWidget(page.widget);
     auto* titleRow = new QHBoxLayout(titleRowWidget);
     titleRow->setContentsMargins(0, 0, 0, 0);
-    auto* ownTitle = new QCheckBox(tr("Color propio en la barra superior:"), page.widget);
-    ownTitle->setToolTip(tr("Como «Mostrar el color de énfasis en las barras de título» de Windows: la fila de los "
-                            "menús y las cabeceras de las ventanas llevan este color (los temas Windows 98, XP y 7 tienen sus "
-                            "propias barras)."));
+    auto* titleMode = new QComboBox(page.widget);
+    titleMode->addItem(tr("La del tema"), 0);
+    titleMode->setItemData(0, tr("Como Paint.NET: negra con los temas oscuros y blanca con los claros y el Azul."), Qt::ToolTipRole);
+    titleMode->addItem(tr("Color propio"), 2);
+    titleMode->setItemData(1, tr("Como «Mostrar el color de énfasis en las barras de título» de Windows: la fila de los menús y "
+                                 "las cabeceras de las ventanas llevan este color."),
+                           Qt::ToolTipRole);
+#ifdef Q_OS_WIN
+    titleMode->addItem(tr("Color del sistema"), 3);
+    titleMode->setItemData(2, tr("El color de énfasis de Windows (Configuración de Windows > Personalización > Colores)."),
+                           Qt::ToolTipRole);
+#endif
+    titleMode->setCurrentIndex(std::max(0, titleMode->findData(m_settings.titleBarMode)));
+    titleMode->setToolTip(tr("El color de la fila de los menús y de las cabeceras de las ventanas (los temas Windows 98, XP, 7 "
+                             "y 8 y los de Linux tienen sus propias barras)."));
     auto* titleColor = new ColorButton(page.widget);
-    titleColor->setColor(m_settings.titleBarColor.isValid() ? m_settings.titleBarColor : QColor(0x74, 0x4d, 0xa9));
-    ownTitle->setChecked(m_settings.titleBarColor.isValid());
-    titleColor->setEnabled(ownTitle->isChecked());
-    titleRow->addWidget(ownTitle);
+    titleColor->setColor(m_settings.titleBarColor.isValid() ? m_settings.titleBarColor : QColor(0, 0, 0));
+    titleColor->setEnabled(m_settings.titleBarMode == 2);
+    titleRow->addWidget(new QLabel(tr("Barra superior:"), page.widget));
+    titleRow->addWidget(titleMode);
     titleRow->addWidget(titleColor);
     titleRow->addStretch();
     page.layout->addWidget(titleRowWidget);
-    auto applyTitle = [this, ownTitle, titleColor] {
-        titleColor->setEnabled(ownTitle->isChecked());
-        m_settings.titleBarColor = ownTitle->isChecked() ? titleColor->color() : QColor();
+    auto applyTitle = [this, titleMode, titleColor] {
+        m_settings.titleBarMode = titleMode->currentData().toInt();
+        titleColor->setEnabled(m_settings.titleBarMode == 2);
+        m_settings.titleBarColor = titleColor->color();
         changed();
     };
-    connect(ownTitle, &QCheckBox::toggled, this, applyTitle);
+    connect(titleMode, &QComboBox::currentIndexChanged, this, applyTitle);
     connect(titleColor, &ColorButton::colorChanged, this, applyTitle);
 
     // El color de selección de los temas Claro y Oscuro (lo elegido en las ventanas, la barra
@@ -1567,6 +1636,7 @@ QWidget* SettingsDialog::createInterfacePage()
         {5, QStringLiteral("Windows 98"), tr("Grises en relieve.")},
         {7, QStringLiteral("Windows 8"), tr("Planos, con cerrar rojo y ancho colgando del borde de arriba.")},
         {8, tr("GNOME"), tr("Círculos grises, como los de GNOME, Ubuntu, Mint y elementary.")},
+        {9, QStringLiteral("CachyOS"), tr("Finos y sin fondo, como los de CachyOS: flechas para minimizar y maximizar y una cruz.")},
     };
     for (const auto& st : styles) {
         buttonsStyle->addItem(st.name, st.id);
@@ -2387,9 +2457,11 @@ QWidget* SettingsDialog::createPluginsPage()
     connect(browse, &QPushButton::clicked, this, [this] {
         PluginCatalogDialog dlg(this);
         dlg.setEnabledBuiltins(m_settings.boltBaitEffects);
+        dlg.setEnabledFeatures(m_settings.kaintFeatures);
         dlg.exec();
-        if (dlg.enabledBuiltins() != m_settings.boltBaitEffects) {
+        if (dlg.enabledBuiltins() != m_settings.boltBaitEffects || dlg.enabledFeatures() != m_settings.kaintFeatures) {
             m_settings.boltBaitEffects = dlg.enabledBuiltins();
+            m_settings.kaintFeatures = dlg.enabledFeatures();
             changed();
         }
         refreshPlugins();

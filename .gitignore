@@ -46,4 +46,9 @@ third_party/pdn5/**/obj/
 src/pdnhost5/bin/
 src/pdnhost5/obj/
 aero.msstyles
-teststuff/-
+photoc/
+prs/
+tiled_test/
+
+PLAN-1.2.1.md
+HANDOFF-WINDOWS.md

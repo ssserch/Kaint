@@ -58,7 +58,9 @@ bool isAnimation(const QString& path);
 bool isIcon(const QString& path);
 // Paleta de 8 bits óptima (255 colores y uno transparente si hace falta; con 'transparentSlot'
 // siempre se reserva el transparente).
-QImage toIndexed8(const QImage& image, int dither, int alphaThreshold, bool transparentSlot = false, int algorithm = 1);
+// 'maxColors': como mucho esos colores (2 a 256; los BMP de 1, 2 y 4 bits).
+QImage toIndexed8(const QImage& image, int dither, int alphaThreshold, bool transparentSlot = false, int algorithm = 1,
+                  int maxColors = 256);
 // Fotogramas de un GIF animado: las capas visibles, la de abajo primero. Con 'withHidden',
 // también las ocultas (marcadas con Frame::hidden).
 QList<Gif::Frame> animationFrames(const Document* doc, int defaultDelay, bool withHidden = false);

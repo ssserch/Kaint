@@ -5,6 +5,7 @@
 
 #include "app/AppState.h"
 #include "app/Icons.h"
+#include "app/Theme.h"
 #include "app/tools/RetouchTools.h"
 #include "app/tools/ToolManager.h"
 #include "app/widgets/BarSlider.h"
@@ -28,6 +29,7 @@
 #include <QMenu>
 #include <QPainter>
 #include <QSpinBox>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -1102,16 +1104,27 @@ ToolOptionsBar::ToolOptionsBar(ToolManager* manager, QWidget* parent)
     m_finish = addWidget(finish);
 
     // Altura fija: así el lienzo no salta al cambiar de herramienta.
-    int tallest = 0;
-    for (QAction* a : actions())
-        if (QWidget* w = widgetForAction(a))
-            tallest = std::max(tallest, w->sizeHint().height());
-    setFixedHeight(tallest + 2 * (contentsMargins().top() + layout()->contentsMargins().top()) + 6);
+    fitHeight();
+    connect(Theme::notifier(), &Theme::Notifier::changed, this, [this] { QTimer::singleShot(0, this, &ToolOptionsBar::fitHeight); });
 
     connect(manager, &ToolManager::toolChanged, this, &ToolOptionsBar::onToolChanged);
     connect(AppState::instance(), &AppState::toolSettingsChanged, this, &ToolOptionsBar::updateDependent);
     if (manager->current())
         onToolChanged(manager->current());
+}
+
+void ToolOptionsBar::fitHeight()
+{
+    ensurePolished();
+    int tallest = 0;
+    for (QAction* a : actions())
+        if (QWidget* w = widgetForAction(a)) {
+            w->ensurePolished();
+            tallest = std::max(tallest, w->sizeHint().height());
+        }
+    // (Como la de Paint.NET: los campos con un píxel de aire arriba y abajo; antes eran 6 y la fila
+    // quedaba bastante más alta que la suya.)
+    setFixedHeight(tallest + 2 * (contentsMargins().top() + layout()->contentsMargins().top()) + 2);
 }
 
 void ToolOptionsBar::onToolChanged(Tool* tool)

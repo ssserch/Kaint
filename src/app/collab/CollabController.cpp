@@ -695,7 +695,9 @@ void CollabController::askAdmission(const Collab::Peer& peer)
 
 void CollabController::updateStatusWidget()
 {
-    if (!isActive()) {
+    // (Con otra imagen delante no: antes seguían ahí y se podía chatear o sugerir cambios desde una
+    // imagen que no es la de la sesión.)
+    if (!isActive() || (m_currentDocument && m_session->document() && m_currentDocument() != m_session->document())) {
         m_status->hide();
         return;
     }

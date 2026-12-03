@@ -1,12 +1,15 @@
 #include "app/panels/HistoryPanel.h"
 
 #include "app/Icons.h"
+#include "app/Theme.h"
 #include "core/Commands.h"
 #include "core/Document.h"
 
 #include <QAction>
 #include <QHBoxLayout>
 #include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
 #include <QStyledItemDelegate>
 #include <QToolButton>
 #include <QUndoGroup>
@@ -51,6 +54,50 @@ private:
 
 } // namespace
 
+namespace {
+
+// Las flechas de deshacer y rehacer de la ventana Historial de Paint.NET: un arco que sube y baja
+// con la punta abajo (hacia atrás o hacia delante), azules y, sin nada que deshacer, grises.
+QPixmap historyArrowPixmap(bool forward, const QColor& color, qreal dpr)
+{
+    const int side = 16;
+    QPixmap pm(QSize(side, side) * dpr);
+    pm.setDevicePixelRatio(dpr);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    if (forward) {
+        p.translate(side, 0);
+        p.scale(-1, 1);
+    }
+    // El arco: de abajo a la derecha, por arriba, hasta la izquierda.
+    QPainterPath arc;
+    arc.moveTo(12.5, 12.5);
+    arc.cubicTo(13.5, 6.5, 10, 3.5, 7.5, 3.5);
+    arc.cubicTo(5, 3.5, 3.4, 5.2, 3.2, 8.2);
+    p.setPen(QPen(color, 1.9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+    p.drawPath(arc);
+    // La punta, hacia abajo.
+    p.setPen(Qt::NoPen);
+    p.setBrush(color);
+    p.drawPolygon(QPolygonF{QPointF(0.2, 7.6), QPointF(6.2, 7.6), QPointF(3.2, 12.2)});
+    return pm;
+}
+
+QIcon historyArrow(bool forward)
+{
+    const bool dark = Theme::active().dark;
+    QIcon icon;
+    for (qreal dpr : {1.0, 2.0}) {
+        icon.addPixmap(historyArrowPixmap(forward, dark ? QColor(0x6c, 0xae, 0xf0) : QColor(0x1f, 0x6f, 0xc5), dpr), QIcon::Normal);
+        icon.addPixmap(historyArrowPixmap(forward, dark ? QColor(0x6a, 0x6a, 0x6a) : QColor(0xa8, 0xa8, 0xa8), dpr), QIcon::Disabled);
+    }
+    return icon;
+}
+
+} // namespace
+
 HistoryPanel::HistoryPanel(QUndoGroup* group, QAction* undo, QAction* redo, QWidget* parent)
     : QWidget(parent)
     , m_group(group)
@@ -84,10 +131,22 @@ HistoryPanel::HistoryPanel(QUndoGroup* group, QAction* undo, QAction* redo, QWid
     };
     m_jumps.append(jumpButton("media-skip-backward", tr("Volver al principio"), false));
     buttons->addWidget(m_jumps.last());
+    // Con las flechas de la ventana Historial de Paint.NET (no las del menú Edición): los botones
+    // siguen a la acción (activada o no, su texto) y la ejecutan.
     for (QAction* a : {undo, redo}) {
         auto* b = new QToolButton(this);
-        b->setDefaultAction(a);
+        const bool forward = a == redo;
         b->setAutoRaise(true);
+        b->setIcon(historyArrow(forward));
+        auto sync = [b, a] {
+            b->setEnabled(a->isEnabled());
+            b->setToolTip(a->toolTip());
+            b->setVisible(a->isVisible());
+        };
+        sync();
+        connect(a, &QAction::changed, b, sync);
+        connect(b, &QToolButton::clicked, a, &QAction::trigger);
+        connect(Theme::notifier(), &Theme::Notifier::changed, b, [b, forward] { b->setIcon(historyArrow(forward)); });
         buttons->addWidget(b);
     }
     m_jumps.append(jumpButton("media-skip-forward", tr("Avanzar hasta el final"), true));

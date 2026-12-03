@@ -12,8 +12,9 @@ export const Categories = {
     photo: "Fotografía", render: "Representación", stylize: "Estilizado",
     // Los de las funciones de PhotoCraft (Extras.js).
     brushstrokes: "Trazos de pincel", sketch: "Bosquejo", texture: "Textura",
-    // Los de las aplicaciones de dibujo del móvil (como los filtros de ibis Paint), con código propio.
-    mobile: "Estilo ibis Paint",
+    // Los de las aplicaciones de dibujo del móvil, con código propio. Van con las funciones de
+    // PhotoCraft (solo se ven con ellas activadas).
+    mobile: "Estilo móvil",
 };
 
 // --- Parámetros ---------------------------------------------------------------------------
@@ -1234,7 +1235,7 @@ const adjustments = [
         params: [
             withProps(P.int("hue", "Matiz", -180, 180, 0),
                       { gradient: [[0, 255, 255], [0, 0, 255], [255, 0, 255], [255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255]] }),
-            withProps(P.int("saturation", "Saturación", 0, 200, 100), { gradient: [[128, 128, 128], [255, 40, 40], [255, 0, 0]] }),
+            withProps(P.int("saturation", "Saturación", 0, 200, 100), { gradient: [[0, 255, 255], [0, 0, 255], [255, 0, 255], [255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255]], gradientFade: true }),
             withProps(P.int("lightness", "Claridad", -100, 100, 0), { gradient: [[0, 0, 0], [128, 128, 128], [255, 255, 255]] }),
         ],
         run(a) {
@@ -4359,7 +4360,7 @@ const boltBaitAliases = [["bbEdgeDetectClassic", "Detección de bordes clásica"
         return e ? { ...e, id, name, origin: "BoltBait", shortcut: undefined } : null;
     }).filter(Boolean);
 
-// --- Estilo ibis Paint (para la versión del móvil, Kaint.APK) ------------------------------
+// --- Estilo móvil (con las funciones de PhotoCraft) ---------------------------------------
 // Filtros que se usan mucho en las aplicaciones de dibujo del móvil, escritos para Kaint.
 
 // Generador pseudoaleatorio pequeño (mulberry32): el mismo resultado con la misma semilla.
@@ -4452,7 +4453,7 @@ const mobileEffects = [
 ];
 
 export const Effects = [...adjustments, ...artistic, ...blurs, ...color, ...distort, ...noise, ...object, ...photo, ...render, ...stylize, ...layer, ...pdn52,
-                        ...extraEffects, ...boltBaitEffects, ...boltBaitAliases, ...mobileEffects]
+                        ...extraEffects, ...boltBaitEffects, ...boltBaitAliases, ...mobileEffects.map((e) => ({ ...e, origin: "PhotoCraft" }))]
     .map((e) => ({
         ...e, builtin: true,
         render(src, values, r, info) { return runBuiltin(this, src, values, r, info); },

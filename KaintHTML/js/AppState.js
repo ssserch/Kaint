@@ -4,7 +4,8 @@
 import { remember } from "./Settings.js";
 
 export const defaultTools = () => ({
-    brushSize: 10,
+    // (De fábrica 2, como Paint.NET y Kaint.)
+    brushSize: 2,
     hardness: 75,
     // Separación entre sellos (% del diámetro), suavizado del trazo y presión del lápiz (como Kaint).
     spacing: 15,

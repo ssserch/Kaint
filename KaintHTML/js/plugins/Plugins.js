@@ -624,15 +624,35 @@ export const Plugins = {
             description: text(e.description, "", 500), website: text(e.website, "", 300),
             effects: Array.isArray(e.effects) ? e.effects.map((x) => text(x, "", 80)) : [],
             builtin: Array.isArray(e.builtin) ? e.builtin.filter((x) => typeof x === "string") : [],
+            license: text(e.license, "", 120), feature: text(e.feature, "", 40),
             files: (Array.isArray(e.files) ? e.files : []).map((f) => ({
                 path: f.path, sha256: f.sha256, size: Number(f.size) || 0,
                 url: typeof f.url === "string" && f.url.startsWith("https://") ? f.url : new URL(String(f.path), KAINT_CATALOG_BASE).href,
             })),
-        })).filter((e) => e.id && e.author && (e.files.length || e.builtin.length) && e.files.every((f) => safe(f.path) && /^[a-f0-9]{64}$/.test(f.sha256)));
-        return { photocraft: read(catalog.photocraft), paintnet: read(catalog.paintnet) };
+        })).filter((e) => e.id && e.author && (e.files.length || e.builtin.length || e.feature) && e.files.every((f) => safe(f.path) && /^[a-f0-9]{64}$/.test(f.sha256)));
+        // La sección Kaint (complementos hechos para Kaint): si el catálogo de internet todavía no la
+        // tiene, la de la copia que trae Kaint.HTML.
+        let kaint = read(catalog.kaint);
+        if (!kaint.length) {
+            try {
+                kaint = read((await (await fetch(KAINT_CATALOG_BUNDLED)).json()).kaint);
+            } catch {
+                kaint = [];
+            }
+        }
+        return { kaint, photocraft: read(catalog.photocraft), paintnet: read(catalog.paintnet) };
     },
 
     // Un filtro de PhotoCraft del catálogo de Kaint (un solo archivo .wasm).
+    // Un paquete de paint.js de la sección Kaint del catálogo de Kaint.
+    async installKaintFromCatalog(entry) {
+        const f = entry.files[0];
+        const bytes = await this.download(f.url, 5 * 1024 * 1024);
+        if (await sha256(bytes) !== f.sha256)
+            throw new Error(tr("El complemento descargado no coincide con el del catálogo: no se instaló nada."));
+        return this.install(new File([bytes], f.path.split("/").pop()), entry);
+    },
+
     async installCraftFromCatalog(entry) {
         const f = entry.files[0];
         const bytes = await this.download(f.url, 16 * 1024 * 1024);

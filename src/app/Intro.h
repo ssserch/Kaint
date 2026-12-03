@@ -29,7 +29,8 @@ protected:
     bool eventFilter(QObject* watched, QEvent* e) override;
 
 private:
-    Intro(QWidget* window, bool skippable, const QString& video, std::function<void()> done);
+    // 'hint': la primera vez (no con «siempre»), el aviso de cómo saltarla unos segundos.
+    Intro(QWidget* window, bool skippable, bool hint, const QString& video, std::function<void()> done);
     void finish();
     void step();
 
@@ -37,6 +38,9 @@ private:
     // Los fotogramas, convertidos y escalados en otro hilo (Intro.cpp).
     std::shared_ptr<IntroFrames> m_frames;
     bool m_skippable = false;
+    bool m_hint = false;
+    QElapsedTimer m_hintClock;
+    QRect hintRect() const;
     bool m_holding = false;
     bool m_finishing = false;
     double m_progress = 0;

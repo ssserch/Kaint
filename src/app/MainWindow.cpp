@@ -8,6 +8,7 @@
 #include "app/collab/CollabController.h"
 #include "app/collab/CollabProtocol.h"
 #include "app/Icons.h"
+#include "app/MediaControls.h"
 #include "app/Recovery.h"
 #include "app/Shortcuts.h"
 #include "app/UserFonts.h"
@@ -26,6 +27,7 @@
 #include "app/GifExport.h"
 #include "app/widgets/BrushAdvanced.h"
 #include "app/dialogs/ImageDialogs.h"
+#include "app/dialogs/ReduceColorsDialog.h"
 #include "app/dialogs/SaveAllDialog.h"
 #include "app/widgets/BarSlider.h"
 #include "app/dialogs/SaveConfigDialog.h"
@@ -95,6 +97,8 @@
 #include <QNetworkRequest>
 #include <QLinearGradient>
 #include <QPainter>
+#include <QPainterPath>
+#include <functional>
 #include <QPointer>
 #include <QPrintPreviewDialog>
 #include <QPrintPreviewWidget>
@@ -123,6 +127,7 @@
 #include <QUrl>
 
 #include <atomic>
+#include <QtMath>
 #include <cmath>
 #include <thread>
 
@@ -379,10 +384,20 @@ public:
         return QTabBar::eventFilter(watched, e);
     }
 
+    // A lo alto de toda la fila, la tira pide solo el alto mínimo: la altura la ponen las filas que
+    // cubre. (Sus pestañas miden lo que mide la tira, y si la tira pedía ese mismo alto, nunca podía
+    // encoger: al maximizar, la fila del título pasa de 30 a 23 px y lo que sobraba se repartía entre
+    // los menús y la barra de herramientas, que quedaban más separados que en modo ventana.)
+    QSize sizeHint() const override
+    {
+        const QSize hint = QTabBar::sizeHint();
+        return m_fullHeight ? QSize(hint.width(), kMinFullThumb + 2 * kPadY) : hint;
+    }
+
     QSize minimumSizeHint() const override
     {
         const QSize min = QTabBar::minimumSizeHint();
-        return QSize(std::min(min.width(), sizeHint().width()), min.height());
+        return QSize(std::min(min.width(), sizeHint().width()), m_fullHeight ? kMinFullThumb + 2 * kPadY : min.height());
     }
 
     void setFullHeight(bool on)
@@ -403,7 +418,8 @@ public:
     {
         if (!m_fullHeight)
             return iconSize();
-        const int h = std::max(iconSize().height(), height() - 2 * kPadY - kTopGap);
+        // (A lo alto de la fila: lo que haya, aunque sea menos que el tamaño de las miniaturas.)
+        const int h = std::max(kMinFullThumb, height() - 2 * kPadY - kTopGap);
         // Casi cuadrado, como paint.rs: una imagen apaisada deja hueco arriba.
         return QSize(std::max(iconSize().width(), h * 26 / 25), h);
     }
@@ -506,8 +522,10 @@ protected:
         Q_UNUSED(index);
         const QSize base = iconSize() + QSize(2 * kPadX, 2 * kPadY);
         // A lo alto de toda la fila de arriba: el recuadro llega arriba del todo (el mismo para
-        // todas las imágenes).
-        return m_fullHeight ? QSize(thumbBox().width() + 2 * kPadX, std::max(base.height(), height())) : base;
+        // todas las imágenes). La tira no hace crecer la fila: antes pedía la altura de la miniatura
+        // entera (48 px y el borde) y, sin la barra de título de Kaint (en Windows, de fábrica), los
+        // menús y la barra de herramientas quedaban mucho más separados que en Paint.NET.
+        return m_fullHeight ? QSize(thumbBox().width() + 2 * kPadX, std::max(kMinFullThumb + 2 * kPadY, height())) : base;
     }
 
     // Las flechas de los bordes (como en Paint.NET), solo hacia donde quedan imágenes cortadas. Las
@@ -1349,6 +1367,8 @@ private:
     static constexpr int kPadY = 5;
     // A lo alto de toda la fila: algo de recuadro libre arriba (la miniatura, algo más pequeña).
     static constexpr int kTopGap = 0;
+    // A lo alto de toda la fila: la miniatura más pequeña (lo que pide la tira como mínimo).
+    static constexpr int kMinFullThumb = 30;
     int m_hoverTab = -1;
     bool m_hoverClose = false;
     bool m_fullHeight = false;
@@ -1586,9 +1606,7 @@ protected:
         }
         if (!showPluginIcons())
             return;
-        const QIcon icon = Icons::theme({"settings-plugins", "preferences-plugin", "application-x-addon"});
-        if (icon.isNull())
-            return;
+        static const QIcon icon = pluginPiece();
         for (QAction* a : actions()) {
             if (!a->isVisible() || !a->property("kaintPlugin").toBool())
                 continue;
@@ -1601,6 +1619,35 @@ protected:
     }
 
 private:
+    // La pieza de puzle de los complementos, dibujada a su tamaño (la imagen de 24 px reducida a 16
+    // se veía borrosa): la verde de los menús de Paint.NET.
+    static QIcon pluginPiece()
+    {
+        QIcon icon;
+        for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
+            for (const auto& [mode, color] : {std::pair{QIcon::Normal, QColor(104, 164, 144)}, std::pair{QIcon::Disabled, QColor(120, 120, 120)}}) {
+                QPixmap pm(QSize(kIcon, kIcon) * dpr);
+                pm.setDevicePixelRatio(dpr);
+                pm.fill(Qt::transparent);
+                QPainter p(&pm);
+                p.setRenderHint(QPainter::Antialiasing);
+                QPainterPath piece;
+                piece.addRect(QRectF(3, 5, 9.5, 9.5));
+                QPainterPath knobs;
+                knobs.addEllipse(QPointF(7.75, 4.2), 2.1, 2.1);
+                knobs.addEllipse(QPointF(13.3, 9.75), 2.1, 2.1);
+                QPainterPath holes;
+                holes.addEllipse(QPointF(3, 9.75), 1.6, 1.6);
+                holes.addEllipse(QPointF(7.75, 14.5), 1.6, 1.6);
+                piece = piece.united(knobs).subtracted(holes);
+                p.fillPath(piece, color);
+                p.end();
+                icon.addPixmap(pm, mode);
+            }
+        }
+        return icon;
+    }
+
     static constexpr int kIcon = 16;
     // La columna de los iconos (hasta la línea), lo que deja Qt delante del icono y el margen
     // derecho (la flecha de los submenús o la pieza de los complementos).
@@ -1726,6 +1773,7 @@ MainWindow::MainWindow()
     m_gifEditor = new GifEditor(m_central);
     m_central->addWidget(m_gifEditor);
     connect(m_gifEditor, &GifEditor::exportRequested, this, &MainWindow::exportAnimation);
+    connect(m_gifEditor, &GifEditor::canvasSizeRequested, this, &MainWindow::resizeCanvas);
     connect(m_gifEditor, &GifEditor::imageEditorRequested, this, [this] { toggleGifEditor(); });
     connect(m_gifEditor, &GifEditor::classicRequested, this, [this] { openGifEditor(true); });
     connect(m_gifEditor, &GifEditor::undoRequested, this, &MainWindow::undo);
@@ -1853,6 +1901,13 @@ MainWindow::MainWindow()
     m_thumbTimer.setSingleShot(true);
     m_thumbTimer.setInterval(400);
     connect(&m_thumbTimer, &QTimer::timeout, this, [this] {
+        // Mientras se pinta o se arrastra algo, la miniatura espera (hacerla de la imagen entera en
+        // mitad del trazo daba tirones con imágenes grandes).
+        if (QGuiApplication::mouseButtons() != Qt::NoButton) {
+            m_thumbTimer.start(150);
+            return;
+        }
+        m_thumbTimer.setInterval(400);
         for (Document* d : std::as_const(m_thumbDirty))
             updateTab(d);
         m_thumbDirty.clear();
@@ -2082,6 +2137,9 @@ void MainWindow::createActions()
                              QKeySequence(QStringLiteral("Ctrl+R")), [this] { resizeImage(); }, doc);
     A["canvasSize"] = makeAction(tr("Tamaño del &lienzo..."), {"transform-crop-and-resize"},
                                  QKeySequence(QStringLiteral("Ctrl+Shift+R")), [this] { resizeCanvas(); }, doc);
+    // Reducir colores (de 2 a 256, con la paleta a la vista), como GIMP o IrfanView.
+    A["reduceColors"] = makeAction(tr("Reducir &colores..."), {"color-mode-indexed", "colors-chromagreen", "color-management"},
+                                   QKeySequence(), [this] { reduceColors(); }, doc);
     A["flipH"] = makeAction(tr("Voltear &horizontalmente"), {"object-flip-horizontal"}, {}, [this] { flipImage(true); }, doc);
     A["flipV"] = makeAction(tr("Voltear &verticalmente"), {"object-flip-vertical"}, {}, [this] { flipImage(false); }, doc);
     A["rotCW"] = makeAction(tr("Girar 90° en sentido &horario"), {"object-rotate-right"}, QKeySequence(QStringLiteral("Ctrl+H")),
@@ -2303,7 +2361,7 @@ void MainWindow::createMenus()
     view->addActions({A["unit0"], A["unit1"], A["unit2"]});
 
     QMenu* image = bar->addMenu(tr("&Imagen"));
-    image->addActions({A["crop"], A["resize"], A["canvasSize"]});
+    image->addActions({A["crop"], A["resize"], A["canvasSize"], A["reduceColors"]});
     image->addSeparator();
     image->addActions({A["flipH"], A["flipV"]});
     image->addSeparator();
@@ -2549,6 +2607,9 @@ void MainWindow::createTopRow()
     m_cornerLayout = new QHBoxLayout(m_cornerButtons);
     m_cornerLayout->setContentsMargins(0, 0, m_captionButtons ? 4 : 0, 0);
     m_cornerLayout->setSpacing(0);
+    // Spotify Controls (sección Kaint de Explorar complementos): delante de los botones de la esquina.
+    m_media = new MediaControls(m_cornerButtons);
+    m_cornerLayout->addWidget(m_media);
     m_topLayout->addWidget(m_cornerButtons, m_menuRow, 4, Qt::AlignRight | Qt::AlignVCenter);
     m_cornerButtons->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_cornerButtons, &QWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
@@ -2755,7 +2816,7 @@ void MainWindow::createPanels()
     help->setToolTip(tr("Ayuda"));
     help->setAutoRaise(true);
     help->setIconSize(QSize(16, 16));
-    help->setPopupMode(QToolButton::InstantPopup);
+    // Sin la flecha de desplegar (como el engranaje): el menú se abre con el clic, debajo del botón.
     auto* helpMenu = new QMenu(help);
     // Como la de paint.js: documentación y web, y después donar, foro, tutoriales, complementos y
     // comentarios.
@@ -2765,7 +2826,12 @@ void MainWindow::createPanels()
     helpMenu->addSeparator();
     helpMenu->addAction(m_act["about"]);
     addAction(m_act["docs"]);
-    help->setMenu(helpMenu);
+    connect(help, &QToolButton::clicked, this, [help, helpMenu] {
+        help->setDown(true);
+        const QPoint at = help->mapToGlobal(QPoint(help->width() - helpMenu->sizeHint().width(), help->height()));
+        helpMenu->exec(at);
+        help->setDown(false);
+    });
     m_cornerLayout->addWidget(help);
 
     connect(m_layers, &LayersPanel::soloRequested, this, &MainWindow::soloLayer);
@@ -2856,6 +2922,9 @@ void MainWindow::createStatusBar()
     zoomOut->setDefaultAction(m_act["zoomOut"]);
     zoomOut->setAutoRaise(true);
     m_zoomSlider = new QSlider(Qt::Horizontal, bar);
+    m_zoomSlider->setObjectName(QStringLiteral("ZoomSlider"));
+    // (Para el tirador azul con el puntero encima, como Paint.NET.)
+    m_zoomSlider->setAttribute(Qt::WA_Hover);
     m_zoomSlider->setRange(0, 1000);
     m_zoomSlider->setFixedWidth(130);
     m_zoomSlider->setToolTip(tr("Zum"));
@@ -3264,7 +3333,14 @@ void MainWindow::showImageList()
 void MainWindow::updateTitle()
 {
     // (Con el nombre del programa propio, si se eligió en Configuración.)
-    const QString program = Icons::programTitle();
+    QString program = Icons::programTitle();
+    // «Kaint v1.2.1» (sin la última cifra si es 0: «Kaint v1.2»), solo con el nombre de Kaint.
+    if (m_settings.titleVersion && m_settings.programTitle.trimmed().isEmpty()) {
+        QString version = QStringLiteral(KAINT_VERSION);
+        if (version.count(QLatin1Char('.')) >= 2 && version.endsWith(QStringLiteral(".0")))
+            version.chop(2);
+        program += QStringLiteral(" v") + version;
+    }
     if (!m_doc) {
         setWindowTitle(program);
         return;
@@ -3692,6 +3768,39 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         for (Document* doc : std::as_const(m_docs))
             updateTab(doc);
     }
+    // El modo colaborativo (para el README, un guiño a Touhou): dos invitados dibujando a la vez, cada
+    // uno con su puntero, su nombre y un globo del chat. Satori (rosa) termina la casa y Koishi
+    // (verde) hace el sol.
+    if (popup == QLatin1String("collab") && m_doc) {
+        const qreal w = m_doc->size().width(), h = m_doc->size().height();
+        const qreal size = std::max<qreal>(3, std::min(w, h) / 90.0);
+        auto at = [&](qreal x, qreal y) { return QPointF(x * w, y * h); };
+        Canvas::RemotePointer satori;
+        satori.name = QStringLiteral("Satori");
+        satori.color = QColor(0xff, 0x6e, 0xc7);
+        satori.tool = Icons::tool(QStringLiteral("paintbrush"), Icons::theme({"draw-brush"}));
+        satori.liveKind = 1;
+        satori.liveColor = QColor(0x8b, 0x4a, 0x2b);
+        satori.liveSize = size;
+        satori.path = {at(0.16, 0.86), at(0.16, 0.56), at(0.30, 0.38), at(0.44, 0.56), at(0.44, 0.86), at(0.16, 0.86),
+                       at(0.25, 0.86), at(0.25, 0.70), at(0.31, 0.70), at(0.31, 0.80)};
+        satori.pos = satori.path.last();
+        satori.bubble = QStringLiteral("I'm going to finish the house...");
+        Canvas::RemotePointer koishi;
+        koishi.name = QStringLiteral("Koishi");
+        koishi.color = QColor(0x3c, 0xc8, 0x5a);
+        koishi.tool = satori.tool;
+        koishi.liveKind = 1;
+        koishi.liveColor = QColor(0xff, 0xc4, 0x00);
+        koishi.liveSize = size * 1.4;
+        const QPointF sun = at(0.74, 0.28);
+        const qreal radius = std::min(w, h) * 0.11;
+        for (int a = 0; a <= 290; a += 10)
+            koishi.path << sun + QPointF(std::cos(qDegreesToRadians(qreal(a))) * radius, -std::sin(qDegreesToRadians(qreal(a))) * radius);
+        koishi.pos = koishi.path.last();
+        koishi.bubble = QStringLiteral("I'm making the sun!");
+        m_canvas->setRemotePointers({satori, koishi});
+    }
     // Tiempo para que se pinte todo (miniaturas, ventanas, barra de opciones).
     QElapsedTimer wait;
     wait.start();
@@ -3732,6 +3841,18 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         while (wait.elapsed() < 400)
             QApplication::processEvents(QEventLoop::AllEvents, 20);
         shot = dlg.grab().toImage();
+    } else if (popup.startsWith(QLatin1String("windows:"))) {
+        // Para el README (img/windows): cada ventana flotante por separado (tools.png, history.png,
+        // layers.png y colors.png) y los botones de la esquina (corner.png), en la carpeta dada.
+        const QDir dir(popup.mid(8));
+        if (!dir.exists())
+            return tr("No existe la carpeta «%1».").arg(dir.path());
+        for (FloatingPanel* panel : m_workspace->findChildren<FloatingPanel*>())
+            if (panel->isVisible() && !panel->grab().toImage().save(dir.filePath(panel->id() + QStringLiteral(".png"))))
+                return tr("No se pudo guardar «%1».").arg(dir.filePath(panel->id() + QStringLiteral(".png")));
+        if (m_cornerButtons && !m_cornerButtons->grab().toImage().save(dir.filePath(QStringLiteral("corner.png"))))
+            return tr("No se pudo guardar «%1».").arg(dir.filePath(QStringLiteral("corner.png")));
+        shot = grab().toImage();
     } else if (strip) {
         // De arriba abajo, toda la fila de arriba; a lo ancho, de la tira a la flecha de la lista.
         QWidget* top = m_tabs->parentWidget();
@@ -3794,19 +3915,73 @@ bool MainWindow::saveAs(Document* doc, const QString& suffix)
                 if (f.contains(QStringLiteral("*.ora")))
                     selected = f;
     }
+    // Las extensiones de un filtro («Imagen PNG (*.png)» → png).
+    auto extensionsOf = [](const QString& filter) {
+        QStringList out;
+        static const QRegularExpression pattern(QStringLiteral("\\*\\.([A-Za-z0-9_+-]+)"));
+        for (auto it = pattern.globalMatch(filter); it.hasNext();)
+            out << it.next().captured(1).toLower();
+        return out;
+    };
+    // El formato del nombre propuesto, elegido en la lista de tipos (antes quedaba elegido PNG con
+    // «miniatura.ora» escrito, y al elegir PNG salía «miniatura.ora.png» o se guardaba como ORA).
+    const QString suggestedSuffix = QFileInfo(suggestion).suffix().toLower();
+    if (!suggestedSuffix.isEmpty() && !extensionsOf(selected).contains(suggestedSuffix))
+        for (const QString& f : filters.split(QStringLiteral(";;")))
+            if (extensionsOf(f).contains(suggestedSuffix)) {
+                selected = f;
+                break;
+            }
+    const QString initialFilter = selected;
     // Invitado de una sesión colaborativa: solo una copia (la imagen la guarda el anfitrión).
     const QString title = m_collab->isGuestDocument(doc) ? tr("Exportar una copia") : tr("Guardar como");
     QString path = QFileDialog::getSaveFileName(this, title, suggestion, filters, &selected);
     if (path.isEmpty())
         return false;
-    if (QFileInfo(path).suffix().isEmpty()) {
-        const int star = int(selected.indexOf(QStringLiteral("*.")));
-        if (star >= 0) {
-            const int end = int(selected.indexOf(QRegularExpression(QStringLiteral("[ )]")), star));
-            path += selected.mid(star + 1, end - star - 1);
-        }
+    const QStringList chosen = extensionsOf(selected);
+    const QString typed = QFileInfo(path).suffix().toLower();
+    if (typed.isEmpty()) {
+        if (!chosen.isEmpty())
+            path += QLatin1Char('.') + chosen.first();
+    } else if (selected != initialFilter && !chosen.isEmpty() && !chosen.contains(typed) && ImageIO::isWritable(path)
+               && typed == suggestedSuffix) {
+        // Se eligió otro tipo y el nombre conserva la extensión propuesta: se cambia por la del tipo
+        // elegido («miniatura.ora» con PNG → «miniatura.png»).
+        path.chop(typed.size());
+        path += chosen.first();
     }
     return writeFile(doc, path);
+}
+
+bool MainWindow::runInBackground(const QString& label, const std::function<bool()>& work)
+{
+    // En otro hilo, atendiendo a la ventana mientras tanto (sin dejar tocar nada: una ventana de
+    // progreso modal si tarda más de medio segundo).
+    auto done = std::make_shared<std::atomic_bool>(false);
+    bool result = false;
+    std::thread worker([&result, done, work] {
+        result = work();
+        done->store(true);
+    });
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    QElapsedTimer clock;
+    clock.start();
+    std::unique_ptr<QProgressDialog> dialog;
+    while (!done->load()) {
+        if (!dialog && clock.elapsed() > 500) {
+            dialog = std::make_unique<QProgressDialog>(label, QString(), 0, 0, this);
+            dialog->setWindowTitle(QApplication::applicationName());
+            dialog->setWindowModality(Qt::WindowModal);
+            dialog->setMinimumDuration(0);
+            dialog->setCancelButton(nullptr);
+            dialog->show();
+        }
+        QApplication::processEvents(dialog ? QEventLoop::AllEvents : QEventLoop::ExcludeUserInputEvents, 30);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    worker.join();
+    QApplication::restoreOverrideCursor();
+    return result;
 }
 
 bool MainWindow::inGifEditor() const
@@ -4173,10 +4348,23 @@ bool MainWindow::writeFile(Document* doc, const QString& requestedPath)
         m_saveOptions.insert(suffix, options);
     }
     QString error;
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool ok = edited.isEmpty() ? ImageIO::save(doc, path, options, &error)
-                                     : ImageIO::saveAnimation(edited, path, options, &error);
-    QApplication::restoreOverrideCursor();
+    bool ok = false;
+    if (ImageIO::isAnimation(path)) {
+        // Las animaciones (GIF, PNG y WebP animados) se codifican en otro hilo, con una ventana de
+        // progreso: con muchos fotogramas tardaba y Windows marcaba Kaint como «No responde».
+        std::shared_ptr<Document> copy = doc->snapshot();
+        ok = runInBackground(tr("Guardando «%1»…").arg(QFileInfo(path).fileName()), [copy, edited, path, options, &error] {
+            QString e;
+            const bool done = edited.isEmpty() ? ImageIO::save(copy.get(), path, options, &e)
+                                               : ImageIO::saveAnimation(edited, path, options, &e);
+            error = e;
+            return done;
+        });
+    } else {
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        ok = edited.isEmpty() ? ImageIO::save(doc, path, options, &error) : ImageIO::saveAnimation(edited, path, options, &error);
+        QApplication::restoreOverrideCursor();
+    }
     if (!ok) {
         QMessageBox::critical(this, tr("No se pudo guardar"), tr("No se pudo guardar «%1»:\n%2").arg(path, error));
         return false;
@@ -4274,6 +4462,12 @@ void MainWindow::closeEvent(QCloseEvent* e)
     finishTool();
     if (!maybeSaveAll(m_docs, true) || !m_collab->leave(true)) {
         e->ignore();
+        return;
+    }
+    if (m_resetAllRequested) {
+        // Nada que guardar: main() borra toda la configuración.
+        Recovery::clear();
+        e->accept();
         return;
     }
     QSettings s;
@@ -4470,8 +4664,11 @@ void MainWindow::updateCollabActions()
     m_act["collabWindow"]->setEnabled(active);
     m_act["collabChat"]->setEnabled(m_collab->chatAvailable());
     m_act["collabChat"]->setVisible(m_collab->settings().chat);
-    m_act["collabHistory"]->setEnabled(active);
-    m_act["collabHistory"]->setVisible(active);
+    // El botón del historial de la sesión, solo con la imagen de la sesión delante.
+    const bool here = active && (!m_collab->session() || !m_collab->session()->document() || m_collab->isSessionDocument(m_doc));
+    m_act["collabHistory"]->setEnabled(here);
+    m_act["collabHistory"]->setVisible(here);
+    m_collab->refreshForCurrentDocument();
     m_act["collabLeave"]->setEnabled(active);
     m_act["collabLeave"]->setText(m_collab->isHosting() ? tr("&Terminar la sesión") : tr("&Salir de la sesión"));
 }
@@ -4907,10 +5104,12 @@ void MainWindow::resizeCanvasTo(QSize size, Qt::Alignment anchor, const QString&
     const int dy = (anchor & Qt::AlignTop) ? 0 : (anchor & Qt::AlignBottom) ? size.height() - old.height()
                                                                             : (size.height() - old.height()) / 2;
     // Lo nuevo de la capa de abajo, con ese color (sin él, el secundario); las demás, transparentes.
+    // En una animación (el editor de GIF), cada capa es un fotograma: transparente en todos.
     const QColor fill = background.isValid() ? background : AppState::instance()->secondary();
+    const bool animation = m_gifDocs.contains(m_doc);
     transformDocument(text, QStringLiteral("transform-crop-and-resize"), size, [&](const QImage& img, int index) {
         QImage out(size, kLayerFormat);
-        if (index == 0)
+        if (index == 0 && !animation)
             out.fill(fill);
         else
             out.fill(kTransparent);
@@ -5096,6 +5295,22 @@ bool MainWindow::importImageAsLayer(const QImage& image, const QString& name)
     push(new InsertLayerCommand(m_doc, m_doc->activeIndex() + 1, layer, tr("Importar desde archivo")),
          QStringLiteral("document-import"));
     return true;
+}
+
+void MainWindow::reduceColors()
+{
+    if (!m_doc || !m_doc->activeLayer())
+        return;
+    finishTool();
+    const LayerPtr layer = m_doc->activeLayerPtr();
+    ReduceColorsDialog dlg(m_doc, layer, this);
+    if (dlg.exec() != QDialog::Accepted || dlg.result().isNull())
+        return;
+    const QImage before = layer->image;
+    layer->image = dlg.result();
+    m_doc->clearPreview();
+    m_doc->notifyPixelsChanged(layer.get(), m_doc->rect());
+    pushPixelPatch(m_doc, layer, before, m_doc->rect(), tr("Reducir colores"), QStringLiteral("color-mode-indexed"));
 }
 
 void MainWindow::flipLayer(bool horizontal)
@@ -5336,7 +5551,9 @@ void MainWindow::runEffect(const Effect* effect, bool repeat)
         if (!accepted)
             return;
     } else {
-        result = applyEffectWithProgress(*effect, layer->image, m_doc->selection(), values, ctx, this);
+        const QImage source = layer->image;
+        const Selection selection = m_doc->selection();
+        result = applyEffectWithProgress(*effect, source, selection, values, ctx, this);
     }
     const QString error = effect->takeError();
     if (!error.isEmpty()) {
@@ -5393,6 +5610,16 @@ void MainWindow::showSettings(SettingsDialog::Page page, const QString& section)
         applySettings();
     });
     dlg.exec();
+    if (dlg.resetAllRequested()) {
+        // Se cierra como siempre (pregunta por los cambios sin guardar); si se cancela, nada cambia.
+        m_restartRequested = true;
+        m_resetAllRequested = true;
+        if (!close()) {
+            m_restartRequested = false;
+            m_resetAllRequested = false;
+        }
+        return;
+    }
     if (dlg.restartRequested())
         restartWith(dlg.settings());
 }
@@ -5597,6 +5824,9 @@ void MainWindow::applySettings()
     m_canvas->setRulerStyle(Ruler::Style(m_settings.rulerStyle));
     m_canvas->setRulersVisible(m_settings.rulers);
     m_canvas->setOverscroll(m_settings.overscroll);
+    m_canvas->setSmoothNavigation(m_settings.smoothNavigation);
+    if (m_media)
+        m_media->setEnabledFeature(m_settings.kaintFeatures.contains(QStringLiteral("spotify")));
     m_canvas->setAutoScroll(m_settings.autoScroll);
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !m_settings.systemFileDialogs);
     Icons::setSystemPointer(m_settings.systemPointer);
@@ -5659,7 +5889,7 @@ void MainWindow::applySettings()
     m_canvas->viewport()->update();
     FloatingPanel::setSnapping(m_settings.snapPanels);
     // Botones de la barra de título: el estilo y el lado cambian al momento.
-    WindowFrame::setButtons(WindowFrame::Buttons(std::clamp(m_settings.titleButtons, 0, 8)));
+    WindowFrame::setButtons(WindowFrame::Buttons(std::clamp(m_settings.titleButtons, 0, 9)));
     // Los automáticos con los temas que no traen botones propios (Claro, Oscuro, Azul...): los de
     // Windows 10, también con «Bordes: redondeados» (antes, tras pasar por un tema de Windows 7, que
     // los redondea, quedaban los de Windows 11).
@@ -5676,13 +5906,19 @@ void MainWindow::applySettings()
     const bool fontChanged = Theme::uiFontFamily() != m_settings.uiFontFamily || Theme::uiFontSize() != m_settings.uiFontSize;
     // El color propio de la barra superior (en Windows, solo con la barra de título de Kaint).
 #ifdef Q_OS_WIN
-    const QColor ownTitle = WindowFrame::enabled() ? m_settings.titleBarColor : QColor();
+    const bool ownBar = WindowFrame::enabled();
 #else
-    const QColor ownTitle = m_settings.titleBarColor;
+    const bool ownBar = true;
 #endif
-    const bool titleChanged = Theme::customTitleBarColor() != (ownTitle.isValid() ? QColor(ownTitle.rgb()) : QColor());
+    const QColor ownTitle = ownBar && m_settings.titleBarMode == 2 ? m_settings.titleBarColor : QColor();
+    const bool autoTitle = m_settings.titleBarMode == 0;
+    const bool systemTitle = m_settings.titleBarMode == 3;
+    const bool titleChanged = Theme::customTitleBarColor() != (ownTitle.isValid() ? QColor(ownTitle.rgb()) : QColor())
+                              || Theme::automaticTitleBar() != autoTitle || Theme::systemTitleBar() != systemTitle;
     Theme::setUiFont(m_settings.uiFontFamily, m_settings.uiFontSize);
     Theme::setCustomTitleBarColor(ownTitle);
+    Theme::setAutomaticTitleBar(autoTitle);
+    Theme::setSystemTitleBar(systemTitle);
     bool glassChanged = Theme::setAeroTransparency(m_settings.aeroTransparency);
     glassChanged = Theme::setWin7Glass(m_settings.win7Glass) || glassChanged;
     glassChanged = Theme::setWin8Color(m_settings.win8Color) || glassChanged;
@@ -5934,5 +6170,11 @@ void MainWindow::offerRecovery()
 
 void MainWindow::autosave()
 {
+    // En mitad de un trazo (o de mover algo) se espera a que se suelte el botón: así la copia no
+    // corta lo que se está haciendo.
+    if (QGuiApplication::mouseButtons() != Qt::NoButton) {
+        QTimer::singleShot(3000, this, &MainWindow::autosave);
+        return;
+    }
     Recovery::save(m_docs);
 }

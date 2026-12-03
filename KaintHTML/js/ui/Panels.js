@@ -514,8 +514,31 @@ export function historyPanel(app, filter = "image") {
         buttons.appendChild(b);
     };
     jump("⏮", null, () => app.jumpHistory(0), tr("Volver al principio"));
-    jump("", "edit-undo", () => app.undo(), plain(tr("&Deshacer")));
-    jump("", "edit-redo", () => app.redo(), plain(tr("&Rehacer")));
+    // Las flechas de la ventana Historial de Paint.NET (como Kaint): un arco con la punta abajo.
+    const arrow = (forward) => {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("width", "16");
+        svg.setAttribute("height", "16");
+        svg.setAttribute("class", "history-arrow");
+        svg.innerHTML = `<g${forward ? ' transform="translate(16 0) scale(-1 1)"' : ""}>`
+            + '<path d="M12.5 12.5C13.5 6.5 10 3.5 7.5 3.5S3.4 5.2 3.2 8.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'
+            + '<path d="M.2 7.6h6l-3 4.6z" fill="currentColor"/></g>';
+        return svg;
+    };
+    for (const [forward, fn, tip] of [[false, () => app.undo(), plain(tr("&Deshacer"))], [true, () => app.redo(), plain(tr("&Rehacer"))]]) {
+        const b = el("button", { className: "tbutton history-step", title: tip }, [arrow(forward)]);
+        b.addEventListener("click", fn);
+        buttons.appendChild(b);
+        // Grises cuando no hay nada que deshacer o rehacer (como Paint.NET).
+        const sync = () => {
+            const h = app.doc?.history;
+            b.classList.toggle("disabled", !h || !(forward ? h.canRedo() : h.canUndo()));
+        };
+        app.addEventListener("history", sync);
+        app.addEventListener("document", sync);
+        queueMicrotask(sync);
+    }
     jump("⏭", null, () => app.jumpHistory(Infinity), tr("Avanzar hasta el final"));
     // Solo en el modo colaborativo: el historial del anfitrión (y volver a una versión para todos).
     const collab = el("button", { className: "tbutton history-collab", title: tr("El historial del anfitrión: volver a una versión anterior para todos"), hidden: true },
@@ -921,9 +944,19 @@ class ColorSwatches {
             p.rect(ix + line, iy + line, iw - 2 * line, iw - 2 * line);
             p.clip();
             cutNotch(6.5, 8.5);
-            paintChecker(p, ix, iy, iw, iw, 5);
-            p.fillStyle = cssColor(color);
-            p.fillRect(ix, iy, iw, iw);
+            // El damero, fijo en la ranura (antes seguía al marco animado y, con un color
+            // transparente, se veía moverse) y, como Paint.NET, el color opaco arriba que baja a su
+            // transparencia.
+            paintChecker(p, x + 1, y + 1, s - 2, s - 2, 5);
+            if ((color.a ?? 255) < 255) {
+                const fade = p.createLinearGradient(0, y + 1, 0, y + s - 1);
+                fade.addColorStop(0, cssColor({ ...color, a: 255 }));
+                fade.addColorStop(1, cssColor(color));
+                p.fillStyle = fade;
+            } else {
+                p.fillStyle = cssColor(color);
+            }
+            p.fillRect(x + 1, y + 1, s - 2, s - 2);
             p.restore();
         };
         swatch(19, 19, AppState.secondary, 1 - this.level, this.hot[2], false);

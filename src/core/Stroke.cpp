@@ -137,6 +137,11 @@ void StrokeEngine::buildProfile()
     const double h = std::clamp(m_params.hardness, 0.0, 1.0);
     m_edge = 0.594375 + 0.405625 * h;
     m_sigma = (1 - h) / 3;
+    // Desenfoque del pincel avanzado: más difuminado alrededor del borde.
+    if (m_params.advanced && m_params.blur > 0) {
+        m_sigma += std::clamp(m_params.blur, 0.0, 1.0) * 0.45;
+        m_edge = std::max(0.25, m_edge - std::clamp(m_params.blur, 0.0, 1.0) * 0.3);
+    }
     const bool hard = m_sigma < 0.004;
     m_extent = m_edge + (hard ? 0.0 : 3.5 * m_sigma) + 0.01;
     constexpr int kEntries = 1024;
@@ -572,8 +577,16 @@ void StrokeEngine::composite(const QRect& area)
     QImage& img = m_layer->image;
     const bool aa = Raster::selectionAntialias();
     const ConstMask sel(m_doc->selection().mask());
+    // La textura del pincel (en escala de grises): lo oscuro pinta menos.
+    const bool textured = m_params.advanced && !m_params.texture.isNull() && m_params.textureDepth > 0;
+    const int texW = textured ? m_params.texture.width() : 1, texH = textured ? m_params.texture.height() : 1;
+    const int depth = textured ? int(std::lround(std::clamp(m_params.textureDepth, 0.0, 1.0) * 256)) : 0;
     auto coverage = [&](int x, int y) {
-        const int m = m_mask.constScanLine(y)[x];
+        int m = m_mask.constScanLine(y)[x];
+        if (textured && m) {
+            const int t = m_params.texture.constScanLine(y % texH)[x % texW];
+            m = m * (256 - depth * (255 - t) / 255) / 256;
+        }
         return sel.isNull() ? m : m * Raster::clipCoverage(sel.row(y)[x], aa) / 255;
     };
 

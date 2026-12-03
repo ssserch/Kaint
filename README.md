@@ -122,7 +122,7 @@ Kaint looks the way you want. Almost everything about its appearance can be chan
   (light and dark, without glass), **Windows XP** (Luna, with XP.css's), the classic gray
   of **Windows 98** and **Windows 98 ALT** (the classic look of Windows 2000 and XP), the Linux
   desktops **Ubuntu** (Yaru), **GNOME** (Adwaita), **Linux Mint** (Mint-Y) and **elementary OS**, each
-  light and dark, the real **KDE** theme on Linux, and a **custom theme** editor with every color,
+  light and dark, **CachyOS** (dark, with its arrow-shaped window buttons), the real **KDE** theme on Linux, and a **custom theme** editor with every color,
   the toolbar layout and a canvas background (placement, scale, blur and tint), which you can
   export and share. The custom theme can start from any of them, Windows 7 (light or dark) and XP
   included with their style of buttons, menus and windows, and its background can be an image, an
@@ -287,6 +287,12 @@ colors of your Plasma desktop. All screenshots are 1920 × 1080, made with
     <td align="center"><sub>GNOME Dark</sub></td>
     <td align="center"><sub>Linux Mint Dark</sub></td>
     <td align="center"><sub>elementary OS Dark</sub></td>
+  </tr>
+  <tr>
+    <td><img src="img/themes/cachyos.png" alt="CachyOS theme"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>CachyOS</sub></td>
   </tr>
 </table>
 
@@ -483,7 +489,7 @@ color you choose for the glass of the windows (**Settings → User interface**).
   <tr>
     <td colspan="2" valign="top">
       <h4>Collaborative mode 💻🤝🖥️</h4>
-      <p align="center"><img src="img/other/collaboration.png" alt="Two guests drawing together with their pointers, names and chat bubbles" width="820"></p>
+      <p align="center"><img src="img/other/collaboration.png" alt="Satori and Koishi drawing together, with their pointers, names and chat bubbles" width="820"></p>
       Host the current image and edit it together with other copies of Kaint or with browsers
       running the web version (<b>File → Collaboration</b>): over the Internet with P2P (the
       default: share the session code and the image goes straight from one computer to the other,
@@ -542,7 +548,7 @@ color you choose for the glass of the windows (**Settings → User interface**).
     </td>
     <td valign="top">
       <h4>Languages</h4>
-      English, Spanish and <b>Brazilian Portuguese</b> (translated by Mildanner), and your own: import,
+      English, Spanish and <b>Brazilian Portuguese</b> (translated by Mildanner and completed by SSSerch), and your own: import,
       create, edit and export <b>custom languages</b>
       (.kaintlang) in <b>Settings → User interface</b>, with the translator's name and page in
       <b>About</b>. Anything a custom language doesn't translate appears in English.

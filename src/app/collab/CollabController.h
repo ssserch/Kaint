@@ -40,6 +40,9 @@ public:
     bool isGuestDocument(const Document* doc) const;
     bool isSessionDocument(const Document* doc) const;
     bool applyingRemote() const;
+    // Al cambiar de imagen: los botones de la sesión (participantes, chat, sugerir cambios) solo
+    // se ven con la imagen de la sesión delante.
+    void refreshForCurrentDocument() { updateStatusWidget(); }
 
     Collab::Settings settings() const { return m_settings; }
     // Guarda la configuración y la aplica a la sesión en marcha.

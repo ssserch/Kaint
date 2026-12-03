@@ -2,9 +2,12 @@
 
 #include "app/Icons.h"
 #include "core/ImageIO.h"
+#include "core/Parallel.h"
 #include "core/Raster.h"
 
+#include <QApplication>
 #include <QBuffer>
+#include <QPointer>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QImageReader>
@@ -17,11 +20,6 @@
 
 #include <algorithm>
 
-#ifdef Q_OS_LINUX
-#include <sys/resource.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-#endif
 
 namespace {
 constexpr QSize kFitBox(340, 260);
@@ -80,8 +78,11 @@ EncodedPreview::~EncodedPreview()
 {
     m_playTimer.stop();
     ++m_generation;
+    // Lo que se esté codificando termina solo (todo lo que usa son copias): antes se esperaba aquí y,
+    // con un formato lento (AVIF, JPEG XL...) o una animación larga, la ventana se quedaba colgada al
+    // cerrarla o al pulsar Aceptar.
     if (m_thread.joinable())
-        m_thread.join();
+        m_thread.detach();
 }
 
 void EncodedPreview::request(Encoder encoder, int loops)
@@ -114,11 +115,10 @@ void EncodedPreview::start()
     m_pending = false;
     m_running = true;
     const int generation = ++m_generation;
-    m_thread = std::thread([this, generation, encoder = m_encoder, path = m_path] {
-#ifdef Q_OS_LINUX
-        // Con menos prioridad que la interfaz: la ventana sigue fluida mientras se codifica.
-        setpriority(PRIO_PROCESS, id_t(syscall(SYS_gettid)), 10);
-#endif
+    m_thread = std::thread([self = QPointer<EncodedPreview>(this), generation, encoder = m_encoder, path = m_path] {
+        // Con menos prioridad que la interfaz (también en Windows): la ventana sigue fluida mientras
+        // se codifica.
+        parallel::enterBackground();
         QString error;
         QByteArray data = encoder(&error);
         // Se vuelve a leer lo codificado: así la vista previa es exactamente el archivo.
@@ -150,8 +150,13 @@ void EncodedPreview::start()
             const QSize box = f.image.size().scaled(kFitBox, Qt::KeepAspectRatio).boundedTo(f.image.size()).expandedTo(QSize(1, 1));
             fits << (box == f.image.size() ? f.image : f.image.scaled(box, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
         }
+        // (A través de la aplicación: la vista previa puede haberse cerrado mientras tanto.)
         QMetaObject::invokeMethod(
-            this, [this, frames, fits, bytes, error, generation] { onEncoded(frames, fits, bytes, error, generation); },
+            qApp,
+            [self, frames, fits, bytes, error, generation] {
+                if (self)
+                    self->onEncoded(frames, fits, bytes, error, generation);
+            },
             Qt::QueuedConnection);
     });
 }

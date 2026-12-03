@@ -4,6 +4,7 @@
 #include <QObject>
 
 #include <algorithm>
+#include <cstdlib>
 #include <array>
 #include <cstring>
 #include <vector>
@@ -1109,3 +1110,162 @@ QImage decode(const QByteArray& data, QString* error)
 }
 
 } // namespace Pam
+
+namespace BmpLow {
+
+namespace {
+
+void put16le(QByteArray& out, quint32 v)
+{
+    out.append(char(v & 0xff));
+    out.append(char((v >> 8) & 0xff));
+}
+
+void put32le(QByteArray& out, quint32 v)
+{
+    put16le(out, v & 0xffff);
+    put16le(out, v >> 16);
+}
+
+quint32 get16le(const uchar* p)
+{
+    return quint32(p[0]) | quint32(p[1]) << 8;
+}
+
+quint32 get32le(const uchar* p)
+{
+    return get16le(p) | get16le(p + 2) << 16;
+}
+
+} // namespace
+
+QByteArray encode(const QImage& image, int bpp)
+{
+    if (image.isNull() || (bpp != 1 && bpp != 2 && bpp != 4 && bpp != 8 && bpp != 16 && bpp != 24 && bpp != 32))
+        return {};
+    const int w = image.width(), h = image.height();
+    const int stride = ((w * bpp + 31) / 32) * 4;
+    QImage indexed;
+    QList<QRgb> table;
+    if (bpp <= 8) {
+        indexed = image.format() == QImage::Format_Indexed8 ? image : image.convertToFormat(QImage::Format_Indexed8);
+        table = indexed.colorTable();
+        if (table.size() > (1 << bpp))
+            return {};
+    }
+    const int colors = bpp <= 8 ? (1 << bpp) : 0;
+    // 32 bits: con la cabecera V4 y las máscaras de los canales (también la del alfa), para que los
+    // lectores tomen la transparencia.
+    const quint32 infoSize = bpp == 32 ? 108 : 40;
+    const quint32 headerSize = 14 + infoSize + quint32(colors) * 4;
+    const quint32 imageSize = quint32(stride) * quint32(h);
+    QByteArray out;
+    out.reserve(int(headerSize + imageSize));
+    // BITMAPFILEHEADER
+    out.append("BM", 2);
+    put32le(out, headerSize + imageSize);
+    put32le(out, 0);
+    put32le(out, headerSize);
+    // BITMAPINFOHEADER (o V4)
+    put32le(out, infoSize);
+    put32le(out, quint32(w));
+    put32le(out, quint32(h));
+    put16le(out, 1);
+    put16le(out, quint32(bpp));
+    put32le(out, bpp == 32 ? 3 : 0);  // BI_BITFIELDS o BI_RGB
+    put32le(out, imageSize);
+    put32le(out, 2835);
+    put32le(out, 2835);
+    put32le(out, quint32(colors));
+    put32le(out, 0);
+    if (bpp == 32) {
+        put32le(out, 0x00ff0000u);
+        put32le(out, 0x0000ff00u);
+        put32le(out, 0x000000ffu);
+        put32le(out, 0xff000000u);
+        put32le(out, 0x73524742u);  // LCS_sRGB
+        for (int i = 0; i < 9 + 3; ++i)
+            put32le(out, 0);
+    }
+    for (int i = 0; i < colors; ++i) {
+        const QRgb c = i < table.size() ? table[i] : 0;
+        out.append(char(qBlue(c)));
+        out.append(char(qGreen(c)));
+        out.append(char(qRed(c)));
+        out.append(char(0));
+    }
+    const QImage rgb = bpp >= 16 ? image.convertToFormat(QImage::Format_ARGB32) : QImage();
+    QByteArray row(stride, '\0');
+    for (int y = h - 1; y >= 0; --y) {
+        row.fill('\0');
+        auto* dst = reinterpret_cast<uchar*>(row.data());
+        if (bpp >= 16) {
+            const auto* src = reinterpret_cast<const QRgb*>(rgb.constScanLine(y));
+            for (int x = 0; x < w; ++x) {
+                const QRgb c = src[x];
+                if (bpp == 16) {
+                    const quint32 v = quint32(qRed(c) >> 3) << 10 | quint32(qGreen(c) >> 3) << 5 | quint32(qBlue(c) >> 3);
+                    dst[x * 2] = uchar(v & 0xff);
+                    dst[x * 2 + 1] = uchar(v >> 8);
+                } else {
+                    uchar* d = dst + x * (bpp / 8);
+                    d[0] = uchar(qBlue(c));
+                    d[1] = uchar(qGreen(c));
+                    d[2] = uchar(qRed(c));
+                    if (bpp == 32)
+                        d[3] = uchar(qAlpha(c));
+                }
+            }
+        } else {
+            const uchar* src = indexed.constScanLine(y);
+            const int perByte = 8 / bpp;
+            for (int x = 0; x < w; ++x) {
+                const int shift = 8 - bpp * (x % perByte + 1);
+                dst[x / perByte] |= uchar((src[x] & ((1 << bpp) - 1)) << shift);
+            }
+        }
+        out.append(row);
+    }
+    return out;
+}
+
+QImage decode(const QByteArray& data)
+{
+    // Solo lo que Qt no lee: 2 bits por píxel sin comprimir.
+    if (data.size() < 54 || !data.startsWith("BM"))
+        return {};
+    const auto* p = reinterpret_cast<const uchar*>(data.constData());
+    const quint32 offset = get32le(p + 10), infoSize = get32le(p + 14);
+    const qint32 w = qint32(get32le(p + 18)), hRaw = qint32(get32le(p + 22));
+    const int bpp = int(get16le(p + 28));
+    const quint32 compression = get32le(p + 30);
+    quint32 used = get32le(p + 46);
+    if (bpp != 2 || compression != 0 || w <= 0 || hRaw == 0 || infoSize < 40)
+        return {};
+    const bool topDown = hRaw < 0;
+    const int h = std::abs(hRaw);
+    if (used == 0 || used > 4)
+        used = 4;
+    const quint32 paletteAt = 14 + infoSize;
+    const int stride = ((w * 2 + 31) / 32) * 4;
+    if (quint64(offset) + quint64(stride) * quint64(h) > quint64(data.size()) || paletteAt + used * 4 > quint32(data.size()))
+        return {};
+    QList<QRgb> table;
+    for (quint32 i = 0; i < used; ++i) {
+        const uchar* c = p + paletteAt + i * 4;
+        table << qRgb(c[2], c[1], c[0]);
+    }
+    while (table.size() < 4)
+        table << qRgb(0, 0, 0);
+    QImage img(w, h, QImage::Format_Indexed8);
+    img.setColorTable(table);
+    for (int y = 0; y < h; ++y) {
+        const uchar* src = p + offset + quint64(stride) * quint64(topDown ? y : h - 1 - y);
+        uchar* dst = img.scanLine(y);
+        for (int x = 0; x < w; ++x)
+            dst[x] = (src[x / 4] >> (6 - 2 * (x % 4))) & 3;
+    }
+    return img.convertToFormat(QImage::Format_ARGB32);
+}
+
+} // namespace BmpLow

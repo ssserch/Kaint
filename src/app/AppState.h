@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QString>
+
 #include "core/BlendMode.h"
 #include "core/Resample.h"
 #include "core/Selection.h"
@@ -40,7 +42,8 @@ enum class AfterSelect { DoNotSwitch, MoveSelection, MovePixels };
 // Opciones de las herramientas, compartidas entre todas ellas igual que en Paint.NET (el ancho
 // del pincel es el mismo para pincel, goma, formas...).
 struct ToolSettings {
-    double brushSize = 10;
+    // (De fábrica 2, como Paint.NET.)
+    double brushSize = 2;
     int hardness = 75;
     int spacing = 15;
     bool smoothing = true;
@@ -75,6 +78,14 @@ struct ToolSettings {
     int taperIn = 0;
     int taperOut = 0;
     bool speedPressure = false;
+    // Desenfoque del pincel (0 a 100: el borde de cada toque más difuminado), como el de ibis Paint y
+    // FireAlpaca.
+    int brushBlur = 0;
+    // Textura del pincel (una imagen, como el papel de PhotoCraft o FireAlpaca): su brillo marca dónde
+    // pinta el trazo. Vacía, sin textura. Escala (%) y profundidad (0 a 100: cuánto se nota).
+    QString brushTexture;
+    int textureScale = 100;
+    int textureDepth = 60;
     bool sideSliders = false;
     // Simetría del pincel, la goma y el lápiz (StrokeParams::symmetry) y sus copias en la radial.
     int symmetry = 0;

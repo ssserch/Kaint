@@ -57,7 +57,7 @@ const extra = {
     "En línea": "Linear",
     "Desde el centro": "From the center",
     "Dirección": "Direction",
-    "Estilo ibis Paint": "ibis Paint style",
+    "Estilo móvil": "Mobile style",
     "Extraer dibujo lineal": "Extract Line Art",
     "Franjas": "Slices",
     "Girar la imagen con dos dedos": "Rotate the image with two fingers",
@@ -364,6 +364,13 @@ const extra = {
         "Keyframes of the selected frame: drag them to change when they arrive; right-click for the motion's shape",
     "Salir de la pantalla completa": "Exit full screen",
     "veces": "times",
+    // 1.2.1
+    "Elegir de la lista": "Choose from the list",
+    "Imágenes recientes": "Recent images",
+    "¿Quitar «%1» de las imágenes recientes?": "Remove “%1” from the recent images?",
+    "El efecto no se pudo calcular:\n%1": "The effect couldn't be calculated:\n%1",
+    "Las imágenes abiertas se cierran (las copias de recuperación se conservan). Los idiomas personalizados también se conservan.":
+        "The open images are closed (the recovery copies are kept). Custom languages are kept too.",
 };
 
 let language = "en";

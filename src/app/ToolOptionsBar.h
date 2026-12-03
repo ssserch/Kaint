@@ -192,6 +192,9 @@ public:
 private:
     void onToolChanged(Tool* tool);
     void updateDependent();
+    // La altura fija (la del control más alto): se vuelve a calcular al cambiar de tema (antes solo
+    // al abrir Kaint, y con otro tema la barra quedaba más alta de lo necesario).
+    void fitHeight();
 
     ToolManager* m_manager;
     ToolOptionsEditor* m_editor;

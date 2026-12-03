@@ -69,3 +69,13 @@ QByteArray encode(const QImage& image);
 QImage decode(const QByteArray& data, QString* error = nullptr);
 
 } // namespace Pam
+
+// BMP con la profundidad exacta: 1, 2, 4 y 8 bits (con paleta, de una imagen Indexed8 con como mucho
+// 2, 4, 16 o 256 colores), 16 (X1R5G5B5, sin transparencia), 24 y 32 (con alfa, cabecera V4). decode
+// lee los de 2 bits (Qt no los lee).
+namespace BmpLow {
+
+QByteArray encode(const QImage& image, int bitsPerPixel);
+QImage decode(const QByteArray& data);
+
+} // namespace BmpLow

@@ -1,0 +1,11 @@
+{
+    "id": "kaint.tiledpalettequant",
+    "name": "Tiled Palette Quant",
+    "version": "1.0.0",
+    "apiVersion": 1,
+    "author": "rilden (port: SSSerch; Mega Drive preset: homeless)",
+    "copyright": "Copyright (c) 2022 rilden",
+    "license": "MIT",
+    "website": "https://rilden.github.io/tiledpalettequant/",
+    "description": "Reduces the colors per tile with several small palettes, like the retro consoles (Sega Mega Drive / Genesis, NES, SNES, Game Boy Color...). Includes a Mega Drive preset."
+}

@@ -77,4 +77,9 @@ private:
     // Capa de cada fila en la última reconstrucción (para deslizar las que cambian de sitio).
     QList<const Layer*> m_rowLayers;
     QPointer<QVariantAnimation> m_slide;
+    // La capa elegida mientras se desliza a su sitio (subir o bajar capa): su imagen, por encima
+    // de las demás filas (si no, la que se cruza con ella la tapaba a medio camino).
+    QPointer<class QLabel> m_slideGhost;
+    int m_slideRow = -1;
+    void endSlideGhost();
 };

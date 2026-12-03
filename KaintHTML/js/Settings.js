@@ -96,7 +96,10 @@ const defaults = {
     // superior y de las cabeceras de las ventanas (null: el del tema), como el de Kaint en Linux.
     uiFontFamily: "",
     uiFontSize: 0,
-    titleBarColor: null,
+    // La barra superior: 0, la del tema (de fábrica; como Paint.NET: negra con los temas oscuros y
+    // blanca con los claros y el Azul); 2, el color propio (titleBarColor).
+    titleBarMode: 0,
+    titleBarColor: "#000000",
     // Color de selección propio de los temas Claro y Oscuro (null: el azul de siempre).
     selectionColorLight: null,
     selectionColorDark: null,
@@ -142,6 +145,10 @@ const defaults = {
     // los de Kaint.
     programTitle: "",
     programIcon: null,
+    // La versión junto al nombre en la barra de título («Kaint v1.2.1»).
+    titleVersion: true,
+    // Zum y desplazamiento suaves con la rueda (como Kaint y PhotoCraft).
+    smoothNavigation: false,
     // Teléfono: las ventanas escondidas en las esquinas ("autohide") o flotantes ("windows"), si al
     // sacar una se esconden las que tape (en las esquinas) y el tamaño de cada una en el modo
     // Ventanas (en %).
@@ -164,6 +171,17 @@ function load() {
             delete saved.rulerStyle;
             saved.defaults121 = true;
         }
+        // 1.2.1: el modo de la barra superior (antes solo había color propio o el del tema). Quien
+        // tenía un color propio lo conserva; los demás pasan al automático, el de fábrica.
+        if (saved.titleBarMode === undefined) {
+            const own = typeof saved.titleBarColor === "string" && /^#[0-9a-f]{6}$/i.test(saved.titleBarColor) && !saved.titleBlack121;
+            saved.titleBarMode = own ? 2 : 0;
+            if (!own)
+                delete saved.titleBarColor;
+        }
+        // (El «automático» de la versión de pruebas se unió a «la del tema».)
+        if (saved.titleBarMode !== 2)
+            saved.titleBarMode = 0;
         return { ...defaults, ...saved };
     } catch {
         return { ...defaults };

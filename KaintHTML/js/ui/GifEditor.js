@@ -88,7 +88,8 @@ function fitted(source, width, height) {
         ctx.drawImage(source, 0, 0);
         return canvas;
     }
-    const scale = Math.min(width / source.width, height / source.height);
+    // Con su propio tamaño (antes se estiraba siempre al lienzo); solo se reduce si no cabe.
+    const scale = Math.min(1, width / source.width, height / source.height);
     const w = Math.max(1, Math.round(source.width * scale)), h = Math.max(1, Math.round(source.height * scale));
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -169,7 +170,10 @@ export class GifEditor {
         this.sizeFill = el("div", { className: "fill" });
         this.sizeText = el("span", { textContent: "…" });
         this.sizeMeter = el("div", { className: "gif-size" }, [el("div", { className: "bar" }, [this.sizeFill]), this.sizeText]);
-        const head = el("div", { className: "gif-head" }, [this.title, this.sizeMeter, inspectorToggle, back,
+        // El lienzo de la animación (el de todos los fotogramas), como en Kaint.
+        const canvasButton = button(tr("Lienzo..."), tr("Cambia el tamaño del lienzo de la animación (el de todos los fotogramas)."),
+                                    () => this.app.canvasSize(), "pushbutton gif-canvas");
+        const head = el("div", { className: "gif-head" }, [this.title, this.sizeMeter, inspectorToggle, canvasButton, back,
                                                             el("span", { className: "gif-split" }, [exportButton, exportMore])]);
 
         // Biblioteca
@@ -1426,9 +1430,13 @@ export class GifEditor {
             if (handle >= 0)
                 kind = mode === 1 ? "corner" : mode === 2 ? "tilt" : "scale";
             else if (inside(quad, p))
-                kind = mode === 2 && !e.shiftKey ? "tilt" : "move";
+                // También en 3D, agarrando el centro o cualquier punto de dentro se mueve (antes se
+                // inclinaba); se inclina desde las esquinas o el borde.
+                kind = "move";
             else if (this.previewSelected && mode === 0 && nearOutline(quad, p))
                 kind = "rotate";
+            else if (this.previewSelected && mode === 2 && nearOutline(quad, p))
+                kind = "tilt";
             // Un clic en la imagen la elige (sale su cuadro); fuera, se quita.
             this.previewSelected = !!kind;
             if (!kind) {
@@ -1446,8 +1454,9 @@ export class GifEditor {
                     const quad = this.previewQuad(), p = pos(e), mode = this.transformMode || 0;
                     const onHandle = this.previewSelected && quad && this.previewHandles(quad).some(([hx, hy]) => Math.hypot(hx - p[0], hy - p[1]) <= 7);
                     this.preview.style.cursor = onHandle ? (mode === 0 ? "nwse-resize" : "move")
-                        : quad && inside(quad, p) ? (mode === 2 && !e.shiftKey ? "move" : "grab")
-                        : this.previewSelected && mode === 0 && quad && nearOutline(quad, p) ? "alias" : "";
+                        : quad && inside(quad, p) ? "grab"
+                        : this.previewSelected && mode === 0 && quad && nearOutline(quad, p) ? "alias"
+                        : this.previewSelected && mode === 2 && quad && nearOutline(quad, p) ? "move" : "";
                 }
                 return;
             }

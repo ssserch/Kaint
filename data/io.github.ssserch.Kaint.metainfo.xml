@@ -109,6 +109,23 @@
   </keywords>
 
   <releases>
+    <release version="1.2.1" date="2026-12-02">
+      <description>
+        <p>Smoother on Windows, a more compact top area like Paint.NET, many interface fixes and community requests.</p>
+        <ul>
+          <li>Smoother on Windows: recovery copies are saved in the background (only when something changed), effects threads are reused, the selection outline, moving pixels and effect previews repaint only what changes, the Windows 7 title bar no longer slows the window down, and animations are saved without freezing; KAINT_PROFILE=1 writes a log of slow events</li>
+          <li>Top bar: by default the menu row and the window headers are black with dark themes and white with light themes, like Paint.NET; a custom color and, on Windows, the system accent color can be chosen instead</li>
+          <li>A more compact top area like Paint.NET, a shadow under the floating windows, darker menus, Paint.NET's history arrows, zoom slider, reset buttons and effect dialog buttons, thicker selection handles and a rectangle with sharp corners</li>
+          <li>Fixes: title bar buttons that couldn't be clicked with the interface at 67 % or less, two tools that looked selected, symmetry rows that stayed highlighted, the transparent color swatch that moved, collaboration buttons on other images, "image.ora.png" when saving, linked layers that unlinked after moving, the magic wand highlight and more</li>
+          <li>Settings: the version next to the name in the title bar (Kaint v1.2.1), smooth zoom and scrolling, reset all settings, and the intro can be skipped the first time too</li>
+          <li>Images: BMP with 1, 2, 4, 8, 16, 24 and 32 bits per pixel, and Image → Reduce Colors with the palette in view</li>
+          <li>Advanced brush: blur and texture</li>
+          <li>GIF editor: move the image in 3D by dragging it, imported images keep their size, change the canvas size, and transparent GIFs look right in more viewers</li>
+          <li>New CachyOS theme, and a Kaint section in Browse Plugins with Spotify Controls and Tiled Palette Quant (by rilden, with homeless's Mega Drive preset)</li>
+          <li>Web and Android: the same changes, recent images can be removed by holding them, and effects on large photos no longer fail on phones</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-11-20">
       <description>
         <p>A new .NET host for Paint.NET plugins, a GIF editor with Filmora-style keyframes, new themes, an advanced brush with symmetry and quick shapes, and Brazilian Portuguese. From 1.2.0 on, the second number is for big updates and the third for fixes and small changes.</p>

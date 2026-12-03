@@ -94,6 +94,62 @@
         <translation>The opacity of each dab: with less, the color builds up as you go over it</translation>
     </message>
     <message>
+        <source>Desenfoque:</source>
+        <translation>Blur:</translation>
+    </message>
+    <message>
+        <source>El borde de cada toque más difuminado (como el desenfoque del pincel de ibis Paint y FireAlpaca)</source>
+        <translation>A softer edge on every dab (like the brush blur in ibis Paint and FireAlpaca)</translation>
+    </message>
+    <message>
+        <source>Textura</source>
+        <translation>Texture</translation>
+    </message>
+    <message>
+        <source>Elegir…</source>
+        <translation>Choose…</translation>
+    </message>
+    <message>
+        <source>Una imagen (papel, lienzo, ruido...): donde es oscura, el pincel pinta menos</source>
+        <translation>An image (paper, canvas, noise...): where it&apos;s dark, the brush paints less</translation>
+    </message>
+    <message>
+        <source>Quitar</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Textura del pincel</source>
+        <translation>Brush texture</translation>
+    </message>
+    <message>
+        <source>Imágenes (*.png *.jpg *.jpeg *.bmp *.webp *.gif *.tga)</source>
+        <translation>Images (*.png *.jpg *.jpeg *.bmp *.webp *.gif *.tga)</translation>
+    </message>
+    <message>
+        <source>Ninguna</source>
+        <translation>None</translation>
+    </message>
+    <message>
+        <source>Imagen:</source>
+        <translation>Image:</translation>
+    </message>
+    <message>
+        <source>Escala:</source>
+        <translation>Scale:</translation>
+    </message>
+    <message>
+        <source>El tamaño de la textura</source>
+        <translation>The size of the texture</translation>
+    </message>
+    <message>
+        <source>Profundidad:</source>
+        <translation>Depth:</translation>
+    </message>
+    <message>
+        <source>Cuánto se nota la textura</source>
+        <translation>How strongly the texture shows</translation>
+    </message>
+    <message>
         <source>Presión</source>
         <translation>Pressure</translation>
     </message>
@@ -2247,6 +2303,14 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Switch to the classic GIF editor: the frames one by one, on cards.</translation>
     </message>
     <message>
+        <source>Lienzo...</source>
+        <translation>Canvas...</translation>
+    </message>
+    <message>
+        <source>Cambia el tamaño del lienzo de la animación (el de todos los fotogramas).</source>
+        <translation>Changes the size of the animation canvas (the one of every frame).</translation>
+    </message>
+    <message>
         <source>Las imágenes abiertas en Kaint y las imágenes, GIF, vídeos y audios que importes. Arrástralos a la línea de tiempo (o haz doble clic: las imágenes van al final de la pista elegida y los audios, al cabezal).</source>
         <translation>The images open in Kaint and the images, GIFs, videos and audio files you import. Drag them to the timeline (or double-click: images go to the end of the chosen track and audio goes to the playhead).</translation>
     </message>
@@ -3156,6 +3220,13 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
 </context>
 <context>
+    <name>Intro</name>
+    <message>
+        <source>Mantén presionado Espacio para saltar</source>
+        <translation>Hold Space to skip</translation>
+    </message>
+</context>
+<context>
     <name>LanguageEditorDialog</name>
     <message>
         <source>Editar el idioma</source>
@@ -3635,6 +3706,10 @@ Opacity: %2 · Blend: %3</translation>
         <translation>Canvas &amp;Size...</translation>
     </message>
     <message>
+        <source>Reducir &amp;colores...</source>
+        <translation>Reduce &amp;Colors...</translation>
+    </message>
+    <message>
         <source>Voltear &amp;horizontalmente</source>
         <translation>Flip &amp;Horizontal</translation>
     </message>
@@ -3803,6 +3878,10 @@ Opacity: %2 · Blend: %3</translation>
         <translation>Open a Video</translation>
     </message>
     <message>
+        <source>No existe la carpeta «%1».</source>
+        <translation>The folder “%1” doesn&apos;t exist.</translation>
+    </message>
+    <message>
         <source>Exportar GIF</source>
         <translation>Export GIF</translation>
     </message>
@@ -3839,6 +3918,10 @@ Opacity: %2 · Blend: %3</translation>
         <translation>Ungroup</translation>
     </message>
     <message>
+        <source>Guardando «%1»…</source>
+        <translation>Saving “%1”…</translation>
+    </message>
+    <message>
         <source>Efectos añadidos (en Ajustes o Efectos): %1</source>
         <translation>Effects added (in Adjustments or Effects): %1</translation>
     </message>
@@ -3865,6 +3948,10 @@ Opacity: %2 · Blend: %3</translation>
     <message>
         <source>Forma «%1» guardada: está en la herramienta Formas, entre las personalizadas.</source>
         <translation>Shape “%1” saved: it&apos;s in the Shapes tool, among the custom ones.</translation>
+    </message>
+    <message>
+        <source>Reducir colores</source>
+        <translation>Reduce Colors</translation>
     </message>
     <message>
         <source>Bloquear la transparencia</source>
@@ -4736,6 +4823,25 @@ Do you want to replace them?</translation>
     </message>
 </context>
 <context>
+    <name>MediaControls</name>
+    <message>
+        <source>Anterior</source>
+        <translation>Previous</translation>
+    </message>
+    <message>
+        <source>Reproducir o pausar</source>
+        <translation>Play or pause</translation>
+    </message>
+    <message>
+        <source>Siguiente</source>
+        <translation>Next</translation>
+    </message>
+    <message>
+        <source>En pausa</source>
+        <translation>Paused</translation>
+    </message>
+</context>
+<context>
     <name>MoveSelectedTool</name>
     <message>
         <source>Arrastra la selección para moverla. Arrastre los controles para cambiar el tamaño. Arrastra con el botón derecho del ratón, o justo fuera del borde, para rotar.</source>
@@ -5005,6 +5111,10 @@ Left click: active slot · right click: inactive slot</translation>
         <translation>PhotoCraft filters (.wasm) from the ArtCraft store. They run in Kaint&apos;s WebAssembly interpreter, with no access to anything outside.</translation>
     </message>
     <message>
+        <source>Complementos hechos para Kaint: funciones que se activan con un clic y efectos de paint.js que funcionan en Kaint y en Kaint.HTML.</source>
+        <translation>Plugins made for Kaint: features you turn on with a click and paint.js effects that work in Kaint and in Kaint.HTML.</translation>
+    </message>
+    <message>
         <source>De %1</source>
         <translation>By %1</translation>
     </message>
@@ -5023,6 +5133,10 @@ Left click: active slot · right click: inactive slot</translation>
     <message>
         <source>Activar</source>
         <translation>Enable</translation>
+    </message>
+    <message>
+        <source>Incluido en Kaint.</source>
+        <translation>Included in Kaint.</translation>
     </message>
     <message>
         <source>Integrado en Kaint.</source>
@@ -9226,6 +9340,77 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
 </context>
 <context>
+    <name>ReduceColorsDialog</name>
+    <message>
+        <source>Reducir colores</source>
+        <translation>Reduce Colors</translation>
+    </message>
+    <message>
+        <source>2 colores (1 bit)</source>
+        <translation>2 colors (1 bit)</translation>
+    </message>
+    <message>
+        <source>4 colores (2 bits)</source>
+        <translation>4 colors (2 bits)</translation>
+    </message>
+    <message>
+        <source>16 colores (4 bits)</source>
+        <translation>16 colors (4 bits)</translation>
+    </message>
+    <message>
+        <source>256 colores (8 bits)</source>
+        <translation>256 colors (8 bits)</translation>
+    </message>
+    <message>
+        <source>Colores:</source>
+        <translation>Colors:</translation>
+    </message>
+    <message>
+        <source>Octree</source>
+        <translation>Octree</translation>
+    </message>
+    <message>
+        <source>Corte a la mediana</source>
+        <translation>Median Cut</translation>
+    </message>
+    <message>
+        <source>Paleta:</source>
+        <translation>Palette:</translation>
+    </message>
+    <message>
+        <source>0, sin tramado (colores planos, como el pixel art); hasta 8, más tramado.</source>
+        <translation>0, no dithering (flat colors, like pixel art); up to 8, more dithering.</translation>
+    </message>
+    <message>
+        <source>Tramado:</source>
+        <translation>Dithering:</translation>
+    </message>
+    <message>
+        <source>Ordenar por brillo</source>
+        <translation>Sort by brightness</translation>
+    </message>
+    <message>
+        <source>Ordenar por matiz</source>
+        <translation>Sort by hue</translation>
+    </message>
+    <message>
+        <source>Un clic en un color de la paleta lo cambia por otro. Al guardar como BMP, PNG o GIF de 8 bits o menos, se usan estos colores.</source>
+        <translation>Click a color of the palette to change it for another. Saving as an 8-bit (or less) BMP, PNG or GIF uses these colors.</translation>
+    </message>
+    <message>
+        <source>1 color</source>
+        <translation>1 color</translation>
+    </message>
+    <message>
+        <source>%1 colores</source>
+        <translation>%1 colors</translation>
+    </message>
+    <message>
+        <source>Color de la paleta</source>
+        <translation>Palette color</translation>
+    </message>
+</context>
+<context>
     <name>RemoveTool</name>
     <message>
         <source>Pinta encima o alrededor de lo que quieras quitar; Intro lo quita (Esc descarta los trazos).</source>
@@ -9462,12 +9647,28 @@ Do you want to replace them?</translation>
         <translation>32-bit</translation>
     </message>
     <message>
+        <source>16 bits</source>
+        <translation>16 bits</translation>
+    </message>
+    <message>
         <source>24 bits</source>
         <translation>24-bit</translation>
     </message>
     <message>
         <source>8 bits</source>
         <translation>8-bit</translation>
+    </message>
+    <message>
+        <source>4 bits (16 colores)</source>
+        <translation>4 bits (16 colors)</translation>
+    </message>
+    <message>
+        <source>2 bits (4 colores)</source>
+        <translation>2 bits (4 colors)</translation>
+    </message>
+    <message>
+        <source>1 bit (2 colores)</source>
+        <translation>1 bit (2 colors)</translation>
     </message>
     <message>
         <source>Profundidad de bits:</source>
@@ -10283,14 +10484,6 @@ Do you want to replace them?</translation>
         <translation>pt</translation>
     </message>
     <message>
-        <source>Color propio en la barra superior:</source>
-        <translation>Custom color for the top bar:</translation>
-    </message>
-    <message>
-        <source>Como «Mostrar el color de énfasis en las barras de título» de Windows: la fila de los menús y las cabeceras de las ventanas llevan este color (los temas Windows 98, XP y 7 tienen sus propias barras).</source>
-        <translation>Like Windows’ “Show accent color on title bars”: the menu row and the window headers take this color (the Windows 98, XP and 7 themes have their own bars).</translation>
-    </message>
-    <message>
         <source>Administrar…</source>
         <translation>Manage…</translation>
     </message>
@@ -10773,8 +10966,44 @@ Do you want to replace them?</translation>
         <translation>Everything on a single page</translation>
     </message>
     <message>
+        <source>Restablecer toda la configuración…</source>
+        <translation>Reset all settings…</translation>
+    </message>
+    <message>
+        <source>Borra toda la configuración de Kaint (tema, ventanas, atajos, herramientas...) y lo reinicia como recién instalado.</source>
+        <translation>Deletes all of Kaint&apos;s settings (theme, windows, shortcuts, tools...) and restarts it as if freshly installed.</translation>
+    </message>
+    <message>
+        <source>Restablecer toda la configuración</source>
+        <translation>Reset all settings</translation>
+    </message>
+    <message>
+        <source>Se borrará toda la configuración de Kaint y se reiniciará como recién instalado: el tema, las ventanas, los atajos de teclado, las opciones de las herramientas y todo lo demás.</source>
+        <translation>All of Kaint&apos;s settings will be deleted and it will restart as if freshly installed: the theme, the windows, the keyboard shortcuts, the tool options and everything else.</translation>
+    </message>
+    <message>
+        <source>Las imágenes abiertas se cerrarán (antes se pregunta si quieres guardar los cambios). Los complementos, las fuentes y los paquetes de iconos instalados se conservan.
+
+¿Restablecer toda la configuración?</source>
+        <translation>The open images will be closed (you will be asked whether to save your changes first). Installed plugins, fonts and icon packs are kept.
+
+Reset all settings?</translation>
+    </message>
+    <message>
+        <source>Restablecer y reiniciar</source>
+        <translation>Reset and restart</translation>
+    </message>
+    <message>
         <source>Comportamiento</source>
         <translation>Behavior</translation>
+    </message>
+    <message>
+        <source>Zum y desplazamiento suaves</source>
+        <translation>Smooth zoom and scrolling</translation>
+    </message>
+    <message>
+        <source>Con la rueda del ratón, el zum y el desplazamiento se animan en lugar de saltar (como PhotoCraft).</source>
+        <translation>With the mouse wheel, zooming and scrolling are animated instead of jumping (like PhotoCraft).</translation>
     </message>
     <message>
         <source>Mostrar la intro siempre al abrir Kaint</source>
@@ -10819,6 +11048,14 @@ Do you want to replace them?</translation>
     <message>
         <source>Adwaita oscuro.</source>
         <translation>Adwaita dark.</translation>
+    </message>
+    <message>
+        <source>CachyOS</source>
+        <translation>CachyOS</translation>
+    </message>
+    <message>
+        <source>El de CachyOS: gris oscuro, el turquesa de su logo y sus botones de ventana finos, en forma de flecha.</source>
+        <translation>CachyOS&apos;s: dark gray, the teal of its logo and its thin, arrow-shaped window buttons.</translation>
     </message>
     <message>
         <source>Linux Mint</source>
@@ -10929,6 +11166,42 @@ Do you want to replace them?</translation>
         <translation>Program and colors</translation>
     </message>
     <message>
+        <source>Mostrar la versión junto al nombre en la barra de título</source>
+        <translation>Show the version next to the name in the title bar</translation>
+    </message>
+    <message>
+        <source>«Kaint v%1». Solo con el nombre de Kaint (no con un nombre propio).</source>
+        <translation>“Kaint v%1”. Only with Kaint&apos;s name (not with a custom name).</translation>
+    </message>
+    <message>
+        <source>Como Paint.NET: negra con los temas oscuros y blanca con los claros y el Azul.</source>
+        <translation>Like Paint.NET: black with the dark themes and white with the light ones and Blue.</translation>
+    </message>
+    <message>
+        <source>La del tema</source>
+        <translation>The theme&apos;s</translation>
+    </message>
+    <message>
+        <source>Como «Mostrar el color de énfasis en las barras de título» de Windows: la fila de los menús y las cabeceras de las ventanas llevan este color.</source>
+        <translation>Like Windows&apos; “Show accent color on title bars”: the menu row and the window headers take this color.</translation>
+    </message>
+    <message>
+        <source>Color del sistema</source>
+        <translation>System color</translation>
+    </message>
+    <message>
+        <source>El color de énfasis de Windows (Configuración de Windows &gt; Personalización &gt; Colores).</source>
+        <translation>Windows&apos; accent color (Windows Settings &gt; Personalization &gt; Colors).</translation>
+    </message>
+    <message>
+        <source>El color de la fila de los menús y de las cabeceras de las ventanas (los temas Windows 98, XP, 7 y 8 y los de Linux tienen sus propias barras).</source>
+        <translation>The color of the menu row and the window headers (the Windows 98, XP, 7 and 8 themes and the Linux ones have their own bars).</translation>
+    </message>
+    <message>
+        <source>Barra superior:</source>
+        <translation>Top bar:</translation>
+    </message>
+    <message>
         <source>Los del tema: de cristal con Windows 7, planos con Windows 8, los azules de Luna con Windows XP, en relieve con Windows 98, redondos con los de Linux y, con los demás (Claro, Oscuro, Azul...), los de Windows 10.</source>
         <translation>The theme&apos;s: glass with Windows 7, flat with Windows 8, Luna blue with Windows XP, raised with Windows 98, round with the Linux ones and, with the rest (Light, Dark, Blue...), Windows 10&apos;s.</translation>
     </message>
@@ -10939,6 +11212,10 @@ Do you want to replace them?</translation>
     <message>
         <source>Círculos grises, como los de GNOME, Ubuntu, Mint y elementary.</source>
         <translation>Gray circles, like those of GNOME, Ubuntu, Mint and elementary.</translation>
+    </message>
+    <message>
+        <source>Finos y sin fondo, como los de CachyOS: flechas para minimizar y maximizar y una cruz.</source>
+        <translation>Thin and without a background, like CachyOS&apos;s: arrows to minimize and maximize, and a cross.</translation>
     </message>
     <message>
         <source>Inicio y cierre</source>

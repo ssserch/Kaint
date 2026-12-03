@@ -4,6 +4,11 @@
 #include "app/tools/ToolManager.h"
 
 #include <QButtonGroup>
+#include <QCursor>
+#include <QEvent>
+#include <QGuiApplication>
+#include <QStyle>
+#include <QTimer>
 #include <QToolButton>
 
 namespace {
@@ -170,4 +175,36 @@ void ToolsPanel::onToolChanged(Tool* tool)
 {
     if (QAbstractButton* b = m_group->button(int(tool->id())))
         b->setChecked(true);
+    refreshHover();
+}
+
+void ToolsPanel::changeEvent(QEvent* e)
+{
+    QWidget::changeEvent(e);
+    if (e->type() == QEvent::ActivationChange)
+        QTimer::singleShot(0, this, &ToolsPanel::refreshHover);
+}
+
+void ToolsPanel::leaveEvent(QEvent* e)
+{
+    QWidget::leaveEvent(e);
+    refreshHover();
+}
+
+void ToolsPanel::refreshHover()
+{
+    const QPoint cursor = QCursor::pos();
+    const bool pressed = QGuiApplication::mouseButtons() & Qt::LeftButton;
+    for (QToolButton* b : std::as_const(m_all)) {
+        const bool under = b->isVisible() && window()->isActiveWindow() && b->rect().contains(b->mapFromGlobal(cursor));
+        const bool stale = b->testAttribute(Qt::WA_UnderMouse) != under || (b->isDown() && !pressed);
+        if (!stale)
+            continue;
+        b->setAttribute(Qt::WA_UnderMouse, under);
+        if (b->isDown() && !pressed)
+            b->setDown(false);
+        b->style()->unpolish(b);
+        b->style()->polish(b);
+        b->update();
+    }
 }

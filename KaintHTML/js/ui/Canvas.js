@@ -133,6 +133,41 @@ export class CanvasView extends EventTarget {
         return { x: cx + (x - cx) * c - (y - cy) * s, y: cy + (x - cx) * s + (y - cy) * c };
     }
 
+    // Un paso del zum o del desplazamiento suaves por fotograma, hasta llegar.
+    startSmooth() {
+        if (this.smoothFrame)
+            return;
+        const step = () => {
+            this.smoothFrame = 0;
+            let more = false;
+            if (this.smoothZoom) {
+                const lz = Math.log(this.zoom), lt = Math.log(this.smoothZoom.target);
+                if (Math.abs(lt - lz) < 0.003) {
+                    this.setZoom(this.smoothZoom.target, this.smoothZoom.anchor);
+                    this.smoothZoom = null;
+                } else {
+                    this.setZoom(Math.exp(lz + (lt - lz) * 0.3), this.smoothZoom.anchor);
+                    more = true;
+                }
+            }
+            if (this.smoothScroll) {
+                const { x, y } = this.smoothScroll;
+                if (Math.abs(x) < 1 && Math.abs(y) < 1) {
+                    this.scrollByScreen(x, y);
+                    this.smoothScroll = null;
+                } else {
+                    const sx = x * 0.3, sy = y * 0.3;
+                    this.scrollByScreen(sx, sy);
+                    this.smoothScroll = { x: x - sx, y: y - sy };
+                    more = true;
+                }
+            }
+            if (more)
+                this.smoothFrame = requestAnimationFrame(step);
+        };
+        this.smoothFrame = requestAnimationFrame(step);
+    }
+
     // Un desplazamiento en la pantalla (dedo, rueda, Mano) en la vista sin girar.
     scrollByScreen(dx, dy) {
         if (this.rotation) {
@@ -1876,16 +1911,32 @@ export class CanvasView extends EventTarget {
                 this.setRotation((Math.round(deg / step) * step * Math.PI) / 180);
                 return;
             }
+            // Zum y desplazamiento suaves (Configuración, como Kaint y PhotoCraft): el destino se
+            // acumula y la vista va hacia él poco a poco.
+            const smooth = Settings.get("smoothNavigation") === true;
             if (e.ctrlKey || e.metaKey) {
                 const notches = e.deltaMode === 1 ? e.deltaY / 3 : e.deltaMode === 2 ? e.deltaY : e.deltaY / 100;
-                let z = this.zoom * Math.pow(1.12, -notches);
-                if ((this.zoom < 1 && z > 1) || (this.zoom > 1 && z < 1))
+                const from = smooth && this.smoothZoom ? this.smoothZoom.target : this.zoom;
+                let z = from * Math.pow(1.12, -notches);
+                if ((from < 1 && z > 1) || (from > 1 && z < 1))
                     z = 1;
+                if (smooth) {
+                    this.smoothZoom = { target: Math.min(64, Math.max(0.01, z)), anchor };
+                    this.smoothScroll = null;
+                    this.startSmooth();
+                    return;
+                }
                 this.setZoom(z, anchor);
-            } else if (e.shiftKey && !e.deltaX) {
-                this.scrollByScreen(e.deltaY * unit, 0);
             } else {
-                this.scrollByScreen(e.deltaX * unit, e.deltaY * unit);
+                const dx = e.shiftKey && !e.deltaX ? e.deltaY * unit : e.deltaX * unit;
+                const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY * unit;
+                if (smooth) {
+                    const left = this.smoothScroll || { x: 0, y: 0 };
+                    this.smoothScroll = { x: left.x + dx, y: left.y + dy };
+                    this.startSmooth();
+                    return;
+                }
+                this.scrollByScreen(dx, dy);
             }
             this.followPointer(anchor);
         }, { passive: false });

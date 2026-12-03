@@ -245,6 +245,8 @@ signals:
     void imageEditorRequested();
     // Pasar al editor de GIF clásico (los fotogramas en tarjetas).
     void classicRequested();
+    // Tamaño del lienzo de la animación (el de todos los fotogramas).
+    void canvasSizeRequested();
     void editFrameRequested(int layerIndex);
     // Deshacer y rehacer como los de la ventana (que avisan a la herramienta antes).
     void undoRequested();

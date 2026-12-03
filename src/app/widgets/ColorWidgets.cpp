@@ -7,6 +7,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QLinearGradient>
 #include <QToolTip>
 #include <QVariantAnimation>
 #include <QWheelEvent>
@@ -459,8 +460,21 @@ void ColorSwatches::paintEvent(QPaintEvent*)
         p.fillPath(frame, Qt::black);
         p.save();
         p.setClipPath(fill);
-        paintCheckerboard(p, inner, 5);
-        p.fillRect(inner, c);
+        // El damero, fijo en la ranura (antes seguía al marco animado y, al elegir un color
+        // transparente, se veía moverse).
+        const QRectF board = r.adjusted(1, 1, -1, -1);
+        paintCheckerboard(p, board, 5);
+        if (c.alpha() < 255) {
+            // Como Paint.NET: arriba el color opaco y, hacia abajo, con la transparencia que tiene.
+            QColor top = c;
+            top.setAlpha(255);
+            QLinearGradient fade(board.topLeft(), board.bottomLeft());
+            fade.setColorAt(0, top);
+            fade.setColorAt(1, c);
+            p.fillRect(board, fade);
+        } else {
+            p.fillRect(board, c);
+        }
         p.restore();
     };
     swatch(secondaryRect(), m_secondary, 1 - m_primaryLevel, m_secondaryHot, false);

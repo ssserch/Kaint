@@ -5,6 +5,10 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -105,6 +109,50 @@ AdvancedBrushPanel::AdvancedBrushPanel(QWidget* parent)
            tr("100 %: la punta entera; menos, aplastada (como una pluma o un rotulador de punta biselada)"));
     slider(tr("Flujo:"), 1, 100, QStringLiteral(" %"), &ToolSettings::flow,
            tr("La opacidad de cada toque: con menos, el color se acumula al repasar"));
+    slider(tr("Desenfoque:"), 0, 100, QStringLiteral(" %"), &ToolSettings::brushBlur,
+           tr("El borde de cada toque más difuminado (como el desenfoque del pincel de ibis Paint y FireAlpaca)"));
+
+    // Textura (como el papel de PhotoCraft y FireAlpaca): una imagen cuyo brillo marca dónde pinta el
+    // trazo. Se guarda una copia en la carpeta de Kaint (el original puede moverse).
+    section(tr("Textura"));
+    auto* textureName = new QLabel(this);
+    textureName->setMinimumWidth(80);
+    auto* chooseTexture = new QPushButton(tr("Elegir…"), this);
+    chooseTexture->setToolTip(tr("Una imagen (papel, lienzo, ruido...): donde es oscura, el pincel pinta menos"));
+    auto* clearTexture = new QPushButton(tr("Quitar"), this);
+    connect(chooseTexture, &QPushButton::clicked, this, [this] {
+        const QString file = QFileDialog::getOpenFileName(this, tr("Textura del pincel"), QString(),
+                                                          tr("Imágenes (*.png *.jpg *.jpeg *.bmp *.webp *.gif *.tga)"));
+        if (file.isEmpty())
+            return;
+        QImage image(file);
+        if (image.isNull())
+            return;
+        const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/brush-textures");
+        QDir().mkpath(dir);
+        const QString target = QDir(dir).filePath(QFileInfo(file).completeBaseName() + QStringLiteral(".png"));
+        if (image.width() > 1024 || image.height() > 1024)
+            image = image.scaled(1024, 1024, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        if (!image.convertToFormat(QImage::Format_Grayscale8).save(target, "PNG"))
+            return;
+        updateTools([target](ToolSettings& t) { t.brushTexture = target; });
+    });
+    connect(clearTexture, &QPushButton::clicked, this, [] { updateTools([](ToolSettings& t) { t.brushTexture.clear(); }); });
+    auto* textureRow = new QWidget(this);
+    auto* textureLayout = new QHBoxLayout(textureRow);
+    textureLayout->setContentsMargins(0, 0, 0, 0);
+    textureLayout->addWidget(textureName, 1);
+    textureLayout->addWidget(chooseTexture);
+    textureLayout->addWidget(clearTexture);
+    m_syncers << [textureName, clearTexture] {
+        const QString path = AppState::instance()->tools().brushTexture;
+        textureName->setText(path.isEmpty() ? tr("Ninguna") : QFileInfo(path).completeBaseName());
+        textureName->setToolTip(path);
+        clearTexture->setEnabled(!path.isEmpty());
+    };
+    form->addRow(tr("Imagen:"), textureRow);
+    slider(tr("Escala:"), 10, 400, QStringLiteral(" %"), &ToolSettings::textureScale, tr("El tamaño de la textura"));
+    slider(tr("Profundidad:"), 0, 100, QStringLiteral(" %"), &ToolSettings::textureDepth, tr("Cuánto se nota la textura"));
 
     section(tr("Presión"));
     slider(tr("Curva:"), 20, 400, QStringLiteral(" %"), &ToolSettings::pressureCurve,
@@ -152,6 +200,10 @@ AdvancedBrushPanel::AdvancedBrushPanel(QWidget* parent)
             t.taperIn = d.taperIn;
             t.taperOut = d.taperOut;
             t.speedPressure = d.speedPressure;
+            t.brushBlur = d.brushBlur;
+            t.brushTexture = d.brushTexture;
+            t.textureScale = d.textureScale;
+            t.textureDepth = d.textureDepth;
         });
     });
     root->addWidget(reset, 0, Qt::AlignRight);

@@ -354,7 +354,9 @@ void registerAdjustments(QList<const Effect*>& list)
         hue.gradient = {QColor(0, 255, 255), QColor(0, 0, 255), QColor(255, 0, 255), QColor(255, 0, 0),
                         QColor(255, 255, 0), QColor(0, 255, 0), QColor(0, 255, 255)};
         P sat = P::integer("saturation", QObject::tr("Saturación"), 0, 200, 100);
-        sat.gradient = {QColor(128, 128, 128), QColor(255, 40, 40), QColor(255, 0, 0)};
+        // Como en Paint.NET: los colores de Matiz, con el blanco de la falta de saturación a la
+        // izquierda (lo pinta el deslizador).
+        sat.gradient = hue.gradient;
         P light = P::integer("lightness", QObject::tr("Claridad"), -100, 100, 0);
         light.gradient = {QColor(0, 0, 0), QColor(128, 128, 128), QColor(255, 255, 255)};
         add({"huesat", QObject::tr("Matiz y saturación"), {}, "adjusthsl", key("Ctrl+Shift+U"), {hue, sat, light},

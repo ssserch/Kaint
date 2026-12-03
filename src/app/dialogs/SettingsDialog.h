@@ -56,6 +56,8 @@ struct AppSettings {
     // su borde o encima de ella); fuera de la imagen, opacas.
     bool translucentOverImage = true;
     bool overscroll = true;
+    // Zum y desplazamiento suaves con la rueda (como PhotoCraft): desactivado de fábrica.
+    bool smoothNavigation = false;
     bool autoScroll = true;
     bool autoSelectVisibleLayer = false;
     bool coloredToolIcons = true;
@@ -104,6 +106,8 @@ struct AppSettings {
     bool stripFullHeight = true;
     // Los efectos que siguen complementos de BoltBait activados desde Explorar complementos.
     QStringList boltBaitEffects;
+    // Las funciones de la sección Kaint de Explorar complementos activadas («spotify»: Spotify Controls).
+    QStringList kaintFeatures;
     // Colores ampliado: también los colores semitransparentes de la paleta (las filas de abajo de
     // la de fábrica, como en Paint.NET). El blanco de relleno de las paletas cortas nunca se ve.
     bool paletteTranslucent = true;
@@ -120,10 +124,18 @@ struct AppSettings {
     // Linux: color de la barra superior y de las cabeceras de las ventanas, como el de énfasis de
     // Windows (no válido: el del tema).
     QColor titleBarColor;
+    // El color de la barra superior y de las cabeceras de las ventanas: 0, el del tema (de fábrica;
+    // como Paint.NET: negro con los temas oscuros y blanco con los claros y el Azul); 2, el propio
+    // (titleBarColor); 3, el del sistema (Windows: el color de énfasis). (El 1, «automático», se unió
+    // al del tema.)
+    int titleBarMode = 0;
     // El programa personalizado: el nombre de la barra de título y el icono de las ventanas (una copia
     // en la carpeta de Kaint); vacíos, los de Kaint.
     QString programTitle;
     QString programIcon;
+    // La versión junto al nombre en la barra de título («Kaint v1.2.1»; si la última cifra es 0, no
+    // se pone: «Kaint v1.2»). Solo con el nombre de Kaint (no con uno propio).
+    bool titleVersion = true;
     // Color de selección propio de los temas Claro y Oscuro (no válido: el azul de siempre).
     QColor selectionColorLight;
     QColor selectionColorDark;
@@ -250,6 +262,8 @@ public:
     // Se aceptó reiniciar Kaint para aplicar el tema KDE (o salir de él) o el idioma; settings()
     // tiene los valores nuevos.
     bool restartRequested() const { return m_restartRequested; }
+    // «Restablecer toda la configuración»: borrarla entera y reiniciar Kaint (como recién instalado).
+    bool resetAllRequested() const { return m_resetAll; }
 
     // Texto de la página Diagnósticos (también se copia al portapapeles).
     static QString diagnostics();
@@ -327,4 +341,5 @@ private:
     QTreeWidget* m_shortcuts = nullptr;
     QLabel* m_shortcutStatus = nullptr;
     bool m_restartRequested = false;
+    bool m_resetAll = false;
 };

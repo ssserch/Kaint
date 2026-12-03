@@ -1,5 +1,7 @@
 #include "app/Canvas.h"
 
+#include <QSet>
+
 #include "app/Icons.h"
 #include "app/Theme.h"
 #include "app/tools/Tool.h"
@@ -98,6 +100,8 @@ Canvas::Canvas(QWidget* parent)
     m_vRuler->hide();
     m_rulerCorner->hide();
 
+    m_smoothTimer.setInterval(16);
+    connect(&m_smoothTimer, &QTimer::timeout, this, &Canvas::smoothStep);
     m_autoScrollTimer.setInterval(16);
     connect(&m_autoScrollTimer, &QTimer::timeout, this, &Canvas::autoScrollStep);
     m_cursorTimer.setSingleShot(true);
@@ -122,7 +126,23 @@ Canvas::Canvas(QWidget* parent)
             area = area.united(sel.path().boundingRect());
         // (Con margen: los tiradores de las herramientas Mover, que laten, y su icono de mover.)
         const QRect r = imageToView(area).toAlignedRect().adjusted(-34, -34, 34, 34);
-        updateView(r.intersected(viewport()->rect()));
+        // Solo las celdas por las que pasa el contorno y el marco de los tiradores: antes se
+        // repintaba todo el recuadro de la selección 25 veces por segundo (con una selección
+        // grande, casi todo el lienzo y las ventanas translúcidas de encima), y daba tirones.
+        // (Un rectángulo: su contorno ya está dentro del marco.)
+        const bool rectangular = sel.isRectangular();
+        const QRegion outline = rectangular ? QRegion() : antsRegion();
+        if ((!rectangular && outline.isEmpty()) || m_rotation != 0) {
+            updateView(r.intersected(viewport()->rect()));
+            return;
+        }
+        QRegion region = outline;
+        constexpr int kFrame = 68;
+        region += QRect(r.left(), r.top(), r.width(), kFrame);
+        region += QRect(r.left(), r.bottom() - kFrame + 1, r.width(), kFrame);
+        region += QRect(r.left(), r.top(), kFrame, r.height());
+        region += QRect(r.right() - kFrame + 1, r.top(), kFrame, r.height());
+        updateView(region.intersected(viewport()->rect()));
     });
 }
 
@@ -636,6 +656,16 @@ void Canvas::updateOverlay()
     viewport()->update();
 }
 
+void Canvas::updateOverlay(const QRectF& imageRect, int margin)
+{
+    if (imageRect.isEmpty()) {
+        viewport()->update();
+        return;
+    }
+    const QRect r = imageToView(imageRect).toAlignedRect().adjusted(-margin, -margin, margin, margin);
+    updateView(r.intersected(viewport()->rect()));
+}
+
 void Canvas::updateCursor()
 {
     if (m_panning)
@@ -765,8 +795,7 @@ const QImage& Canvas::selectionTint() const
 {
     // Interior de la selección en el lavanda translúcido de Paint.NET 5.
     const Selection& sel = m_doc->selection();
-    const void* key = &sel.mask();
-    if (m_tintKey != key || m_tint.isNull()) {
+    if (!(m_tintSelection == sel) || m_tint.isNull()) {
         const QRect b = sel.bounds();
         m_tint = QImage(b.size(), QImage::Format_ARGB32_Premultiplied);
         const QImage& mask = sel.mask();
@@ -777,7 +806,7 @@ const QImage& Canvas::selectionTint() const
                 row[x] = qPremultiply(qRgba(kSelectionTint.red(), kSelectionTint.green(), kSelectionTint.blue(),
                                             m[x] * kSelectionTint.alpha() / 255));
         }
-        m_tintKey = key;
+        m_tintSelection = sel;
     }
     return m_tint;
 }
@@ -1003,6 +1032,57 @@ void Canvas::drawRemotePointers(QPainter& p) const
     p.restore();
 }
 
+QRegion Canvas::antsRegion() const
+{
+    // Solo con el contorno ya calculado para esta selección y esta vista (si no, el recuadro).
+    if (!m_doc || !(m_antsCache.selection == m_doc->selection()) || m_antsCache.transform != imageToViewTransform()
+        || m_antsCache.dpr <= 0)
+        return {};
+    if (m_antsCache.regionValid)
+        return m_antsCache.region;
+    constexpr int kCell = 32;
+    const qreal toView = 1.0 / m_antsCache.dpr;
+    QSet<quint64> cells;
+    auto mark = [&](QPointF a, QPointF b) {
+        a *= toView;
+        b *= toView;
+        const qreal length = QLineF(a, b).length();
+        const int steps = std::max(1, int(std::ceil(length / (kCell / 2.0))));
+        for (int i = 0; i <= steps; ++i) {
+            const QPointF q = a + (b - a) * (qreal(i) / steps);
+            const qint64 cx = qint64(std::floor(q.x() / kCell)), cy = qint64(std::floor(q.y() / kCell));
+            cells.insert((quint64(quint32(cx)) << 32) | quint32(cy));
+            if (cells.size() > 20000)
+                return false;
+        }
+        return true;
+    };
+    const QPainterPath& path = m_antsCache.path;
+    QPointF last, start;
+    for (int i = 0; i < path.elementCount(); ++i) {
+        const QPainterPath::Element e = path.elementAt(i);
+        const QPointF pt(e.x, e.y);
+        if (e.isMoveTo()) {
+            start = last = pt;
+            mark(pt, pt);
+            continue;
+        }
+        if (!mark(last, pt))
+            return {};
+        last = pt;
+    }
+    if (path.elementCount() > 0 && !mark(last, start))
+        return {};
+    QRegion region;
+    for (quint64 key : std::as_const(cells)) {
+        const int cx = int(qint32(quint32(key >> 32))), cy = int(qint32(quint32(key)));
+        region += QRect(cx * kCell - 4, cy * kCell - 4, kCell + 8, kCell + 8);
+    }
+    m_antsCache.region = region;
+    m_antsCache.regionValid = true;
+    return region;
+}
+
 void Canvas::drawSelection(QPainter& p) const
 {
     const Selection& sel = m_doc->selection();
@@ -1030,6 +1110,7 @@ void Canvas::drawSelection(QPainter& p) const
             m_antsCache.dpr = dpr;
             m_antsCache.path = (t * QTransform::fromScale(dpr, dpr)).map(sel.path());
             m_antsCache.antialias = true;
+            m_antsCache.regionValid = false;
         }
         p.scale(1 / dpr, 1 / dpr);
         strokeAnts(p, m_antsCache.path, true);
@@ -1174,6 +1255,7 @@ void Canvas::drawAntsLoops(QPainter& p, const QVector<QPolygonF>& loops, const S
             m_antsCache.dpr = dpr;
             m_antsCache.path = built;
             m_antsCache.antialias = antialias;
+            m_antsCache.regionValid = false;
         }
     }
     p.save();
@@ -1619,6 +1701,11 @@ void Canvas::wheelEvent(QWheelEvent* e)
         const int delta = ad.y() != 0 ? ad.y() : ad.x();
         if (delta != 0) {
             // Pasos más finos que los de los botones, como la rueda en Paint.NET.
+            if (m_smoothNav && m_rotation == 0) {
+                smoothZoomBy(std::pow(1.12, delta / 120.0), toLogical(e->position()));
+                e->accept();
+                return;
+            }
             qreal z = m_zoom * std::pow(1.12, delta / 120.0);
             if ((m_zoom < 1.0 && z > 1.0) || (m_zoom > 1.0 && z < 1.0))
                 z = 1.0;
@@ -1626,6 +1713,18 @@ void Canvas::wheelEvent(QWheelEvent* e)
         }
         e->accept();
         followPointer();
+        return;
+    }
+    // Desplazamiento suave: solo con la rueda del ratón (los paneles táctiles ya mandan píxeles y van
+    // suaves por sí solos).
+    if (m_smoothNav && e->pixelDelta().isNull() && !e->angleDelta().isNull()) {
+        const QPoint ad = e->angleDelta();
+        const qreal lines = 3.0 * verticalScrollBar()->singleStep();
+        QPointF delta(-ad.x() / 120.0 * lines, -ad.y() / 120.0 * lines);
+        if ((e->modifiers() & Qt::ShiftModifier) && ad.x() == 0)
+            delta = QPointF(-ad.y() / 120.0 * lines * 1.0, 0);
+        smoothScrollBy(delta);
+        e->accept();
         return;
     }
     if ((e->modifiers() & Qt::ShiftModifier) && e->angleDelta().x() == 0) {
@@ -1636,6 +1735,68 @@ void Canvas::wheelEvent(QWheelEvent* e)
     }
     QAbstractScrollArea::wheelEvent(e);
     followPointer();
+}
+
+void Canvas::smoothZoomBy(qreal factor, const QPointF& anchor)
+{
+    // El destino se acumula (varias vueltas seguidas de la rueda) y el zum va hacia él poco a poco.
+    const qreal from = m_zoomAnimating ? m_zoomTarget : m_zoom;
+    qreal target = from * factor;
+    if ((from < 1.0 && target > 1.0) || (from > 1.0 && target < 1.0))
+        target = 1.0;
+    m_zoomTarget = std::clamp(target, zoomPresets().first(), zoomPresets().last());
+    m_zoomAnchor = anchor;
+    m_zoomAnimating = true;
+    m_scrollAnimating = false;
+    if (!m_smoothTimer.isActive())
+        m_smoothTimer.start();
+}
+
+void Canvas::smoothScrollBy(const QPointF& delta)
+{
+    QScrollBar* h = horizontalScrollBar();
+    QScrollBar* v = verticalScrollBar();
+    const QPointF from = m_scrollAnimating ? m_scrollTarget : QPointF(h->value(), v->value());
+    m_scrollTarget = QPointF(std::clamp(from.x() + delta.x(), qreal(h->minimum()), qreal(h->maximum())),
+                             std::clamp(from.y() + delta.y(), qreal(v->minimum()), qreal(v->maximum())));
+    m_scrollAnimating = true;
+    if (!m_smoothTimer.isActive())
+        m_smoothTimer.start();
+}
+
+void Canvas::smoothStep()
+{
+    bool more = false;
+    if (m_zoomAnimating) {
+        const qreal lz = std::log(m_zoom), lt = std::log(m_zoomTarget);
+        qreal next = std::exp(lz + (lt - lz) * 0.3);
+        if (std::abs(lt - lz) < 0.003) {
+            next = m_zoomTarget;
+            m_zoomAnimating = false;
+        } else {
+            more = true;
+        }
+        setZoom(next, m_zoomAnchor);
+        followPointer();
+    }
+    if (m_scrollAnimating) {
+        QScrollBar* h = horizontalScrollBar();
+        QScrollBar* v = verticalScrollBar();
+        const qreal dx = m_scrollTarget.x() - h->value(), dy = m_scrollTarget.y() - v->value();
+        if (std::abs(dx) < 1 && std::abs(dy) < 1) {
+            h->setValue(int(std::lround(m_scrollTarget.x())));
+            v->setValue(int(std::lround(m_scrollTarget.y())));
+            m_scrollAnimating = false;
+        } else {
+            auto step = [](qreal d) { return d == 0 ? 0 : int(d > 0 ? std::max(1.0, std::ceil(d * 0.3)) : std::min(-1.0, std::floor(d * 0.3))); };
+            h->setValue(h->value() + step(dx));
+            v->setValue(v->value() + step(dy));
+            more = true;
+        }
+        followPointer();
+    }
+    if (!more)
+        m_smoothTimer.stop();
 }
 
 void Canvas::keyPressEvent(QKeyEvent* e)

@@ -12,7 +12,8 @@ export const FormatTraits = {
     webp: { quality: true },
     avif: { quality: true },
     jxl: { quality: true },
-    bmp: { depth: true, opaque: true },
+    // (Con 32 bits, con transparencia: cabecera V4 con la máscara del alfa, como Kaint.)
+    bmp: { depth: true },
     tga: { depth: true },
     gif: { animation: true },
     ico: { icon: true },
@@ -57,8 +58,18 @@ export function prepare(image, ext, o) {
         depth = 24;
     if (depth === 8)
         return Codecs.toIndexed8(image, { dither: o.dither, alphaThreshold: o.alphaThreshold, algorithm: o.quantization });
+    // BMP de 1, 2 y 4 bits (2, 4 y 16 colores) y de 16 (sin transparencia), como Kaint.
+    if (ext === "bmp" && (depth === 1 || depth === 2 || depth === 4))
+        return { ...Codecs.toIndexed8(Codecs.onWhite(image), { dither: o.dither, algorithm: o.quantization, maxColors: 1 << depth }), depth };
+    if (ext === "bmp" && depth === 16)
+        return { ...Codecs.onWhite(image), depth: 16 };
     if (depth === 24)
         return { ...Codecs.onWhite(image), depth: 24 };
+    // 32 bits: la imagen tal cual (sin copiarla: con un ImageData, sus campos no se copian).
+    if (ext === "bmp" && depth === 32) {
+        const { width, height, data } = image;
+        return { width, height, data, depth: 32 };
+    }
     return image;
 }
 
@@ -274,7 +285,7 @@ export async function encodeImage(prepared, ext, o, extra = {}) {
     case "ico":
         return Codecs.encodeIco(prepared, o.icoSizes);
     case "bmp":
-        return Codecs.encodeBmp(prepared, { dpi: dpi || 96 });
+        return Codecs.encodeBmp(prepared, { dpi: dpi || 96, bpp: prepared.depth || 0 });
     case "tga":
         return Codecs.encodeTga(prepared, { depth: prepared.depth || 32 });
     case "tiff":

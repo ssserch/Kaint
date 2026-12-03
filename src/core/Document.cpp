@@ -1,5 +1,7 @@
 #include "core/Document.h"
 
+#include <algorithm>
+
 #include "core/Raster.h"
 
 #include <QFileInfo>
@@ -17,6 +19,27 @@ Document::Document(QSize size, QObject* parent)
 }
 
 Document::~Document() = default;
+
+std::unique_ptr<Document> Document::snapshot() const
+{
+    auto copy = std::make_unique<Document>(m_size);
+    QList<LayerPtr> layers;
+    layers.reserve(m_layers.size());
+    for (const LayerPtr& l : m_layers)
+        layers << std::make_shared<Layer>(*l);
+    copy->m_layers = layers;
+    copy->m_active = m_layers.isEmpty() ? -1 : std::clamp(m_active, 0, int(m_layers.size()) - 1);
+    copy->m_dpi = m_dpi;
+    copy->m_colorSpace = m_colorSpace;
+    copy->m_filePath = m_filePath;
+    copy->m_gifLoops = m_gifLoops;
+    copy->m_audio = m_audio;
+    copy->m_untitledName = m_untitledName;
+    for (const QByteArray& name : dynamicPropertyNames())
+        copy->setProperty(name.constData(), property(name.constData()));
+    copy->moveToThread(nullptr);
+    return copy;
+}
 
 Document* Document::createBlank(QSize size, QColor background)
 {
@@ -167,11 +190,21 @@ void Document::setSelection(const Selection& selection)
     emit selectionChanged();
 }
 
-void Document::setPreview(const Layer* layer, const QImage& image)
+void Document::setPreview(const Layer* layer, const QImage& image, const QRect& changed)
 {
+    // Solo se vuelve a componer lo que puede haber cambiado (lo de esta vista previa y lo de la
+    // anterior): con una selección pequeña en una imagen grande, componerla entera en cada paso del
+    // deslizador daba tirones.
+    const QRect area = changed.isValid() ? changed.intersected(rect()) : rect();
+    QRect dirty = rect();
+    if (!m_previewLayer)
+        dirty = area;
+    else if (layer == m_previewLayer && m_previewArea.isValid())
+        dirty = area.united(m_previewArea);
     m_previewLayer = layer;
     m_previewImage = image;
-    emit pixelsChanged(rect());
+    m_previewArea = area;
+    emit pixelsChanged(dirty);
 }
 
 void Document::clearPreview()
@@ -180,7 +213,9 @@ void Document::clearPreview()
         return;
     m_previewLayer = nullptr;
     m_previewImage = QImage();
-    emit pixelsChanged(rect());
+    const QRect dirty = m_previewArea.isValid() ? m_previewArea : rect();
+    m_previewArea = QRect();
+    emit pixelsChanged(dirty);
 }
 
 void Document::renderComposite(QImage& target, const QRect& area) const

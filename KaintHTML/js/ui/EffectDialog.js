@@ -9,7 +9,7 @@ import { startEffect } from "../core/EffectRunner.js";
 import { checkerPattern, clampRect, cloneCanvas, context, createCanvas, hsvToRgb, rgbToHsv, thumbnail } from "../core/Raster.js";
 import { colorDialog } from "./ColorDialog.js";
 import { ChannelSlider, ColorWheel } from "./Panels.js";
-import { Dialog, el } from "./Dialogs.js";
+import { Dialog, el, message } from "./Dialogs.js";
 import { icon } from "./Icons.js";
 import { tr, trc } from "../i18n.js";
 
@@ -127,7 +127,7 @@ function numberBox(min, max, decimals, value, onChange) {
 
 // Fila "deslizador + caja numérica + restablecer". Si el parámetro tiene degradado (Matiz,
 // Saturación, Temperatura...), el riel del deslizador lleva sus colores, como en Paint.NET.
-function sliderRow(min, max, decimals, def, current, tip, onChange, gradient = null) {
+function sliderRow(min, max, decimals, def, current, tip, onChange, gradient = null, gradientFade = false) {
     const scale = 10 ** decimals;
     const range = el("input", { type: "range", min: Math.round(min * scale), max: Math.round(max * scale), step: 1, value: Math.round(current * scale) });
     const box = numberBox(min, max, decimals, current, (v) => {
@@ -152,7 +152,11 @@ function sliderRow(min, max, decimals, def, current, tip, onChange, gradient = n
     const column = el("div", { className: "fx-slider" }, [range]);
     if (gradient?.length) {
         range.classList.add("gradient");
-        range.style.setProperty("--fx-gradient", `linear-gradient(to right, ${gradient.map(([r, g, b]) => `rgb(${r},${g},${b})`).join(", ")})`);
+        // Saturación (como Paint.NET): los colores del matiz con un blanco grisáceo que se desvanece
+        // desde la izquierda.
+        const colors = `linear-gradient(to right, ${gradient.map(([r, g, b]) => `rgb(${r},${g},${b})`).join(", ")})`;
+        range.style.setProperty("--fx-gradient", gradientFade
+            ? `linear-gradient(to right, rgba(214,214,214,1), rgba(214,214,214,0.35) 50%, rgba(214,214,214,0)), ${colors}` : colors);
     }
     return { row: el("div", { className: "fx-row" }, [column, box, reset]), set };
 }
@@ -1093,7 +1097,7 @@ export async function effectDialog(app, effect, initial) {
             title(false);
             describe();
             const decimals = p.type === "int" ? 0 : p.decimals ?? 2;
-            const row = sliderRow(p.min, p.max, decimals, p.def, values[p.key] ?? p.def, "", (v) => set(p.key, p.type === "int" ? Math.round(v) : v), p.gradient);
+            const row = sliderRow(p.min, p.max, decimals, p.def, values[p.key] ?? p.def, "", (v) => set(p.key, p.type === "int" ? Math.round(v) : v), p.gradient, !!p.gradientFade);
             setters.set(p.key, row.set);
             target.appendChild(row.row);
             break;
@@ -1293,7 +1297,7 @@ export async function effectDialog(app, effect, initial) {
     // vuelve a empezar con cada cambio (si no, no se veía nada hasta soltar).
     const FAST_PREVIEW_MS = 250;
     const preview = cloneCanvas(layer.canvas);
-    let job = null, previewTimer = 0, last = null, pending = false, lastDuration = -1;
+    let job = null, previewTimer = 0, last = null, pending = false, lastDuration = -1, errorShown = false;
     function requestPreview() {
         pending = true;
         const fast = lastDuration >= 0 && lastDuration < FAST_PREVIEW_MS;
@@ -1339,6 +1343,11 @@ export async function effectDialog(app, effect, initial) {
                 app.setEffectProgress?.(null);
             }
             console.error(err);
+            // Que se vea (en el teléfono no hay consola): antes el efecto simplemente no hacía nada.
+            if (!errorShown) {
+                errorShown = true;
+                message(effect.name, tr("El efecto no se pudo calcular:\n%1", String(err?.message || err)), "dialog-error");
+            }
         });
     };
     startPreview();

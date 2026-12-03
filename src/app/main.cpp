@@ -10,6 +10,11 @@
 
 #include <QApplication>
 #include <QCommandLineOption>
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QMetaEnum>
+#include <QThread>
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
@@ -34,6 +39,80 @@
 #include <functional>
 
 namespace {
+
+// KAINT_PROFILE=1: apunta en «kaint-profile.log» (en la carpeta de datos de Kaint) cada evento que
+// tarda más de 40 ms en el hilo de la interfaz (qué evento, a qué control y cuánto tardó). Sirve
+// para encontrar los tirones y los «No responde» en otros equipos (Windows) sin un depurador.
+class KaintApplication : public QApplication {
+public:
+    KaintApplication(int& argc, char** argv)
+        : QApplication(argc, argv)
+    {
+        m_profile = qEnvironmentVariableIntValue("KAINT_PROFILE") > 0;
+    }
+
+    bool notify(QObject* receiver, QEvent* event) override
+    {
+        if (!m_profile)
+            return QApplication::notify(receiver, event);
+        // Solo los eventos de primer nivel de cada bucle de eventos. Uno que abrió otro bucle (un
+        // diálogo modal, un menú) no se apunta: su tiempo es el que estuvo abierto.
+        const int level = QThread::currentThread()->loopLevel();
+        const bool top = m_stack.isEmpty() || level > m_stack.last().level;
+        if (!top)
+            return QApplication::notify(receiver, event);
+        if (!m_stack.isEmpty())
+            m_stack.last().nested = true;
+        m_stack.push_back({level, false});
+        // (Lo del receptor se toma antes: el evento puede destruirlo.)
+        const char* className = receiver ? receiver->metaObject()->className() : "?";
+        const QString objectName = receiver ? receiver->objectName() : QString();
+        const char* parentName = receiver && receiver->parent() ? receiver->parent()->metaObject()->className() : nullptr;
+        QElapsedTimer clock;
+        clock.start();
+        const int type = int(event->type());
+        const bool result = QApplication::notify(receiver, event);
+        const qint64 ms = clock.elapsed();
+        const Entry entry = m_stack.takeLast();
+        if (!entry.nested && ms >= 40)
+            log(className, objectName, parentName, type, ms);
+        return result;
+    }
+
+private:
+    void log(const char* className, const QString& objectName, const char* parentName, int type, qint64 ms)
+    {
+        if (!m_file.isOpen()) {
+            const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+            QDir().mkpath(dir);
+            m_file.setFileName(QDir(dir).filePath(QStringLiteral("kaint-profile.log")));
+            if (!m_file.open(QIODevice::Append | QIODevice::Text))
+                return;
+            m_file.write(QStringLiteral("\n--- Kaint %1, %2 ---\n").arg(QStringLiteral(KAINT_VERSION), QDateTime::currentDateTime().toString(Qt::ISODate)).toUtf8());
+        }
+        const char* name = QMetaEnum::fromType<QEvent::Type>().valueToKey(type);
+        QString who = QString::fromLatin1(className);
+        if (!objectName.isEmpty())
+            who += QLatin1Char('#') + objectName;
+        if (parentName)
+            who += QStringLiteral(" (en %1)").arg(QString::fromLatin1(parentName));
+        m_file.write(QStringLiteral("%1 %2 ms  %3  %4\n")
+                         .arg(QTime::currentTime().toString(QStringLiteral("HH:mm:ss.zzz")))
+                         .arg(ms, 5)
+                         .arg(name ? QString::fromLatin1(name) : QString::number(type), -22)
+                         .arg(who)
+                         .toUtf8());
+        m_file.flush();
+    }
+
+    struct Entry {
+        int level;
+        bool nested;
+    };
+    bool m_profile = false;
+    QList<Entry> m_stack;
+    QFile m_file;
+};
 
 // Valor de "--nombre valor" o "--nombre=valor" antes de crear la aplicación.
 QString rawOption(int argc, char** argv, const QString& name)
@@ -141,7 +220,7 @@ Theme::Scheme startupScheme(int argc, char** argv)
                                 QStringLiteral("windows8dark"), QStringLiteral("windows7basic"), QStringLiteral("windows7basicdark"),
                                 QStringLiteral("ubuntu"), QStringLiteral("ubuntudark"), QStringLiteral("gnome"),
                                 QStringLiteral("gnomedark"), QStringLiteral("mint"), QStringLiteral("mintdark"),
-                                QStringLiteral("elementary"), QStringLiteral("elementarydark")};
+                                QStringLiteral("elementary"), QStringLiteral("elementarydark"), QStringLiteral("cachyos")};
         settings.setValue(QStringLiteral("colorScheme"), std::max(0, int(names.indexOf(value))));
     }
     const auto scheme = Theme::Scheme(std::clamp(settings.value(QStringLiteral("colorScheme"), 0).toInt(), 0, Theme::kLastScheme));
@@ -291,7 +370,7 @@ int main(int argc, char** argv)
         }
     }
     QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
-    QApplication app(argc, argv);
+    KaintApplication app(argc, argv);
     // (Los programas que abra Kaint no lo heredan.)
     if (ownScale)
         qunsetenv("QT_SCALE_FACTOR");
@@ -424,16 +503,19 @@ int main(int argc, char** argv)
                        && (!preview || previewFrame == QLatin1String("yes") || previewFrame == QLatin1String("true"));
     // El color propio de la barra superior (en Windows, solo con la barra de título de Kaint).
 #ifdef Q_OS_WIN
-    Theme::setCustomTitleBarColor(frame ? startup.titleBarColor : QColor());
+    const bool ownBar = frame;
 #else
-    Theme::setCustomTitleBarColor(startup.titleBarColor);
+    const bool ownBar = true;
 #endif
+    Theme::setCustomTitleBarColor(ownBar && startup.titleBarMode == 2 ? startup.titleBarColor : QColor());
+    Theme::setAutomaticTitleBar(startup.titleBarMode == 0);
+    Theme::setSystemTitleBar(startup.titleBarMode == 3);
     Theme::setAeroTransparency(startup.aeroTransparency);
     Theme::setWin7Glass(startup.win7Glass);
     Theme::setWin8Color(startup.win8Color);
     Theme::setSelectionColors(startup.selectionColorLight, startup.selectionColorDark);
     Theme::apply(scheme);
-    WindowFrame::setButtons(WindowFrame::Buttons(std::clamp(startup.titleButtons, 0, 8)));
+    WindowFrame::setButtons(WindowFrame::Buttons(std::clamp(startup.titleButtons, 0, 9)));
     // Automáticos con los temas sin botones propios (Claro, Oscuro, Azul...): los de Windows 10.
     WindowFrame::setAutoFallback(WindowFrame::Buttons::Windows10);
     WindowFrame::setButtonsOnLeft(startup.titleButtonsLeft);
@@ -498,6 +580,15 @@ int main(int argc, char** argv)
         }
     });
     const int code = app.exec();
+    if (window.resetAllRequested()) {
+        // Restablecer toda la configuración: se borra entera (también lo guardado al cerrar) y Kaint se
+        // abre de nuevo como recién instalado, sin imágenes.
+        QSettings all;
+        all.clear();
+        all.sync();
+        QProcess::startDetached(QCoreApplication::applicationFilePath(), {});
+        return code;
+    }
     if (window.restartRequested())
         QProcess::startDetached(QCoreApplication::applicationFilePath(),
                                 QSettings().value(QStringLiteral("session/files")).toStringList());

@@ -367,6 +367,17 @@ export async function message(title, text, iconName = "dialog-warning") {
     return dlg.exec();
 }
 
+// Pregunta con Sí (el texto de 'yesText') y Cancelar: verdadero si se eligió sí.
+export async function confirmDialog(title, text, yesText, iconName = "dialog-question") {
+    const dlg = new Dialog(title, { iconName });
+    dlg.body.appendChild(el("div", { className: "task" }, [
+        el("div", { className: "question" }, [icon(iconName, 32), el("div", { textContent: text, style: { whiteSpace: "pre-wrap", maxWidth: "420px" } })]),
+    ]));
+    dlg.addButton(yesText, true);
+    dlg.addButton(tr("Cancelar"), null, { isDefault: true });
+    return (await dlg.exec()) === true;
+}
+
 // --- Imagen ------------------------------------------------------------------------------
 
 // Tamaño en memoria de una capa (o de varias), como en los diálogos de Kaint.
@@ -393,8 +404,9 @@ function sizeEditor(original, dpi, allowPercent, onChange) {
     let byPercent = null, percent = null, percentRow = null;
     if (allowPercent) {
         const name = `size-${Math.random().toString(36).slice(2)}`;
-        byPercent = el("input", { type: "radio", name, checked: true });
-        const byAbsolute = el("input", { type: "radio", name });
+        // De fábrica, por tamaño absoluto (como Paint.NET y Kaint).
+        byPercent = el("input", { type: "radio", name });
+        const byAbsolute = el("input", { type: "radio", name, checked: true });
         percent = numberInput(100, 1, 10000);
         percentRow = el("span", { className: "with-unit" }, [percent, el("span", { textContent: "%" })]);
         element.append(el("div", { className: "row" }, [el("label", {}, [byPercent, tr("Por porcentaje:")]), percentRow]),
@@ -1022,7 +1034,7 @@ export async function settingsDialog(app = null, startPage = "interface") {
             // Botones de cerrar de las ventanas y los diálogos (la web no tiene barra de título), como
             // los de la barra de título de Kaint. Con los temas Windows 7, XP y 98, «Windows 10» son los suyos.
             const buttonsStyle = select([[0, tr("Windows 10")], [1, tr("Windows 11")], [2, "macOS"], [3, tr("Windows 7")], [7, tr("Windows 8")], [4, tr("Windows XP")],
-                                         [5, tr("Windows 98")], [8, "GNOME"]],
+                                         [5, tr("Windows 98")], [8, "GNOME"], [9, "CachyOS"]],
                                         Settings.get("titleButtons") || 0);
             buttonsStyle.title = tr("El botón de cerrar de las ventanas y los diálogos. Con los temas Windows 7, 8, XP, 98 y los de Linux, «Windows 10» usa el del tema.");
             buttonsStyle.addEventListener("change", () => Settings.set("titleButtons", Number(buttonsStyle.value)));
@@ -1184,19 +1196,24 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 syncProgram();
             });
             const programRow = el("label", {}, [tr("Programa:"), programIconButton, programName, programReset, programFile]);
+            const titleVersion = check(tr("Mostrar la versión junto al nombre en la barra de título"), "titleVersion",
+                                       tr("«Kaint v%1». Solo con el nombre de Kaint (no con un nombre propio).", VERSION));
             const fakeTitle = check(tr("Mostrar una barra de título como la de Kaint para el escritorio"), "fakeTitleBar",
                                     tr("Arriba, el icono de Kaint y el título de la imagen, como la barra de título de Kaint, con los botones de la ventana del tema (maximizar pasa a pantalla completa). De fábrica, desactivada en Windows."));
             const stripFull = check(tr("Las miniaturas de las imágenes ocupan toda la altura de la parte de arriba"), "stripFullHeight",
                                     tr("Como en Paint.NET: el recuadro de la imagen actual y el de la que tiene el puntero llegan hasta arriba. Desactivado, solo la altura de la miniatura."));
-            const titleOn = checkbox(tr("Color propio en la barra superior:"), !!Settings.get("titleBarColor"));
-            titleOn.title = tr("Como «Mostrar el color de énfasis en las barras de título» de Windows: la fila de los menús y las cabeceras de las ventanas llevan este color (los temas Windows 98, XP y 7 tienen sus propias barras).");
-            const titleColor = el("input", { type: "color", value: Settings.get("titleBarColor") || "#744da9", disabled: !Settings.get("titleBarColor") });
+            // La barra superior: automática (de fábrica), la del tema o un color propio, como en Kaint.
+            const titleMode = select([[0, tr("La del tema")], [2, tr("Color propio")]], Number(Settings.get("titleBarMode")) === 2 ? 2 : 0);
+            titleMode.title = tr("El color de la fila de los menús y de las cabeceras de las ventanas (los temas Windows 98, XP, 7 y 8 y los de Linux tienen sus propias barras).");
+            const titleColor = el("input", { type: "color", value: Settings.get("titleBarColor") || "#000000", disabled: Number(Settings.get("titleBarMode")) !== 2 });
             const applyTitle = () => {
-                titleColor.disabled = !titleOn.input.checked;
-                Settings.set("titleBarColor", titleOn.input.checked ? titleColor.value : null);
+                titleColor.disabled = Number(titleMode.value) !== 2;
+                Settings.set("titleBarColor", titleColor.value);
+                Settings.set("titleBarMode", Number(titleMode.value));
             };
-            titleOn.input.addEventListener("change", applyTitle);
+            titleMode.addEventListener("change", applyTitle);
             titleColor.addEventListener("input", applyTitle);
+            const titleOn = el("label", {}, [tr("Barra superior:"), titleMode]);
             // El color de selección de los temas Claro y Oscuro (uno para cada modo, así «Seguir al
             // sistema» usa el que toque), como en Kaint.
             const ownSelection = !!(Settings.get("selectionColorLight") || Settings.get("selectionColorDark"));
@@ -1287,6 +1304,8 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 check(tr("Desplazamiento más allá del borde de la imagen (overscroll)"), "overscroll",
                       tr("Permite ver un margen alrededor de la imagen; así el zum hacia el cursor funciona también en las esquinas.")),
                 check(tr("Desplazamiento automático al dibujar en el borde de la ventana"), "autoScroll"),
+                check(tr("Zum y desplazamiento suaves"), "smoothNavigation",
+                      tr("Con la rueda del ratón, el zum y el desplazamiento se animan en lugar de saltar (como PhotoCraft).")),
                 check(tr("Seleccionar automáticamente la capa visible más cercana tras ocultar una capa"), "autoSelectVisibleLayer"),
                 check(tr("Iconos de herramientas con los colores activos"), "coloredToolIcons",
                       tr("El cubo de pintura, el pincel, cambiar color y el degradado muestran el color principal y el secundario.")),
@@ -1317,6 +1336,7 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 // Como en Kaint: la barra de título y las ventanas juntas (botones, bordes y su grosor).
                 heading(tr("Barra de título y ventanas")),
                 programRow,
+                titleVersion,
                 fakeTitle,
                 el("label", {}, [tr("Botones de las ventanas:"), buttonsStyle, win7Shape, buttonsSide]),
                 el("label", {}, [tr("Bordes:"), panelStyle]),
@@ -1495,11 +1515,28 @@ export async function settingsDialog(app = null, startPage = "interface") {
     });
     dlg.body.appendChild(el("div", { className: "settings" }, [sections, page]));
     show(startPage);
+    // Reinicio completo (como Kaint): toda la configuración de fábrica; pregunta antes.
+    const resetAll = dlg.addButton(tr("Restablecer toda la configuración…"), "reset-all");
+    resetAll.title = tr("Borra toda la configuración de Kaint (tema, ventanas, atajos, herramientas...) y lo reinicia como recién instalado.");
+    resetAll.classList.add("reset-all");
     dlg.addButton(tr("Cerrar"), "ok", { isDefault: true });
     openSettings = dlg;
     const result = await dlg.exec();
     if (openSettings === dlg)
         openSettings = null;
+    if (result === "reset-all") {
+        const ok = await confirmDialog(tr("Restablecer toda la configuración"),
+                                       tr("Se borrará toda la configuración de Kaint y se reiniciará como recién instalado: el tema, las ventanas, los atajos de teclado, las opciones de las herramientas y todo lo demás.") + "\n\n"
+                                       + tr("Las imágenes abiertas se cierran (las copias de recuperación se conservan). Los idiomas personalizados también se conservan."),
+                                       tr("Restablecer y reiniciar"), "dialog-warning");
+        if (ok) {
+            const keep = (key) => key === "kaint.languages" || key.startsWith("kaint.recovery");
+            for (const key of Object.keys(localStorage))
+                if (key.startsWith("kaint.") && !keep(key))
+                    localStorage.removeItem(key);
+            location.reload();
+        }
+    }
     return result;
 }
 
@@ -2255,6 +2292,7 @@ async function pluginCatalogDialog() {
     dlg.body.appendChild(search);
     const bar = el("div", { className: "fx-tabbar", role: "tablist" }), pages = el("div", { className: "fx-pages catalog-pages" });
     const sections = [
+        { title: "Kaint", note: tr("Complementos hechos para Kaint: funciones que se activan con un clic y efectos de paint.js que funcionan en Kaint y en Kaint.HTML.") },
         { title: tr("Kaint.HTML"), note: tr("Complementos de paint.js del catálogo de Kaint.HTML. Los .paintjs tienen el mismo acceso que Kaint: instala solo los que sean de confianza.") },
         { title: tr("PhotoCraft"), note: tr("Filtros de PhotoCraft (.wasm) de la tienda ArtCraft. Se ejecutan sin acceso a nada de fuera.") },
         { title: tr("Paint.NET"), note: tr("Complementos de Paint.NET (.dll) que funcionan en Kaint para el escritorio (en Windows; en Linux, macOS y FreeBSD, con OpenD2D o con Wine). En el navegador no se pueden ejecutar: instálalos desde Kaint.") },
@@ -2322,7 +2360,7 @@ async function pluginCatalogDialog() {
     };
     // Kaint.HTML (paint.js).
     Plugins.catalog().then((entries) => {
-        const list = lists[0].list;
+        const list = lists[1].list;
         list.replaceChildren();
         for (const entry of entries.filter((e) => e.author && e.author !== tr("Desconocido"))) {
             const installed = Plugins.records.find((r) => r.id === entry.id);
@@ -2343,10 +2381,34 @@ async function pluginCatalogDialog() {
         if (!list.children.length)
             list.replaceChildren(el("p", { textContent: tr("El catálogo está vacío.") }));
         applyFilter();
-    }).catch((e) => lists[0].list.replaceChildren(el("p", { textContent: tr("No se pudo cargar el catálogo: %1", e.message) })));
-    // PhotoCraft y Paint.NET (el catálogo de Kaint).
-    Plugins.kaintCatalog().then(({ photocraft, paintnet }) => {
-        const craft = lists[1].list;
+    }).catch((e) => lists[1].list.replaceChildren(el("p", { textContent: tr("No se pudo cargar el catálogo: %1", e.message) })));
+    // Kaint, PhotoCraft y Paint.NET (el catálogo de Kaint).
+    Plugins.kaintCatalog().then(({ kaint, photocraft, paintnet }) => {
+        const own = lists[0].list;
+        own.replaceChildren();
+        for (const entry of kaint) {
+            // Las funciones de Kaint (Spotify Controls...) son del escritorio.
+            if (entry.feature || !entry.files.length || !entry.files[0].path.endsWith(".paintjs")) {
+                own.appendChild(row(entry, el("small", { className: "catalog-desktop-only", textContent: tr("Solo en Kaint para el escritorio") })).element);
+                continue;
+            }
+            const b = installButton(Plugins.records.some((r) => r.id === entry.id && r.version === entry.version));
+            const r = row(entry, b);
+            b.addEventListener("click", async () => {
+                b.disabled = true;
+                try {
+                    await Plugins.installKaintFromCatalog(entry);
+                    b.textContent = tr("Instalado");
+                } catch (e) {
+                    r.status.textContent = e.message;
+                    b.disabled = false;
+                }
+            });
+            own.appendChild(r.element);
+        }
+        if (!kaint.length)
+            own.replaceChildren(el("p", { textContent: tr("El catálogo está vacío.") }));
+        const craft = lists[2].list;
         craft.replaceChildren();
         for (const entry of photocraft) {
             const file = entry.files[0].path.split("/").pop();
@@ -2366,7 +2428,7 @@ async function pluginCatalogDialog() {
         }
         if (!photocraft.length)
             craft.replaceChildren(el("p", { textContent: tr("El catálogo está vacío.") }));
-        const pdn = lists[2].list;
+        const pdn = lists[3].list;
         pdn.replaceChildren();
         for (const entry of paintnet) {
             if (entry.builtin.length && entry.builtin.every((id) => Effects.some((e) => e.id === id))) {
@@ -2391,7 +2453,7 @@ async function pluginCatalogDialog() {
             pdn.replaceChildren(el("p", { textContent: tr("El catálogo está vacío.") }));
         applyFilter();
     }).catch((e) => {
-        for (const i of [1, 2])
+        for (const i of [0, 2, 3])
             lists[i].list.replaceChildren(el("p", { textContent: tr("No se pudo cargar el catálogo: %1", e.message) }));
     });
     return pending;

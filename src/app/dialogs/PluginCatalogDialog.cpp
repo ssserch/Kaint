@@ -125,7 +125,7 @@ QList<PluginCatalogDialog::Entry> PluginCatalogDialog::parseKaintCatalog(const Q
     const struct {
         const char* key;
         Section section;
-    } sections[] = {{"photocraft", Section::PhotoCraft}, {"paintnet", Section::PaintNet}};
+    } sections[] = {{"photocraft", Section::PhotoCraft}, {"paintnet", Section::PaintNet}, {"kaint", Section::Kaint}};
     for (const auto& s : sections) {
         for (const QJsonValue& v : catalog.value(QLatin1String(s.key)).toArray()) {
             const QJsonObject o = v.toObject();
@@ -143,6 +143,12 @@ QList<PluginCatalogDialog::Entry> PluginCatalogDialog::parseKaintCatalog(const Q
             for (const QJsonValue& b : o.value(QStringLiteral("builtin")).toArray())
                 if (Effects::find(b.toString()))
                     e.builtin << b.toString();
+            e.license = text(o.value(QStringLiteral("license")), QString(), 120);
+            // (Solo las funciones que conoce esta versión de Kaint.)
+            static const QStringList features{QStringLiteral("spotify")};
+            const QString feature = o.value(QStringLiteral("feature")).toString();
+            if (s.section == Section::Kaint && features.contains(feature))
+                e.feature = feature;
             bool valid = !e.id.isEmpty() && !e.author.isEmpty();
             for (const QJsonValue& fv : o.value(QStringLiteral("files")).toArray()) {
                 const QJsonObject f = fv.toObject();
@@ -156,7 +162,7 @@ QList<PluginCatalogDialog::Entry> PluginCatalogDialog::parseKaintCatalog(const Q
                     valid = false;
                 e.files << ref;
             }
-            if (valid && (!e.files.isEmpty() || !e.builtin.isEmpty()))
+            if (valid && (!e.files.isEmpty() || !e.builtin.isEmpty() || !e.feature.isEmpty()))
                 out << e;
         }
     }
@@ -187,18 +193,22 @@ PluginCatalogDialog::PluginCatalogDialog(QWidget* parent, Section initial)
     connect(m_search, &QLineEdit::textChanged, this, &PluginCatalogDialog::applyFilter);
     layout->addWidget(m_search);
     m_tabs = new QTabWidget(this);
-    const QString titles[3] = {tr("Kaint.HTML"), tr("PhotoCraft"), tr("Paint.NET")};
-    for (int i = 0; i < 3; ++i)
+    const QString titles[kSections] = {tr("Kaint.HTML"), tr("PhotoCraft"), tr("Paint.NET"), QStringLiteral("Kaint")};
+    for (int i = 0; i < kSections; ++i)
         m_titles[i] = titles[i];
-    const QString notes[3] = {
+    const QString notes[kSections] = {
         tr("Complementos de paint.js del catálogo que usa la versión web de Kaint (Kaint.HTML). Se ejecutan sin acceso a tus "
            "archivos ni a internet. Los que abren una ventana propia hecha para el navegador solo funcionan en la versión web."),
         tr("Filtros de PhotoCraft (.wasm) de la tienda ArtCraft. Se ejecutan en el intérprete de WebAssembly de Kaint, sin acceso "
            "a nada de fuera."),
         tr("Complementos de efectos de Paint.NET (.dll) que funcionan en Kaint, con su capa de compatibilidad (en Windows, con "
            "el .NET Framework; en Linux, macOS y FreeBSD, con el sistema de complementos elegido: OpenD2D o Wine)."),
+        tr("Complementos hechos para Kaint: funciones que se activan con un clic y efectos de paint.js que funcionan en Kaint y "
+           "en Kaint.HTML."),
     };
-    for (int i = 0; i < 3; ++i) {
+    // Las pestañas en su orden (la de Kaint, la primera).
+    QWidget* pages[kSections] = {};
+    for (int i = 0; i < kSections; ++i) {
         auto* page = new QWidget(m_tabs);
         auto* v = new QVBoxLayout(page);
         auto* note = new QLabel(notes[i], page);
@@ -228,9 +238,13 @@ PluginCatalogDialog::PluginCatalogDialog(QWidget* parent, Section initial)
         m_rows[i]->addStretch();
         scroll->setWidget(holder);
         v->addWidget(scroll, 1);
-        m_tabs->addTab(page, titles[i]);
+        pages[i] = page;
     }
-    m_tabs->setCurrentIndex(int(initial));
+    for (int t = 0; t < kSections; ++t)
+        for (int i = 0; i < kSections; ++i)
+            if (tabOf(i) == t)
+                m_tabs->addTab(pages[i], titles[i]);
+    m_tabs->setCurrentIndex(tabOf(int(initial)));
     layout->addWidget(m_tabs, 1);
     auto* buttons = new QDialogButtonBox(this);
     QPushButton* close = buttons->addButton(tr("Cerrar"), QDialogButtonBox::AcceptRole);
@@ -307,12 +321,21 @@ void PluginCatalogDialog::loadCatalogs()
     });
 }
 
-void PluginCatalogDialog::loadKaintCatalog(const QByteArray& data, bool)
+void PluginCatalogDialog::loadKaintCatalog(const QByteArray& data, bool bundled)
 {
     QString error;
-    const QList<Entry> entries = parseKaintCatalog(data, &error);
+    QList<Entry> entries = parseKaintCatalog(data, &error);
+    // El catálogo de internet de una versión anterior (sin la sección Kaint): la de la copia que
+    // trae Kaint.
+    if (!bundled && std::none_of(entries.cbegin(), entries.cend(), [](const Entry& e) { return e.section == Section::Kaint; })) {
+        QFile copy(QStringLiteral(":/kaint/plugins/catalog.json"));
+        if (copy.open(QIODevice::ReadOnly))
+            for (const Entry& e : parseKaintCatalog(copy.readAll()))
+                if (e.section == Section::Kaint)
+                    entries << e;
+    }
     m_entries << entries;
-    for (Section s : {Section::PhotoCraft, Section::PaintNet}) {
+    for (Section s : {Section::PhotoCraft, Section::PaintNet, Section::Kaint}) {
         if (entries.isEmpty())
             message(s)->setText(error);
         else
@@ -325,8 +348,9 @@ QString PluginCatalogDialog::installedVersion(const Entry& e) const
     if (e.files.isEmpty())
         return {};
     const QString main = QFileInfo(e.files.first().path).fileName();
+    const bool paintJs = e.section == Section::KaintHtml || main.endsWith(QLatin1String(".paintjs"), Qt::CaseInsensitive);
     for (const PluginInfo& p : PluginManager::instance()->plugins()) {
-        if (e.section == Section::KaintHtml) {
+        if (paintJs) {
             if (p.packageId == e.id)
                 return p.version.isEmpty() ? QStringLiteral("?") : p.version;
         } else if (QFileInfo(p.file).fileName().compare(main, Qt::CaseInsensitive) == 0) {
@@ -377,7 +401,20 @@ void PluginCatalogDialog::showEntries(Section section)
         }
         h->addLayout(info, 1);
         QPushButton* button = nullptr;
-        if (!e.builtin.isEmpty()) {
+        if (!e.feature.isEmpty()) {
+            // Una función de Kaint: se activa o se desactiva (se aplica al cerrar Configuración).
+            const bool on = m_features.contains(e.feature);
+            button = new QPushButton(on ? tr("Desactivar") : tr("Activar"), row);
+            status->setText(tr("Incluido en Kaint."));
+            status->show();
+            connect(button, &QPushButton::clicked, this, [this, e, button] {
+                const bool enable = !m_features.contains(e.feature);
+                m_features.removeAll(e.feature);
+                if (enable)
+                    m_features << e.feature;
+                button->setText(enable ? tr("Desactivar") : tr("Activar"));
+            });
+        } else if (!e.builtin.isEmpty()) {
             // Integrado en Kaint: se activa o se desactiva.
             auto active = [this, e] {
                 for (const QString& id : e.builtin)
@@ -420,7 +457,7 @@ void PluginCatalogDialog::showEntries(Section section)
 void PluginCatalogDialog::applyFilter()
 {
     const QStringList words = m_search ? m_search->text().simplified().split(QLatin1Char(' '), Qt::SkipEmptyParts) : QStringList();
-    for (int s = 0; s < 3; ++s) {
+    for (int s = 0; s < kSections; ++s) {
         QVBoxLayout* list = m_rows[s];
         if (!list)
             continue;
@@ -442,14 +479,17 @@ void PluginCatalogDialog::applyFilter()
             m_message[s]->setText(tr("Ningún complemento coincide con la búsqueda."));
             m_message[s]->setVisible(visible == 0);
         }
-        m_tabs->setTabText(s, words.isEmpty() || total == 0 ? m_titles[s] : QStringLiteral("%1 (%2)").arg(m_titles[s]).arg(visible));
+        m_tabs->setTabText(tabOf(s), words.isEmpty() || total == 0 ? m_titles[s] : QStringLiteral("%1 (%2)").arg(m_titles[s]).arg(visible));
     }
 }
 
 void PluginCatalogDialog::install(int index, QPushButton* button, QLabel* status)
 {
     const Entry e = m_entries.value(index);
-    if (e.section != Section::KaintHtml) {
+    // Los de paint.js (también los de la sección Kaint): se comprueban con su identificador.
+    const bool paintJs = e.section == Section::KaintHtml
+                         || (e.files.size() == 1 && e.files.first().path.endsWith(QLatin1String(".paintjs"), Qt::CaseInsensitive));
+    if (!paintJs) {
         installFiles(e, button, status);
         return;
     }
@@ -479,7 +519,7 @@ void PluginCatalogDialog::install(int index, QPushButton* button, QLabel* status
             return;
         }
         QTemporaryDir dir;
-        const QString tmp = dir.filePath(ref.path);
+        const QString tmp = dir.filePath(QFileInfo(ref.path).fileName());
         QFile f(tmp);
         if (!dir.isValid() || !f.open(QIODevice::WriteOnly) || f.write(data) != data.size()) {
             fail(f.errorString());

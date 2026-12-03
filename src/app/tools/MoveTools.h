@@ -37,7 +37,9 @@ public:
                            const Selection& shape = {}, bool blend = false);
 
 private:
-    FloatingPtr lift(bool keepCopy, LayerPtr layer = nullptr);
+    // 'fitContent': con todo el lienzo seleccionado, solo lo que tiene píxeles (como Paint.NET: el
+    // recuadro y sus tiradores, en las esquinas del dibujo y no del lienzo).
+    FloatingPtr lift(bool keepCopy, LayerPtr layer = nullptr, bool fitContent = false);
     void restoreUnmoved();
     void endMove();
     void applySampling();
@@ -58,6 +60,10 @@ private:
     Selection m_selectionBefore;
     bool m_pivotDrag = false;
     Selection m_pivotFor;
+    // Lo que tiene píxeles la capa activa (para el recuadro con todo el lienzo seleccionado), mientras
+    // no cambie su imagen.
+    mutable qint64 m_contentKey = 0;
+    mutable QRect m_contentRect;
 };
 
 class MoveSelectionTool : public Tool {

@@ -152,6 +152,10 @@ ToolSettings AppState::toolDefaults() const
     t.taperIn = num("taperIn", t.taperIn);
     t.taperOut = num("taperOut", t.taperOut);
     t.speedPressure = num("speedPressure", t.speedPressure);
+    t.brushBlur = std::clamp(num("brushBlur", t.brushBlur), 0, 100);
+    t.brushTexture = s.value(QStringLiteral("brushTexture")).toString();
+    t.textureScale = std::clamp(num("textureScale", t.textureScale), 10, 400);
+    t.textureDepth = std::clamp(num("textureDepth", t.textureDepth), 0, 100);
     t.sideSliders = num("sideSliders", t.sideSliders);
     t.symmetry = std::clamp(num("symmetry", t.symmetry), 0, 4);
     t.symmetryCount = std::clamp(num("symmetryCount", t.symmetryCount), 2, 32);
@@ -247,6 +251,10 @@ void AppState::setToolDefaults(const ToolSettings& t)
     s.setValue(QStringLiteral("taperIn"), t.taperIn);
     s.setValue(QStringLiteral("taperOut"), t.taperOut);
     s.setValue(QStringLiteral("speedPressure"), t.speedPressure);
+    s.setValue(QStringLiteral("brushBlur"), t.brushBlur);
+    s.setValue(QStringLiteral("brushTexture"), t.brushTexture);
+    s.setValue(QStringLiteral("textureScale"), t.textureScale);
+    s.setValue(QStringLiteral("textureDepth"), t.textureDepth);
     s.setValue(QStringLiteral("sideSliders"), t.sideSliders);
     s.setValue(QStringLiteral("symmetry"), t.symmetry);
     s.setValue(QStringLiteral("symmetryCount"), t.symmetryCount);

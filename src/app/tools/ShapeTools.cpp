@@ -127,6 +127,24 @@ QPainterPath solidOutline(const QPainterPath& path, qreal width)
     return out;
 }
 
+// Contorno con las esquinas en punta (el rectángulo, como en Paint.NET: con el de solidOutline
+// las esquinas salían redondeadas).
+QPainterPath miterOutline(const QPainterPath& path, qreal width)
+{
+    QPainterPathStroker stroker;
+    stroker.setWidth(width);
+    stroker.setCapStyle(Qt::FlatCap);
+    stroker.setJoinStyle(Qt::MiterJoin);
+    stroker.setMiterLimit(8);
+    QPainterPath out = stroker.createStroke(path);
+    out.setFillRule(Qt::WindingFill);
+    // Más grueso que el propio rectángulo: el borde de dentro se cruzaría y dejaría un hueco.
+    const QRectF b = path.boundingRect();
+    if (width >= std::min(b.width(), b.height()))
+        out = out.united(path);
+    return out;
+}
+
 // Elipse píxel a píxel en el cuadro (redondeado a píxeles enteros): dentro, los píxeles cuyo
 // centro cae en la elipse; el contorno, los de dentro con algún vecino (arriba, abajo, a los lados)
 // fuera. Simétrica por construcción en los dos ejes. 'inside' y 'ring', como rectángulos enteros.
@@ -679,7 +697,8 @@ void ShapesTool::render()
     // Con línea continua, el contorno se rellena (sin los agujeros del trazo de Qt en las curvas
     // más pequeñas que el pincel); con guiones, el trazo de siempre.
     const bool solid = s.dash == Qt::SolidLine;
-    QPainterPath outline = solid && w > 0 ? solidOutline(path, w) : QPainterPath();
+    const bool sharp = s.shape == ShapeType::Rectangle;
+    QPainterPath outline = solid && w > 0 ? (sharp ? miterOutline(path, w) : solidOutline(path, w)) : QPainterPath();
     // Elipse de 1 px sin suavizado (sin girar): píxel a píxel y simétrica, como en Paint.NET 5.2
     // (con el contorno de Qt, alguna salía un píxel torcida).
     if (s.shape == ShapeType::Ellipse && !s.antialias && solid && w > 0 && w <= 1.0 && m_box.transform().type() <= QTransform::TxScale)
@@ -702,6 +721,8 @@ void ShapesTool::render()
         } else if (s.shapeStyle != ShapeStyle::Fill) {
             QPen pen = strokePen(lineBrush, Qt::SquareCap);
             pen.setWidthF(w);
+            if (sharp)
+                pen.setJoinStyle(Qt::MiterJoin);
             p.setBrush(Qt::NoBrush);
             p.setPen(pen);
             p.drawPath(path);

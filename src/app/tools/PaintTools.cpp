@@ -175,6 +175,25 @@ StrokeParams StrokeTool::baseParams() const
         p.taperIn = s.taperIn;
         p.taperOut = s.taperOut;
         p.speedPressure = s.speedPressure;
+        p.blur = s.brushBlur / 100.0;
+        if (!s.brushTexture.isEmpty() && s.textureDepth > 0) {
+            // (Se guarda ya en gris y a su escala: solo se vuelve a leer si cambia algo.)
+            static QString cachedKey;
+            static QImage cached;
+            const QString key = QStringLiteral("%1|%2").arg(s.brushTexture).arg(s.textureScale);
+            if (key != cachedKey) {
+                cachedKey = key;
+                QImage source(s.brushTexture);
+                if (!source.isNull()) {
+                    const QSize size = (QSizeF(source.size()) * (s.textureScale / 100.0)).toSize().expandedTo(QSize(1, 1));
+                    cached = source.scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_Grayscale8);
+                } else {
+                    cached = QImage();
+                }
+            }
+            p.texture = cached;
+            p.textureDepth = s.textureDepth / 100.0;
+        }
     }
     return p;
 }

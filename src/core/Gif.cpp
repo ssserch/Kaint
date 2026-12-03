@@ -291,11 +291,21 @@ QByteArray encode(const QList<Frame>& frames, const Options& options, QString* e
     const QList<QRgb> globalTable = global ? indexed.first().colorTable() : QList<QRgb>();
     const int globalBits = bitsFor(globalTable.size());
 
+    // El color de fondo de la pantalla lógica: el transparente de la paleta global, si lo hay. Al
+    // borrar un fotograma («restaurar al fondo»), algunos visores (el de Windows, entre otros) pintan
+    // ese color en lugar de dejar transparente: con el índice 0, sin fondo se veía negro o del primer
+    // color de la paleta.
+    int background = 0;
+    for (int i = 0; i < globalTable.size(); ++i)
+        if (qAlpha(globalTable[i]) == 0) {
+            background = i;
+            break;
+        }
     QByteArray out("GIF89a");
     put16(out, size.width());
     put16(out, size.height());
     out.append(char(global ? 0xf0 | (globalBits - 1) : 0x70));
-    out.append(char(0));
+    out.append(char(background));
     out.append(char(0));
     if (global)
         writeTable(out, globalTable, globalBits);

@@ -184,12 +184,23 @@ function kit(model) {
     }
 
 
+    // Campo con lista, como el de Kaint (un QComboBox editable): el número y, al lado, la flecha que
+    // abre la lista de tamaños (antes un «datalist», cuya flecha la pintaba el navegador a su
+    // manera). Con el estilo de Paint.NET en oscuro, el recuadro de 2 px blanco y la flecha sobre una
+    // franja blanca (CSS).
     function editableCombo(key, presets, width = 64) {
-        const input = el("input", { type: "number", min: 1, max: 2000, style: { width: `${width}px` } });
-        const list = el("datalist", { id: `list-${key}-${++lists}` }, presets.map((v) => el("option", { value: v })));
-        input.setAttribute("list", list.id);
+        ++lists;
+        const input = el("input", { type: "number", min: 1, max: 2000, style: { width: `${width - 18}px` } });
         input.addEventListener("change", () => set({ [key]: Math.max(1, Math.min(2000, Number(input.value) || 1)) }));
-        const box = el("span", {}, [input, list]);
+        const arrow = el("button", { type: "button", className: "kcombo-arrow", tabIndex: -1, title: tr("Elegir de la lista") });
+        const box = el("span", { className: "kcombo" }, [input, arrow]);
+        arrow.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const r = box.getBoundingClientRect();
+            const current = Number(tools()[key]);
+            popupMenu(presets.map((v) => ({ text: String(v), checked: Number(v) === current, run: () => set({ [key]: Number(v) }) })),
+                      r.left, r.bottom, { minWidth: Math.round(r.width), className: "kcombo-list" });
+        });
         box.refresh = () => { if (document.activeElement !== input) input.value = tools()[key]; };
         box.refresh();
         return box;

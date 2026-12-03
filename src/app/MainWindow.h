@@ -62,6 +62,8 @@ public:
     void autosave();
     // Se cerró para reiniciar Kaint (tema KDE o idioma).
     bool restartRequested() const { return m_restartRequested; }
+    // Se cerró para restablecer toda la configuración (main() la borra antes de abrir Kaint de nuevo).
+    bool resetAllRequested() const { return m_resetAllRequested; }
     // Captura de muestra (--screenpreview): abre las imágenes (la primera queda como actual, las
     // demás en la barra de arriba) y guarda la ventana en 'output'. Devuelve el error, si lo hay.
     // 'popup': en vez de la ventana, un menú abierto ("menu:effects", "menu:effects/<submenú>",
@@ -120,6 +122,9 @@ private:
     bool inClassicGifEditor() const;
     // La imagen actual se ve en el editor de GIF.
     bool inGifEditor() const;
+    // Ejecuta 'work' en otro hilo sin congelar la ventana (con «label» en una ventana de progreso si
+    // tarda); devuelve lo que devuelva.
+    bool runInBackground(const QString& label, const std::function<bool()>& work);
     void updateCentralView();
     bool saveAll();
     // "Guardar todos": nombre, formato y orden de todas las imágenes abiertas en un diálogo.
@@ -180,6 +185,7 @@ private:
     // Agrega la imagen como capa nueva sobre la activa (Importar desde archivo, soltar como capa).
     bool importImageAsLayer(const QImage& image, const QString& name);
     void flipLayer(bool horizontal);
+    void reduceColors();
     void rotateLayer180();
     void moveLayer(int delta);
     void moveLayerTo(int from, int to);
@@ -326,6 +332,8 @@ private:
     QTimer m_presenceTimer;
     int m_toolBeforeEraser = -1;
     bool m_restartRequested = false;
+    bool m_resetAllRequested = false;
+    class MediaControls* m_media = nullptr;
     QPoint m_copyOrigin;
     quint64 m_copySignature = 0;
     // Solo en las capturas de la tira (--preview-popup strip): la corona y el equipo de las

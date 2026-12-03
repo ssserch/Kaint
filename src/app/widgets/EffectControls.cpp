@@ -193,11 +193,27 @@ void ColorButton::paintEvent(QPaintEvent*)
     QPainter p(this);
     const QRectF r = QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5);
     paintCheckerboard(p, r);
-    // Desactivado, en gris (como el selector del color del borde del lienzo sin su casilla).
+    // Desactivado, en gris y apagado (como el selector del color del borde del lienzo sin su casilla):
+    // antes solo pasaba a gris y un color oscuro, como el negro, se veía igual que activado.
     const int gray = qGray(m_color.rgb());
     p.fillRect(r, isEnabled() ? m_color : QColor(gray, gray, gray, m_color.alpha()));
-    p.setPen(QPen(palette().color(QPalette::Mid), 1));
+    if (!isEnabled()) {
+        QColor veil = palette().color(QPalette::Window);
+        veil.setAlpha(170);
+        p.fillRect(r, veil);
+    }
+    p.setPen(QPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::Mid), 1));
     p.drawRect(r);
+}
+
+void ColorButton::changeEvent(QEvent* e)
+{
+    QWidget::changeEvent(e);
+    // Bloqueado, sin la mano de «haz clic».
+    if (e->type() == QEvent::EnabledChange) {
+        setCursor(isEnabled() ? Qt::PointingHandCursor : Qt::ArrowCursor);
+        update();
+    }
 }
 
 void ColorButton::mousePressEvent(QMouseEvent* e)

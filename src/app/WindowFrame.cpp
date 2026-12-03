@@ -745,7 +745,8 @@ QMargins maximizedOverhang(QWidget* window)
     monitor.cbSize = sizeof monitor;
     if (!GetWindowRect(hwnd, &r) || !GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &monitor))
         return {};
-    const qreal dpr = std::max<qreal>(1, window->devicePixelRatioF());
+    const qreal ratio = window->devicePixelRatioF();
+    const qreal dpr = ratio > 0 ? ratio : 1.0;
     auto px = [dpr](LONG v) { return v > 0 ? int(std::ceil(v / dpr)) : 0; };
     return QMargins(px(monitor.rcWork.left - r.left), px(monitor.rcWork.top - r.top), px(r.right - monitor.rcWork.right),
                     px(r.bottom - monitor.rcWork.bottom));
@@ -1481,7 +1482,11 @@ bool handleNativeMessage(QWidget* window, const MSG* msg, qintptr* result)
             return false;
         POINT pt{GET_X_LPARAM(msg->lParam), GET_Y_LPARAM(msg->lParam)};
         ScreenToClient(msg->hwnd, &pt);
-        const qreal dpr = std::max<qreal>(1, window->devicePixelRatioF());
+        // (Sin redondear la escala hacia arriba: con la interfaz por debajo del 100 % —Tamaño de la
+        // interfaz, 67 % o menos— es menor que 1, y con 1 Windows creía que el puntero estaba sobre la
+        // barra de título y los botones de la ventana no se podían pulsar.)
+        const qreal ratio = window->devicePixelRatioF();
+        const qreal dpr = ratio > 0 ? ratio : 1.0;
         *result = frame->hitTest(QPoint(int(std::floor(pt.x / dpr)), int(std::floor(pt.y / dpr))));
         return true;
     }
@@ -1587,6 +1592,8 @@ Buttons effectiveButtons()
         return Buttons::WindowsXP;
     if (metro())
         return Buttons::Windows8;
+    if (desktopStyle() == QLatin1String("cachyos"))
+        return Buttons::CachyOS;
     if (!desktopStyle().isEmpty())
         return Buttons::Gnome;
     return g_autoFallback;
@@ -1788,6 +1795,11 @@ Metrics metricsFor(Buttons style, int h)
         const int d = std::min(24, std::max(14, h - 6));
         return {d, d, d, 6, 0, 8, false};
     }
+    // Los de CachyOS: cuadrados pequeños sin fondo, con aire entre ellos.
+    case Buttons::CachyOS: {
+        const int d = std::min(26, std::max(16, h - 4));
+        return {d, d, d, 4, 0, 8, false};
+    }
     }
     return {kButton, kButton, h, 0, 0, 0, false};
 }
@@ -1951,6 +1963,47 @@ void paintButton(QPainter& p, const QRect& box, int which, bool maximized, bool 
         p.restore();
         return;
     }
+    case Buttons::CachyOS: {
+        // Los de CachyOS: una flecha hacia abajo (minimizar), otra hacia arriba (maximizar; con la
+        // ventana maximizada, un rombo para restaurar) y una cruz, finas y sin fondo. Con el puntero
+        // encima, un círculo suave detrás; cerrar, rojo.
+        const QColor text = titleTextColor(active);
+        QColor glyph = text;
+        glyph.setAlphaF(glyph.alphaF() * 0.85);
+        p.save();
+        p.setRenderHint(QPainter::Antialiasing);
+        const int d = std::min(box.width(), box.height());
+        const QRectF circle(box.left() + (box.width() - d) / 2.0, box.top() + (box.height() - d) / 2.0, d, d);
+        if (hot || down) {
+            QColor fill = which == 2 ? QColor(0xda, 0x44, 0x53) : text;
+            fill.setAlpha(which == 2 ? (down ? 255 : 220) : (down ? 60 : 35));
+            p.setPen(Qt::NoPen);
+            p.setBrush(fill);
+            p.drawEllipse(circle);
+            if (which == 2)
+                glyph = Qt::white;
+        }
+        const QPointF c = circle.center();
+        const double r = d * 0.2;
+        p.setPen(QPen(glyph, std::max(1.2, d / 15.0), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setBrush(Qt::NoBrush);
+        if (which == 0) {
+            p.drawPolyline(QPolygonF{QPointF(c.x() - r, c.y() - r * 0.45), QPointF(c.x(), c.y() + r * 0.55),
+                                     QPointF(c.x() + r, c.y() - r * 0.45)});
+        } else if (which == 1) {
+            if (maximized)
+                p.drawPolygon(QPolygonF{QPointF(c.x(), c.y() - r), QPointF(c.x() + r, c.y()), QPointF(c.x(), c.y() + r),
+                                        QPointF(c.x() - r, c.y())});
+            else
+                p.drawPolyline(QPolygonF{QPointF(c.x() - r, c.y() + r * 0.45), QPointF(c.x(), c.y() - r * 0.55),
+                                         QPointF(c.x() + r, c.y() + r * 0.45)});
+        } else {
+            p.drawLine(QPointF(c.x() - r, c.y() - r), QPointF(c.x() + r, c.y() + r));
+            p.drawLine(QPointF(c.x() + r, c.y() - r), QPointF(c.x() - r, c.y() + r));
+        }
+        p.restore();
+        return;
+    }
     }
 }
 
@@ -2040,21 +2093,44 @@ void paintAeroTitleText(QPainter& p, const QRect& r, const QString& text, bool a
         const bool lightText = color.lightness() >= 128;
         const qreal dpr = p.device() ? std::max<qreal>(1, p.device()->devicePixelRatioF()) : 1.0;
         const int pad = lightText ? 5 : 8;
-        const QSize size = r.size() + QSize(2 * pad, 2 * pad);
-        QImage glyphs((QSizeF(size) * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
-        glyphs.setDevicePixelRatio(dpr);
-        glyphs.fill(Qt::transparent);
-        {
-            QPainter g(&glyphs);
-            g.setFont(p.font());
-            g.setPen(lightText ? QColor(0, 0, 0) : QColor(255, 255, 255));
-            const QRect box(pad, pad, r.width(), r.height());
-            // Engordado: el texto también desplazado un píxel alrededor.
-            for (const QPointF& d : {QPointF(0, 0), QPointF(-1, 0), QPointF(1, 0), QPointF(0, -1), QPointF(0, 1)})
-                g.drawText(QRectF(box).translated(d), Qt::AlignVCenter | Qt::AlignLeft, text);
+        // El halo se guarda: difuminarlo en cada repintado de la barra de título (al pasar el ratón
+        // por los botones, al cambiar de imagen...) daba tirones con el tema Windows 7.
+        struct HaloCache {
+            QString key;
+            QImage halo;
+        };
+        static HaloCache cache[4];
+        static int nextSlot = 0;
+        const QString key = QStringLiteral("%1|%2x%3|%4|%5|%6")
+                                .arg(text)
+                                .arg(r.width())
+                                .arg(r.height())
+                                .arg(p.font().toString())
+                                .arg(dpr)
+                                .arg(lightText);
+        QImage halo;
+        for (const HaloCache& c : cache)
+            if (c.key == key)
+                halo = c.halo;
+        if (halo.isNull()) {
+            const QSize size = r.size() + QSize(2 * pad, 2 * pad);
+            QImage glyphs((QSizeF(size) * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
+            glyphs.setDevicePixelRatio(dpr);
+            glyphs.fill(Qt::transparent);
+            {
+                QPainter g(&glyphs);
+                g.setFont(p.font());
+                g.setPen(lightText ? QColor(0, 0, 0) : QColor(255, 255, 255));
+                const QRect box(pad, pad, r.width(), r.height());
+                // Engordado: el texto también desplazado un píxel alrededor.
+                for (const QPointF& d : {QPointF(0, 0), QPointF(-1, 0), QPointF(1, 0), QPointF(0, -1), QPointF(0, 1)})
+                    g.drawText(QRectF(box).translated(d), Qt::AlignVCenter | Qt::AlignLeft, text);
+            }
+            const std::atomic_bool cancel{false};
+            halo = fx::tentBlur(glyphs, glyphs.rect(), int(std::lround((lightText ? 2.5 : 4.5) * dpr)), cancel);
+            cache[nextSlot] = {key, halo};
+            nextSlot = (nextSlot + 1) % 4;
         }
-        const std::atomic_bool cancel{false};
-        QImage halo = fx::tentBlur(glyphs, glyphs.rect(), int(std::lround((lightText ? 2.5 : 4.5) * dpr)), cancel);
         if (!halo.isNull()) {
             halo.setDevicePixelRatio(dpr);
             p.save();

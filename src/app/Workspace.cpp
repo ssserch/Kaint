@@ -7,6 +7,7 @@
 #include "app/Theme.h"
 #include "app/WindowFrame.h"
 #include "core/Document.h"
+#include "core/effects/EffectUtils.h"
 
 #include <QAbstractButton>
 #include <QGraphicsOpacityEffect>
@@ -18,6 +19,7 @@
 #include <QPainterPath>
 #include <QSettings>
 #include <QStyle>
+#include <QTimer>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
 
@@ -173,6 +175,110 @@ protected:
 
 } // namespace
 
+namespace {
+
+// La sombra suave alrededor de una ventana flotante, como las de Paint.NET: un control aparte,
+// justo debajo de la ventana (la ventana no puede pintar fuera de su rectángulo), que la sigue al
+// moverla, cambiar de tamaño, ocultarse o ponerse delante de las demás. No recibe el ratón.
+class PanelShadow : public QWidget {
+public:
+    static constexpr int kRadius = 10;
+    static constexpr int kDrop = 3;
+
+    explicit PanelShadow(FloatingPanel* panel)
+        : QWidget(panel->parentWidget())
+        , m_panel(panel)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setFocusPolicy(Qt::NoFocus);
+        panel->installEventFilter(this);
+        connect(Theme::notifier(), &Theme::Notifier::changed, this, [this] {
+            m_cache = QImage();
+            sync();
+        });
+        QTimer::singleShot(0, this, [this] { sync(); });
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* e) override
+    {
+        if (watched == m_panel) {
+            switch (e->type()) {
+            case QEvent::Move:
+            case QEvent::Resize:
+            case QEvent::Show:
+            case QEvent::Hide:
+            case QEvent::ZOrderChange:
+            case QEvent::ParentChange:
+                sync();
+                break;
+            default:
+                break;
+            }
+        }
+        return false;
+    }
+
+    void paintEvent(QPaintEvent*) override
+    {
+        if (m_cache.size() != size()) {
+            // Un rectángulo negro del tamaño de la ventana (algo más abajo), difuminado.
+            QImage shape(size(), QImage::Format_ARGB32_Premultiplied);
+            shape.fill(Qt::transparent);
+            {
+                QPainter g(&shape);
+                g.fillRect(QRect(QPoint(kRadius, kRadius + kDrop), m_panel->size()), QColor(0, 0, 0, dark() ? 200 : 110));
+            }
+            const std::atomic_bool cancel{false};
+            m_cache = fx::tentBlur(shape, shape.rect(), kRadius / 2, cancel);
+        }
+        QPainter p(this);
+        // Solo lo de fuera de la ventana (lo de dentro lo tapa ella).
+        QRegion outside(rect());
+        outside -= QRect(QPoint(kRadius, kRadius), m_panel->size());
+        p.setClipRegion(outside);
+        // Translúcida (sobre la imagen), la sombra también.
+        if (auto* effect = qobject_cast<QGraphicsOpacityEffect*>(m_panel->graphicsEffect()))
+            p.setOpacity(effect->opacity());
+        p.drawImage(0, 0, m_cache);
+    }
+
+private:
+    static bool dark() { return Theme::active().dark; }
+
+    // Solo con las ventanas planas (no las de 98, XP, 7 u 8, que tienen su propio marco) ni la de KDE.
+    static bool wanted()
+    {
+        if (Theme::current() == Theme::Scheme::Kde)
+            return false;
+        const Theme::Spec s = Theme::active();
+        return !s.classic && !s.xp && !s.win7 && !s.metro;
+    }
+
+    void sync()
+    {
+        if (m_syncing)
+            return;
+        m_syncing = true;
+        if (!m_panel->isVisible() || !wanted() || parentWidget() != m_panel->parentWidget()) {
+            hide();
+        } else {
+            setGeometry(m_panel->geometry().adjusted(-kRadius, -kRadius, kRadius, kRadius + kDrop));
+            stackUnder(m_panel);
+            show();
+            update();
+        }
+        m_syncing = false;
+    }
+
+    FloatingPanel* m_panel;
+    QImage m_cache;
+    bool m_syncing = false;
+};
+
+} // namespace
+
 FloatingPanel::FloatingPanel(const QString& id, const QString& title, QWidget* content, QWidget* parent)
     : QFrame(parent, Qt::SubWindow)
     , m_id(id)
@@ -184,6 +290,8 @@ FloatingPanel::FloatingPanel(const QString& id, const QString& title, QWidget* c
     setFrameShadow(QFrame::Raised);
     setBackgroundRole(QPalette::Window);
     setMouseTracking(true);
+    if (parent)
+        new PanelShadow(this);
 
     // Cabecera: con los temas de Paint.NET, del color del panel (o el del tema personalizado);
     // con el de KDE, del color de resalte.

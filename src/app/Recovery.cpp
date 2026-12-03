@@ -12,8 +12,11 @@
 #include <QLockFile>
 #include <QSet>
 #include <QStandardPaths>
+#include <QUndoStack>
 
 #include <memory>
+#include <mutex>
+#include <thread>
 
 namespace Recovery {
 
@@ -21,6 +24,27 @@ namespace {
 
 QString g_root;
 std::unique_ptr<QLockFile> g_lock;
+// La copia se escribe en otro hilo (comprimir todas las capas en PNG tardaba lo bastante como para
+// congelar la ventana cada pocos minutos, sobre todo en Windows). Uno solo a la vez.
+std::thread g_writer;
+std::mutex g_writerMutex;
+bool g_writing = false;
+
+void joinWriter()
+{
+    if (g_writer.joinable())
+        g_writer.join();
+}
+
+// Lo que identifica el estado del historial de una imagen: si no cambió desde la última copia, no
+// se vuelve a escribir.
+QString historyStamp(const Document* doc)
+{
+    const QUndoStack* undo = doc->undoStack();
+    const int index = undo->index();
+    const void* top = index > 0 ? static_cast<const void*>(undo->command(index - 1)) : nullptr;
+    return QStringLiteral("%1:%2:%3").arg(index).arg(undo->count()).arg(quintptr(top), 0, 16);
+}
 
 QString sessionDir(qint64 pid)
 {
@@ -62,12 +86,25 @@ void setRootForTesting(const QString& dir)
 
 void save(const QList<Document*>& docs)
 {
+    {
+        // Si la anterior todavía se está escribiendo, se deja para la próxima vez.
+        std::lock_guard lock(g_writerMutex);
+        if (g_writing)
+            return;
+    }
+    joinWriter();
     const QString dir = sessionDir(QCoreApplication::applicationPid());
     QDir().mkpath(dir);
     if (!g_lock || !g_lock->isLocked()) {
         g_lock = std::make_unique<QLockFile>(lockPath(dir));
         g_lock->tryLock(0);
     }
+    struct Job {
+        std::unique_ptr<Document> doc;
+        QString base;
+        QByteArray meta;
+    };
+    std::vector<Job> jobs;
     QSet<QString> kept{QStringLiteral("session")};
     for (Document* doc : docs) {
         if (!doc || !doc->isModified())
@@ -77,25 +114,48 @@ void save(const QList<Document*>& docs)
         if (!doc->property("kaintRecoveryId").isValid())
             doc->setProperty("kaintRecoveryId", nextId++);
         const QString base = QStringLiteral("%1/%2").arg(dir).arg(doc->property("kaintRecoveryId").toInt());
-        QString error;
-        if (!Ora::save(doc, base + QStringLiteral(".part"), &error))
-            continue;
-        QFile::remove(base + QStringLiteral(".ora"));
-        QFile::rename(base + QStringLiteral(".part"), base + QStringLiteral(".ora"));
-        QFile meta(base + QStringLiteral(".json"));
-        if (meta.open(QIODevice::WriteOnly | QIODevice::Truncate))
-            meta.write(QJsonDocument(QJsonObject{{QStringLiteral("path"), doc->filePath()},
-                                                 {QStringLiteral("name"), doc->displayName()}})
-                           .toJson(QJsonDocument::Compact));
         kept << QFileInfo(base).fileName();
+        const QString stamp = historyStamp(doc);
+        if (doc->property("kaintRecoveryStamp").toString() == stamp && QFile::exists(base + QStringLiteral(".ora")))
+            continue;
+        doc->setProperty("kaintRecoveryStamp", stamp);
+        jobs.push_back({doc->snapshot(), base,
+                        QJsonDocument(QJsonObject{{QStringLiteral("path"), doc->filePath()},
+                                                  {QStringLiteral("name"), doc->displayName()}})
+                            .toJson(QJsonDocument::Compact)});
     }
-    for (const QFileInfo& f : QDir(dir).entryInfoList(QDir::Files))
-        if (!kept.contains(f.completeBaseName()))
-            QFile::remove(f.absoluteFilePath());
+    {
+        std::lock_guard lock(g_writerMutex);
+        g_writing = true;
+    }
+    g_writer = std::thread([jobs = std::move(jobs), kept, dir]() mutable {
+        for (Job& job : jobs) {
+            QString error;
+            if (!Ora::save(job.doc.get(), job.base + QStringLiteral(".part"), &error))
+                continue;
+            QFile::remove(job.base + QStringLiteral(".ora"));
+            QFile::rename(job.base + QStringLiteral(".part"), job.base + QStringLiteral(".ora"));
+            QFile meta(job.base + QStringLiteral(".json"));
+            if (meta.open(QIODevice::WriteOnly | QIODevice::Truncate))
+                meta.write(job.meta);
+            job.doc.reset();
+        }
+        for (const QFileInfo& f : QDir(dir).entryInfoList(QDir::Files))
+            if (!kept.contains(f.completeBaseName()))
+                QFile::remove(f.absoluteFilePath());
+        std::lock_guard lock(g_writerMutex);
+        g_writing = false;
+    });
+}
+
+void wait()
+{
+    joinWriter();
 }
 
 void clear()
 {
+    joinWriter();
     if (g_lock)
         g_lock->unlock();
     g_lock.reset();

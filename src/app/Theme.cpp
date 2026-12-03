@@ -25,6 +25,7 @@
 #include <QMenuBar>
 #include <QMovie>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPixmap>
 #include <QSaveFile>
 #include <QSettings>
@@ -103,6 +104,11 @@ bool g_baseFontSet = false;
 QString g_uiFontFamily;
 int g_uiFontSize = 0;
 QColor g_customTitleBar;
+// La barra superior del tema: negra con los temas oscuros y blanca con los claros (como Paint.NET).
+bool g_autoTitleBar = false;
+// «Color del sistema» (Windows): el color de énfasis de Windows.
+bool g_systemTitleBar = false;
+QColor computeTitleBarColor();
 QColor g_selectionLight;
 QColor g_selectionDark;
 bool g_fusion = false;
@@ -780,8 +786,67 @@ public:
 private:
     static bool paintNetSliders() { return paintNetLook() && !g_active.classic; }
 
+    // El deslizador del zum de la barra de estado, como el de Paint.NET 5: un riel fino, el tirador
+    // gris claro con la punta abajo y, con el puntero encima o al arrastrarlo, el tirador azul (más
+    // intenso al pulsarlo) y una marca en el centro del riel.
+    void paintZoomSlider(const QStyleOptionSlider* opt, QPainter* p, const QWidget* widget) const
+    {
+        const QRect groove = subControlRect(CC_Slider, opt, SC_SliderGroove, widget);
+        const QRect handle = subControlRect(CC_Slider, opt, SC_SliderHandle, widget);
+        const bool dark = isDark();
+        const bool enabled = opt->state & State_Enabled;
+        const bool pressed = enabled && (opt->state & State_Sunken) && (opt->activeSubControls & SC_SliderHandle);
+        const bool hover = enabled && (opt->state & State_MouseOver);
+        p->save();
+        const int cy = handle.top() + handle.height() / 2 - 2;
+        const QColor rail = dark ? QColor(0xe6, 0xe6, 0xe6) : QColor(0x80, 0x80, 0x80);
+        p->fillRect(QRect(groove.left() + 2, cy, groove.width() - 4, 2), enabled ? rail : rail.darker(150));
+        // La marca del centro, siempre (no solo con el puntero encima).
+        const int cx = groove.left() + groove.width() / 2;
+        p->fillRect(QRect(cx, cy - 5, 1, 12), enabled ? rail : rail.darker(150));
+        p->setRenderHint(QPainter::Antialiasing);
+        const QRectF r = QRectF(handle).adjusted(0.5, 1.5, -0.5, -0.5);
+        const qreal tip = r.width() / 2;
+        QPainterPath shape;
+        shape.moveTo(r.left(), r.top() + 2);
+        shape.quadTo(r.left(), r.top(), r.left() + 2, r.top());
+        shape.lineTo(r.right() - 2, r.top());
+        shape.quadTo(r.right(), r.top(), r.right(), r.top() + 2);
+        shape.lineTo(r.right(), r.bottom() - tip);
+        shape.lineTo(r.center().x(), r.bottom());
+        shape.lineTo(r.left(), r.bottom() - tip);
+        shape.closeSubpath();
+        QLinearGradient fill(r.topLeft(), r.bottomLeft());
+        QColor border;
+        if (pressed) {
+            fill.setColorAt(0, QColor(0xe1, 0xf1, 0xfd));
+            fill.setColorAt(1, QColor(0x3d, 0x9a, 0xe2));
+            border = QColor(0x1f, 0x6f, 0xc5);
+        } else if (hover) {
+            fill.setColorAt(0, QColor(0xf4, 0xfa, 0xff));
+            fill.setColorAt(1, QColor(0xbf, 0xe0, 0xf8));
+            border = QColor(0x2f, 0x7f, 0xd0);
+        } else {
+            fill.setColorAt(0, QColor(0xfa, 0xfa, 0xfa));
+            fill.setColorAt(1, QColor(0xd2, 0xd2, 0xd2));
+            border = QColor(0x8c, 0x8c, 0x8c);
+        }
+        if (!enabled) {
+            fill = QLinearGradient();
+            border = QColor(0x8c, 0x8c, 0x8c);
+        }
+        p->setPen(QPen(border, 1));
+        p->setBrush(enabled ? QBrush(fill) : QBrush(QColor(0xb0, 0xb0, 0xb0)));
+        p->drawPath(shape);
+        p->restore();
+    }
+
     void paintSlider(const QStyleOptionSlider* opt, QPainter* p, const QWidget* widget) const
     {
+        if (widget && widget->objectName() == QLatin1String("ZoomSlider") && opt->orientation == Qt::Horizontal) {
+            paintZoomSlider(opt, p, widget);
+            return;
+        }
         const bool horizontal = opt->orientation == Qt::Horizontal;
         const QRect groove = subControlRect(CC_Slider, opt, SC_SliderGroove, widget);
         QRect handle = subControlRect(CC_Slider, opt, SC_SliderHandle, widget);
@@ -1169,6 +1234,9 @@ Spec linuxDesktop(const QString& desktop, bool dark)
     else if (desktop == QLatin1String("mint"))
         c = dark ? Colors{0x35a854, 0x383838, 0x2f2f2f, 0x404040, 0xdadada, 0x444444, 0x525252, 0x262626, "Ubuntu", 4}
                  : Colors{0x35a854, 0xf2f2f2, 0xe8e8e8, 0xffffff, 0x303030, 0xf7f7f7, 0xcfcfcf, 0xc4c4c4, "Ubuntu", 4};
+    else if (desktop == QLatin1String("cachyos"))
+        // CachyOS (su KDE): gris oscuro algo morado, la cabecera algo más clara y el turquesa de su logo.
+        c = Colors{0x1fbf9f, 0x2b2934, 0x31363a, 0x232129, 0xeff0f1, 0x3a3845, 0x4a4757, 0x1d1c24, "Noto Sans", 4};
     else if (desktop == QLatin1String("elementary"))
         c = dark ? Colors{0x3689e6, 0x333333, 0x2b2b2b, 0x292929, 0xfafafa, 0x404040, 0x4d4d4d, 0x1f1f1f, "Inter", 4}
                  : Colors{0x3689e6, 0xfafafa, 0xf0f0f0, 0xffffff, 0x333333, 0xfafafa, 0xc3c3c3, 0xcfcfcf, "Inter", 4};
@@ -1650,7 +1718,7 @@ QMenuBar { border: 1px solid %1; border-bottom: none; border-radius: 0px; paddin
 )")
                       .arg(css(menuEdge));
     qss += QStringLiteral(R"(
-QMenuBar::item { padding: 4px 4px; border-radius: 0px; }
+QMenuBar::item { padding: 3px 4px; border-radius: 0px; }
 QToolBar { spacing: 0px; padding: 0px 2px; }
 QToolBar::separator { margin: 3px 2px; }
 QTabBar#ImageStrip::tab { border-radius: 0px; margin: 0px 1px; }
@@ -1677,7 +1745,7 @@ FloatingPanel QAbstractItemView { background: %6; }
     const QColor fieldHot = s.dark ? QColor(0xff, 0xff, 0xff) : QColor(0x33, 0x33, 0x33);
     qss += QStringLiteral(R"(
 QToolBar#ToolOptionsBar QComboBox:editable, QToolBar#ToolOptionsBar QAbstractSpinBox, QToolBar#ToolOptionsBar QLineEdit {
-    border: 1px solid %1; border-radius: 0px; min-height: 24px; padding: 1px 6px; }
+    border: 1px solid %1; border-radius: 0px; min-height: 20px; padding: 1px 6px; }
 QToolBar#ToolOptionsBar QComboBox:editable:hover, QToolBar#ToolOptionsBar QAbstractSpinBox:hover,
 QToolBar#ToolOptionsBar QLineEdit:hover { border-color: %2; }
 QToolBar#ToolOptionsBar QComboBox:editable:focus, QToolBar#ToolOptionsBar QAbstractSpinBox:focus,
@@ -1704,6 +1772,40 @@ QToolBar#ToolOptionsBar QToolButton#OptionsStepper, QToolBar#ToolOptionsBar QToo
 QToolBar#ToolOptionsBar QToolButton#OptionsStepper:pressed { background: transparent; border: 1px solid transparent; }
 )")
                    .arg(css(edge), indicatorImage("down", QColor(0x5c, 0x5c, 0x5c)));
+    // Los diálogos de los efectos y ajustes como los de Paint.NET 5 (también en oscuro): Aceptar y
+    // Cancelar claros con el borde azul en el de por defecto, los botones de restablecer como un
+    // cuadrado blanco con la flecha azul y los campos de número con sus flechas sobre blanco.
+    qss += QStringLiteral(R"(
+EffectDialog QPushButton { background: #e1e1e1; color: #000000; border: 1px solid #adadad; border-radius: 0px;
+    padding: 3px 14px; min-width: 64px; }
+EffectDialog QPushButton:hover { background: #e5f1fb; border-color: #0078d7; }
+EffectDialog QPushButton:pressed { background: #cce4f7; border-color: #005499; }
+EffectDialog QPushButton:default { border: 2px solid #0078d7; padding: 2px 13px; }
+EffectDialog QPushButton:disabled { background: #cccccc; color: #838383; border-color: #bfbfbf; }
+EffectDialog QToolButton#EffectReset { background: #ffffff; border: 1px solid #adadad; border-radius: 0px; padding: 1px; }
+EffectDialog QToolButton#EffectReset:hover { background: #e5f1fb; border-color: #0078d7; }
+EffectDialog QToolButton#EffectReset:pressed { background: #cce4f7; border-color: #005499; }
+EffectDialog QAbstractSpinBox { border: 1px solid %1; border-radius: 0px; padding: 1px 2px; min-height: 20px; }
+EffectDialog QAbstractSpinBox:focus { border-color: #0078d7; }
+EffectDialog QAbstractSpinBox::up-button, EffectDialog QAbstractSpinBox::down-button { background: #ffffff; border: none;
+    width: 14px; subcontrol-origin: border; }
+EffectDialog QAbstractSpinBox::up-button { subcontrol-position: top right; }
+EffectDialog QAbstractSpinBox::down-button { subcontrol-position: bottom right; }
+EffectDialog QAbstractSpinBox::up-button:hover, EffectDialog QAbstractSpinBox::down-button:hover { background: #e5f1fb; }
+EffectDialog QAbstractSpinBox::up-arrow { image: url("%2"); width: 7px; height: 7px; }
+EffectDialog QAbstractSpinBox::down-arrow { image: url("%3"); width: 7px; height: 7px; }
+)")
+               .arg(css(field), indicatorImage("up", QColor(0x40, 0x40, 0x40)), indicatorImage("down", QColor(0x40, 0x40, 0x40)));
+    // Menús y listas desplegables de Paint.NET 5 en oscuro (medidos en una captura suya): más
+    // oscuros que la ventana y lo elegido en azul marino con el borde azul.
+    if (s.dark)
+        qss += QStringLiteral(R"(
+QMenu { background: #1c1c1c; }
+QMenu::item { border-radius: 0px; }
+QMenu::item:selected { background: %1; border-color: %2; }
+QComboBox QAbstractItemView { background: #1c1c1c; selection-background-color: %1; }
+)")
+                   .arg(css(s.ownSelection ? s.selection : QColor(0x15, 0x2f, 0x48)), css(s.ownSelection ? s.selectionBorder : QColor(0x07, 0x54, 0xa1)));
     if (s.dark)
         qss += QStringLiteral(R"(
 FloatingPanel QAbstractItemView::indicator { background: #ffffff; border: 1px solid #333333; border-radius: 0px; }
@@ -2280,7 +2382,7 @@ void apply(Scheme scheme)
 {
     installAltShortcuts();
     g_current = scheme;
-    g_titleBar = titleBarColor();
+    g_titleBar = computeTitleBarColor();
     if (g_systemIconTheme.isEmpty())
         captureSystemDefaults();
     if (scheme == Scheme::Kde) {
@@ -2338,6 +2440,8 @@ void apply(Scheme scheme)
         g_active = linuxDesktop(QStringLiteral("mint"), scheme == Scheme::MintDark);
     else if (scheme == Scheme::Elementary || scheme == Scheme::ElementaryDark)
         g_active = linuxDesktop(QStringLiteral("elementary"), scheme == Scheme::ElementaryDark);
+    else if (scheme == Scheme::CachyOS)
+        g_active = linuxDesktop(QStringLiteral("cachyos"), true);
     else if (scheme == Scheme::Blue)
         g_active = withTitleBarColor(blue(), g_titleBar);
     else
@@ -2465,7 +2569,25 @@ Spec active()
     return g_current == Scheme::Kde ? fromPalette(QApplication::palette()) : g_active;
 }
 
-QColor titleBarColor()
+namespace {
+#ifdef Q_OS_WIN
+// El color de énfasis de Windows (AccentColor está en ABGR); con 'onlyIfShown', solo si está activado
+// «Mostrar el color de énfasis en las barras de título».
+QColor windowsAccent(bool onlyIfShown)
+{
+    const QSettings dwm(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\DWM"), QSettings::NativeFormat);
+    if (onlyIfShown && dwm.value(QStringLiteral("ColorPrevalence")).toInt() != 1)
+        return {};
+    const auto abgr = quint32(dwm.value(QStringLiteral("AccentColor")).toLongLong());
+    if (abgr != 0)
+        return QColor(int(abgr & 0xff), int(abgr >> 8 & 0xff), int(abgr >> 16 & 0xff));
+    return onlyIfShown ? QColor() : QApplication::palette().color(QPalette::Highlight);
+}
+#endif
+
+// El color de la barra superior según el tema y la configuración (lee el registro en Windows: se
+// calcula al aplicar el tema y al cambiar la configuración de Windows, no en cada repintado).
+QColor computeTitleBarColor()
 {
     // Los temas de antes (Windows 98, 98 ALT, XP y 7) no llevan el color de énfasis ni el propio: sus
     // barras son las suyas (el color de énfasis sobre la franja de Luna se veía mal, y con Windows 7
@@ -2480,15 +2602,27 @@ QColor titleBarColor()
     if (g_customTitleBar.isValid())
         return g_customTitleBar;
 #ifdef Q_OS_WIN
-    // "Mostrar el color de énfasis en las barras de título" (AccentColor está en ABGR).
-    const QSettings dwm(QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\DWM"), QSettings::NativeFormat);
-    if (dwm.value(QStringLiteral("ColorPrevalence")).toInt() == 1) {
-        const auto abgr = quint32(dwm.value(QStringLiteral("AccentColor")).toLongLong());
-        if (abgr != 0)
-            return QColor(int(abgr & 0xff), int(abgr >> 8 & 0xff), int(abgr >> 16 & 0xff));
-    }
+    // «Color del sistema»: el de énfasis de Windows, siempre.
+    if (g_systemTitleBar)
+        return windowsAccent(false);
+    // Con «Mostrar el color de énfasis en las barras de título» de Windows activado, ese.
+    if (const QColor accent = windowsAccent(true); accent.isValid())
+        return accent;
 #endif
+    // La del tema (como Paint.NET): negra con los temas oscuros; blanca con los claros y el Azul.
+    if (g_autoTitleBar) {
+        bool dark = g_current == Scheme::Dark || (g_current == Scheme::System && systemPrefersDark());
+        if (g_current == Scheme::Custom)
+            dark = custom().dark;
+        return dark ? QColor(0, 0, 0) : QColor(0xff, 0xff, 0xff);
+    }
     return {};
+}
+} // namespace
+
+QColor titleBarColor()
+{
+    return g_titleBar;
 }
 
 QColor customTitleBarColor()
@@ -2630,6 +2764,26 @@ void setCustomTitleBarColor(const QColor& color)
     g_customTitleBar = color.isValid() ? QColor(color.rgb()) : QColor();
 }
 
+void setAutomaticTitleBar(bool on)
+{
+    g_autoTitleBar = on;
+}
+
+bool automaticTitleBar()
+{
+    return g_autoTitleBar;
+}
+
+void setSystemTitleBar(bool on)
+{
+    g_systemTitleBar = on;
+}
+
+bool systemTitleBar()
+{
+    return g_systemTitleBar;
+}
+
 void setUiFont(const QString& family, int pointSize)
 {
     g_uiFontFamily = family.trimmed();
@@ -2669,7 +2823,13 @@ void styleTitleBar(QWidget* window, const QColor& band)
     // Con el color de énfasis, o sin franja (diálogos), el color es el del sistema
     // (DWMWA_COLOR_DEFAULT), también si se activó con Kaint abierto.
     COLORREF caption = 0xFFFFFFFF, text = 0xFFFFFFFF;
-    if (!titleBarColor().isValid() && band.isValid()) {
+    // El color propio de la barra superior (Configuración), también en la barra nativa de Windows 11
+    // (Windows 10 no deja cambiarla).
+    const QColor own = customTitleBarColor().isValid() || g_systemTitleBar ? titleBarColor() : QColor();
+    if (own.isValid() && !g_active.win7 && !g_active.xp && !g_active.classic) {
+        caption = RGB(own.red(), own.green(), own.blue());
+        text = own.lightness() < 128 ? RGB(255, 255, 255) : RGB(0, 0, 0);
+    } else if (!titleBarColor().isValid() && band.isValid()) {
         caption = RGB(band.red(), band.green(), band.blue());
         text = band.lightness() < 128 ? RGB(255, 255, 255) : RGB(0, 0, 0);
     }
@@ -2752,7 +2912,7 @@ void Notifier::systemSettingChanged()
     // Claro, oscuro y sistema llevan el color de énfasis de las barras de título (Windows).
     const bool accented = g_current == Scheme::System || g_current == Scheme::Light || g_current == Scheme::Dark
                        || g_current == Scheme::Blue || g_current == Scheme::Windows7 || g_current == Scheme::Windows7Dark;
-    if ((before != g_systemDark && g_current == Scheme::System) || (accented && titleBarColor() != g_titleBar))
+    if ((before != g_systemDark && g_current == Scheme::System) || (accented && computeTitleBarColor() != g_titleBar))
         apply(g_current);
 }
 

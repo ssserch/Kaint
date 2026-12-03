@@ -48,6 +48,7 @@ THEMES=(
     "mintdark|Linux Mint oscuro|mint-dark"
     "elementary|elementary OS|elementary"
     "elementarydark|elementary OS oscuro|elementary-dark"
+    "cachyos|CachyOS|cachyos"
     "kde|KDE|kde"
 )
 # Los colores de ventana de Windows 7 (Personalizar > Color de ventana), aproximados.

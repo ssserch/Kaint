@@ -16,7 +16,7 @@ constexpr qreal kHitRadius = 8;
 
 // 'hot': con el puntero encima (el botón de volver a centrar el punto de giro cambia de colores).
 // 'angle' (grados): el botón de volver a centrar el punto de giro gira según dónde está el punto.
-void draw(QPainter& p, const QPointF& viewPos, Shape shape, bool hot = false, double angle = 0);
+void draw(QPainter& p, const QPointF& viewPos, Shape shape, bool hot = false, double angle = 0, bool pressed = false);
 // Como en Paint.NET, los tiradores laten: su opacidad sigue un seno de 2 s entre 0,25 y 1,5 (cortado
 // en 1), cada uno desfasado una décima de periodo ('index': 0 el punto de giro, 1 a 8 los de la caja,
 // 9 el icono de mover). Sin animaciones, 1.

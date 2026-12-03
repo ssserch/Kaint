@@ -3,6 +3,7 @@
 #include "app/Theme.h"
 
 #include <QActionGroup>
+#include <QCursor>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
@@ -13,6 +14,28 @@
 #include <algorithm>
 
 namespace {
+
+// El puntero está de verdad encima de la fila (underMouse() se quedaba puesto al pasar a otra
+// opción del menú o al cerrarlo, y quedaban dos opciones resaltadas).
+bool rowHot(const QWidget* row)
+{
+    return row->isVisible() && row->rect().contains(row->mapFromGlobal(QCursor::pos()));
+}
+
+// La opción del menú bajo el puntero pasa a ser la activa del menú: así deja de verse resaltada
+// una opción normal (sin descripción) por la que se pasó antes.
+void activateRow(QWidget* row, QAction* action)
+{
+    for (QWidget* w = row->parentWidget(); w; w = w->parentWidget())
+        if (auto* menu = qobject_cast<QMenu*>(w)) {
+            if (menu->activeAction() != action)
+                menu->setActiveAction(action);
+            for (QWidget* other : menu->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
+                if (other != row)
+                    other->update();
+            break;
+        }
+}
 
 // Fila de menú con icono, título y descripción.
 class ChoiceRow : public QWidget {
@@ -39,7 +62,7 @@ protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter p(this);
-        const bool hot = underMouse();
+        const bool hot = rowHot(this);
         // Con los temas de Paint.NET, el resalte de sus menús (relleno claro con borde); con el
         // de KDE, el color de resalte del sistema.
         const bool kde = Theme::current() == Theme::Scheme::Kde;
@@ -77,8 +100,18 @@ protected:
             }
     }
 
-    void mouseMoveEvent(QMouseEvent*) override { update(); }
+    void mouseMoveEvent(QMouseEvent*) override
+    {
+        activateRow(this, m_action);
+        update();
+    }
+    void enterEvent(QEnterEvent*) override
+    {
+        activateRow(this, m_action);
+        update();
+    }
     void leaveEvent(QEvent*) override { update(); }
+    void showEvent(QShowEvent*) override { update(); }
 
 private:
     static constexpr int kIcon = 20;
@@ -114,7 +147,7 @@ protected:
     {
         QPainter p(this);
         const Theme::Spec theme = Theme::active();
-        const bool hot = underMouse();
+        const bool hot = rowHot(this);
         if (hot) {
             p.setPen(theme.selectionBorder);
             p.setBrush(theme.selection);
@@ -145,8 +178,18 @@ protected:
             }
     }
 
-    void mouseMoveEvent(QMouseEvent*) override { update(); }
+    void mouseMoveEvent(QMouseEvent*) override
+    {
+        activateRow(this, m_action);
+        update();
+    }
+    void enterEvent(QEnterEvent*) override
+    {
+        activateRow(this, m_action);
+        update();
+    }
     void leaveEvent(QEvent*) override { update(); }
+    void showEvent(QShowEvent*) override { update(); }
 
 private:
     static constexpr int kPad = 4;
@@ -312,6 +355,11 @@ ChoiceButton::ChoiceButton(const QString& toolTip, QWidget* parent)
     setMenu(m_menu);
     setToolTip(toolTip);
     m_group->setExclusive(true);
+    // Al pasar a una opción normal, las filas con descripción vuelven a pintarse sin resalte.
+    connect(m_menu, &QMenu::hovered, this, [this] {
+        for (QWidget* w : m_menu->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
+            w->update();
+    });
 }
 
 void ChoiceButton::addChoice(const QIcon& icon, const QString& text, int data, const QString& description)

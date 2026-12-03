@@ -232,6 +232,138 @@ static void testEffects()
     }
 }
 
+// BMP con todas las profundidades: 1, 2, 4, 8, 16, 24 y 32 bits (los de 1, 2, 4 y 16, de Kaint).
+static void testBmpDepths()
+{
+    QImage img(23, 9, kLayerFormat);
+    for (int y = 0; y < img.height(); ++y)
+        for (int x = 0; x < img.width(); ++x)
+            img.setPixel(x, y, x < 11 ? qRgb(240, 20, 20) : qRgb(20, 20, 230));
+    QTemporaryDir dir;
+    for (int depth : {1, 2, 4, 8, 16, 24, 32}) {
+        ImageIO::SaveOptions options;
+        options.bitDepth = depth;
+        options.dither = 0;
+        std::unique_ptr<Document> doc(Document::createFromImage(img, QStringLiteral("Fondo")));
+        const QString path = dir.filePath(QStringLiteral("d%1.bmp").arg(depth));
+        QString error;
+        CHECK(ImageIO::save(doc.get(), path, options, &error));
+        QFile f(path);
+        CHECK(f.open(QIODevice::ReadOnly));
+        const QByteArray data = f.readAll();
+        CHECK(data.size() > 54 && uchar(data[28]) == depth);
+        if (data.size() > 54 && uchar(data[28]) != depth)
+            std::fprintf(stderr, "  BMP de %d bits: escrito con %d\n", depth, int(uchar(data[28])));
+        QString loadError;
+        const QImage back = ImageIO::readImage(path, &loadError);
+        CHECK(back.size() == img.size());
+        if (depth > 1 && !back.isNull()) {
+            const QColor left(back.pixel(2, 4)), right(back.pixel(20, 4));
+            CHECK(left.red() > 150 && left.blue() < 100 && right.blue() > 150 && right.red() < 100);
+        }
+    }
+}
+
+// GIF animado sin fondo (editor de GIF): lo transparente sigue transparente en cada fotograma, lo
+// opaco conserva su color y un fotograma no deja rastro en el siguiente.
+static void testTransparentGifRoundTrip()
+{
+    QList<Gif::Frame> frames;
+    for (int f = 0; f < 3; ++f) {
+        QImage img(40, 30, kLayerFormat);
+        img.fill(kTransparent);
+        QPainter p(&img);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(220, 30, 30));
+        p.drawEllipse(QPointF(8 + f * 12, 15), 6, 6);
+        p.end();
+        frames << Gif::Frame{img, 100};
+    }
+    ImageIO::SaveOptions options;
+    for (bool global : {false, true}) {
+        options.gifGlobalPalette = global;
+        QString error;
+        const QByteArray data = ImageIO::encodeAnimation(frames, options, &error);
+        CHECK(!data.isEmpty());
+        const Gif::Animation back = Gif::decode(data);
+        CHECK(back.frames.size() == 3);
+        for (int f = 0; f < back.frames.size() && f < 3; ++f) {
+            const QImage& img = back.frames[f].image;
+            const QPoint center(8 + f * 12, 15);
+            CHECK(qAlpha(img.pixel(0, 0)) == 0);
+            CHECK(qAlpha(img.pixel(39, 29)) == 0);
+            const QColor c = QColor::fromRgba(img.pixel(center));
+            CHECK(c.alpha() == 255 && c.red() > 180 && c.green() < 80);
+            // Donde estaba el círculo del fotograma anterior, ya transparente.
+            if (f > 0)
+                CHECK(qAlpha(img.pixel(8 + (f - 1) * 12, 15)) == 0);
+            if (c.alpha() != 255 || c.red() <= 180 || qAlpha(img.pixel(0, 0)) != 0)
+                std::fprintf(stderr, "  GIF transparente (paleta %s), fotograma %d: centro %08x, esquina %08x\n",
+                             global ? "global" : "local", f, img.pixel(center), img.pixel(0, 0));
+        }
+    }
+}
+
+// Todos los efectos con cada parámetro en sus extremos (uno a uno, y todos a la vez): ninguno
+// debe romperse (Contorno con la calidad en 9 cerraba Kaint en Windows).
+static void testEffectExtremes()
+{
+    QImage src(40, 30, QImage::Format_ARGB32_Premultiplied);
+    for (int y = 0; y < src.height(); ++y)
+        for (int x = 0; x < src.width(); ++x)
+            src.setPixel(x, y, qPremultiply(qRgba((x * 37) & 255, (y * 53) & 255, (x * y) & 255, x < 4 ? 0 : 255 - y)));
+    const Selection sel = Selection::fromRect(QRect(3, 4, 20, 15), src.size());
+    std::atomic_bool cancel{false};
+    for (const Effect* e : Effects::all()) {
+        const ParamValues defaults = Effects::defaults(*e);
+        QList<ParamValues> sets;
+        ParamValues allMin = defaults, allMax = defaults;
+        for (const EffectParam& p : e->params()) {
+            QVariant lo, hi;
+            switch (p.type) {
+            case EffectParam::Type::Int:
+            case EffectParam::Type::Seed:
+                lo = int(p.min);
+                hi = int(p.max);
+                break;
+            case EffectParam::Type::Double:
+            case EffectParam::Type::Angle:
+                lo = p.min;
+                hi = p.max;
+                break;
+            case EffectParam::Type::Choice:
+                lo = 0;
+                hi = std::max(0, int(p.choices.size()) - 1);
+                break;
+            case EffectParam::Type::Bool:
+                lo = false;
+                hi = true;
+                break;
+            default:
+                continue;
+            }
+            for (const QVariant& v : {lo, hi}) {
+                ParamValues one = defaults;
+                one[p.key] = v;
+                sets << one;
+            }
+            allMin[p.key] = lo;
+            allMax[p.key] = hi;
+        }
+        sets << allMin << allMax;
+        for (const ParamValues& values : std::as_const(sets)) {
+            QElapsedTimer clock;
+            clock.start();
+            const QImage whole = Effects::apply(*e, src, Selection(), values, EffectContext(), cancel);
+            const QImage part = Effects::apply(*e, src, sel, values, EffectContext(), cancel);
+            CHECK(whole.size() == src.size() && part.size() == src.size());
+            if (clock.elapsed() > 3000)
+                std::fprintf(stderr, "  efecto lento con valores extremos: %s (%lld ms)\n", qPrintable(e->id()), qint64(clock.elapsed()));
+        }
+    }
+}
+
 // Las distorsiones (tan() en Reflejo en mosaico) dan coordenadas enormes o NaN: el muestreo de
 // los bordes no debe quedarse en un bucle.
 static void testEdgeSampling()
@@ -2796,6 +2928,46 @@ static void testCraftPlugins()
     CHECK(CraftPlugins::parseLut("0 341 682 1023\n" + QByteArray("0 0 4095\n").repeated(64), true, &error, &size) && size == 4);
 }
 
+// Tiled Palette Quant (plugins/kaint, sección Kaint de Explorar complementos): con el preset de la
+// Mega Drive, como mucho 16 colores y cada canal con 3 bits.
+static void testTiledPaletteQuant()
+{
+    const QString path = QStringLiteral(KAINT_SOURCE_DIR "/plugins/kaint/tiled-palette-quant.paintjs");
+    PaintJs::Info info = PaintJs::load(path);
+    CHECK(info.errors.isEmpty() && info.effects.size() == 1);
+    if (info.effects.size() != 1) {
+        for (const QString& e : info.errors)
+            std::fprintf(stderr, "  Tiled Palette Quant: %s\n", qPrintable(e));
+        qDeleteAll(info.effects);
+        return;
+    }
+    Effect* effect = info.effects.first();
+    QImage src(32, 24, kLayerFormat);
+    for (int y = 0; y < src.height(); ++y)
+        for (int x = 0; x < src.width(); ++x)
+            src.setPixel(x, y, qRgb(x * 8, y * 10, (x * y) & 255));
+    ParamValues values = Effects::defaults(*effect);
+    // El preset es una opción de la lista (la segunda).
+    values.insert(QStringLiteral("preset"), 1);
+    const std::atomic_bool never{false};
+    const QImage out = Effects::apply(*effect, src, Selection(), values, EffectContext(), never).convertToFormat(kLayerFormat);
+    QSet<QRgb> colors;
+    bool threeBits = true;
+    for (int y = 0; y < out.height(); ++y)
+        for (int x = 0; x < out.width(); ++x) {
+            const QRgb c = out.pixel(x, y);
+            colors.insert(c);
+            // 3 bits por canal: 8 valores (0, 36, 73, 109, 146, 182, 219, 255).
+            for (int v : {qRed(c), qGreen(c), qBlue(c)})
+                if (std::abs(v * 7.0 / 255.0 - std::round(v * 7.0 / 255.0)) > 0.05)
+                    threeBits = false;
+        }
+    CHECK(out.size() == src.size() && colors.size() <= 16 && colors.size() > 1 && threeBits);
+    if (colors.size() > 16 || !threeBits)
+        std::fprintf(stderr, "  Tiled Palette Quant: %d colores, 3 bits: %d\n", int(colors.size()), int(threeBits));
+    qDeleteAll(info.effects);
+}
+
 // Complementos de paint.js (.paintjs): un paquete hecho aquí con sintaxis moderna, efectos con
 // controles, renderPixel, configure() sin ventana y con una propia (solo en la web), el lienzo, la
 // API paintDotJs.effects, un formato con capas y la cancelación.
@@ -3186,6 +3358,10 @@ int main(int argc, char** argv)
     testFloodFill();
     testOraRoundTrip();
     testEffects();
+    testEffectExtremes();
+    testTransparentGifRoundTrip();
+    testBmpDepths();
+    testTiledPaletteQuant();
     testEdgeSampling();
     testCustomShapes();
     testMovePixels();

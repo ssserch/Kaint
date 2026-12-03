@@ -26,7 +26,9 @@ class QVBoxLayout;
 class PluginCatalogDialog : public QDialog {
     Q_OBJECT
 public:
-    enum class Section { KaintHtml, PhotoCraft, PaintNet };
+    // Kaint: los complementos propios de Kaint (funciones que se activan, como Spotify Controls, y
+    // paquetes de paint.js hechos para Kaint, como Tiled Palette Quant). Su pestaña va la primera.
+    enum class Section { KaintHtml, PhotoCraft, PaintNet, Kaint };
 
     explicit PluginCatalogDialog(QWidget* parent = nullptr, Section initial = Section::KaintHtml);
 
@@ -55,6 +57,8 @@ public:
         // Los integrados en Kaint (los efectos que siguen complementos de BoltBait): se activan en
         // vez de descargarse.
         QStringList builtin;
+        // Sección Kaint: una función de Kaint que se activa o se desactiva (AppSettings::kaintFeatures).
+        QString feature;
     };
     // Lee el catálogo de Kaint (para las pruebas también): las secciones PhotoCraft y Paint.NET.
     static QList<Entry> parseKaintCatalog(const QByteArray& json, QString* error = nullptr);
@@ -63,6 +67,9 @@ public:
     // leen al cerrarlo.
     void setEnabledBuiltins(const QStringList& ids) { m_builtins = ids; }
     QStringList enabledBuiltins() const { return m_builtins; }
+    // Las funciones de la sección Kaint activadas (AppSettings::kaintFeatures).
+    void setEnabledFeatures(const QStringList& ids) { m_features = ids; }
+    QStringList enabledFeatures() const { return m_features; }
 
 private:
     struct InstallJob;
@@ -84,9 +91,13 @@ private:
     QNetworkAccessManager* m_net = nullptr;
     QTabWidget* m_tabs = nullptr;
     QLineEdit* m_search = nullptr;
-    QString m_titles[3];
-    QVBoxLayout* m_rows[3] = {};
-    QLabel* m_message[3] = {};
+    static constexpr int kSections = 4;
+    // La pestaña de cada sección (la de Kaint, la primera).
+    static int tabOf(int section) { return section == int(Section::Kaint) ? 0 : section + 1; }
+    QString m_titles[kSections];
+    QVBoxLayout* m_rows[kSections] = {};
+    QLabel* m_message[kSections] = {};
     QList<Entry> m_entries;
     QStringList m_builtins;
+    QStringList m_features;
 };

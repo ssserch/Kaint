@@ -222,7 +222,12 @@ QImage fitted(const QImage& image, QSize canvas)
         return source;
     QImage out(canvas, kLayerFormat);
     out.fill(kTransparent);
-    const QImage scaled = source.scaled(canvas, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    // Con su propio tamaño, centrada (antes se estiraba siempre al lienzo de la imagen desde la que
+    // se abrió el editor); solo se reduce si no cabe. Para que el lienzo sea el de otra imagen,
+    // Tamaño del lienzo.
+    const QImage scaled = source.width() <= canvas.width() && source.height() <= canvas.height()
+                              ? source
+                              : source.scaled(canvas, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     QPainter p(&out);
     p.setCompositionMode(QPainter::CompositionMode_Source);
     p.drawImage((canvas.width() - scaled.width()) / 2, (canvas.height() - scaled.height()) / 2, scaled);
@@ -419,9 +424,14 @@ protected:
             m_drag = m_mode == Mode::Warp ? Drag::Corner : m_mode == Mode::Tilt3D ? Drag::Tilt : Drag::Scale;
             m_handle = handle;
         } else if (inside) {
-            m_drag = m_mode == Mode::Tilt3D && !(e->modifiers() & Qt::ShiftModifier) ? Drag::Tilt : Drag::Move;
+            // También en 3D, agarrando el centro o cualquier punto de dentro se mueve (antes se
+            // inclinaba y para moverla había que mantener Mayús): se inclina desde las esquinas o el
+            // borde.
+            m_drag = Drag::Move;
         } else if (m_selected && m_mode == Mode::Normal && nearOutline(quad, pos)) {
             m_drag = Drag::Rotate;
+        } else if (m_selected && m_mode == Mode::Tilt3D && nearOutline(quad, pos)) {
+            m_drag = Drag::Tilt;
         }
         // Un clic en la imagen la elige (sale su cuadro); fuera, se quita.
         m_selected = inside || m_drag != Drag::None;
@@ -551,6 +561,7 @@ private:
 
     void updateCursor(QPointF pos, Qt::KeyboardModifiers mods)
     {
+        Q_UNUSED(mods);
         if (m_image.isNull() || !canTransform()) {
             setCursor(Qt::ArrowCursor);
             return;
@@ -564,9 +575,11 @@ private:
         if (m_selected && handleAt(pos) >= 0)
             setCursor(m_mode == Mode::Normal ? Icons::handCursor(false) : QCursor(Qt::SizeAllCursor));
         else if (quad.containsPoint(pos, Qt::OddEvenFill))
-            setCursor(m_mode == Mode::Tilt3D && !(mods & Qt::ShiftModifier) ? QCursor(Qt::SizeAllCursor) : QCursor(Qt::OpenHandCursor));
+            setCursor(Qt::OpenHandCursor);
         else if (m_selected && m_mode == Mode::Normal && nearOutline(quad, pos))
             setCursor(Icons::rotateCursor(0));
+        else if (m_selected && m_mode == Mode::Tilt3D && nearOutline(quad, pos))
+            setCursor(Qt::SizeAllCursor);
         else
             setCursor(Qt::ArrowCursor);
     }
@@ -2635,6 +2648,14 @@ void GifEditor::buildUi()
     head->addWidget(m_title, 1);
     head->addWidget(m_sizeMeter);
     head->addSpacing(6);
+    // El lienzo de la animación: más grande o más pequeño (lo nuevo, transparente en todos los
+    // fotogramas).
+    auto* canvasSize = new QPushButton(Icons::theme({"transform-crop-and-resize", "zoom-fit-best"}), tr("Lienzo..."), this);
+    canvasSize->setToolTip(tr("Cambia el tamaño del lienzo de la animación (el de todos los fotogramas)."));
+    canvasSize->setIconSize(QSize(18, 18));
+    canvasSize->setMinimumHeight(28);
+    connect(canvasSize, &QPushButton::clicked, this, &GifEditor::canvasSizeRequested);
+    head->addWidget(canvasSize);
     head->addWidget(classic);
     head->addWidget(back);
     head->addWidget(exportButton);

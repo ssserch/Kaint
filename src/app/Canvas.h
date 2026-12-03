@@ -9,6 +9,7 @@
 #include <QHash>
 #include <QImage>
 #include <QPainterPath>
+#include <QRegion>
 #include <QPixmap>
 #include <QTimer>
 
@@ -69,6 +70,8 @@ public:
     void setSmoothRotation(bool on);
 
     void updateOverlay();
+    // Solo lo que ocupa 'imageRect' (en la imagen) y 'margin' píxeles de la vista alrededor.
+    void updateOverlay(const QRectF& imageRect, int margin);
     // Rectángulo de la imagen dibujado como el contorno de una selección rectangular: tinte
     // azul y hormigas en los bordes de los píxeles (la herramienta Zum lo usa para su recuadro).
     void drawMarchingRect(QPainter& p, const QRectF& imageRect, bool tint) const;
@@ -123,6 +126,8 @@ public:
     // Ajustes del lienzo (diálogo Configuración)
     void setAppearance(bool dropShadow, const QColor& border, int checkerBrightness);
     void setOverscroll(bool on);
+    // Zum y desplazamiento con la rueda animados (como PhotoCraft).
+    void setSmoothNavigation(bool on) { m_smoothNav = on; }
     bool overscroll() const { return m_overscroll; }
     void setAutoScroll(bool on) { m_autoScroll = on; }
 
@@ -222,6 +227,16 @@ private:
     void updateView(const QRegion& r);
     QPointF m_origin;
     bool m_overscroll = true;
+    bool m_smoothNav = false;
+    QTimer m_smoothTimer;
+    qreal m_zoomTarget = 1.0;
+    QPointF m_zoomAnchor;
+    bool m_zoomAnimating = false;
+    QPointF m_scrollTarget;
+    bool m_scrollAnimating = false;
+    void smoothStep();
+    void smoothZoomBy(qreal factor, const QPointF& anchor);
+    void smoothScrollBy(const QPointF& delta);
     bool m_syncingBars = false;
     QSize m_lastViewport;
     bool m_fitPending = false;
@@ -277,7 +292,10 @@ private:
     bool m_dropShadow = true;
     QColor m_border;
     mutable QImage m_tint;
-    mutable const void* m_tintKey = nullptr;
+    // La selección del tinte guardado (una copia: así sus datos no se liberan y otra selección nueva no
+    // puede ocupar la misma dirección, que era la clave de antes; entonces se reutilizaba el tinte de
+    // la selección anterior, estirado, y se veía teñido lo que no estaba seleccionado).
+    mutable Selection m_tintSelection;
     // El contorno de la selección ya en píxeles del dispositivo, mientras no cambien ella ni la vista.
     mutable struct {
         Selection selection;
@@ -285,6 +303,11 @@ private:
         qreal dpr = 0;
         QPainterPath path;
         bool antialias = false;
+        // Las celdas de la vista por las que pasa el contorno (lo que repinta el paso de las
+        // hormigas); vacía, sin calcular.
+        QRegion region;
+        bool regionValid = false;
     } m_antsCache;
+    QRegion antsRegion() const;
     QList<RemotePointer> m_remotePointers;
 };

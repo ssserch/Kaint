@@ -1,6 +1,36 @@
 {
   "schemaVersion": 1,
   "description": "A limited list of plugins selected and tested for Kaint.",
+  "kaint": [
+    {
+      "id": "kaint.spotify",
+      "name": "Spotify Controls",
+      "version": "1.0.0",
+      "author": "SSSerch",
+      "description": "Shows the song playing in Spotify at the top of Kaint (small album cover, title and artist) with previous, play/pause and next buttons. On Linux through MPRIS (no account needed); on Windows from Spotify's window and the media keys (without the cover). Desktop only.",
+      "feature": "spotify",
+      "files": []
+    },
+    {
+      "id": "kaint.tiledpalettequant",
+      "name": "Tiled Palette Quant",
+      "version": "1.0.0",
+      "author": "rilden (port: SSSerch; Mega Drive preset: homeless)",
+      "license": "MIT",
+      "website": "https://rilden.github.io/tiledpalettequant/",
+      "description": "Reduces the colors of each tile with several small palettes, like retro consoles (Sega Mega Drive / Genesis, NES, SNES, Game Boy Color...). Includes the Mega Drive preset. Also in Kaint.HTML.",
+      "effects": [
+        "Tiled Palette Quant"
+      ],
+      "files": [
+        {
+          "path": "kaint/tiled-palette-quant.paintjs",
+          "sha256": "a6bba583638c8d10e78145339efc6ecaed661080903741460fc65681ea17e736",
+          "size": 10856
+        }
+      ]
+    }
+  ],
   "photocraft": [
     {
       "id": "org.photocraft.community.film-emulation",

@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/home/serch/Escritorio/KAINT/Kaint/tests/pdnfiletype/KaintTestFileType.csproj": {}
+    "/home/serch/Escritorio/KAINT/kaint/tests/pdnfiletype/KaintTestFileType.csproj": {}
   },
   "projects": {
-    "/home/serch/Escritorio/KAINT/Kaint/tests/pdnfiletype/KaintTestFileType.csproj": {
+    "/home/serch/Escritorio/KAINT/kaint/tests/pdnfiletype/KaintTestFileType.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/home/serch/Escritorio/KAINT/Kaint/tests/pdnfiletype/KaintTestFileType.csproj",
+        "projectUniqueName": "/home/serch/Escritorio/KAINT/kaint/tests/pdnfiletype/KaintTestFileType.csproj",
         "projectName": "KaintTestFileType",
-        "projectPath": "/home/serch/Escritorio/KAINT/Kaint/tests/pdnfiletype/KaintTestFileType.csproj",
+        "projectPath": "/home/serch/Escritorio/KAINT/kaint/tests/pdnfiletype/KaintTestFileType.csproj",
         "packagesPath": "/home/serch/.nuget/packages/",
-        "outputPath": "/home/serch/Escritorio/KAINT/Kaint/tests/pdnfiletype/obj/",
+        "outputPath": "/home/serch/Escritorio/KAINT/kaint/tests/pdnfiletype/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/home/serch/.nuget/NuGet/NuGet.Config"

@@ -270,8 +270,11 @@ QByteArray encode(const QList<Frame>& frames, const Options& options, QString* e
         for (int i = 0; i < frames.size(); ++i)
             indexed << all.copy(0, i * size.height(), size.width(), size.height());
     } else {
-        for (const Frame& frame : frames)
+        for (const Frame& frame : frames) {
             indexed << ImageIO::toIndexed8(frame.image, options.dither, options.alphaThreshold, slot, options.quantization);
+            if (options.progress)
+                options.progress(int(indexed.size()), int(frames.size()));
+        }
     }
     auto bitsFor = [](qsizetype colors) {
         int bits = 1;

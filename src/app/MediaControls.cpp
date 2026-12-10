@@ -1,5 +1,7 @@
 #include "app/MediaControls.h"
 
+#include <algorithm>
+
 #include "app/Icons.h"
 
 #include <QHBoxLayout>
@@ -610,7 +612,9 @@ void MediaControls::setTrack(const QString& title, const QString& artist, bool p
         hide();
         return;
     }
-    const QString text = artist.isEmpty() ? title : QStringLiteral("%1 — %2").arg(title, artist);
+    m_title = title;
+    m_artist = artist;
+    const QString text = artist.isEmpty() || !m_showArtist ? title : QStringLiteral("%1 — %2").arg(title, artist);
     m_text->setText(m_text->fontMetrics().elidedText(text, Qt::ElideRight, m_text->maximumWidth()));
     m_text->setToolTip(text);
     m_play->setIcon(Icons::theme({playing ? "media-playback-pause" : "media-playback-start"}));
@@ -630,8 +634,25 @@ void MediaControls::setTrack(const QString& title, const QString& artist, bool p
             });
         }
     }
-    m_art->setVisible(true);
+    m_art->setVisible(m_showArt);
+    for (QToolButton* b : {m_prev, m_play, m_next})
+        b->setVisible(m_showButtons);
     show();
+}
+
+void MediaControls::setOptions(bool art, bool artist, bool buttons, int textWidth)
+{
+    m_showArt = art;
+    m_showArtist = artist;
+    m_showButtons = buttons;
+    m_text->setMaximumWidth(std::clamp(textWidth, 60, 600));
+    m_art->setVisible(art);
+    for (QToolButton* b : {m_prev, m_play, m_next})
+        b->setVisible(buttons);
+    if (!m_title.isEmpty() || !m_artist.isEmpty()) {
+        const QString text = m_artist.isEmpty() || !artist ? m_title : QStringLiteral("%1 — %2").arg(m_title, m_artist);
+        m_text->setText(m_text->fontMetrics().elidedText(text, Qt::ElideRight, m_text->maximumWidth()));
+    }
 }
 
 void MediaControls::command(const char* method)

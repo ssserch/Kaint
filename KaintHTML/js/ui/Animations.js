@@ -63,7 +63,13 @@ export function slideRows(rows, before) {
         const diff = old - row.offsetTop;
         if (Math.abs(diff) <= 1)
             continue;
-        row.animate([{ transform: `translateY(${diff}px)` }, { transform: "translateY(0)" }],
-                    { duration: kListMove, easing: "cubic-bezier(.2,.8,.2,1)" });
+        const anim = row.animate([{ transform: `translateY(${diff}px)` }, { transform: "translateY(0)" }],
+                                 { duration: kListMove, easing: "cubic-bezier(.2,.8,.2,1)" });
+        // La elegida, por encima de las que cruza (al subirla pasaba por debajo de la otra).
+        if (row.classList.contains("selected")) {
+            row.style.position ||= "relative";
+            row.style.zIndex = "1";
+            anim.finished.then(() => (row.style.zIndex = ""), () => {});
+        }
     }
 }

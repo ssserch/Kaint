@@ -709,6 +709,14 @@ export class ShapesTool extends EditableTool {
             if (s.shapeStyle !== "fill") {
                 strokeStyle(ctx, s, paint(line));
                 ctx.lineWidth = lw;
+                if (solid && s.shape === "rectangle" && lw >= Math.min(n.w, n.h) - 1e-6) {
+                    // El contorno tan grueso como el lado más corto: lo de dentro queda sin ancho y las
+                    // esquinas en punta de una vuelta de 180° salían disparadas lejos del cuadro (una
+                    // barra mucho más alta que la forma). El contorno llena el cuadro.
+                    ctx.fillStyle = ctx.strokeStyle;
+                    ctx.fillRect(n.x, n.y, n.w, n.h);
+                    return;
+                }
                 if (solid && s.shape === "rectangle") {
                     // El rectángulo, con las esquinas en punta (como Paint.NET): un trazo cerrado con
                     // uniones en inglete, no tramos sueltos con los extremos redondos.

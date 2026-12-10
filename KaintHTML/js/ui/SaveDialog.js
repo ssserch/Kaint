@@ -3,7 +3,7 @@
 // vuelto a leer) y lo que ocupará; en el GIF animado, también la configuración avanzada, con los
 // fotogramas uno por uno, como ezgif.
 import { IcoSizes, MIN_DELAY } from "../core/Codecs.js";
-import { decodeForPreview, defaultSaveOptions, encodeJob, traits } from "../core/Encode.js";
+import { automaticBitDepth, bmpPalette, decodeForPreview, defaultSaveOptions, encodeJob, traits } from "../core/Encode.js";
 import { checkerPattern, createCanvas } from "../core/Raster.js";
 import { Dialog, el } from "./Dialogs.js";
 import { icon } from "./Icons.js";
@@ -137,7 +137,7 @@ export class EncodedPreview {
         const here = async () => {
             try {
                 const bytes = await encodeJob(job);
-                done({ size: bytes.length, frames: await decodeForPreview(bytes, job.ext) });
+                done({ size: bytes.length, frames: await decodeForPreview(bytes, job.ext), palette: job.ext === "bmp" ? bmpPalette(bytes) : [] });
             } catch (e) {
                 done({ error: String(e?.message || e) });
             }
@@ -157,8 +157,9 @@ export class EncodedPreview {
         }
     }
 
-    encoded({ size, frames, error }, loops) {
-        this.onStatus?.(error ? tr("No se pudo codificar: %1", error) : tr("Tamaño del archivo: %1", formattedSize(size)));
+    encoded({ size, frames, error, palette }, loops) {
+        this.palette = palette || [];
+        this.onStatus?.(error ? tr("No se pudo codificar: %1", error) : tr("Tamaño del archivo: %1", formattedSize(size)), !error);
         this.frames = (frames || []).map((f) => {
             if (f.bitmap)
                 return f;
@@ -172,6 +173,29 @@ export class EncodedPreview {
         if (this.frames.length < 2)
             this.setPlaying(false);
         this.showFrame(this.index);
+        this.onEncoded?.();
+    }
+
+    // Cuentagotas: un clic en la vista previa da el color (0xRRGGBB) de ese píxel de lo guardado.
+    setPicking(on, onPick) {
+        this.picking = on;
+        this.onPick = onPick;
+        this.canvas.style.cursor = on ? "crosshair" : "";
+        if (!this.pickInstalled) {
+            this.pickInstalled = true;
+            this.canvas.addEventListener("click", (e) => {
+                const f = this.frames[this.index];
+                if (!this.picking || !f?.bitmap)
+                    return;
+                const r = this.canvas.getBoundingClientRect();
+                const x = Math.min(f.width - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * f.width)));
+                const y = Math.min(f.height - 1, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * f.height)));
+                const probe = createCanvas(1, 1), pc = probe.getContext("2d");
+                pc.drawImage(f.bitmap, x, y, 1, 1, 0, 0, 1, 1);
+                const [cr, cg, cb] = pc.getImageData(0, 0, 1, 1).data;
+                this.onPick?.(((cr << 16) | (cg << 8) | cb) >>> 0);
+            });
+        }
     }
 
     showFrame(index) {
@@ -272,7 +296,8 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
         return control;
     };
     const c = {};
-    const schedule = () => preview.request({ image, frames: animationFrames(), ext, options: options(), dpi, icc }, options().loops);
+    // (La vista previa, siempre con cabecera: sin ella no se podría volver a leer.)
+    const schedule = () => preview.request({ image, frames: animationFrames(), ext, options: { ...options(), rawPixels: false }, dpi, icc }, options().loops);
     if (t.quality)
         row(tr("Calidad:"), (c.quality = barSlider(1, 100, initial.quality, schedule)));
     if (t.depth) {
@@ -301,6 +326,43 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
             c.thresholdNote = wide(el("div", { className: "note", textContent: tr("Los píxeles que tengan un valor del canal alfa menor que el umbral serán totalmente transparentes.") }));
         }
     }
+    // BMP: con o sin cabecera, y la paleta (8 bits o menos) ordenada a mano con el color transparente
+    // (cuentagotas) en el índice 0.
+    let paletteOrder = [...(initial.paletteOrder || [])];
+    if (ext === "bmp") {
+        c.raw = el("select", {}, [el("option", { value: "", textContent: tr("Con cabecera BMP") }), el("option", { value: "1", textContent: tr("Sin cabecera (RAW binario)") })]);
+        c.raw.value = initial.rawPixels ? "1" : "";
+        c.raw.title = tr("Sin cabecera: solo los píxeles, de arriba abajo y sin relleno al final de las filas (con paleta, los índices de 1, 2, 4 u 8 bits juntos), para los programas de tiles y sprites.");
+        c.raw.addEventListener("change", schedule);
+        row(tr("Archivo:"), c.raw);
+        c.paletteBar = el("div", { className: "palette save-palette", title: tr("Arrastra un color sobre otro para cambiarlos de sitio en la paleta.") });
+        c.pick = el("button", { type: "button", className: "pushbutton", textContent: tr("Color transparente..."),
+                                title: tr("Cuentagotas: haz clic en la vista previa en el color que es transparente; pasa al índice 0 de la paleta (el transparente de los tiles y sprites).") });
+        c.paletteRow = wide(el("div", { className: "save-palette-row" }, [el("div", { textContent: tr("Paleta (arrastra para ordenar):") }), c.paletteBar, c.pick]));
+    }
+    const showPaletteBar = (colors) => {
+        if (!c.paletteBar)
+            return;
+        c.paletteBar.replaceChildren(...colors.map((v, i) => {
+            const hexText = `#${v.toString(16).padStart(6, "0").toUpperCase()}`;
+            const cell = el("button", { type: "button", className: i === 0 ? "cell first" : "cell", title: `${i} · ${hexText}`, draggable: true });
+            cell.style.setProperty("--c", hexText);
+            cell.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/x-kaint-palette", String(i)));
+            cell.addEventListener("dragover", (e) => e.preventDefault());
+            cell.addEventListener("drop", (e) => {
+                e.preventDefault();
+                const from = Number(e.dataTransfer.getData("text/x-kaint-palette"));
+                if (!Number.isInteger(from) || from === i)
+                    return;
+                const order = [...colors];
+                [order[from], order[i]] = [order[i], order[from]];
+                paletteOrder = order;
+                showPaletteBar(order);
+                schedule();
+            });
+            return cell;
+        }));
+    };
     if (t.interlace) {
         c.interlaced = el("label", {}, [el("input", { type: "checkbox", checked: initial.interlaced }), tr("Entrelazado")]);
         c.interlaced.title = tr("La imagen se ve entera a baja resolución mientras se carga (Adam7).");
@@ -382,7 +444,36 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
     }
 
     const status = el("div", { className: "save-status" });
-    const preview = new EncodedPreview(ext, (text) => (status.textContent = text));
+    const preview = new EncodedPreview(ext, (text, ok) => {
+        // Sin cabecera: el tamaño de los píxeles solos (la vista previa codifica el BMP entero).
+        if (ok && c.raw?.value) {
+            let depth = Number(c.depth?.value) || 0;
+            if (!depth)
+                depth = automaticBitDepth(image);
+            const row = depth <= 8 ? Math.ceil((image.width * depth) / 8) : image.width * (depth / 8);
+            status.textContent = tr("Tamaño del archivo: %1 (sin cabecera)", formattedSize(row * image.height));
+            return;
+        }
+        status.textContent = text;
+    });
+    if (c.paletteBar) {
+        preview.onEncoded = () => showPaletteBar(preview.palette || []);
+        c.pick.addEventListener("click", () => {
+            const on = !c.pick.classList.contains("checked");
+            c.pick.classList.toggle("checked", on);
+            preview.setPicking(on, (picked) => {
+                c.pick.classList.remove("checked");
+                preview.setPicking(false);
+                const order = [...(preview.palette || [])], at = order.indexOf(picked);
+                if (at <= 0)
+                    return;
+                [order[0], order[at]] = [order[at], order[0]];
+                paletteOrder = order;
+                showPaletteBar(order);
+                schedule();
+            });
+        });
+    }
     dlg.body.appendChild(el("div", { className: "save-columns" }, [el("div", { className: "save-side" }, [form, el("span", { style: { flex: 1 } }), status]),
                                                                    preview.element]));
 
@@ -404,6 +495,8 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
         if (c.threshold) o.alphaThreshold = c.threshold.value();
         if (c.quantization) o.quantization = Number(c.quantization.value);
         if (c.interlaced) o.interlaced = c.interlaced.firstChild.checked;
+        if (c.raw) o.rawPixels = !!c.raw.value;
+        o.paletteOrder = [...paletteOrder];
         // Sin animación posible (una sola capa) no se guarda "sin animación" para la próxima vez.
         if (c.animation) o.animation = c.animation.firstChild.disabled ? true : c.animation.firstChild.checked;
         if (c.delay) o.frameDelay = c.delay.read();
@@ -466,6 +559,8 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
         c.thresholdNote?.classList.toggle("disabled", !eight);
         if (c.quantization)
             c.quantization.disabled = !eight;
+        if (c.paletteRow)
+            c.paletteRow.hidden = !eight;
         // Con las capas, solo hay animación con dos o más; con las imágenes, siempre.
         if (c.animation) {
             const possible = fromImages || layerFrames.length > 1;
@@ -493,6 +588,8 @@ export async function saveConfigDialog(format, image, initial, frames = [], { dp
         c.threshold?.setValue(o.alphaThreshold);
         if (c.quantization) c.quantization.value = o.quantization;
         if (c.interlaced) c.interlaced.firstChild.checked = o.interlaced;
+        if (c.raw) c.raw.value = o.rawPixels ? "1" : "";
+        paletteOrder = [...(o.paletteOrder || [])];
         if (c.animation) c.animation.firstChild.checked = o.animation;
         if (c.delay) c.delay.value = o.frameDelay;
         if (c.loopForever) {

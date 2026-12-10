@@ -12,6 +12,10 @@ class QMenu;
 // relleno...).
 class ChoiceButton : public QToolButton {
 public:
+    // Cómo se eligen las opciones: con el menú desplegable (todo el botón), con una ventana pequeña
+    // que aparece y desaparece con cada clic, o con un clic en el icono, que pasa a la siguiente
+    // opción (el menú, en la flecha).
+    enum class PopupStyle { Menu, Window, Toggle };
     explicit ChoiceButton(const QString& toolTip, QWidget* parent = nullptr);
 
     // Con 'description', la opción se muestra en dos líneas (título y explicación), como los
@@ -28,6 +32,7 @@ public:
     void setGrid(int columns);
     // Tamaño de los iconos de la lista (los anchos, como los estilos de guion, se ven enteros).
     void setMenuIconSize(const QSize& size);
+    void setPopupStyle(PopupStyle style);
 
     std::function<void(int)> onChosen;
 
@@ -38,7 +43,11 @@ public:
         int data = 0;
     };
 
+protected:
+    void hideEvent(QHideEvent* e) override;
+
 private:
+    void toggleWindow();
     void refresh();
     void rebuildGrid();
     void choose(int data);
@@ -51,4 +60,6 @@ private:
     QList<Item> m_items;
     int m_gridColumns = 0;
     QSize m_menuIconSize;
+    PopupStyle m_style = PopupStyle::Menu;
+    class QFrame* m_window = nullptr;
 };

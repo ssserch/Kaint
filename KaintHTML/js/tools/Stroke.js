@@ -85,9 +85,14 @@ export class Stroke {
     // mode: "paint" | "erase" | "clone" | "recolor"
     constructor(doc, layer, { mode = "paint", color = null, blend = "normal", antialias = true, hardness = 100, spacing = 15,
                              smoothing = false, cloneOffset = null, cloneSource = null, recolorFrom = null, recolorTolerance = 50,
-                             recolorStraight = false, fill = 0, background = null, advanced = null, symmetry = 0, symmetryCount = 6 } = {}) {
+                             recolorStraight = false, fill = 0, background = null, advanced = null, symmetry = 0, symmetryCount = 6,
+                             diameter = 10, retouch = null } = {}) {
         this.doc = doc;
+        // Las opciones de PhotoCraft de Desenfocar, Enfocar, Sobreexponer y Subexponer.
+        this.retouch = retouch || { toneRange: "midtones", exposure: 0.5, protectTones: true, strength: 0.5, protectDetail: true };
         this.layer = layer;
+        // El tamaño del pincel (Desenfocar y Enfocar miran alrededor según él).
+        this.diameter = diameter;
         this.mode = mode;
         this.color = color;
         this.blend = blend;
@@ -614,6 +619,74 @@ export class Stroke {
                 }
             if (!overwrite)
                 blendPixels(out, top, this.blend);
+        } else if (this.mode === "blur" || this.mode === "sharpen" || this.mode === "dodge" || this.mode === "burn") {
+            // Desenfocar, Enfocar, Sobreexponer y Subexponer, como en PhotoCraft (Stroke.cpp de Kaint):
+            // desde la capa de antes del trazo, mezclado con la cobertura.
+            const rt = this.retouch, mode = this.mode, h = this.height;
+            const tone = mode === "dodge" || mode === "burn", burn = mode === "burn";
+            const strength = Math.min(1, Math.max(0.01, rt.strength));
+            const protectDetail = mode === "sharpen" && rt.protectDetail;
+            const radius = mode === "blur" ? Math.max(1, Math.min(8, Math.round(((this.diameter || 10) / 12) * 2 * strength)))
+                                           : protectDetail ? 4 : 1;
+            const mix = mode === "blur" ? Math.min(1, 0.25 + 1.5 * strength) : 1;
+            const amount = protectDetail ? 4 * strength : 2 * strength, limit = 6;
+            const e = Math.min(1, Math.max(0, rt.exposure)), range = rt.toneRange;
+            const curve = (v) => {
+                v = Math.max(0, v);
+                const c = Math.min(v, 1);
+                if (range === "shadows") return burn ? v - e * (1 - c) * (1 - c) * v : v + e * (1 - c) * (1 - c) * (1 - c);
+                if (range === "highlights") return burn ? v - e * c * c * v : v + e * c * c * (1 - c);
+                const wgt = Math.min(1, Math.max(0, 4 * v * (1 - v)));
+                return v + wgt * (Math.pow(c, burn ? 1 + e : 1 / (1 + e)) - v);
+            };
+            const q = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
+            const toned = (c) => {
+                const r0 = c[0] / 255, g0 = c[1] / 255, b0 = c[2] / 255;
+                let r1, g1, b1;
+                if (rt.protectTones) {
+                    const l = 0.299 * r0 + 0.587 * g0 + 0.114 * b0, nl = curve(l);
+                    if (l > 1e-6) { r1 = (r0 * nl) / l; g1 = (g0 * nl) / l; b1 = (b0 * nl) / l; } else { r1 = g1 = b1 = nl; }
+                    const lc = Math.min(1, Math.max(0, nl)), lo = Math.min(r1, g1, b1), hi = Math.max(r1, g1, b1);
+                    let t = 1;
+                    if (hi > 1 && hi - lc > 1e-9) t = Math.min(t, (1 - lc) / (hi - lc));
+                    if (lo < 0 && lc - lo > 1e-9) t = Math.min(t, lc / (lc - lo));
+                    r1 = lc + (r1 - lc) * t; g1 = lc + (g1 - lc) * t; b1 = lc + (b1 - lc) * t;
+                } else {
+                    r1 = curve(r0); g1 = curve(g0); b1 = curve(b0);
+                }
+                return [q(r1), q(g1), q(b1), c[3]];
+            };
+            const sharp = (v, blurred) => {
+                let d = v - blurred;
+                if (protectDetail) d = (d * limit) / (limit + Math.abs(d));
+                return Math.max(0, Math.min(255, Math.round(v + amount * d)));
+            };
+            for (let y = 0; y < rect.h; ++y)
+                for (let x = 0; x < rect.w; ++x) {
+                    const m = Math.round(cov[y * rect.w + x] * mix);
+                    if (!m)
+                        continue;
+                    const j = (y * rect.w + x) * 4, px = rect.x + x, py = rect.y + y, i = (py * w + px) * 4;
+                    const c = [src[i], src[i + 1], src[i + 2], src[i + 3]];
+                    let t = c;
+                    if (tone) {
+                        t = toned(c);
+                    } else {
+                        let sa = 0, sr = 0, sg = 0, sb = 0, n = 0;
+                        for (let yy = Math.max(0, py - radius); yy <= Math.min(h - 1, py + radius); yy++)
+                            for (let xx = Math.max(0, px - radius); xx <= Math.min(w - 1, px + radius); xx++) {
+                                const k = (yy * w + xx) * 4, a = src[k + 3];
+                                sa += a; sr += src[k] * a; sg += src[k + 1] * a; sb += src[k + 2] * a; n++;
+                            }
+                        if (!sa) {
+                            t = mode === "blur" ? [0, 0, 0, 0] : c;
+                        } else {
+                            const b = [Math.trunc(sr / sa), Math.trunc(sg / sa), Math.trunc(sb / sa), Math.trunc(sa / n)];
+                            t = mode === "blur" ? b : [sharp(c[0], b[0]), sharp(c[1], b[1]), sharp(c[2], b[2]), c[3]];
+                        }
+                    }
+                    lerpStraight(o, j, t[0], t[1], t[2], t[3], m);
+                }
         } else if (this.mode === "recolor") {
             // Como Stroke::render de Kaint: los píxeles parecidos al color de origen pasan al nuevo
             // (con su alfa), en la proporción de la cobertura y de la opacidad del color.

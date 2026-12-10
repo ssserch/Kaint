@@ -90,7 +90,7 @@ async function pngData(data, w, h) {
 }
 
 // 'loops' 0: se repite siempre.
-export async function encodeApng(all, { loops = 0, scale = 1 } = {}) {
+export async function encodeApng(all, { loops = 0, scale = 1, onProgress = null } = {}) {
     const frames = visible(all);
     if (!frames.length)
         throw new Error("No hay fotogramas que guardar.");
@@ -121,6 +121,7 @@ export async function encodeApng(all, { loops = 0, scale = 1 } = {}) {
             fdat.push(data);
             pngChunk(out, "fdAT", fdat.result());
         }
+        onProgress?.((i + 1) / frames.length);
     }
     pngChunk(out, "IEND", new Uint8Array(0));
     return out.result();
@@ -161,7 +162,7 @@ function riffChunk(out, type, data) {
         out.u8(0);
 }
 
-export async function encodeAnimatedWebp(all, { quality = 90, loops = 0, scale = 1 } = {}) {
+export async function encodeAnimatedWebp(all, { quality = 90, loops = 0, scale = 1, onProgress = null } = {}) {
     const frames = visible(all);
     if (!frames.length)
         throw new Error("No hay fotogramas que guardar.");
@@ -175,7 +176,8 @@ export async function encodeAnimatedWebp(all, { quality = 90, loops = 0, scale =
     const anim = new Bytes();
     anim.u32le(0); anim.push(Uint8Array.of(Math.max(0, loops) & 255, (Math.max(0, loops) >> 8) & 255));
     riffChunk(body, "ANIM", anim.result());
-    for (const f of frames) {
+    for (const [i, f] of frames.entries()) {
+        onProgress?.(i / frames.length);
         const blob = await preparedCanvas(f, scale).convertToBlob({ type: "image/webp", quality: Math.min(1, Math.max(0, quality / 100)) });
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const frame = new Bytes();

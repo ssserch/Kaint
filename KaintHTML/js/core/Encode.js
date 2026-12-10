@@ -3,6 +3,8 @@
 // elegida) y se codifica. Sin el DOM, así también funciona en el Web Worker de la vista previa de
 // "Opciones de guardado".
 import * as Codecs from "./Codecs.js";
+import * as More from "./MoreFormats.js";
+import * as Gimp from "./GimpFormats.js";
 import { crc32 } from "./Zip.js";
 
 // Lo que admite cada formato (ImageIO::supportsQuality, hasBitDepth, supportsAlpha...).
@@ -26,6 +28,29 @@ export const FormatTraits = {
     pcx: { depth: true },
     sgi: {},
     ff: {},
+    dpx: {},
+    cin: { opaque: true },
+    fits: { opaque: true },
+    pfm: { opaque: true },
+    hdr: { opaque: true },
+    iff: { opaque: true },
+    pdf: {},
+    ras: {},
+    xwd: { opaque: true },
+    pix: { opaque: true },
+    gbr: {},
+    pat: {},
+    cel: {},
+    mac: { opaque: true },
+    xmc: {},
+    dcx: {},
+    ani: {},
+    dcm: { opaque: true },
+    ps: { opaque: true },
+    eps: { opaque: true },
+    c: {},
+    h: { opaque: true },
+    html: {},
 };
 
 export const traits = (ext) => FormatTraits[ext] || {};
@@ -41,7 +66,86 @@ export function defaultSaveOptions() {
         animation: true, frameDelay: 100, loops: 0, gifGlobalPalette: false, gifStack: false, gifHiddenLayers: false,
         gifEffects: { crossfade: false, fadeDelay: 60, fadeFrames: 10, fadeLastToFirst: true, firstAsBackground: false, firstOnlyAsBackground: false },
         icoSizes: [...Codecs.IcoSizes],
+        // Con paleta: el orden de los colores elegido a mano (0xRRGGBB; el primero, el índice 0).
+        paletteOrder: [],
+        // BMP sin cabecera (RAW binario): solo los píxeles.
+        rawPixels: false,
     };
+}
+
+// La imagen con paleta con sus colores en el orden 'order' (0xRRGGBB; los que no estén, detrás).
+export function reorderPalette(indexed, order) {
+    if (!indexed?.indices || !order?.length)
+        return indexed;
+    const key = (c) => (c[3] === 0 ? -1 : ((c[0] << 16) | (c[1] << 8) | c[2]) >>> 0);
+    const table = indexed.palette, sorted = [];
+    for (const want of order)
+        for (let i = 0; i < table.length; i++)
+            if (key(table[i]) === (want >>> 0) && !sorted.includes(i)) {
+                sorted.push(i);
+                break;
+            }
+    for (let i = 0; i < table.length; i++)
+        if (!sorted.includes(i))
+            sorted.push(i);
+    if (sorted.every((v, i) => v === i))
+        return indexed;
+    const map = new Uint8Array(table.length);
+    sorted.forEach((old, i) => (map[old] = i));
+    const indices = new Uint8Array(indexed.indices.length);
+    for (let i = 0; i < indices.length; i++)
+        indices[i] = map[indexed.indices[i]];
+    return { ...indexed, indices, palette: sorted.map((i) => table[i]) };
+}
+
+// La paleta de un BMP de 8 bits o menos (0xRRGGBB), en el orden del archivo.
+export function bmpPalette(bytes) {
+    if (!bytes || bytes.length < 54 || bytes[0] !== 0x42 || bytes[1] !== 0x4d)
+        return [];
+    const u32 = (at) => (bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16) | (bytes[at + 3] << 24)) >>> 0;
+    const dib = u32(14), bits = bytes[28] | (bytes[29] << 8);
+    if (bits > 8 || dib < 40)
+        return [];
+    let count = u32(46);
+    if (!count || count > 1 << bits)
+        count = 1 << bits;
+    const colors = [];
+    for (let i = 0, at = 14 + dib; i < count && at + 4 <= bytes.length; i++, at += 4)
+        colors.push(((bytes[at + 2] << 16) | (bytes[at + 1] << 8) | bytes[at]) >>> 0);
+    return colors;
+}
+
+// Los píxeles sin cabecera (BMP «RAW»): de arriba abajo, sin relleno; con paleta, los índices de
+// 1, 2, 4 u 8 bits juntos; si no, azul, verde, rojo (y alfa), como en el BMP.
+export function rawPixels(prepared, depth) {
+    const { width: w, height: h } = prepared;
+    if (prepared.indices) {
+        const bits = [1, 2, 4].includes(depth) ? depth : 8, per = 8 / bits, rowBytes = Math.ceil(w / per);
+        const out = new Uint8Array(rowBytes * h);
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++)
+                out[y * rowBytes + Math.floor(x / per)] |= (prepared.indices[y * w + x] & ((1 << bits) - 1)) << (8 - bits * ((x % per) + 1));
+        return out;
+    }
+    const d = prepared.data;
+    if (depth === 16) {
+        const out = new Uint8Array(w * h * 2);
+        for (let p = 0; p < w * h; p++) {
+            const v = ((d[p * 4] >> 3) << 10) | ((d[p * 4 + 1] >> 3) << 5) | (d[p * 4 + 2] >> 3);
+            out[p * 2] = v & 255;
+            out[p * 2 + 1] = v >> 8;
+        }
+        return out;
+    }
+    const alpha = depth === 32, n = alpha ? 4 : 3, out = new Uint8Array(w * h * n);
+    for (let p = 0; p < w * h; p++) {
+        out[p * n] = d[p * 4 + 2];
+        out[p * n + 1] = d[p * 4 + 1];
+        out[p * n + 2] = d[p * 4];
+        if (alpha)
+            out[p * n + 3] = d[p * 4 + 3];
+    }
+    return out;
 }
 
 export const automaticBitDepth = (image) => (Codecs.hasTransparency(image) ? 32 : 24);
@@ -57,10 +161,10 @@ export function prepare(image, ext, o) {
     if (t.opaque && depth === 32)
         depth = 24;
     if (depth === 8)
-        return Codecs.toIndexed8(image, { dither: o.dither, alphaThreshold: o.alphaThreshold, algorithm: o.quantization });
+        return reorderPalette(Codecs.toIndexed8(image, { dither: o.dither, alphaThreshold: o.alphaThreshold, algorithm: o.quantization }), o.paletteOrder);
     // BMP de 1, 2 y 4 bits (2, 4 y 16 colores) y de 16 (sin transparencia), como Kaint.
     if (ext === "bmp" && (depth === 1 || depth === 2 || depth === 4))
-        return { ...Codecs.toIndexed8(Codecs.onWhite(image), { dither: o.dither, algorithm: o.quantization, maxColors: 1 << depth }), depth };
+        return { ...reorderPalette(Codecs.toIndexed8(Codecs.onWhite(image), { dither: o.dither, algorithm: o.quantization, maxColors: 1 << depth }), o.paletteOrder), depth };
     if (ext === "bmp" && depth === 16)
         return { ...Codecs.onWhite(image), depth: 16 };
     if (depth === 24)
@@ -278,13 +382,46 @@ async function iccChunk(icc) {
 
 // Los bytes del archivo a partir de la imagen preparada. extra: { dpi, icc }.
 export async function encodeImage(prepared, ext, o, extra = {}) {
-    const { dpi = 0, icc = null, text = null } = extra;
+    const { dpi = 0, icc = null, text = null, name = "image" } = extra;
     switch (ext) {
+    case "ras":
+        return Gimp.encodeSunRaster(prepared);
+    case "xwd":
+        return Gimp.encodeXwd(prepared);
+    case "pix":
+        return Gimp.encodeAliasPix(prepared);
+    case "gbr":
+        return Gimp.encodeGimpBrush(prepared, name);
+    case "pat":
+        return Gimp.encodeGimpPattern(prepared, name);
+    case "cel":
+        return Gimp.encodeKissCel(prepared);
+    case "mac":
+        return Gimp.encodeMacPaint(prepared);
+    case "xmc":
+        return Gimp.encodeXCursor([{ ...prepared, delay: 0 }]);
+    case "dcx":
+        return Gimp.encodeDcx([prepared]);
+    case "ani":
+        return Gimp.encodeAni([{ ...prepared, delay: 100 }]);
+    case "dcm":
+        return Gimp.encodeDicom(prepared);
+    case "ps":
+    case "eps":
+        return Gimp.encodePostScript(prepared, ext === "eps", dpi || 72);
+    case "c":
+        return Gimp.encodeCSource(prepared, name);
+    case "h":
+        return Gimp.encodeCHeader(prepared, name);
+    case "html":
+        return Gimp.encodeHtmlTable(prepared);
     case "gif":
         return encodeAnimation([{ ...prepared, delay: o.frameDelay }], o);
     case "ico":
         return Codecs.encodeIco(prepared, o.icoSizes);
     case "bmp":
+        if (o.rawPixels)
+            return rawPixels(prepared, prepared.depth || (prepared.indices ? 8 : 0) || (o.bitDepth === 32 ? 32 : 24));
         return Codecs.encodeBmp(prepared, { dpi: dpi || 96, bpp: prepared.depth || 0 });
     case "tga":
         return Codecs.encodeTga(prepared, { depth: prepared.depth || 32 });
@@ -306,6 +443,20 @@ export async function encodeImage(prepared, ext, o, extra = {}) {
         return Codecs.encodeSgi(prepared);
     case "ff":
         return Codecs.encodeFarbfeld(prepared);
+    case "dpx":
+        return More.encodeDpx(prepared);
+    case "cin":
+        return More.encodeCineon(prepared);
+    case "fits":
+        return More.encodeFits(prepared);
+    case "pfm":
+        return More.encodePfm(prepared);
+    case "hdr":
+        return More.encodeHdr(prepared);
+    case "iff":
+        return More.encodeIff(prepared);
+    case "pdf":
+        return More.encodePdf(prepared, dpi || 96);
     case "png":
         if (prepared.indices || prepared.depth === 24 || o.interlaced) {
             const bytes = await Codecs.encodePng(prepared, { depth: prepared.depth || 32, interlaced: o.interlaced, dpi });
@@ -352,6 +503,24 @@ export async function decodeForPreview(bytes, ext) {
         return [Codecs.decodeSgi(bytes)];
     if (ext === "ff")
         return [Codecs.decodeFarbfeld(bytes)];
+    const gimp = { ras: Gimp.decodeSunRaster, xwd: Gimp.decodeXwd, pix: Gimp.decodeAliasPix, gbr: Gimp.decodeGimpBrush, pat: Gimp.decodeGimpPattern,
+                   cel: Gimp.decodeKissCel, mac: Gimp.decodeMacPaint }[ext];
+    if (gimp)
+        return [{ ...gimp(bytes), delay: 100 }];
+    if (ext === "xmc")
+        return Gimp.decodeXCursor(bytes);
+    if (ext === "dcx")
+        return Gimp.decodeDcx(bytes).map((p) => ({ ...p, delay: 100 }));
+    if (ext === "ani")
+        return Gimp.decodeAni(bytes);
+    if (ext === "dcm")
+        return [{ ...(await More.decodeDicom(bytes)), delay: 100 }];
+    // (Texto: no hay vista previa de la imagen.)
+    if (["ps", "eps", "c", "h", "html"].includes(ext))
+        return [];
+    const more = { dpx: More.decodeDpx, cin: More.decodeCineon, fits: More.decodeFits, pfm: More.decodePfm, hdr: More.decodeHdr, iff: More.decodeIff }[ext];
+    if (more)
+        return [{ ...(await more(bytes)), delay: 100 }];
     const bitmap = await createImageBitmap(new Blob([bytes], { type: ext === "ico" || ext === "cur" ? "image/x-icon" : MIMES[ext] || `image/${ext}` }));
     return [{ width: bitmap.width, height: bitmap.height, bitmap, delay: 100 }];
 }

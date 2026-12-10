@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include <QByteArray>
 #include <QImage>
@@ -38,6 +39,8 @@ struct Options {
     // Cada fotograma se dibuja sobre el anterior; si no (por defecto), el anterior se borra al
     // mostrar el siguiente ("no apilar", para fondos transparentes).
     bool stack = false;
+    // Lo que va (fotogramas ya hechos de 'total'), desde el hilo que codifica: la barra de progreso.
+    std::function<void(int done, int total)> progress;
 };
 // Codifica los fotogramas (hasta 255 colores y uno transparente por paleta).
 QByteArray encode(const QList<Frame>& frames, const Options& options, QString* error);

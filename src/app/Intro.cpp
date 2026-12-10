@@ -9,6 +9,7 @@
 #include <QGraphicsOpacityEffect>
 #include <QGuiApplication>
 #include <QKeyEvent>
+#include <QLocale>
 #include <QMutex>
 #include <QPainter>
 #include <QResizeEvent>
@@ -32,6 +33,20 @@ constexpr double kHoldMs = 1400;
 constexpr double kBackMs = 260;
 // Lo que dura el aviso de cómo saltar la intro (la primera vez).
 constexpr qint64 kHintMs = 4500;
+
+// El aviso de saltar va en el idioma del sistema, no en el de Kaint: la primera vez Kaint aún
+// está en su idioma por defecto (inglés) y quien lo ve puede no hablarlo.
+QString skipHint()
+{
+    switch (QLocale::system().language()) {
+    case QLocale::Spanish:
+        return QStringLiteral("Mantén presionado Espacio para saltar");
+    case QLocale::Portuguese:
+        return QStringLiteral("Mantenha Espaço pressionado para pular");
+    default:
+        return QStringLiteral("Hold Space to skip");
+    }
+}
 
 // El vídeo va en los recursos: el reproductor lo lee de una copia en la caché.
 QString introFile()
@@ -296,9 +311,9 @@ void Intro::paintEvent(QPaintEvent*)
         p.setOpacity(std::clamp(fade, 0.0, 1.0));
         const QRect r = hintRect();
         p.setPen(QColor(0, 0, 0, 160));
-        p.drawText(r.translated(1, 1), Qt::AlignRight | Qt::AlignBottom, tr("Mantén presionado Espacio para saltar"));
+        p.drawText(r.translated(1, 1), Qt::AlignRight | Qt::AlignBottom, skipHint());
         p.setPen(Qt::white);
-        p.drawText(r, Qt::AlignRight | Qt::AlignBottom, tr("Mantén presionado Espacio para saltar"));
+        p.drawText(r, Qt::AlignRight | Qt::AlignBottom, skipHint());
         p.restore();
     }
     // La línea de saltar, de un extremo a otro.

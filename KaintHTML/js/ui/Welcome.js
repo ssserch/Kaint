@@ -9,7 +9,7 @@ import { Document } from "../core/Document.js";
 import { encode, openFile, SaveFormats } from "../core/ImageIO.js";
 import { tr } from "../i18n.js";
 import { VERSION } from "../version.js";
-import { confirmDialog, el } from "./Dialogs.js";
+import { checkbox, Dialog, el } from "./Dialogs.js";
 import { icon } from "./Icons.js";
 import { popupMenu } from "./Menu.js";
 
@@ -197,10 +197,30 @@ export async function showWelcome(app) {
     };
     // Lo que se ve ahora (la portada o Abrir): se vuelve a pintar al quitar una reciente.
     let rerender = () => render();
-    // Mantener el dedo (o el clic derecho) sobre una reciente pregunta si quitarla de la lista.
+    // Mantener el dedo (o el clic derecho) sobre una reciente muestra una X en cada una (como al
+    // ordenar las apps de un móvil); la X pregunta si quitarla de la lista (con «No volver a
+    // preguntar»). Antes el diálogo salía detrás de la bienvenida y solo se veía al volver al lienzo.
+    let removing = false;
+    const askForget = async (entry) => {
+        if (Settings.get("recentRemoveNoAsk"))
+            return true;
+        const dlg = new Dialog(tr("Imágenes recientes"), { iconName: "edit-delete" });
+        // Encima de la bienvenida.
+        dlg.backdrop.style.zIndex = "6000";
+        const noAsk = checkbox(tr("No volver a preguntar"), false);
+        dlg.body.append(el("div", { className: "task" }, [
+            el("div", { className: "question" }, [icon("edit-delete", 32),
+                el("div", { textContent: tr("¿Quitar «%1» de las imágenes recientes?", entry.name || "Kaint"), style: { whiteSpace: "pre-wrap", maxWidth: "420px" } })]),
+        ]), noAsk);
+        dlg.addButton(tr("Quitar"), true);
+        dlg.addButton(tr("Cancelar"), null, { isDefault: true });
+        const ok = (await dlg.exec()) === true;
+        if (ok && noAsk.input.checked)
+            Settings.set("recentRemoveNoAsk", true);
+        return ok;
+    };
     const forgetRecent = async (entry) => {
-        if (!(await confirmDialog(tr("Imágenes recientes"), tr("¿Quitar «%1» de las imágenes recientes?", entry.name || "Kaint"),
-                                  tr("Quitar"), "edit-delete")))
+        if (!(await askForget(entry)))
             return;
         await Recents.forget(entry.key);
         const i = recents.findIndex((r) => r.key === entry.key);
@@ -208,11 +228,29 @@ export async function showWelcome(app) {
             recents.splice(i, 1);
         if (i === 0)
             background = "";
+        if (!recents.length)
+            removing = false;
         rerender();
     };
+    const setRemoving = (on) => {
+        removing = on;
+        root.classList.toggle("removing-recents", on);
+    };
+    // Un toque fuera de las recientes deja de mostrar las X.
+    root.addEventListener("pointerdown", (e) => {
+        if (removing && !e.target.closest?.(".welcome-recent-item"))
+            setRemoving(false);
+    });
     const thumbs = (entries, className) => el("div", { className }, entries.map((entry) => {
         const b = el("button", { className: "welcome-recent", title: entry.name },
                      [el("img", { src: entry.thumb, alt: "", loading: "lazy", decoding: "async" }), el("span", { textContent: entry.name })]);
+        const remove = el("button", { className: "welcome-recent-remove", type: "button", title: tr("Quitar de las imágenes recientes"),
+                                      "aria-label": tr("Quitar de las imágenes recientes"), textContent: "✕" });
+        remove.addEventListener("click", (e) => {
+            e.stopPropagation();
+            forgetRecent(entry);
+        });
+        const item = el("div", { className: "welcome-recent-item" }, [b, remove]);
         let timer = 0, longPressed = false, start = null;
         const cancel = () => {
             clearTimeout(timer);
@@ -226,7 +264,7 @@ export async function showWelcome(app) {
                 timer = 0;
                 longPressed = true;
                 navigator.vibrate?.(20);
-                forgetRecent(entry);
+                setRemoving(true);
             }, 550);
         });
         b.addEventListener("pointermove", (e) => {
@@ -240,7 +278,7 @@ export async function showWelcome(app) {
             if (!longPressed) {
                 cancel();
                 longPressed = true;
-                forgetRecent(entry);
+                setRemoving(true);
             }
         });
         b.addEventListener("click", (e) => {
@@ -249,9 +287,14 @@ export async function showWelcome(app) {
                 longPressed = false;
                 return;
             }
+            // Con las X a la vista, un toque las esconde (no abre la imagen).
+            if (removing) {
+                setRemoving(false);
+                return;
+            }
             openRecent(entry);
         });
-        return b;
+        return item;
     }));
     let background = "";
     const render = async () => {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QPointer>
 #include <QSet>
 #include <QTimer>
@@ -81,5 +82,9 @@ private:
     // de las demás filas (si no, la que se cruza con ella la tapaba a medio camino).
     QPointer<class QLabel> m_slideGhost;
     int m_slideRow = -1;
+    // De dónde sale cada capa que se desliza y por dónde va (1 al empezar, 0 al llegar): si la lista
+    // cambia a mitad (bajar una capa varias veces seguidas), sigue desde donde se veía.
+    QHash<const Layer*, qreal> m_slideFrom;
+    qreal m_slideAt = 0;
     void endSlideGhost();
 };

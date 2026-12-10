@@ -1,5 +1,7 @@
 #include "app/dialogs/PluginCatalogDialog.h"
 
+#include "app/dialogs/FeatureSettingsDialog.h"
+
 #include "app/Icons.h"
 #include "core/effects/Effect.h"
 #include "core/plugins/PaintJs.h"
@@ -25,6 +27,7 @@
 #include <QNetworkRequest>
 #include <QPointer>
 #include <QPushButton>
+#include <QToolButton>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QLineEdit>
@@ -145,7 +148,7 @@ QList<PluginCatalogDialog::Entry> PluginCatalogDialog::parseKaintCatalog(const Q
                     e.builtin << b.toString();
             e.license = text(o.value(QStringLiteral("license")), QString(), 120);
             // (Solo las funciones que conoce esta versión de Kaint.)
-            static const QStringList features{QStringLiteral("spotify")};
+            static const QStringList features{QStringLiteral("spotify"), QStringLiteral("search")};
             const QString feature = o.value(QStringLiteral("feature")).toString();
             if (s.section == Section::Kaint && features.contains(feature))
                 e.feature = feature;
@@ -327,11 +330,14 @@ void PluginCatalogDialog::loadKaintCatalog(const QByteArray& data, bool bundled)
     QList<Entry> entries = parseKaintCatalog(data, &error);
     // El catálogo de internet de una versión anterior (sin la sección Kaint): la de la copia que
     // trae Kaint.
-    if (!bundled && std::none_of(entries.cbegin(), entries.cend(), [](const Entry& e) { return e.section == Section::Kaint; })) {
+    // Los de la sección Kaint que trae esta versión y aún no están en el catálogo descargado (una
+    // función nueva, como Barras de búsqueda, antes de que se publique el catálogo).
+    if (!bundled) {
         QFile copy(QStringLiteral(":/kaint/plugins/catalog.json"));
         if (copy.open(QIODevice::ReadOnly))
             for (const Entry& e : parseKaintCatalog(copy.readAll()))
-                if (e.section == Section::Kaint)
+                if (e.section == Section::Kaint
+                    && std::none_of(entries.cbegin(), entries.cend(), [&e](const Entry& have) { return have.id == e.id; }))
                     entries << e;
     }
     m_entries << entries;
@@ -442,6 +448,18 @@ void PluginCatalogDialog::showEntries(Section section)
             connect(button, &QPushButton::clicked, this, [this, i, button, status] { install(i, button, status); });
         }
         h->addWidget(button, 0, Qt::AlignTop);
+        // Su configuración, al lado de «Activar» (Spotify Controls y Barras de búsqueda).
+        if (!e.feature.isEmpty() && FeatureSettings::has(e.feature) && m_settings) {
+            auto* configure = new QToolButton(row);
+            configure->setIcon(Icons::theme({"configure", "settings-configure"}));
+            configure->setToolTip(tr("Configuración de %1").arg(e.name));
+            configure->setAutoRaise(true);
+            connect(configure, &QToolButton::clicked, this, [this, feature = e.feature] {
+                if (FeatureSettings::edit(this, feature, *m_settings))
+                    m_optionsChanged = true;
+            });
+            h->addWidget(configure, 0, Qt::AlignTop);
+        }
         row->setProperty("kaintSearch", QStringList{e.name, e.author, e.description, e.effects.join(QLatin1Char(' ')), e.id}
                                             .join(QLatin1Char(' ')));
         rows(section)->insertWidget(rows(section)->count() - 1, row);

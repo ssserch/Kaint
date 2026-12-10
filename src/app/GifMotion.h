@@ -13,6 +13,9 @@ class QDoubleSpinBox;
 class QLabel;
 class QToolButton;
 class QCheckBox;
+class QFontComboBox;
+class QLineEdit;
+class QSpinBox;
 class QMenu;
 class QGridLayout;
 class QPainter;
@@ -107,6 +110,12 @@ private:
 
     GifEditor* m_editor;
     QLabel* m_title = nullptr;
+    // Con un texto elegido (añadido con «Texto»): cambiarlo, su fuente y su tamaño.
+    QWidget* m_textBox = nullptr;
+    QLineEdit* m_text = nullptr;
+    QFontComboBox* m_font = nullptr;
+    QSpinBox* m_textSize = nullptr;
+    void textEdited();
     QLabel* m_hint = nullptr;
     std::array<Row, Motion::PropCount> m_rows;
     QCheckBox* m_lock = nullptr;

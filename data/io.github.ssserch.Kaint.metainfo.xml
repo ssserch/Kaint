@@ -109,6 +109,25 @@
   </keywords>
 
   <releases>
+    <release version="1.3.0" date="2026-12-10">
+      <description>
+        <p>3D layers, many more file formats, archives, an auto-updater, new retouching tools, search bars and a GIF editor that works as a video editor.</p>
+        <ul>
+          <li>3D layers: glTF, GLB, OBJ with MTL and FBX models open or are imported into a red (3D) layer; drag to turn, move or resize the model, choose a texture, change the lighting and render it as an image to paint on it; tools that would change its pixels turn gray, and Move Selected Pixels moves, resizes and rotates the model with its box</li>
+          <li>New formats: DPX, Cineon, FITS, Radiance HDR, PFM and Amiga IFF (ILBM, EHB, HAM, PBM) are opened and saved by Kaint itself, and also DICOM, Sun Raster, X Window Dump, Alias PIX, GIMP brushes and patterns, KISS CEL, MacPaint, X11 cursors, animated Windows cursors and DCX (frames and pages on layers); PostScript, EPS (any of them with Ghostscript), C source, C header and HTML table are opened and saved; PDF is opened (each page on a layer) and saved; palettes in GIMP, Photoshop swatch, color table and exchange formats are opened and exported</li>
+          <li>Archives: ZIP, tar and tar.gz files open after choosing which images to extract, and Save All As can put every image into one ZIP or tar.gz</li>
+          <li>Update now: from the new version window or Settings, Kaint saves your images, downloads or builds the new version and restarts, with a window and its log if something fails</li>
+          <li>Blur, Sharpen, Dodge and Burn brushes (with Strength, Protect Detail, Range, Exposure and Protect Tones), editable text (on by default, kept in OpenRaster files), and Move Selected Pixels without a selection moves the whole layer (configurable)</li>
+          <li>Search Bars plugin for the menu bar, menus, effects and Settings, with settings buttons for it and for Spotify Controls</li>
+          <li>GIF editor: usable as a video editor, with a progress window while rendering; the only frame can be deleted, new texts are centered with a box that fits them, and a selected text shows its text, font and size to change them, with a warning when that would undo what was painted on it</li>
+          <li>Reduce Colors: palette order chosen by hand, an eyedropper for the transparent color, BMP as raw pixels and a faster tiled quantizer</li>
+          <li>Interface: antialiasing options in a popup, a scrollable theme list with All themes (each previewed as a real window), macOS Sierra, ArtCraft and Rust themes, an optional native file picker, title alignment, and the intro skip hint in the system language</li>
+          <li>Fixes: the rectangle shape's stray pixels, layers that jumped when moved down several times in a row, collaboration buttons that stayed on other images in the web version, a window that could no longer be made narrow, the progress window's text over its title, and Tiled Palette Quant stuck at 0 %</li>
+          <li>Install: libdatachannel built by hand is found, and a Gentoo ebuild</li>
+          <li>Web and Android: everything above, and recent images on the welcome screen can be removed with a long press</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.1" date="2026-12-02">
       <description>
         <p>Smoother on Windows, a more compact top area like Paint.NET, many interface fixes and community requests.</p>

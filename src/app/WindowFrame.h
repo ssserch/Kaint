@@ -42,6 +42,10 @@ Buttons effectiveButtons();
 // Los botones a la izquierda de la barra (en el orden cerrar, minimizar, maximizar) o a la derecha.
 void setButtonsOnLeft(bool on);
 bool buttonsOnLeft();
+// Dónde van el icono y el nombre de Kaint en la barra de título: 0 a la izquierda (lo de fábrica),
+// 1 en el centro, 2 a la derecha.
+void setTitleAlignment(int alignment);
+int titleAlignment();
 // Recreación de Windows 11 (estilo Paint.NET): esquinas redondeadas en modo ventana. En Linux se
 // decide al arrancar, antes de crear las ventanas (necesitan fondo translúcido); en Windows las
 // redondea el propio Windows 11 y cambia al momento (roundedCorners() es entonces false).

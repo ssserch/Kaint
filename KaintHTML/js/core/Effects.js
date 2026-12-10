@@ -2077,28 +2077,35 @@ const color = [
             };
             const w = a.roi.width, S = a.src.px, d = a.dst.px, iw = a.src.w;
             const err = [new Float32Array((w + 2) * 3), new Float32Array((w + 2) * 3)];
+            // (Sin crear nada por píxel: con imágenes grandes, la memoria que se creaba y se tiraba
+            // en cada píxel era lo más lento.)
+            const opaque = palette.map((c) => qRgba(c[0], c[1], c[2], 255));
             for (let y = a.y0; y <= a.y1; ++y) {
                 const cur = err[(y - a.roi.top) % 2], next = err[(y - a.roi.top + 1) % 2];
-                next.fill(0);
+                if (dither > 0)
+                    next.fill(0);
                 for (let i = 0; i < w; ++i) {
-                    const x = a.roi.left + i, s = S[y * iw + x];
-                    if (qAlpha(s) === 0 || qAlpha(s) < threshold) {
+                    const x = a.roi.left + i, s = S[y * iw + x], alpha = qAlpha(s);
+                    if (alpha === 0 || alpha < threshold) {
                         d[y * iw + x] = 0;
                         continue;
                     }
-                    const u = qUnpremultiply(s), e = (i + 1) * 3;
-                    const want = [qRed(u) + cur[e], qGreen(u) + cur[e + 1], qBlue(u) + cur[e + 2]];
-                    const c = palette[nearest(clamp255f(want[0]), clamp255f(want[1]), clamp255f(want[2]))];
-                    d[y * iw + x] = qPremultiply(qRgba(c[0], c[1], c[2], qAlpha(u)));
-                    if (dither <= 0)
+                    const u = alpha === 255 ? s : qUnpremultiply(s);
+                    if (dither <= 0) {
+                        const k = nearest(qRed(u), qGreen(u), qBlue(u));
+                        d[y * iw + x] = alpha === 255 ? opaque[k] : qPremultiply(qRgba(palette[k][0], palette[k][1], palette[k][2], alpha));
                         continue;
-                    for (let k = 0; k < 3; ++k) {
-                        const diff = Math.fround((want[k] - c[k]) * dither);
-                        cur[(i + 2) * 3 + k] += (diff * 7) / 16;
-                        next[i * 3 + k] += (diff * 3) / 16;
-                        next[(i + 1) * 3 + k] += (diff * 5) / 16;
-                        next[(i + 2) * 3 + k] += diff / 16;
                     }
+                    const e = (i + 1) * 3;
+                    const wr = qRed(u) + cur[e], wg = qGreen(u) + cur[e + 1], wb = qBlue(u) + cur[e + 2];
+                    const k = nearest(clamp255f(wr), clamp255f(wg), clamp255f(wb)), c = palette[k];
+                    d[y * iw + x] = alpha === 255 ? opaque[k] : qPremultiply(qRgba(c[0], c[1], c[2], alpha));
+                    const dr = Math.fround((wr - c[0]) * dither), dg = Math.fround((wg - c[1]) * dither), db = Math.fround((wb - c[2]) * dither);
+                    const e2 = (i + 2) * 3, e0 = i * 3;
+                    cur[e2] += (dr * 7) / 16; cur[e2 + 1] += (dg * 7) / 16; cur[e2 + 2] += (db * 7) / 16;
+                    next[e0] += (dr * 3) / 16; next[e0 + 1] += (dg * 3) / 16; next[e0 + 2] += (db * 3) / 16;
+                    next[e] += (dr * 5) / 16; next[e + 1] += (dg * 5) / 16; next[e + 2] += (db * 5) / 16;
+                    next[e2] += dr / 16; next[e2 + 1] += dg / 16; next[e2 + 2] += db / 16;
                 }
             }
         },

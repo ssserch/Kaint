@@ -46,6 +46,7 @@
 #include "app/widgets/WaveLabel.h"
 #include "core/CustomShapes.h"
 #include "core/Document.h"
+#include "app/tools/TextTool.h"
 #include "core/Ora.h"
 #include "core/Palette.h"
 #include "core/effects/Effect.h"
@@ -83,6 +84,7 @@
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPrinter>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSettings>
@@ -717,6 +719,22 @@ int main(int argc, char** argv)
     QApplication::setOrganizationName(QStringLiteral("KaintSmokeTest"));
     QApplication::setApplicationName(QStringLiteral("KaintSmokeTest"));
     QSettings().clear();
+    // KAINT_SMOKE_WATCHDOG: cada minuto, el diálogo modal que esté abierto (para ver dónde se queda
+    // la prueba si se cuelga).
+    if (qEnvironmentVariableIsSet("KAINT_SMOKE_WATCHDOG")) {
+        auto* watchdog = new QTimer(&app);
+        QObject::connect(watchdog, &QTimer::timeout, [] {
+            if (QWidget* modal = QApplication::activeModalWidget()) {
+                QStringList texts;
+                for (const QLabel* label : modal->findChildren<QLabel*>())
+                    if (!label->text().isEmpty())
+                        texts << label->text();
+                std::fprintf(stderr, "[watchdog] %s «%s»: %s\n", modal->metaObject()->className(), qPrintable(modal->windowTitle()),
+                             qPrintable(texts.join(QStringLiteral(" | ")).left(400)));
+            }
+        });
+        watchdog->start(60000);
+    }
     // De fábrica: el estilo y los cursores de Paint.NET, sin los botones de ir al principio y al
     // final del historial. La prueba recorre el estilo de Kaint (el de Paint.NET se elige más
     // adelante).
@@ -741,6 +759,22 @@ int main(int argc, char** argv)
     w.show();
     w.newDefaultDocument();
     settle();
+    // En modo ventana se puede estrechar como antes (la 1.3.0 subió el ancho mínimo y la ventana se
+    // salía de la pantalla): si no, lo que más ancho pide.
+    {
+        const int minWidth = w.minimumSizeHint().width();
+        if (minWidth > 900) {
+            std::fprintf(stderr, "Ancho mínimo de la ventana: %d\n", minWidth);
+            for (QWidget* child : w.findChildren<QWidget*>())
+                if (child->isVisible() && child->minimumSizeHint().width() > 300)
+                    std::fprintf(stderr, "  %s (%s) <%s> [%s]: %d\n", child->metaObject()->className(),
+                                 qPrintable(child->objectName()),
+                                 child->parentWidget() ? child->parentWidget()->metaObject()->className() : "",
+                                 qobject_cast<QLabel*>(child) ? qPrintable(qobject_cast<QLabel*>(child)->text()) : "",
+                                 child->minimumSizeHint().width());
+        }
+        CHECK(minWidth <= 900);
+    }
 
     auto* canvas = w.findChild<Canvas*>();
     auto* tools = w.findChild<ToolManager*>();
@@ -1090,6 +1124,42 @@ int main(int argc, char** argv)
         CHECK(doc->undoStack()->text(steps + 1) == QStringLiteral("Finalizar texto"));
         CHECK(doc->activeLayer()->image != written);
         state->updateTools([](ToolSettings& s) { s.textAlign = TextAlign::Left; });
+
+        // Como en GIMP, el texto sigue siendo texto en el .ora: al abrirlo se puede volver a editar
+        // (y al guardarlo otra vez queda igual).
+        TextTool::storeTexts(doc);
+        const QString texts = doc->activeLayer()->editableTexts;
+        CHECK(texts.contains(QStringLiteral("\"text\":\"")) && texts.contains(QStringLiteral("\"under\":\"")));
+        QTemporaryDir oraDir;
+        const QString oraPath = oraDir.filePath(QStringLiteral("texto.ora"));
+        CHECK(Ora::save(doc, oraPath, nullptr));
+        std::unique_ptr<Document> reopened(Ora::load(oraPath, nullptr));
+        CHECK(reopened && reopened->activeLayer()->editableTexts == texts);
+        if (reopened) {
+            TextTool::adoptTexts(reopened.get());
+            CHECK(reopened->activeLayer()->editableTexts.isEmpty() && TextTool::hasEditableText(reopened.get()));
+            TextTool::storeTexts(reopened.get());
+            CHECK(reopened->activeLayer()->editableTexts == texts);
+        }
+
+        // Cambiarlo como imagen no avisa: el paso lo dice en el historial y, al deshacerlo, vuelve a
+        // ser texto.
+        CHECK(TextTool::hasEditableText(doc));
+        tools->select(ToolId::Paintbrush);
+        drag(canvas, {QPointF(270, 105), QPointF(300, 120), QPointF(330, 135)});
+        tools->current()->finish();
+        QUndoStack* undo = doc->undoStack();
+        bool marked = false;
+        for (int i = 0; i < undo->index(); ++i)
+            marked = marked || undo->text(i).contains(QStringLiteral("texto convertido en imagen"));
+        CHECK(marked && !TextTool::hasEditableText(doc));
+        const int painted = undo->index();
+        while (undo->index() > 0 && !TextTool::hasEditableText(doc))
+            findAction(&w, QStringLiteral("Deshacer"))->trigger();
+        CHECK(TextTool::hasEditableText(doc));
+        while (undo->index() < painted)
+            findAction(&w, QStringLiteral("Rehacer"))->trigger();
+        CHECK(!TextTool::hasEditableText(doc));
     }
 
     // Pasos en vivo, como en Paint.NET: el cubo y el texto aparecen en el historial al empezar;
@@ -1101,10 +1171,10 @@ int main(int argc, char** argv)
         int steps = stack->count();
         drag(canvas, {QPointF(30, 560)});
         CHECK(tools->current()->isBusy() && stack->count() == steps + 1);
-        CHECK(stack->text(steps) == QStringLiteral("Cubo de pintura"));
+        CHECK(stack->text(steps).startsWith(QStringLiteral("Cubo de pintura")));
         tools->select(ToolId::Text);
         CHECK(stack->count() == steps + 2 && stack->index() == steps + 2);
-        CHECK(stack->text(steps + 1) == QStringLiteral("Finalizar cubo de pintura"));
+        CHECK(stack->text(steps + 1).startsWith(QStringLiteral("Finalizar cubo de pintura")));
         steps = stack->count();
         drag(canvas, {QPointF(40, 40)});
         CHECK(stack->count() == steps);
@@ -3526,8 +3596,8 @@ int main(int argc, char** argv)
         settle();
     }
 
-    // Diálogos de archivos del sistema por defecto.
-    CHECK(!QApplication::testAttribute(Qt::AA_DontUseNativeDialogs));
+    // Desde la 1.3.0, los diálogos de archivos de Kaint por defecto (los del sistema, en Configuración).
+    CHECK(QApplication::testAttribute(Qt::AA_DontUseNativeDialogs));
     CHECK(!Icons::system({"edit-undo"}).isNull());
 
     // Cursores con miniatura: la flecha del tema de cursores del sistema (XCursor) con la

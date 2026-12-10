@@ -32,6 +32,8 @@ ToolManager::ToolManager(Canvas* canvas, QObject* parent)
         new CloneStampTool(this),   new RecolorTool(this),
         new RemoveTool(this),       new PatchTool(this),
         new HealingBrushTool(this), new SpotHealingTool(this),
+        new RetouchBrushTool(ToolId::Blur, this), new RetouchBrushTool(ToolId::Sharpen, this),
+        new RetouchBrushTool(ToolId::Dodge, this), new RetouchBrushTool(ToolId::Burn, this),
         new TextTool(this),         new LineTool(this),
         new ShapesTool(this),
     };
@@ -85,12 +87,20 @@ void ToolManager::setExtrasEnabled(bool on)
 void ToolManager::select(ToolId id)
 {
     Tool* t = tool(id);
-    if (!t || t == m_current || !isAvailable(t))
+    if (!t || t == m_current || !isAvailable(t) || isBlocked(t))
         return;
     m_previous = m_current;
     m_current = t;
     m_canvas->setTool(t);
     emit toolChanged(t);
+}
+
+void ToolManager::setBlocked(const QList<ToolId>& ids)
+{
+    if (ids == m_blocked)
+        return;
+    m_blocked = ids;
+    emit blockedChanged();
 }
 
 void ToolManager::selectPrevious()
@@ -103,7 +113,7 @@ void ToolManager::activateShortcut(const QKeySequence& key, bool reverse)
 {
     QList<Tool*> group;
     for (Tool* t : m_tools)
-        if (t->shortcut() == key && isAvailable(t))
+        if (t->shortcut() == key && isAvailable(t) && !isBlocked(t))
             group.append(t);
     if (group.isEmpty())
         return;

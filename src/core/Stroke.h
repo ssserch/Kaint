@@ -9,7 +9,9 @@
 
 // Mask: solo la cobertura, sin tocar la capa (las herramientas de PhotoCraft que curan o quitan lo
 // que se pinta encima).
-enum class StrokeKind { Paint, Erase, Clone, Recolor, Mask };
+// Blur, Sharpen, Dodge y Burn: las de retoque de PhotoCraft (Desenfocar, Enfocar, Sobreexponer y
+// Subexponer), sobre lo que había antes del trazo.
+enum class StrokeKind { Paint, Erase, Clone, Recolor, Mask, Blur, Sharpen, Dodge, Burn };
 
 struct StrokeParams {
     StrokeKind kind = StrokeKind::Paint;
@@ -29,6 +31,14 @@ struct StrokeParams {
     qreal tolerance = 0.5;
     bool toleranceStraight = false;
     bool recolorSampleOnce = false;
+    // Sobreexponer y Subexponer: rango (0 sombras, 1 medios tonos, 2 iluminaciones), exposición (0..1)
+    // y proteger tonos (la curva sobre la luminancia, sin cambiar el tono ni la saturación).
+    int toneRange = 1;
+    qreal exposure = 0.5;
+    bool protectTones = true;
+    // Desenfocar y Enfocar: intensidad (0..1); Enfocar: proteger detalles (sin halos ni ruido).
+    qreal retouchStrength = 0.5;
+    bool protectDetail = true;
 
     // Opciones avanzadas del pincel (Configuración → Herramientas), como en Ibis Paint y FireAlpaca.
     // Sin 'advanced', no cuentan.

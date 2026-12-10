@@ -52,7 +52,9 @@ const factory = await page.evaluate(async () => {
 });
 check(JSON.stringify(factory) === JSON.stringify([1, 1, false, "en"]), `valores de fábrica (${JSON.stringify(factory)})`);
 await page.evaluate(() => localStorage.setItem("kaint.settings", JSON.stringify({ language: "es", colorScheme: 1, uiStyle: 0, cursorStyle: 0,
-                                                                               historyJumpButtons: true })));
+                                                                               historyJumpButtons: true,
+                                                                               // (Sin la presentación del editor de GIF, que taparía otras ventanas.)
+                                                                               gifIntroShown: true })));
 await page.reload();
 await page.waitForSelector(".welcome");
 const welcome = await page.evaluate(() => ({ logo: document.querySelector(".welcome .kaint-logo")?.textContent,
@@ -403,6 +405,32 @@ await page.keyboard.type("Kaint");
 check(await lastStep() === "Texto", "lo escrito aparece en el historial al momento");
 await page.keyboard.press("Escape");
 check(await lastStep() === "Finalizar texto", "Esc termina el texto");
+// Como en GIMP, el texto sigue siendo texto en el .ora: al abrirlo se puede volver a editar.
+const oraTexts = await page.evaluate(async () => {
+    const { encode, openFile, SaveFormats } = await import("./js/core/ImageIO.js");
+    const { adoptTexts, storeTexts } = await import("./js/tools/TextTool.js");
+    const has = (d) => d.layers.some((l) => (l.editableTexts || "").includes("\"text\":\"Kaint\""));
+    const blob = await encode(window.kaint.doc, SaveFormats.find((f) => f.ext === "ora"));
+    const opened = await openFile(new File([blob], "texto.ora"));
+    const saved = has(opened);
+    await adoptTexts(opened);
+    const adopted = opened.layers.every((l) => !l.editableTexts);
+    await storeTexts(opened);
+    return { saved, adopted, again: has(opened) };
+});
+check(oraTexts.saved && oraTexts.adopted && oraTexts.again, `el texto editable se guarda en el .ora (${JSON.stringify(oraTexts)})`);
+// Texto editable (activado de fábrica, como en GIMP): cambiarlo como imagen no avisa; el paso lo
+// dice en el historial y, al deshacerlo, vuelve a ser texto.
+const editableNow = () => page.evaluate(async () => (await import("./js/tools/TextTool.js")).hasEditableText(window.kaint.doc));
+const textBefore = await editableNow();
+await tool("paintbrush");
+await drag([[15, 195], [40, 200], [70, 205]]);
+const convertedStep = await lastStep(), dialogs = await page.evaluate(() => !!document.querySelector(".dialog"));
+const textAfter = await editableNow();
+await page.keyboard.press("Control+z");
+const textUndone = await editableNow();
+check(textBefore && !dialogs && String(convertedStep).includes("texto convertido en imagen") && !textAfter && textUndone,
+      `el texto cambiado como imagen queda en el historial (${JSON.stringify({ textBefore, dialogs, convertedStep, textAfter, textUndone })})`);
 
 // Varita mágica: la selección sigue a la tolerancia hasta pulsar Intro
 await tool("magicwand");
@@ -495,7 +523,7 @@ const plugin = await page.evaluate(async () => {
     await app.closeDocument(app.doc, false);
     return { px, opened, any: Plugins.anyEffects(), step: app.doc.history.steps[app.doc.history.index].name };
 });
-check(plugin.px[0] === 0 && plugin.any && plugin.step === "Invert Red" && plugin.opened, `complementos (${JSON.stringify(plugin)})`);
+check(plugin.px[0] === 0 && plugin.any && String(plugin.step).startsWith("Invert Red") && plugin.opened, `complementos (${JSON.stringify(plugin)})`);
 await page.click("#menubar >> text=Efectos");
 const effectsMenu = await page.evaluate(() => [...document.querySelectorAll(".popup-menu")].pop()?.textContent || "");
 check(effectsMenu.includes("Complementos") && effectsMenu.includes("Color"), "el menú Efectos muestra «Complementos...» y la categoría del complemento");
@@ -1497,7 +1525,8 @@ check(misc.light === 200 && misc.dark === 150 && misc.classic && misc.custom && 
 }
 
 // Imagen > Reducir colores: un degradado con 4 colores (vista previa, paleta y Aceptar). Mover
-// píxeles con todo el lienzo seleccionado: el recuadro, en lo que tiene píxeles.
+// píxeles con todo el lienzo seleccionado: el recuadro, la capa entera (o, con la opción, lo que
+// tiene píxeles).
 {
     await page.evaluate(async () => {
         const k = window.kaint, { Document } = await import("./js/core/Document.js"), doc = new Document(120, 80);
@@ -1529,10 +1558,15 @@ check(misc.light === 200 && misc.dark === 150 && misc.classic && misc.custom && 
         k.addDocument(doc);
         doc.setSelection(Selection.rect(200, 100, 0, 0, 200, 100));
         k.tools.select("moveselectedpixels");
-        const b = k.tools.current.restBox();
-        return [b.base.x, b.base.y, b.base.w, b.base.h];
+        // Por defecto (1.3.0), la capa entera; con «solo lo que tiene píxeles», el dibujo.
+        const { Settings } = await import("./js/Settings.js");
+        const whole = k.tools.current.restBox();
+        Settings.set("moveContentOnly", true);
+        const content = k.tools.current.restBox();
+        Settings.set("moveContentOnly", false);
+        return [[whole.base.x, whole.base.y, whole.base.w, whole.base.h], [content.base.x, content.base.y, content.base.w, content.base.h]];
     });
-    check(JSON.stringify(box) === "[50,20,40,30]", `recuadro de Mover píxeles en lo que tiene píxeles (${JSON.stringify(box)})`);
+    check(JSON.stringify(box) === "[[0,0,200,100],[50,20,40,30]]", `recuadro de Mover píxeles: la capa entera o lo que tiene píxeles (${JSON.stringify(box)})`);
 }
 
 // Todas las páginas de Configuración se abren sin errores.
@@ -1543,6 +1577,43 @@ for (const id of ["interface", "canvas", "tools", "tablet", "performance", "plug
     }, id);
     await page.waitForSelector(".settings .page > *");
     await page.keyboard.press("Escape");
+}
+
+// Capas 3D: un cubo .obj con su .mtl y su textura (elegidos a la vez) abre una imagen con una capa
+// 3D; la barra aparece, arrastrar con el pincel gira el modelo (un paso en el historial que se
+// deshace) y «Renderizar como imagen» la deja como una capa normal.
+{
+    const r = await page.evaluate(async () => {
+        const k = window.kaint;
+        const obj = "mtllib cube.mtl\nv -1 -1 -1\nv 1 -1 -1\nv 1 1 -1\nv -1 1 -1\nv -1 -1 1\nv 1 -1 1\nv 1 1 1\nv -1 1 1\n"
+                    + "vt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nusemtl m\nf 1/1 2/2 3/3 4/4\nf 5/1 6/2 7/3 8/4\nf 1/1 5/2 8/3 4/4\n"
+                    + "f 2/1 6/2 7/3 3/4\nf 4/1 3/2 7/3 8/4\nf 1/1 2/2 6/3 5/4\n";
+        const c = new OffscreenCanvas(2, 2), x = c.getContext("2d");
+        x.fillStyle = "#ff0000";
+        x.fillRect(0, 0, 2, 2);
+        const png = new Uint8Array(await (await c.convertToBlob()).arrayBuffer());
+        const files = [new File([obj], "cube.obj"), new File(["newmtl m\nKd 1 1 1\nmap_Kd tex.png\n"], "cube.mtl"), new File([png], "tex.png")];
+        const before = k.docs.length;
+        await k.openMany(files);
+        const doc = k.doc, layer = doc.activeLayer;
+        const center = layer.ctx.getImageData(doc.width / 2, doc.height / 2, 1, 1).data;
+        const out = { docs: k.docs.length - before, layers: doc.layers.length, is3d: !!layer.scene3d,
+                      red: center[0] > 100 && center[1] < 60 && center[3] === 255, bar: !document.querySelector(".layer3d-bar").hidden,
+                      row: !!document.querySelector(".layer-list .row.layer-3d b"), warnings: layer.scene3d.model.warnings.length };
+        k.tools.select("paintbrush");
+        const yaw = layer.scene3d.view.yaw;
+        k.layer3d.press({ x: 100, y: 100 });
+        k.layer3d.move({ x: 300, y: 100 });
+        k.layer3d.release();
+        out.turned = layer.scene3d.view.yaw !== yaw && doc.history.steps[doc.history.index].name === "Girar el modelo 3D";
+        k.undo();
+        out.undone = layer.scene3d.view.yaw === yaw;
+        k.layer3d.rasterize();
+        out.flat = !layer.scene3d && document.querySelector(".layer3d-bar").hidden;
+        return out;
+    });
+    check(r.docs === 1 && r.layers === 2 && r.is3d && r.red && r.bar && r.row && !r.warnings && r.turned && r.undone && r.flat,
+          `capa 3D (${JSON.stringify(r)})`);
 }
 
 await shot("final.png");

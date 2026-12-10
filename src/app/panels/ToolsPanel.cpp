@@ -41,6 +41,12 @@ ToolsPanel::ToolsPanel(ToolManager* manager, QWidget* parent)
     connect(manager, &ToolManager::availabilityChanged, this, relayout);
     connect(Customization::instance(), &Customization::toolsChanged, this, relayout);
 
+    // Con una capa 3D delante, las que no le sirven, en gris.
+    connect(manager, &ToolManager::blockedChanged, this, [this] {
+        for (Tool* t : m_manager->tools())
+            if (QAbstractButton* b = m_group->button(int(t->id())))
+                b->setEnabled(!m_manager->isBlocked(t));
+    });
     connect(m_group, &QButtonGroup::idClicked, this, [this](int id) { m_manager->select(ToolId(id)); });
     connect(manager, &ToolManager::toolChanged, this, &ToolsPanel::onToolChanged);
     if (manager->current())

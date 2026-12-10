@@ -7,6 +7,7 @@
 #include "core/plugins/PdnBridge.h"
 
 #include <QCheckBox>
+#include <QAbstractItemView>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
@@ -74,7 +75,15 @@ WelcomeDialog::WelcomeDialog(const AppSettings& current, QWidget* parent)
     scheme->addItem(tr("Linux Mint oscuro"), int(Theme::Scheme::MintDark));
     scheme->addItem(tr("elementary OS"), int(Theme::Scheme::Elementary));
     scheme->addItem(tr("elementary OS oscuro"), int(Theme::Scheme::ElementaryDark));
+    scheme->addItem(QStringLiteral("CachyOS"), int(Theme::Scheme::CachyOS));
+    scheme->addItem(tr("macOS Sierra"), int(Theme::Scheme::MacSierra));
+    scheme->addItem(tr("macOS Sierra oscuro"), int(Theme::Scheme::MacSierraDark));
+    scheme->addItem(tr("ArtCraft"), int(Theme::Scheme::ArtCraft));
+    scheme->addItem(tr("ArtCraft Pro (claro)"), int(Theme::Scheme::ArtCraftLight));
+    scheme->addItem(tr("Rust"), int(Theme::Scheme::Rust));
     scheme->addItem(tr("Personalizado"), int(Theme::Scheme::Custom));
+    scheme->setMaxVisibleItems(14);
+    scheme->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     // (Windows 7 Basic es una opción de Windows 7 en Configuración, no un tema de la lista.)
     const int listed = m_settings.colorScheme == int(Theme::Scheme::Windows7Basic)       ? int(Theme::Scheme::Windows7)
                        : m_settings.colorScheme == int(Theme::Scheme::Windows7BasicDark) ? int(Theme::Scheme::Windows7Dark)

@@ -14,15 +14,20 @@ import { AudioExtensions, PeakMs, analyzeAudio, automate, copyClip, decodeClip, 
 import { Settings } from "../Settings.js";
 import { defaultSaveOptions, encodeAnimation } from "../core/Encode.js";
 import * as Motion from "../core/Motion.js";
-import { checkerPattern, context, createCanvas, imageSignature, thumbnail } from "../core/Raster.js";
+import { BlendModes, BlendNames, checkerPattern, context, createCanvas, drawBlended, imageSignature, thumbnail } from "../core/Raster.js";
 import { currentLanguage, tr, trn } from "../i18n.js";
 import { Action } from "./Actions.js";
-import { Dialog, el, message, promptNumber } from "./Dialogs.js";
+import { confirmDialog, Dialog, el, message, promptNumber } from "./Dialogs.js";
 import { icon } from "./Icons.js";
 import { popupMenu } from "./Menu.js";
+import { FontFamilies } from "./ToolOptions.js";
+import { UserFonts } from "../UserFonts.js";
+import { gifTextIntact, renderGifText } from "../core/GifText.js";
 import { historyPanel } from "./Panels.js";
 
 const DefaultDelay = 100, MinDelay = 20, MediaMime = "application/x-kaint-gif-media";
+// La pista de la capa vacía que queda sin fotogramas (no se ve en la línea de tiempo).
+const EmptyTrack = -1;
 const RulerHeight = 22, LeftMargin = 12;
 // Las pistas: desde arriba de la primera (bajo la regla), cada una con sus clips y aire entre ellas.
 const TrackTop = 28, TrackGap = 8, Snap = 14;
@@ -277,6 +282,12 @@ export class GifEditor {
             button(tr("Invertir"), tr("El último fotograma de la pista elegida pasa a ser el primero"), () => this.reverse()),
             button(tr("Ida y vuelta"), tr("Añade los fotogramas de la pista elegida al revés al final: la animación va y vuelve"), () => this.boomerang()),
             button(tr("Pista"), tr("Añade una pista encima de las demás (lo de las pistas de arriba se ve encima)"), () => this.addTrack()),
+            button(tr("Texto"), tr("Añade un texto en una pista nueva, en el cabezal (títulos, subtítulos...)"), () => this.addTextClip()),
+            frameButton(tr("Dividir"), tr("Corta el clip de la pista elegida en dos por el cabezal (S)"), () => this.splitAtPlayhead()),
+            frameButton(tr("Efectos"), tr("Fundidos, filtros de color y modo de fusión de los clips elegidos"), (e) => {
+                const r = (e?.currentTarget || e?.target)?.getBoundingClientRect?.();
+                popupMenu(this.effectsEntries(this.selectedFrames()), r ? r.left : 100, r ? r.bottom : 100);
+            }),
             this.audioButton(),
             el("span", { className: "gif-stretch" }), el("label", { textContent: tr("Zum:") }), this.zoom,
         ]);
@@ -376,19 +387,24 @@ export class GifEditor {
             // La primera vez: para qué está pensado.
             if (!Settings.get("gifIntroShown")) {
                 Settings.set("gifIntroShown", true);
-                setTimeout(() => message(tr("Editor de GIF"), `${tr("El editor de GIF está pensado para hacer GIF animados.")}\n\n${tr("También exporta vídeo (MP4 o WebM) y admite pistas de audio para esos vídeos, pero no es un editor de vídeo completo: para vídeos largos o con mucha edición, usa un programa de edición de vídeo.")}`, "dialog-information"), 0);
+                setTimeout(() => message(tr("Editor de GIF"), `${tr("El editor de GIF hace GIF animados y vídeos cortos.")}\n\n${tr("Importa vídeos e imágenes, pon textos, corta los clips en el cabezal (S), añade fundidos, filtros y modos de fusión, pistas de audio y animación por puntos clave, y exporta a GIF, PNG animado, WebP o vídeo (MP4 o WebM).")}`, "dialog-information"), 0);
             }
         } else {
             this.stop();
         }
     }
 
+    // Sin fotogramas, la imagen se queda con una capa vacía en la pista EmptyTrack (una imagen
+    // necesita al menos una capa), que no cuenta como fotograma.
     count() {
-        return this.doc ? this.doc.layers.length : 0;
+        if (!this.doc)
+            return 0;
+        const layers = this.doc.layers;
+        return layers.length === 1 && layers[0].track === EmptyTrack ? 0 : layers.length;
     }
 
     selected() {
-        return this.doc && this.doc.layers.length ? this.doc.active : -1;
+        return this.count() > 0 ? this.doc.active : -1;
     }
 
     delay(i) {
@@ -665,6 +681,22 @@ export class GifEditor {
         this.stop();
         this.extra = [];
         const before = doc.layerState();
+        // La capa vacía (sin fotogramas) sobra en cuanto hay alguno, y vuelve si no queda ninguno.
+        if (layers.length > 1) {
+            for (let i = layers.length - 1; i >= 0 && layers.length > 1; i--)
+                if (props[i]?.track === EmptyTrack) {
+                    layers.splice(i, 1);
+                    props.splice(i, 1);
+                    if (active > i)
+                        active--;
+                }
+        }
+        if (!layers.length) {
+            const empty = new Layer(doc.width, doc.height, tr("Vacío"));
+            layers.push(empty);
+            props.push({ ...empty.props(), track: EmptyTrack });
+            active = 0;
+        }
         doc.layers = layers;
         layers.forEach((l, i) => l.setProps(props[i]));
         doc.active = Math.max(0, Math.min(active, layers.length - 1));
@@ -891,13 +923,11 @@ export class GifEditor {
     remove(i) {
         if (i < 0 || i >= this.count())
             return;
-        // Una imagen necesita al menos una capa.
-        if (this.count() === 1)
-            return;
+        // Si era el único, la línea de tiempo se queda vacía (apply deja una capa vacía).
         const { layers, props } = this.current();
         layers.splice(i, 1);
         props.splice(i, 1);
-        this.apply(layers, props, Math.min(i, layers.length - 1), tr("Eliminar fotograma"), "layer-delete");
+        this.apply(layers, props, Math.max(0, Math.min(i, layers.length - 1)), tr("Eliminar fotograma"), "layer-delete");
     }
 
     duplicate(i) {
@@ -1014,12 +1044,10 @@ export class GifEditor {
             this.remove(indexes[0]);
             return;
         }
-        // Una imagen necesita al menos una capa.
-        if (indexes.length >= this.count())
-            return;
         const { layers, props } = this.current();
         const keep = layers.map((_, i) => !indexes.includes(i));
-        this.apply(layers.filter((_, i) => keep[i]), props.filter((_, i) => keep[i]), Math.min(Math.min(...indexes), this.count() - indexes.length - 1),
+        this.apply(layers.filter((_, i) => keep[i]), props.filter((_, i) => keep[i]),
+                   Math.max(0, Math.min(Math.min(...indexes), this.count() - indexes.length - 1)),
                    tr("Eliminar fotogramas"), "edit-delete");
     }
 
@@ -1137,6 +1165,37 @@ export class GifEditor {
         return this.doc?.layers[i]?.motion || null;
     }
 
+    // El texto del fotograma (null si es una imagen) y cambiarlo: la capa se vuelve a dibujar.
+    frameText(i) {
+        return i >= 0 && i < this.count() ? this.doc.layers[i].gifText || null : null;
+    }
+
+    async setFrameText(i, t) {
+        const before = this.frameText(i);
+        if (!before || !String(t.text).trim() || JSON.stringify(before) === JSON.stringify(t))
+            return;
+        // Como en GIMP: si se cambió como imagen, al editarlo como texto se pierde; antes, el aviso.
+        if (!gifTextIntact(this.doc.layers[i])) {
+            const doc = this.doc;
+            const ok = await confirmDialog(tr("Editar el texto"),
+                                           tr("Este texto se cambió como imagen.") + "\n\n" + tr("Si lo vuelves a editar como texto, perderá todo lo que le hiciste como imagen (por ejemplo, si lo estiraste): solo conservará el texto, su tamaño, su color y su posición."),
+                                           tr("Editar como texto"), "dialog-warning");
+            if (!ok || this.doc !== doc || this.frameText(i) !== before) {
+                this.refreshInspector();
+                return;
+            }
+        }
+        const { layers, props } = this.current();
+        const layer = new Layer(this.doc.width, this.doc.height, nameWithDelay(tr("Texto: %1", t.text.trim().slice(0, 24)), this.delay(i)));
+        layer.ctx.drawImage(renderGifText(t, this.doc.width, this.doc.height), 0, 0);
+        props[i] = { ...props[i], name: layer.name, gifText: { ...t } };
+        layers[i] = layer;
+        const time = this.time;
+        this.apply(layers, props, i, tr("Cambiar el texto"), "insert-text");
+        this.time = time;
+        this.update();
+    }
+
     setMotion(i, clip, text) {
         if (!this.doc || i < 0 || i >= this.count())
             return;
@@ -1239,15 +1298,51 @@ export class GifEditor {
     // mueve). Con puntos clave, se pone uno en el cabezal.
 
     // Las cuatro esquinas de la imagen elegida, como está ahora, en la vista previa.
+    // Con «Tamaño», el cuadro es el de lo que se ve de la imagen (un texto, su recuadro); con
+    // «Deformar» y «3D», el de toda la imagen (las esquinas son las suyas).
     previewQuad() {
         const g = this.previewGeom, i = this.selected();
         if (!g || i < 0 || !this.doc)
             return null;
         const w = this.doc.width, h = this.doc.height, m = Motion.matrix(w, h, this.frameTransform(i));
-        return [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => {
+        const b = (this.transformMode || 0) === 0 ? this.visibleBounds(i) : { x: 0, y: 0, w, h };
+        return [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.h], [b.x, b.y + b.h]].map(([x, y]) => {
             const [px, py] = Motion.applyMatrix(m, x, y);
             return [g.x + px * g.scale, g.y + py * g.scale];
         });
+    }
+
+    // Lo que no es transparente del fotograma 'i' (con 2 píxeles de margen); toda la imagen si
+    // está vacío. Se guarda hasta el siguiente paso del historial.
+    visibleBounds(i) {
+        const layer = this.doc.layers[i], w = this.doc.width, h = this.doc.height, key = `${this.doc.history?.index}:${w}x${h}`;
+        this.boundsCache ||= new WeakMap();
+        const cached = this.boundsCache.get(layer);
+        if (cached && cached.key === key)
+            return cached.rect;
+        let rect = { x: 0, y: 0, w, h };
+        try {
+            const data = layer.ctx.getImageData(0, 0, w, h).data;
+            let x0 = w, y0 = h, x1 = -1, y1 = -1;
+            for (let y = 0; y < h; y++) {
+                const row = y * w * 4;
+                for (let x = 0; x < w; x++)
+                    if (data[row + x * 4 + 3] > 8) {
+                        if (x < x0) x0 = x;
+                        if (x > x1) x1 = x;
+                        if (y < y0) y0 = y;
+                        y1 = y;
+                    }
+            }
+            if (x1 >= 0) {
+                const l = Math.max(0, x0 - 2), t = Math.max(0, y0 - 2);
+                rect = { x: l, y: t, w: Math.min(w, x1 + 3) - l, h: Math.min(h, y1 + 3) - t };
+            }
+        } catch {
+            // (Sin leer los píxeles, toda la imagen.)
+        }
+        this.boundsCache.set(layer, { key, rect });
+        return rect;
     }
 
     // Los tiradores: las esquinas (0-3) y, con «Tamaño», los centros de los lados (4-7).
@@ -1516,6 +1611,26 @@ export class GifEditor {
 
     buildInspector() {
         this.rows = {};
+        // Un texto elegido (Añadir texto): lo escrito, su fuente y su tamaño, arriba de todo.
+        const textEdited = () => {
+            const i = this.selected(), t = this.frameText(i);
+            if (!t)
+                return;
+            this.setFrameText(i, { ...t, text: this.textInput.value.trim() ? this.textInput.value : t.text, family: this.textFont.value,
+                                   size: clamp(Math.round(+this.textSize.value || t.size), 4, 2000) });
+        };
+        this.textInput = el("input", { type: "text", className: "gif-text-value", title: tr("Lo que dice el texto (Intro para aplicarlo; \\n parte la línea)") });
+        this.textInput.addEventListener("change", textEdited);
+        this.textFont = el("select", { className: "gif-text-font" });
+        this.textFont.addEventListener("change", textEdited);
+        this.textSize = el("input", { type: "number", min: 4, max: 2000, step: 1, className: "gif-prop-value" });
+        this.textSize.addEventListener("change", textEdited);
+        this.textBox = el("div", { className: "gif-text-box", hidden: true }, [
+            el("div", { className: "gif-section-title", textContent: tr("Texto") }),
+            this.textInput,
+            el("div", { className: "gif-row" }, [el("label", { textContent: tr("Fuente:") }), this.textFont]),
+            el("div", { className: "gif-row" }, [el("label", { textContent: tr("Tamaño:") }), el("span", { className: "gif-prop-input" }, [this.textSize, el("span", { textContent: "px" })])]),
+        ]);
         this.inspectorTitle = el("div", { className: "gif-section-title" });
         const grid = el("div", { className: "gif-props" });
         const section = (text) => grid.append(el("div", { className: "gif-prop-section", textContent: text }));
@@ -1595,7 +1710,7 @@ export class GifEditor {
         const sheetClose = el("button", { className: "tbutton gif-sheet-close", type: "button", title: tr("Cerrar"), textContent: "×",
                                           onclick: () => this.root.classList.remove("inspector-open") });
         this.inspector = el("div", { className: "gif-inspector" }, [
-            sheetClose, this.inspectorTitle, this.globalKeyButton, grid,
+            sheetClose, this.textBox, this.inspectorTitle, this.globalKeyButton, grid,
             el("div", { className: "gif-row" }, [el("label", { textContent: tr("Gráfica:") }), this.graphProp]),
             el("div", { className: "gif-graph-box" }, [this.graph]),
             el("div", { className: "gif-row" }, [el("label", { textContent: tr("Al exportar:") }), this.fps]),
@@ -1614,6 +1729,21 @@ export class GifEditor {
         for (const c of this.inspector.querySelectorAll("input, select, button"))
             c.disabled = !has;
         this.inspectorTitle.textContent = has ? tr("Animación del fotograma %1", i + 1) : tr("Animación");
+        const text = this.frameText(i);
+        this.textBox.hidden = !text;
+        if (text) {
+            if (document.activeElement !== this.textInput)
+                this.textInput.value = text.text;
+            // Las fuentes de la barra de Texto, las del usuario y, si no está, la del texto.
+            const families = [...FontFamilies, ...UserFonts.families().map((f) => `"${f}"`)];
+            if (!families.includes(text.family))
+                families.unshift(text.family);
+            if (this.textFont.options.length !== families.length || [...this.textFont.options].some((o, k) => o.value !== families[k]))
+                this.textFont.replaceChildren(...families.map((f) => el("option", { value: f, textContent: f.split(",")[0].replace(/"/g, "") })));
+            this.textFont.value = text.family;
+            if (document.activeElement !== this.textSize)
+                this.textSize.value = text.size;
+        }
         this.lockScale.checked = clip ? clip.lockScale !== false : true;
         this.smooth.checked = !!clip?.smooth;
         const step = clip?.step || 50;
@@ -2394,6 +2524,202 @@ export class GifEditor {
         return k >= 0 ? k : this.curTrack();
     }
 
+    // --- Editor de vídeo: texto, dividir y efectos de los clips ---------------------------------
+
+    async addTextClip() {
+        const doc = this.doc;
+        if (!doc)
+            return;
+        const dlg = new Dialog(tr("Añadir texto"), { iconName: "insert-text" });
+        const form = el("div", { className: "form-grid" });
+        const row = (label, control) => form.append(el("label", { textContent: label }), control);
+        const text = el("textarea", { rows: 2, value: tr("Texto"), style: { minWidth: "240px" } });
+        const size = el("input", { type: "number", min: 4, max: 2000, value: Math.max(8, Math.round(doc.height / 10)), style: { width: "80px" } });
+        const color = el("input", { type: "color", value: "#ffffff" });
+        const bold = el("input", { type: "checkbox", checked: true });
+        const outline = el("input", { type: "checkbox", checked: true });
+        const place = el("select", {}, [tr("Arriba"), tr("En el centro"), tr("Abajo")].map((t, i) => el("option", { value: i, textContent: t })));
+        place.value = "1";
+        const seconds = el("input", { type: "number", min: 0.1, max: 600, step: 0.1, value: 2, style: { width: "80px" } });
+        row(tr("Texto:"), text);
+        row(tr("Tamaño:"), el("span", {}, [size, ` ${tr(" px").trim()}`]));
+        row(tr("Color:"), color);
+        row("", el("label", {}, [bold, ` ${tr("Negrita")}`]));
+        row("", el("label", {}, [outline, ` ${tr("Borde negro")}`]));
+        row(tr("Posición:"), place);
+        row(tr("Duración:"), el("span", {}, [seconds, ` ${tr(" s").trim()}`]));
+        dlg.body.append(form);
+        dlg.addButton(tr("Aceptar"), "ok", { isDefault: true });
+        dlg.addButton(tr("Cancelar"), null);
+        setTimeout(() => text.select(), 0);
+        if ((await dlg.exec()) !== "ok" || !text.value.trim())
+            return;
+        // El texto se dibuja centrado y la posición (arriba o abajo) es un desplazamiento de su
+        // animación, así se puede mover y su recuadro es el del texto. Se guarda con la capa para
+        // poder cambiarlo después (texto, fuente y tamaño, en «Animación del fotograma»).
+        const px = Math.max(4, +size.value || 32);
+        const gifText = { text: text.value, family: FontFamilies[0], size: px, color: color.value, bold: bold.checked, outline: outline.checked };
+        const canvas = renderGifText(gifText, doc.width, doc.height);
+        const lineHeight = px * 1.2, total = lineHeight * text.value.split(/\n|\\n/).length, margin = doc.height * 0.06;
+        const centered = (doc.height - total) / 2;
+        const offsetY = Math.round(+place.value === 0 ? margin - centered : +place.value === 2 ? doc.height - margin - total - centered : 0);
+        // En una pista nueva encima de las demás, empezando en el cabezal.
+        const track = Math.min(63, this.trackCount());
+        const { layers, props } = this.current();
+        const delay = Math.max(MinDelay, Math.round((+seconds.value || 2) * 1000));
+        const layer = new Layer(doc.width, doc.height, nameWithDelay(tr("Texto: %1", text.value.trim().slice(0, 24)), delay));
+        layer.ctx.drawImage(canvas, 0, 0);
+        layer.gifText = gifText;
+        let end = 0;
+        const t = this.times();
+        for (const i of this.trackFrames(track))
+            end = Math.max(end, t.end[i]);
+        layer.track = track;
+        layer.gap = Math.max(0, this.time - end);
+        if (offsetY) {
+            const clip = Motion.emptyClip();
+            Motion.editTrack(clip, "y").base = offsetY;
+            layer.motion = clip;
+        }
+        layers.push(layer);
+        props.push(layer.props());
+        this.activeTrack = track;
+        doc.gifTracks = Math.max(doc.gifTracks || 1, track + 1);
+        this.apply(layers, props, layers.length - 1, tr("Añadir texto"), "insert-text");
+    }
+
+    splitAtPlayhead() {
+        const doc = this.doc;
+        if (!doc)
+            return;
+        const i = this.frameAtTrack(this.curTrack(), this.time);
+        if (i < 0)
+            return;
+        const t = this.times(), start = t.start[i], end = t.end[i], cut = this.time - start;
+        if (cut < MinDelay || end - this.time < MinDelay)
+            return;
+        const { layers, props } = this.current();
+        const copy = layers[i].duplicate(layers[i].name);
+        const first = { ...props[i], name: nameWithDelay(props[i].name, cut) };
+        const rest = { ...props[i], name: nameWithDelay(props[i].name, end - this.time), gap: 0 };
+        // La animación, partida: la primera mitad acaba con el valor del corte y la segunda empieza con él.
+        if (first.motion && !Motion.isEmpty(first.motion)) {
+            const half = (second) => {
+                const c = Motion.cloneClip(first.motion);
+                for (const p of Motion.Props) {
+                    const src = c.tracks[p];
+                    if (!src?.keys?.length)
+                        continue;
+                    const v = Motion.trackValue(src, cut, p);
+                    src.keys = src.keys.filter((k) => (second ? k.t > cut : k.t < cut)).map((k) => ({ ...k, t: second ? k.t - cut : k.t }));
+                    Motion.setKey(src, second ? 0 : cut, v);
+                }
+                return c;
+            };
+            first.motion = half(false);
+            rest.motion = half(true);
+        }
+        props[i] = first;
+        layers.splice(i + 1, 0, copy);
+        props.splice(i + 1, 0, rest);
+        this.apply(layers, props, i + 1, tr("Dividir el clip"), "edit-cut");
+    }
+
+    applyClipFilter(frames, filter) {
+        if (!this.doc || !frames.length)
+            return;
+        const { layers, props } = this.current();
+        for (const i of frames) {
+            if (!layers[i])
+                continue;
+            const copy = layers[i].duplicate(layers[i].name);
+            const c = copy.ctx, w = copy.canvas.width, h = copy.canvas.height;
+            if (filter === "blur") {
+                const tmp = createCanvas(w, h), tc = context(tmp);
+                tc.filter = `blur(${Math.max(1, Math.min(w, h) / 160)}px)`;
+                tc.drawImage(copy.canvas, 0, 0);
+                c.clearRect(0, 0, w, h);
+                c.drawImage(tmp, 0, 0);
+            } else {
+                const img = c.getImageData(0, 0, w, h), d = img.data;
+                for (let k = 0; k < d.length; k += 4) {
+                    let r = d[k], g = d[k + 1], b = d[k + 2];
+                    const gray = (r * 299 + g * 587 + b * 114) / 1000;
+                    switch (filter) {
+                    case "gray": r = g = b = gray; break;
+                    case "sepia": [r, g, b] = [r * 0.393 + g * 0.769 + b * 0.189, r * 0.349 + g * 0.686 + b * 0.168, r * 0.272 + g * 0.534 + b * 0.131]; break;
+                    case "invert": r = 255 - r; g = 255 - g; b = 255 - b; break;
+                    case "brighter": r += 32; g += 32; b += 32; break;
+                    case "darker": r -= 32; g -= 32; b -= 32; break;
+                    case "contrast": r = (r - 128) * 1.25 + 128; g = (g - 128) * 1.25 + 128; b = (b - 128) * 1.25 + 128; break;
+                    case "saturate": r = gray + (r - gray) * 1.5; g = gray + (g - gray) * 1.5; b = gray + (b - gray) * 1.5; break;
+                    }
+                    d[k] = r; d[k + 1] = g; d[k + 2] = b;
+                }
+                c.putImageData(img, 0, 0);
+            }
+            layers[i] = copy;
+        }
+        this.apply(layers, props, this.selected(), tr("Filtro de los clips"), "tools-wizard");
+    }
+
+    setClipFade(frames, fadeIn, fadeOut) {
+        if (!this.doc || !frames.length)
+            return;
+        const { layers, props } = this.current();
+        const t = this.times();
+        for (const i of frames) {
+            if (!props[i])
+                continue;
+            const duration = t.end[i] - t.start[i], length = Math.min(500, Math.floor(duration / 2));
+            const clip = Motion.cloneClip(props[i].motion);
+            const op = Motion.editTrack(clip, "opacity");
+            if (!fadeIn && !fadeOut) {
+                op.keys = [];
+            } else {
+                const full = op.base ?? 100;
+                if (fadeIn) {
+                    Motion.setKey(op, 0, 0);
+                    Motion.setKey(op, length, full);
+                }
+                if (fadeOut) {
+                    Motion.setKey(op, duration - length, full);
+                    Motion.setKey(op, duration, 0);
+                }
+            }
+            props[i] = { ...props[i], motion: Motion.isEmpty(clip) ? null : clip };
+        }
+        this.apply(layers, props, this.selected(), fadeIn || fadeOut ? tr("Fundido") : tr("Quitar los fundidos"), "tools-wizard");
+    }
+
+    setClipBlend(frames, blend) {
+        if (!this.doc || !frames.length)
+            return;
+        const { layers, props } = this.current();
+        for (const i of frames)
+            if (props[i])
+                props[i] = { ...props[i], blend };
+        this.apply(layers, props, this.selected(), tr("Modo de fusión"), "tools-wizard");
+    }
+
+    effectsEntries(frames) {
+        const enabled = frames.length > 0;
+        const current = this.doc?.layers[frames[0]]?.blend || "normal";
+        const filters = [["gray", tr("Blanco y negro")], ["sepia", tr("Sepia")], ["invert", tr("Invertir colores")], ["blur", tr("Desenfocar")],
+                         ["brighter", tr("Más brillo")], ["darker", tr("Menos brillo")], ["contrast", tr("Más contraste")], ["saturate", tr("Más saturación")]];
+        return [
+            { text: tr("Fundido"), enabled, submenu: () => [
+                { text: tr("Aparecer"), run: () => this.setClipFade(frames, true, false) },
+                { text: tr("Desaparecer"), run: () => this.setClipFade(frames, false, true) },
+                { text: tr("Aparecer y desaparecer"), run: () => this.setClipFade(frames, true, true) },
+                "-",
+                { text: tr("Quitar los fundidos"), run: () => this.setClipFade(frames, false, false) },
+            ] },
+            { text: tr("Filtro"), enabled, submenu: () => filters.map(([id, text]) => ({ text, run: () => this.applyClipFilter(frames, id) })) },
+            { text: tr("Modo de fusión"), enabled, submenu: () => BlendModes.map((m) => ({ text: tr(BlendNames[m][0]), checked: m === current, run: () => this.setClipBlend(frames, m) })) },
+        ];
+    }
+
     frameMenu(i, clientX, clientY) {
         const item = (id, text, iconName, run, enabled = null, shortcut = null) => new Action({ id, text, icon: iconName, run, enabled, shortcut });
         const chosen = this.isFrameSelected(i) ? this.selectedFrames() : [i];
@@ -2402,6 +2728,8 @@ export class GifEditor {
             item("gif-dup", tr("Duplicar"), "layer-duplicate", () => this.duplicateFrames(chosen), null, "Ctrl+D"),
             item("gif-hide", this.hidden(i) ? tr("Mostrar") : tr("Ocultar"), "layer-visible-on", () => this.toggleHidden(i)),
             item("gif-edit", tr("Editar con las herramientas"), null, () => this.editFrame(i)),
+            item("gif-split", tr("Dividir en el cabezal"), "edit-cut", () => this.splitAtPlayhead(), null, "S"),
+            { text: tr("Efectos"), submenu: () => this.effectsEntries(chosen) },
             "-",
             item("gif-cut", tr("Cortar"), "edit-cut", () => this.cutFrames(), () => chosen.length < this.count(), "Ctrl+X"),
             item("gif-copy", tr("Copiar"), "edit-copy", () => this.copyFrames(), null, "Ctrl+C"),
@@ -2807,6 +3135,7 @@ export class GifEditor {
                 return;
             }
             const keys = { " ": () => this.togglePlay(), ArrowLeft: () => this.step(-1), ArrowRight: () => this.step(1), Home: () => this.seek(0), k: () => this.toggleGlobalKey(), K: () => this.toggleGlobalKey(),
+                           s: () => this.splitAtPlayhead(), S: () => this.splitAtPlayhead(),
                            Delete: () => (this.selectedAudio >= 0 ? this.removeAudio(this.selectedAudio)
                                           : this.selectedKey >= 0 ? this.removeKeyTime(this.selectedKey) : this.removeFrames(this.selectedFrames())),
                            Escape: () => {
@@ -3065,6 +3394,21 @@ export class GifEditor {
         this.previewGeom = { x, y, scale };
         // Con su opacidad y su animación en el cabezal, como en el GIF exportado.
         const cw = layer.canvas.width, ch = layer.canvas.height;
+        // Con modos de fusión: las pistas se mezclan en un lienzo del tamaño de la imagen (como al exportar).
+        if (shown.some((i) => (this.doc.layers[i].blend || "normal") !== "normal")) {
+            const mixed = createCanvas(cw, ch), mc = context(mixed);
+            for (const i of shown) {
+                const lay = this.doc.layers[i];
+                drawBlended(mc, Motion.render(lay.canvas, this.frameTransform(i)), lay.blend || "normal", lay.opacity);
+            }
+            ctx.save();
+            ctx.imageSmoothingEnabled = scale < 1;
+            ctx.drawImage(mixed, x, y, dw, dh);
+            ctx.restore();
+            if (shown.includes(this.selected()))
+                this.drawTransformBox(ctx);
+            return;
+        }
         for (const i of shown) {
             const lay = this.doc.layers[i], t = this.frameTransform(i);
             ctx.save();
@@ -3210,7 +3554,7 @@ export class GifEditor {
     // Exportar como PNG animado, WebP animado o vídeo MP4 (GifExport de Kaint): las opciones y el archivo.
     async exportAs(kind) {
         const doc = this.doc;
-        if (!doc)
+        if (!doc || !this.count())
             return;
         this.stop();
         const frames = animationFrames(doc, 100, false).filter((f) => !f.hidden);
@@ -3252,7 +3596,19 @@ export class GifEditor {
             return;
         const base = doc.displayName().replace(/\.[^.]+$/, "");
         const title = this.title.textContent;
-        const progress = (f) => (this.title.textContent = tr("Exportando… %1 %", Math.round(f * 100)));
+        // La ventana con la barra del renderizado (no se puede cerrar hasta que termina).
+        const busy = new Dialog(tr("Exportar como %1", names[kind]), { iconName: "document-save-as" });
+        const bar = el("progress", { max: 1, value: 0 });
+        const barText = el("div", { className: "progress-text", textContent: tr("Renderizando «%1»…", `${doc.displayName().replace(/\.[^.]+$/, "")}.${kind === "apng" ? "png" : kind}`) });
+        busy.body.append(barText, bar, el("div", { className: "progress-percent", textContent: "0 %" }));
+        busy.element.querySelector(".close")?.remove();
+        busy.exec();
+        const percent = busy.body.querySelector(".progress-percent");
+        const progress = (f) => {
+            bar.value = f;
+            percent.textContent = `${Math.round(f * 100)} %`;
+            this.title.textContent = tr("Exportando… %1 %", Math.round(f * 100));
+        };
         document.body.classList.add("busy");
         // Las pistas de audio, mezcladas (solo en el vídeo).
         let audio = null, mixed = null;
@@ -3261,9 +3617,9 @@ export class GifEditor {
             let blob, ext = kind === "apng" ? "png" : kind;
             const f = +scale.value;
             if (kind === "apng")
-                blob = new Blob([await encodeApng(frames, { loops: doc.gifLoops ?? 0, scale: f })], { type: "image/apng" });
+                blob = new Blob([await encodeApng(frames, { loops: doc.gifLoops ?? 0, scale: f, onProgress: progress })], { type: "image/apng" });
             else if (kind === "webp")
-                blob = new Blob([await encodeAnimatedWebp(frames, { quality: +webpQuality.value, loops: doc.gifLoops ?? 0, scale: f })], { type: "image/webp" });
+                blob = new Blob([await encodeAnimatedWebp(frames, { quality: +webpQuality.value, loops: doc.gifLoops ?? 0, scale: f, onProgress: progress })], { type: "image/webp" });
             else if (canEncodeMp4() && (!(audio = await mix()) || await canEncodeAac(audio.sampleRate)))
                 blob = new Blob([await encodeMp4(frames, { repeat: +repeat.value || 1, scale: f, quality: +quality.value, background: background.value, onProgress: progress,
                                                            audio })],
@@ -3279,6 +3635,7 @@ export class GifEditor {
         } catch (e) {
             await message(tr("Exportar"), tr("No se pudo exportar:\n%1", String(e?.message || e)), "dialog-warning");
         } finally {
+            busy.close("done");
             document.body.classList.remove("busy");
             this.title.textContent = title;
         }

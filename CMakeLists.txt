@@ -200,6 +200,10 @@ add_library(kaintcore STATIC
     src/core/WicCodec.cpp
     src/core/Zalgo.cpp
     src/core/Zip.cpp
+    src/core/Archive.cpp
+    src/core/MoreFormats.cpp
+    src/core/GimpFormats.cpp
+    src/core/Scene3D.cpp
     src/core/effects/Effect.cpp
     src/core/effects/Adjustments.cpp
     src/core/effects/Blurs.cpp
@@ -227,11 +231,24 @@ add_library(kaintcore STATIC
     src/core/plugins/CraftPlugins.cpp
     src/core/plugins/PluginManager.cpp
     src/core/plugins/PaintJs.cpp
+    src/core/plugins/TiledPaletteQuant.cpp
     src/core/plugins/PaintJsCanvas.cpp
     src/core/plugins/Wasm.cpp
 )
 target_include_directories(kaintcore PUBLIC src)
 target_link_libraries(kaintcore PUBLIC Qt6::Gui ZLIB::ZLIB Threads::Threads PRIVATE kaintquickjs)
+# Abrir PDF (cada página en una capa): con Qt PDF (viene con Qt WebEngine), si está.
+option(KAINT_PDF "Abrir PDF con Qt PDF (si está)" ON)
+if(KAINT_PDF)
+    find_package(Qt6 QUIET COMPONENTS Pdf)
+endif()
+if(KAINT_PDF AND Qt6Pdf_FOUND)
+    target_link_libraries(kaintcore PRIVATE Qt6::Pdf)
+    target_compile_definitions(kaintcore PUBLIC KAINT_HAVE_QTPDF)
+    message(STATUS "Kaint: con Qt PDF (abrir PDF)")
+else()
+    message(STATUS "Kaint: sin Qt PDF; los PDF solo se guardan")
+endif()
 
 # Códecs propios de los formatos modernos (opcionales): con ellos, WebP, AVIF, JPEG XL y HEIC se abren
 # (y los tres primeros se guardan) sin depender de qt6-imageformats ni kimageformats.
@@ -310,7 +327,11 @@ add_library(kaintui STATIC
     src/app/dialogs/ImageDialogs.cpp
     src/app/dialogs/ReduceColorsDialog.cpp
     src/app/MediaControls.cpp
+    src/app/Layer3D.cpp
+    src/app/Updater.cpp
+    src/app/widgets/QuickSearch.cpp
     src/app/dialogs/PluginCatalogDialog.cpp
+    src/app/dialogs/FeatureSettingsDialog.cpp
     src/app/dialogs/LanguageEditorDialog.cpp
     src/app/CustomLanguages.cpp
     src/app/dialogs/SaveAllDialog.cpp
@@ -326,6 +347,7 @@ add_library(kaintui STATIC
     src/app/dialogs/SettingsDialog.cpp
     src/app/dialogs/TaskDialog.cpp
     src/app/dialogs/ThemeDialog.cpp
+    src/app/dialogs/ThemeGalleryDialog.cpp
     src/app/dialogs/WelcomeDialog.cpp
     src/app/tools/Handles.cpp
     src/app/tools/Tool.cpp

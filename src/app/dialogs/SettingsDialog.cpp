@@ -18,6 +18,7 @@
 #include "app/dialogs/DialogExec.h"
 #include "app/dialogs/TaskDialog.h"
 #include "app/dialogs/ThemeDialog.h"
+#include "app/dialogs/ThemeGalleryDialog.h"
 #include "app/tools/ToolManager.h"
 #include "core/effects/Effect.h"
 #include "app/widgets/ColorWidgets.h"
@@ -26,11 +27,15 @@
 #include "app/widgets/UnitField.h"
 #include "core/CustomShapes.h"
 #include "app/dialogs/PluginCatalogDialog.h"
+#include "app/dialogs/FeatureSettingsDialog.h"
+#include "app/Updater.h"
+#include "app/widgets/QuickSearch.h"
 #include "app/CustomLanguages.h"
 #include "app/dialogs/LanguageEditorDialog.h"
 #include "core/plugins/PdnBridge.h"
 #include "core/plugins/PluginManager.h"
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QMetaObject>
 #include <QJsonObject>
@@ -63,6 +68,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QRegularExpression>
+#include <QAbstractButton>
+#include <QTextDocumentFragment>
 #include <QMap>
 #include <QLocale>
 #include <QMessageBox>
@@ -181,6 +189,14 @@ AppSettings AppSettings::load()
     a.stripFullHeight = get("stripFullHeight", a.stripFullHeight);
     a.boltBaitEffects = s.value(QStringLiteral("boltBaitEffects")).toStringList();
     a.kaintFeatures = s.value(QStringLiteral("kaintFeatures")).toStringList();
+    a.spotifyArt = s.value(QStringLiteral("spotifyArt"), true).toBool();
+    a.spotifyArtist = s.value(QStringLiteral("spotifyArtist"), true).toBool();
+    a.spotifyButtons = s.value(QStringLiteral("spotifyButtons"), true).toBool();
+    a.spotifyTextWidth = std::clamp(s.value(QStringLiteral("spotifyTextWidth"), 220).toInt(), 60, 600);
+    a.searchMenuBar = s.value(QStringLiteral("searchMenuBar"), true).toBool();
+    a.searchEffects = s.value(QStringLiteral("searchEffects"), true).toBool();
+    a.searchSettings = s.value(QStringLiteral("searchSettings"), true).toBool();
+    a.searchMenus = s.value(QStringLiteral("searchMenus"), false).toBool();
     a.paletteTranslucent = get("paletteTranslucent", a.paletteTranslucent);
     a.panelStyle = std::clamp(get("panelStyle", a.panelStyle), 0, 1);
     a.panelBorder = std::clamp(get("panelBorder", a.panelBorder), 1, 12);
@@ -229,6 +245,7 @@ AppSettings AppSettings::load()
         a.customFrame = false;
     a.titleButtons = buttons < 0 ? defaultButtons : buttons;
     a.titleButtonsLeft = get("titleButtonsLeft", a.titleButtonsLeft);
+    a.titleAlignment = std::clamp(get("titleAlignment", a.titleAlignment), 0, 2);
     a.win7PanelClose = std::clamp(get("win7PanelClose", a.win7PanelClose), 0, 2);
     a.win7ExtendedGlass = get("win7ExtendedGlass", a.win7ExtendedGlass);
     a.uiScale = std::clamp(get("uiScale", a.uiScale), 50, 300);
@@ -243,8 +260,14 @@ AppSettings AppSettings::load()
 #endif
     a.autosaveMinutes = std::clamp(get("autosaveMinutes", a.autosaveMinutes), 0, 120);
     {
-        // Inglés, español, portugués de Brasil o un idioma personalizado que siga instalado.
-        const QString lang = get("language", a.language);
+        // Inglés, español, portugués de Brasil o un idioma personalizado que siga instalado. Sin
+        // elegir (el primer inicio: la intro y la bienvenida), el del sistema; si no es ninguno de
+        // ellos, inglés.
+        const QString system = QLocale::system().name();
+        const QString fallback = system.startsWith(QLatin1String("es"))   ? QStringLiteral("es")
+                                 : system.startsWith(QLatin1String("pt")) ? QStringLiteral("pt_BR")
+                                                                          : a.language;
+        const QString lang = get("language", fallback);
         if (lang.startsWith(QLatin1String("custom:")) && CustomLanguages::find(lang.mid(7)))
             a.language = lang;
         else if (lang == QLatin1String("es") || lang == QLatin1String("pt_BR"))
@@ -273,6 +296,11 @@ AppSettings AppSettings::load()
     a.startTool = get("startupTool", a.startTool);
     a.hideMoveBox = get("hideMoveBox", a.hideMoveBox);
     a.replacePixels = get("replacePixels", a.replacePixels);
+    a.moveContentOnly = get("moveContentOnly", a.moveContentOnly);
+    // 1.3.0: el texto editable pasa a venir activado; quien lo tenía guardado desactivado sin haberlo
+    // elegido (era lo de fábrica) lo recibe activado una vez.
+    a.editableText = s.value(QStringLiteral("defaults130")).toBool() ? get("editableText", a.editableText) : true;
+    a.antialiasPopup = std::clamp(get("antialiasPopup", a.antialiasPopup), 0, 2);
     a.askOnceOnClose = get("askOnceOnClose", a.askOnceOnClose);
     a.gifOpenMode = std::clamp(get("gifOpenMode", a.gifOpenMode), 0, 4);
     a.tabletEraser = get("tabletEraser", a.tabletEraser);
@@ -333,6 +361,14 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("stripFullHeight"), stripFullHeight);
     s.setValue(QStringLiteral("boltBaitEffects"), boltBaitEffects);
     s.setValue(QStringLiteral("kaintFeatures"), kaintFeatures);
+    s.setValue(QStringLiteral("spotifyArt"), spotifyArt);
+    s.setValue(QStringLiteral("spotifyArtist"), spotifyArtist);
+    s.setValue(QStringLiteral("spotifyButtons"), spotifyButtons);
+    s.setValue(QStringLiteral("spotifyTextWidth"), spotifyTextWidth);
+    s.setValue(QStringLiteral("searchMenuBar"), searchMenuBar);
+    s.setValue(QStringLiteral("searchEffects"), searchEffects);
+    s.setValue(QStringLiteral("searchSettings"), searchSettings);
+    s.setValue(QStringLiteral("searchMenus"), searchMenus);
     s.setValue(QStringLiteral("paletteTranslucent"), paletteTranslucent);
     s.remove(QStringLiteral("allPaletteColors"));
     s.setValue(QStringLiteral("panelStyle"), panelStyle);
@@ -352,6 +388,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("titleButtons"), titleButtons);
     s.setValue(QStringLiteral("titleButtonsAuto"), true);
     s.setValue(QStringLiteral("titleButtonsLeft"), titleButtonsLeft);
+    s.setValue(QStringLiteral("titleAlignment"), titleAlignment);
     s.setValue(QStringLiteral("win7PanelClose"), win7PanelClose);
     s.setValue(QStringLiteral("win7ExtendedGlass"), win7ExtendedGlass);
     s.setValue(QStringLiteral("uiScale"), uiScale);
@@ -376,6 +413,10 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("startupTool"), startTool);
     s.setValue(QStringLiteral("hideMoveBox"), hideMoveBox);
     s.setValue(QStringLiteral("replacePixels"), replacePixels);
+    s.setValue(QStringLiteral("moveContentOnly"), moveContentOnly);
+    s.setValue(QStringLiteral("editableText"), editableText);
+    s.setValue(QStringLiteral("defaults130"), true);
+    s.setValue(QStringLiteral("antialiasPopup"), antialiasPopup);
     s.setValue(QStringLiteral("askOnceOnClose"), askOnceOnClose);
     s.setValue(QStringLiteral("gifOpenMode"), gifOpenMode);
     s.setValue(QStringLiteral("tabletEraser"), tabletEraser);
@@ -702,14 +743,9 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
                 [this] { return createKeyboardPage(); });
 
     connect(m_sections, &QListWidget::currentRowChanged, this, [this](int row) {
-        // La de una página que aún no se creó: ahora, en lugar del hueco que la guardaba.
-        if (auto create = m_lazyPages.take(row)) {
-            QWidget* placeholder = m_pages->widget(row);
-            QWidget* page = create();
-            m_pages->insertWidget(row, page);
-            m_pages->removeWidget(placeholder);
-            placeholder->deleteLater();
-        }
+        if (row < 0)
+            return;
+        ensurePage(row);
         m_pages->setCurrentIndex(row);
     });
     m_sections->setCurrentRow(0);
@@ -742,7 +778,20 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
     });
 
     auto* top = new QHBoxLayout;
-    top->addWidget(m_sections);
+    // Barras de búsqueda (sección Kaint de Explorar complementos): buscar entre las opciones.
+    if (m_settings.kaintFeatures.contains(QStringLiteral("search")) && m_settings.searchSettings) {
+        auto* left = new QVBoxLayout;
+        auto* find = new QLineEdit(this);
+        find->setPlaceholderText(tr("Buscar en la configuración…"));
+        find->setClearButtonEnabled(true);
+        find->setFixedWidth(m_sections->width());
+        connect(find, &QLineEdit::textChanged, this, &SettingsDialog::filterSections);
+        left->addWidget(find);
+        left->addWidget(m_sections, 1);
+        top->addLayout(left);
+    } else {
+        top->addWidget(m_sections);
+    }
     top->addWidget(m_pages, 1);
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(top, 1);
@@ -964,6 +1013,12 @@ QWidget* SettingsDialog::createInterfacePage()
     addScheme(tr("Linux Mint oscuro"), Theme::Scheme::MintDark, tr("Mint-Y oscuro."));
     addScheme(tr("elementary OS"), Theme::Scheme::Elementary, tr("El azul arándano de elementary y sus botones redondos."));
     addScheme(tr("elementary OS oscuro"), Theme::Scheme::ElementaryDark, tr("elementary oscuro."));
+    addScheme(tr("macOS Sierra"), Theme::Scheme::MacSierra, tr("El gris claro de macOS Sierra, su azul y los tres botones de colores."));
+    addScheme(tr("macOS Sierra oscuro"), Theme::Scheme::MacSierraDark, tr("macOS Sierra con el modo oscuro."));
+    scheme->insertSeparator(scheme->count());
+    addScheme(tr("ArtCraft"), Theme::Scheme::ArtCraft, tr("El de PhotoCraft: gris pizarra, paneles redondeados y el azul de ArtCraft."));
+    addScheme(tr("ArtCraft Pro (claro)"), Theme::Scheme::ArtCraftLight, tr("El claro de PhotoCraft."));
+    addScheme(tr("Rust"), Theme::Scheme::Rust, tr("Oscuro y cálido, con el naranja óxido."));
     scheme->insertSeparator(scheme->count());
     addScheme(tr("Personalizado"), Theme::Scheme::Custom, tr("Colores, fondo del lienzo y diseño a tu gusto."));
     // Windows 7 Basic no es un tema aparte en la lista: es una opción de Windows 7 (y de su oscuro).
@@ -975,9 +1030,17 @@ QWidget* SettingsDialog::createInterfacePage()
     scheme->setCurrentIndex(std::max(0, scheme->findData(listedScheme(m_settings.colorScheme))));
     auto* customize = new QPushButton(tr("Personalizar…"), page.widget);
     customize->setToolTip(tr("Editar el tema personalizado."));
+    // La lista tiene más temas de los que caben: la barra de desplazamiento siempre a la vista (sin
+    // ella parecía que los de abajo no existían).
+    scheme->setMaxVisibleItems(14);
+    scheme->view()->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    auto* allThemes = new QPushButton(tr("Todos los temas…"), page.widget);
+    allThemes->setToolTip(tr("Los temas de Kaint con una vista previa de cada uno, y tus temas guardados (usar, duplicar, "
+                             "cambiar el nombre, borrar, importar y exportar)."));
     schemeRow->addWidget(new QLabel(tr("Tema:"), page.widget));
     schemeRow->addWidget(scheme);
     schemeRow->addWidget(customize);
+    schemeRow->addWidget(allThemes);
     schemeRow->addStretch();
     page.layout->addLayout(schemeRow);
     // Windows 7 Basic: el de Windows 7 (claro u oscuro) con el marco opaco, sin cristal.
@@ -1659,6 +1722,17 @@ QWidget* SettingsDialog::createInterfacePage()
     recreation->setCurrentIndex(m_settings.windowsVersion == 11 ? 1 : 0);
     titleForm->addRow(tr("Botones de la barra de título:"), buttonsStyle);
     titleForm->addRow(tr("Posición de los botones:"), buttonsSide);
+    auto* titleAlign = new QComboBox(page.widget);
+    titleAlign->addItem(tr("A la izquierda"), 0);
+    titleAlign->addItem(tr("En el centro"), 1);
+    titleAlign->addItem(tr("A la derecha"), 2);
+    titleAlign->setCurrentIndex(std::clamp(m_settings.titleAlignment, 0, 2));
+    titleAlign->setToolTip(tr("Dónde van el icono y el nombre de Kaint en la barra de título."));
+    titleForm->addRow(tr("Posición del icono y el nombre:"), titleAlign);
+    connect(titleAlign, &QComboBox::activated, this, [this, titleAlign](int i) {
+        m_settings.titleAlignment = titleAlign->itemData(i).toInt();
+        changed();
+    });
     titleForm->addRow(tr("Bordes:"), recreation);
     // El grosor del borde de las ventanas flotantes (con los bordes redondeados, también con el
     // aspecto de Paint.NET).
@@ -1818,6 +1892,16 @@ QWidget* SettingsDialog::createInterfacePage()
             return;
         ThemeDialog dlg(this);
         execWithoutDimming(dlg);
+    });
+    connect(allThemes, &QPushButton::clicked, this, [this, scheme, chooseScheme, listedScheme] {
+        ThemeGalleryDialog dlg(m_settings.colorScheme, this);
+        if (dlg.exec() != QDialog::Accepted || dlg.chosenScheme() < 0)
+            return;
+        // Un tema propio ya está en el personalizado: si era el activo, se vuelve a aplicar.
+        if (dlg.chosenScheme() == int(Theme::Scheme::Custom) && m_settings.colorScheme == int(Theme::Scheme::Custom))
+            changed();
+        if (chooseScheme(dlg.chosenScheme()))
+            scheme->setCurrentIndex(std::max(0, scheme->findData(listedScheme(m_settings.colorScheme))));
     });
     connect(language, &QComboBox::activated, this, [this, language](int i) {
         const QString chosen = language->itemData(i).toString();
@@ -2086,6 +2170,23 @@ QWidget* SettingsDialog::createToolsPage(ToolManager* tools)
     startRow->addWidget(startTool);
     startRow->addStretch();
     page.layout->addLayout(startRow);
+    {
+        // El botón de suavizado de la barra de opciones (como en Paint.NET, con un clic en el icono).
+        auto* row = new QHBoxLayout;
+        auto* aa = new QComboBox(page.widget);
+        aa->addItem(tr("Una ventana que aparece y desaparece con cada clic"), 0);
+        aa->addItem(tr("Un menú desplegable"), 1);
+        aa->addItem(tr("Un clic lo activa o desactiva (el menú, en la flecha)"), 2);
+        aa->setCurrentIndex(std::clamp(m_settings.antialiasPopup, 0, 2));
+        connect(aa, &QComboBox::activated, this, [this, aa](int i) {
+            m_settings.antialiasPopup = aa->itemData(i).toInt();
+            changed();
+        });
+        row->addWidget(new QLabel(tr("Botón de suavizado:"), page.widget));
+        row->addWidget(aa);
+        row->addStretch();
+        page.layout->addLayout(row);
+    }
 
     // Pincel avanzado (como Ibis Paint y FireAlpaca): apagado de fábrica; con él, «Avanzado…» en la
     // barra del pincel, la goma y el tampón, y los deslizadores al lado del lienzo.
@@ -2124,6 +2225,12 @@ QWidget* SettingsDialog::createToolsPage(ToolManager* tools)
           &AppSettings::replacePixels,
           tr("Como en Paint.NET: pegar una imagen con transparencia sobre otra en la misma capa deja ese rectángulo "
              "transparente. Desactivado, se mezclan con lo que hay debajo."));
+    check(tr("Sin selección, Mover píxeles toma solo lo que tiene píxeles"), &AppSettings::moveContentOnly,
+          tr("Desactivado (lo predeterminado), con todo seleccionado o sin selección se mueve la capa entera. Activado, "
+             "el recuadro se ajusta al dibujo de la capa."));
+    check(tr("Texto editable: volver a editar el texto con la herramienta Texto al terminarlo"), &AppSettings::editableText,
+          tr("Como en GIMP: Kaint recuerda el texto, su fuente, su tamaño, su color y su posición. Si lo cambias como imagen "
+             "(otra herramienta o un efecto), antes te avisa; al volver a editarlo como texto, se pierde lo hecho como imagen."));
 
     // La rueda del ratón sobre los deslizadores (Dureza, Espaciado, Tolerancia, los de los efectos...).
     page.layout->addWidget(sectionHeader(tr("Rueda del ratón"), page.widget));
@@ -2458,7 +2565,10 @@ QWidget* SettingsDialog::createPluginsPage()
         PluginCatalogDialog dlg(this);
         dlg.setEnabledBuiltins(m_settings.boltBaitEffects);
         dlg.setEnabledFeatures(m_settings.kaintFeatures);
+        dlg.setSettings(&m_settings);
         dlg.exec();
+        if (dlg.optionsChanged())
+            changed();
         if (dlg.enabledBuiltins() != m_settings.boltBaitEffects || dlg.enabledFeatures() != m_settings.kaintFeatures) {
             m_settings.boltBaitEffects = dlg.enabledBuiltins();
             m_settings.kaintFeatures = dlg.enabledFeatures();
@@ -2556,6 +2666,58 @@ void SettingsDialog::schedulePluginRefresh()
     });
 }
 
+void SettingsDialog::ensurePage(int row)
+{
+    // La de una página que aún no se creó: ahora, en lugar del hueco que la guardaba.
+    if (auto create = m_lazyPages.take(row)) {
+        QWidget* placeholder = m_pages->widget(row);
+        const bool current = m_pages->currentIndex() == row;
+        QWidget* page = create();
+        m_pages->insertWidget(row, page);
+        m_pages->removeWidget(placeholder);
+        placeholder->deleteLater();
+        if (current)
+            m_pages->setCurrentIndex(row);
+    }
+}
+
+void SettingsDialog::filterSections(const QString& query)
+{
+    const QString q = query.simplified();
+    int first = -1;
+    for (int row = 0; row < m_sections->count(); ++row) {
+        bool match = true;
+        if (!q.isEmpty()) {
+            if (!m_pageText.contains(row)) {
+                // Todo lo que se lee en la página: etiquetas, casillas, botones, grupos, listas y
+                // las descripciones emergentes.
+                ensurePage(row);
+                QStringList parts{m_sections->item(row)->text()};
+                for (QWidget* w : m_pages->widget(row)->findChildren<QWidget*>()) {
+                    if (auto* l = qobject_cast<QLabel*>(w))
+                        parts << QTextDocumentFragment::fromHtml(l->text()).toPlainText();
+                    else if (auto* b = qobject_cast<QAbstractButton*>(w))
+                        parts << b->text();
+                    else if (auto* g = qobject_cast<QGroupBox*>(w))
+                        parts << g->title();
+                    else if (auto* c = qobject_cast<QComboBox*>(w))
+                        for (int i = 0; i < c->count(); ++i)
+                            parts << c->itemText(i);
+                    if (!w->toolTip().isEmpty())
+                        parts << w->toolTip();
+                }
+                m_pageText.insert(row, parts.join(QLatin1Char(' ')).remove(QLatin1Char('&')));
+            }
+            match = QuickSearch::matches(m_pageText.value(row), q);
+        }
+        m_sections->item(row)->setHidden(!match);
+        if (match && first < 0)
+            first = row;
+    }
+    if (first >= 0 && (m_sections->currentRow() < 0 || m_sections->currentItem()->isHidden()))
+        m_sections->setCurrentRow(first);
+}
+
 void SettingsDialog::refreshPlugins()
 {
     const QTreeWidgetItem* current = m_pluginList->currentItem();
@@ -2565,6 +2727,38 @@ void SettingsDialog::refreshPlugins()
     const QSignalBlocker block(m_pluginList);
     const int scroll = m_pluginList->verticalScrollBar()->value();
     m_pluginList->clear();
+    // Las funciones de Kaint activadas (Spotify Controls, Barras de búsqueda), con un botoncito de
+    // configuración al lado del nombre.
+    for (const QString& feature : std::as_const(m_settings.kaintFeatures)) {
+        if (!FeatureSettings::has(feature))
+            continue;
+        auto* item = new QTreeWidgetItem(m_pluginList);
+        item->setText(1, tr("Kaint"));
+        item->setText(2, tr("Activado"));
+        item->setData(0, Qt::UserRole, QStringLiteral("kaint:") + feature);
+        auto* cell = new QWidget(m_pluginList);
+        auto* h = new QHBoxLayout(cell);
+        h->setContentsMargins(4, 0, 0, 0);
+        h->setSpacing(4);
+        auto* icon = new QLabel(cell);
+        icon->setPixmap(Icons::theme({"plugins", "application-x-addon"}).pixmap(16, 16));
+        h->addWidget(icon);
+        h->addWidget(new QLabel(FeatureSettings::name(feature), cell));
+        auto* configure = new QToolButton(cell);
+        configure->setIcon(Icons::theme({"configure", "settings-configure"}));
+        configure->setIconSize(QSize(14, 14));
+        configure->setAutoRaise(true);
+        configure->setToolTip(tr("Configuración de %1").arg(FeatureSettings::name(feature)));
+        connect(configure, &QToolButton::clicked, this, [this, feature] {
+            if (FeatureSettings::edit(this, feature, m_settings))
+                changed();
+        });
+        h->addWidget(configure);
+        h->addStretch(1);
+        m_pluginList->setItemWidget(item, 0, cell);
+        if (QStringLiteral("kaint:") + feature == selected)
+            m_pluginList->setCurrentItem(item);
+    }
     for (const PluginInfo& p : PluginManager::instance()->plugins()) {
         const bool incompatible =
             !p.pending && p.effects.isEmpty() && p.fileTypes.isEmpty() && p.webOnlyEffects.isEmpty() && !p.errors.isEmpty();
@@ -2663,7 +2857,8 @@ void SettingsDialog::refreshPlugins()
         m_pluginList->setCurrentItem(fallback);
     }
     showPluginDetails();
-    m_openPluginFolder->setEnabled(m_pluginList->currentItem() != nullptr);
+    m_openPluginFolder->setEnabled(m_pluginList->currentItem() != nullptr
+                                   && !m_pluginList->currentItem()->data(0, Qt::UserRole).toString().startsWith(QLatin1String("kaint:")));
     m_pluginList->resizeColumnToContents(1);
     m_pluginList->resizeColumnToContents(2);
     m_pluginList->doItemsLayout();
@@ -2814,6 +3009,15 @@ void SettingsDialog::showPluginDetails()
         return;
     }
     const QString id = item->data(0, Qt::UserRole).toString();
+    if (m_openPluginFolder)
+        m_openPluginFolder->setEnabled(!id.startsWith(QLatin1String("kaint:")));
+    if (id.startsWith(QLatin1String("kaint:"))) {
+        const QString feature = id.mid(6);
+        m_pluginDetails->setPlainText(tr("%1\n\nIncluido en Kaint (sección Kaint de Explorar complementos). Se desactiva desde "
+                                         "Explorar complementos; su configuración, con el botón de al lado del nombre.")
+                                          .arg(FeatureSettings::name(feature)));
+        return;
+    }
     for (const PluginInfo& p : PluginManager::instance()->plugins()) {
         if (p.id != id)
             continue;
@@ -3895,6 +4099,28 @@ QWidget* SettingsDialog::createUpdatesPage()
     auto* now = new QPushButton(tr("Buscar ahora"), page.widget);
     connect(now, &QPushButton::clicked, this, &SettingsDialog::checkUpdatesRequested);
     row->addWidget(now);
+    // «Actualizar ahora» (morado), si la última comprobación encontró una versión más nueva.
+    auto newer = [](const QString& candidate, const QString& current) {
+        auto parts = [](QString v) {
+            v.remove(QRegularExpression(QStringLiteral("^[^0-9]*")));
+            QList<int> out;
+            for (const QString& p : v.split(QRegularExpression(QStringLiteral("[^0-9]+")), Qt::SkipEmptyParts))
+                out << p.toInt();
+            return out;
+        };
+        const QList<int> a = parts(candidate), b = parts(current);
+        for (int i = 0; i < std::max(a.size(), b.size()); ++i)
+            if (a.value(i) != b.value(i))
+                return a.value(i) > b.value(i);
+        return false;
+    };
+    if (!m_settings.latestVersion.isEmpty() && newer(m_settings.latestVersion, QStringLiteral(KAINT_VERSION))) {
+        QPushButton* update = Updater::makeButton(page.widget);
+        update->setText(tr("Actualizar ahora a la %1").arg(m_settings.latestVersion));
+        const QString tag = m_settings.latestVersion;
+        connect(update, &QPushButton::clicked, this, [this, tag] { emit updateNowRequested(tag); });
+        row->addWidget(update);
+    }
     row->addStretch();
     page.layout->addLayout(row);
     auto* beta = new QCheckBox(tr("Buscar también versiones preliminares (beta) de Kaint"), page.widget);

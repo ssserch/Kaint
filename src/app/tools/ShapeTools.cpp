@@ -699,6 +699,19 @@ void ShapesTool::render()
     const bool solid = s.dash == Qt::SolidLine;
     const bool sharp = s.shape == ShapeType::Rectangle;
     QPainterPath outline = solid && w > 0 ? (sharp ? miterOutline(path, w) : solidOutline(path, w)) : QPainterPath();
+    if (sharp && solid && w > 0) {
+        // El contorno tan grueso como el lado más corto (un rectángulo estrecho con un pincel ancho):
+        // lo de dentro queda sin ancho y las esquinas en punta de una vuelta de 180° salían disparadas
+        // muy lejos del cuadro (una barra mucho más alta que la forma). El contorno llena el cuadro.
+        const QRectF local = m_box.localRect().normalized();
+        const QTransform& t = m_box.transform();
+        const qreal sx = std::hypot(t.m11(), t.m12()), sy = std::hypot(t.m21(), t.m22());
+        if (w >= std::min(local.width() * sx, local.height() * sy) - 1e-6) {
+            QPainterPath full;
+            full.addRect(local);
+            outline = t.map(full);
+        }
+    }
     // Elipse de 1 px sin suavizado (sin girar): píxel a píxel y simétrica, como en Paint.NET 5.2
     // (con el contorno de Qt, alguna salía un píxel torcida).
     if (s.shape == ShapeType::Ellipse && !s.antialias && solid && w > 0 && w <= 1.0 && m_box.transform().type() <= QTransform::TxScale)

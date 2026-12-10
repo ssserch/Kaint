@@ -1237,6 +1237,18 @@ Spec linuxDesktop(const QString& desktop, bool dark)
     else if (desktop == QLatin1String("cachyos"))
         // CachyOS (su KDE): gris oscuro algo morado, la cabecera algo más clara y el turquesa de su logo.
         c = Colors{0x1fbf9f, 0x2b2934, 0x31363a, 0x232129, 0xeff0f1, 0x3a3845, 0x4a4757, 0x1d1c24, "Noto Sans", 4};
+    else if (desktop == QLatin1String("macos"))
+        // macOS Sierra: el gris claro de sus ventanas (o el oscuro de su modo oscuro), el azul de
+        // sus controles y San Francisco (o Helvetica).
+        c = dark ? Colors{0x0a84ff, 0x323232, 0x3a3a3a, 0x1e1e1e, 0xececec, 0x4a4a4a, 0x545454, 0x262626, "SF Pro Text", 5}
+                 : Colors{0x0a6fe0, 0xececec, 0xe2e2e2, 0xffffff, 0x262626, 0xfdfdfd, 0xc4c4c4, 0xbdbdbd, "SF Pro Text", 5};
+    else if (desktop == QLatin1String("artcraft"))
+        // Los de PhotoCraft: ArtCraft (gris pizarra con los paneles redondeados) y Pro (claro).
+        c = dark ? Colors{0x4b8ef7, 0x22262c, 0x2b3038, 0x1a1d22, 0xd7dbe0, 0x353b44, 0x3e4550, 0x16181c, "Inter", 6}
+                 : Colors{0x2f74e0, 0xf0f1f3, 0xe3e5e9, 0xffffff, 0x23262b, 0xfafafb, 0xc9ccd2, 0xc6c9ce, "Inter", 6};
+    else if (desktop == QLatin1String("rust"))
+        // Rust: el oscuro cálido de Claude con el naranja óxido.
+        c = Colors{0xd97757, 0x262624, 0x30302e, 0x1f1e1d, 0xf5f4ef, 0x3a3936, 0x4a4844, 0x1a1918, "Inter", 8};
     else if (desktop == QLatin1String("elementary"))
         c = dark ? Colors{0x3689e6, 0x333333, 0x2b2b2b, 0x292929, 0xfafafa, 0x404040, 0x4d4d4d, 0x1f1f1f, "Inter", 4}
                  : Colors{0x3689e6, 0xfafafa, 0xf0f0f0, 0xffffff, 0x333333, 0xfafafa, 0xc3c3c3, 0xcfcfcf, "Inter", 4};
@@ -2444,6 +2456,12 @@ void apply(Scheme scheme)
         g_active = linuxDesktop(QStringLiteral("elementary"), scheme == Scheme::ElementaryDark);
     else if (scheme == Scheme::CachyOS)
         g_active = linuxDesktop(QStringLiteral("cachyos"), true);
+    else if (scheme == Scheme::MacSierra || scheme == Scheme::MacSierraDark)
+        g_active = linuxDesktop(QStringLiteral("macos"), scheme == Scheme::MacSierraDark);
+    else if (scheme == Scheme::ArtCraft || scheme == Scheme::ArtCraftLight)
+        g_active = linuxDesktop(QStringLiteral("artcraft"), scheme == Scheme::ArtCraft);
+    else if (scheme == Scheme::Rust)
+        g_active = linuxDesktop(QStringLiteral("rust"), true);
     else if (scheme == Scheme::Blue)
         g_active = withTitleBarColor(blue(), g_titleBar);
     else
@@ -2564,6 +2582,63 @@ bool needsRestart(Scheme scheme)
 Scheme current()
 {
     return g_current;
+}
+
+Spec specFor(Scheme scheme)
+{
+    switch (scheme) {
+    case Scheme::Custom:
+        return resolved(custom());
+    case Scheme::Kde:
+        return g_current == Scheme::Kde ? fromPalette(QApplication::palette()) : preset(systemPrefersDark());
+    case Scheme::Windows98:
+        return windows98();
+    case Scheme::Windows98Alt:
+        return windows98Alt();
+    case Scheme::WindowsXP:
+        return windowsXP();
+    case Scheme::Windows7:
+        return withWin7Glass(windows7(), g_win7Glass);
+    case Scheme::Windows7Dark:
+        return withWin7Glass(windows7Dark(), g_win7Glass);
+    case Scheme::Windows7Basic:
+    case Scheme::Windows7BasicDark:
+        return withWin7Glass(windows7Basic(scheme == Scheme::Windows7BasicDark), g_win7Glass);
+    case Scheme::Windows8:
+    case Scheme::Windows8Dark:
+        return windows8(scheme == Scheme::Windows8Dark, g_win8Color);
+    case Scheme::Ubuntu:
+    case Scheme::UbuntuDark:
+        return linuxDesktop(QStringLiteral("yaru"), scheme == Scheme::UbuntuDark);
+    case Scheme::Gnome:
+    case Scheme::GnomeDark:
+        return linuxDesktop(QStringLiteral("adwaita"), scheme == Scheme::GnomeDark);
+    case Scheme::Mint:
+    case Scheme::MintDark:
+        return linuxDesktop(QStringLiteral("mint"), scheme == Scheme::MintDark);
+    case Scheme::Elementary:
+    case Scheme::ElementaryDark:
+        return linuxDesktop(QStringLiteral("elementary"), scheme == Scheme::ElementaryDark);
+    case Scheme::CachyOS:
+        return linuxDesktop(QStringLiteral("cachyos"), true);
+    case Scheme::MacSierra:
+    case Scheme::MacSierraDark:
+        return linuxDesktop(QStringLiteral("macos"), scheme == Scheme::MacSierraDark);
+    case Scheme::ArtCraft:
+    case Scheme::ArtCraftLight:
+        return linuxDesktop(QStringLiteral("artcraft"), scheme == Scheme::ArtCraft);
+    case Scheme::Rust:
+        return linuxDesktop(QStringLiteral("rust"), true);
+    case Scheme::Blue:
+        return blue();
+    case Scheme::Dark:
+        return preset(true);
+    case Scheme::Light:
+        return preset(false);
+    case Scheme::System:
+        break;
+    }
+    return preset(systemPrefersDark());
 }
 
 Spec active()

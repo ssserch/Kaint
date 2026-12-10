@@ -4,11 +4,14 @@
 #include "app/GifMotion.h"
 
 #include "app/Icons.h"
+#include "app/tools/TextTool.h"
+#include "core/BlendMode.h"
 #include "core/Commands.h"
 #include "core/Document.h"
 #include "core/Gif.h"
 #include "core/ImageIO.h"
 #include "core/Layer.h"
+#include "core/Motion.h"
 #include "core/Raster.h"
 
 #include <QApplication>
@@ -17,6 +20,9 @@
 #include <QDataStream>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDialog>
+#include <QColorDialog>
 #include <QDrag>
 #include <QDoubleSpinBox>
 #include <QDragEnterEvent>
@@ -27,6 +33,7 @@
 #include <QGridLayout>
 #include <QGuiApplication>
 #include <QFontDatabase>
+#include <QHash>
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QInputDialog>
@@ -48,6 +55,7 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QTabWidget>
+#include <QToolBar>
 #include <QToolButton>
 #include <QUndoStack>
 #include <QVBoxLayout>
@@ -68,6 +76,9 @@ namespace GifEdit {
 namespace {
 
 constexpr int kDefaultDelay = 100;
+// La pista de la capa que queda al quitar todos los fotogramas (una imagen necesita al menos una
+// capa): una transparente que la línea de tiempo no cuenta. Lo que se añade después la sustituye.
+constexpr int kEmptyTrack = -1;
 // Las pistas de audio, debajo de las de los fotogramas (con una franja con su nombre entre unas y
 // otras).
 constexpr int kAudioHeight = 54;
@@ -334,6 +345,40 @@ void MediaList::dropEvent(QDropEvent* e)
 // Vista previa
 // ---------------------------------------------------------------------------
 
+// Lo que se ve de un fotograma (sus píxeles no transparentes); todo si no hay nada. Se guarda por
+// imagen: la vista previa lo pide en cada repintado.
+QRect visibleBounds(const QImage& image)
+{
+    static QHash<qint64, QRect> cache;
+    const auto found = cache.constFind(image.cacheKey());
+    if (found != cache.constEnd())
+        return *found;
+    int x0 = image.width(), y0 = image.height(), x1 = -1, y1 = -1;
+    if (image.hasAlphaChannel() && image.depth() == 32) {
+        for (int y = 0; y < image.height(); ++y) {
+            const auto* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+            int first = -1, last = -1;
+            for (int x = 0; x < image.width(); ++x)
+                if (qAlpha(line[x]) > 8) {
+                    if (first < 0)
+                        first = x;
+                    last = x;
+                }
+            if (first < 0)
+                continue;
+            x0 = std::min(x0, first);
+            x1 = std::max(x1, last);
+            y0 = std::min(y0, y);
+            y1 = y;
+        }
+    }
+    const QRect r = x1 < 0 ? image.rect() : QRect(QPoint(x0, y0), QPoint(x1, y1)).adjusted(-2, -2, 2, 2).intersected(image.rect());
+    if (cache.size() > 256)
+        cache.clear();
+    cache.insert(image.cacheKey(), r);
+    return r;
+}
+
 class Preview : public QWidget {
 public:
     explicit Preview(GifEditor* editor, QWidget* parent)
@@ -523,7 +568,14 @@ private:
     {
         // (Con lo mismo con lo que se dibuja la imagen: si no, el cuadro iba por delante de ella.)
         const Motion::Transform tr = m_editor->shownTransform(m_editor->selectedFrame());
-        const QRectF r(QPointF(0, 0), QSizeF(frameSize()));
+        // Con el tamaño, el cuadro es el de lo que se ve (un texto: el del texto); al deformar o
+        // inclinar, el de toda la imagen (sus esquinas son las que se mueven).
+        QRectF r(QPointF(0, 0), QSizeF(frameSize()));
+        const Document* doc = m_editor->document();
+        const int frame = m_editor->selectedFrame();
+        if (m_mode == Mode::Normal && doc && frame >= 0 && frame < doc->layerCount()
+            && doc->layer(frame)->image.size() == frameSize())
+            r = QRectF(visibleBounds(doc->layer(frame)->image));
         const QTransform m = Motion::matrix(frameSize(), tr) * imageToWidget();
         return QPolygonF{m.map(r.topLeft()), m.map(r.topRight()), m.map(r.bottomRight()), m.map(r.bottomLeft())};
     }
@@ -2628,14 +2680,24 @@ void GifEditor::buildUi()
     exportButton->setToolTip(tr("Guarda la animación como GIF, con la configuración de siempre (paleta, duración, "
                                 "repeticiones, efectos...). En la flecha, otros formatos: PNG animado, WebP animado y vídeo "
                                 "MP4 o WebM."));
-    connect(exportButton, &QToolButton::clicked, this, [this] { emit exportRequested(QStringLiteral("gif")); });
+    connect(exportButton, &QToolButton::clicked, this, [this] {
+        if (frameCount() == 0)
+            QApplication::beep();
+        else
+            emit exportRequested(QStringLiteral("gif"));
+    });
     auto* exportMenu = new QMenu(exportButton);
     for (const auto& [format, text] : {std::pair{QStringLiteral("gif"), tr("GIF...")},
                                        std::pair{QStringLiteral("apng"), tr("PNG animado (APNG)...")},
                                        std::pair{QStringLiteral("webp"), tr("WebP animado...")},
                                        std::pair{QStringLiteral("mp4"), tr("Vídeo MP4...")},
                                        std::pair{QStringLiteral("webm"), tr("Vídeo WebM...")}})
-        exportMenu->addAction(text, this, [this, format] { emit exportRequested(format); });
+        exportMenu->addAction(text, this, [this, format] {
+            if (frameCount() == 0)
+                QApplication::beep();
+            else
+                emit exportRequested(format);
+        });
     exportButton->setMenu(exportMenu);
     // Cuánto pesará el GIF y cuánto dura, con una barrita que avisa si pesa demasiado.
     m_sizeMeter = new GifEdit::SizeMeter(this);
@@ -2814,8 +2876,14 @@ void GifEditor::buildUi()
     auto* timelineLayout = new QVBoxLayout(timelineBox);
     timelineLayout->setContentsMargins(6, 6, 6, 6);
     timelineLayout->setSpacing(6);
-    auto* bar = new QHBoxLayout;
-    bar->setSpacing(4);
+    // En una barra de herramientas: lo que no cabe (con la ventana estrecha) va a su menú «»», en vez de
+    // obligar a la ventana a ser tan ancha como todos los botones juntos.
+    auto* bar = new QToolBar(timelineBox);
+    bar->setObjectName(QStringLiteral("gifTimelineBar"));
+    bar->setMovable(false);
+    bar->setFloatable(false);
+    bar->setIconSize(QSize(20, 20));
+    bar->setStyleSheet(QStringLiteral("QToolBar#gifTimelineBar { border: none; background: transparent; spacing: 4px; }"));
     auto tool = [this, timelineBox](std::initializer_list<const char*> icons, const QString& text, const QString& tip, auto fn,
                                     bool frame) {
         auto* b = new QToolButton(timelineBox);
@@ -2831,14 +2899,7 @@ void GifEditor::buildUi()
             m_frameButtons << b;
         return b;
     };
-    auto separator = [timelineBox, bar] {
-        auto* line = new QFrame(timelineBox);
-        line->setFrameShape(QFrame::VLine);
-        line->setFrameShadow(QFrame::Sunken);
-        bar->addSpacing(4);
-        bar->addWidget(line);
-        bar->addSpacing(4);
-    };
+    auto separator = [bar] { bar->addSeparator(); };
     bar->addWidget(tool({"edit-undo"}, {}, tr("Deshacer (Ctrl+Z)"), [this] { emit undoRequested(); }, false));
     bar->addWidget(tool({"edit-redo"}, {}, tr("Rehacer (Ctrl+Y)"), [this] { emit redoRequested(); }, false));
     separator();
@@ -2901,6 +2962,23 @@ void GifEditor::buildUi()
     bar->addWidget(tool({"list-add"}, tr("Pista"), tr("Añade una pista encima de las demás (lo de las pistas de arriba se ve "
                                                      "encima)"),
                         [this] { addTrack(); }, false));
+    bar->addWidget(tool({"insert-text", "draw-text"}, tr("Texto"),
+                        tr("Añade un texto en una pista nueva, en el cabezal (títulos, subtítulos...)"),
+                        [this] { addTextClip(); }, false));
+    bar->addWidget(tool({"edit-cut", "transform-crop"}, tr("Dividir"),
+                        tr("Corta el clip de la pista elegida en dos por el cabezal (S)"), [this] { splitAtPlayhead(); }, true));
+    {
+        QToolButton* effects = tool({"tools-wizard", "games-config-options"}, tr("Efectos"),
+                                    tr("Fundidos, filtros de color y modo de fusión de los clips elegidos"), [] {}, true);
+        effects->setPopupMode(QToolButton::InstantPopup);
+        auto* menu = new QMenu(effects);
+        connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+            menu->clear();
+            addEffectsMenu(menu, selectedFrames());
+        });
+        effects->setMenu(menu);
+        bar->addWidget(effects);
+    }
     bar->addWidget(tool({"audio-x-generic", "media-playback-start"}, tr("Audio"),
                         tr("Añade un archivo de audio (MP3, WAV, OGG, FLAC...) para los vídeos exportados. También se puede "
                            "arrastrar a la línea de tiempo."),
@@ -2914,7 +2992,11 @@ void GifEditor::buildUi()
     m_magnet->setCheckable(true);
     m_magnet->setChecked(QSettings().value(QStringLiteral("gifEditor/magnet"), true).toBool());
     bar->addWidget(m_magnet);
-    bar->addStretch(1);
+    {
+        auto* stretch = new QWidget(bar);
+        stretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        bar->addWidget(stretch);
+    }
     bar->addWidget(new QLabel(tr("Zum:"), timelineBox));
     m_zoom = new QSlider(Qt::Horizontal, timelineBox);
     m_zoom->setRange(20, 6000);
@@ -2922,7 +3004,7 @@ void GifEditor::buildUi()
     m_zoom->setFixedWidth(160);
     m_zoom->setToolTip(tr("Zum de la línea de tiempo (también con Ctrl y la rueda)"));
     bar->addWidget(m_zoom);
-    timelineLayout->addLayout(bar);
+    timelineLayout->addWidget(bar);
 
     m_timelineScroll = new QScrollArea(timelineBox);
     m_timelineScroll->setWidgetResizable(false);
@@ -3183,17 +3265,19 @@ void GifEditor::importFiles(const QStringList& paths)
 
 int GifEditor::frameCount() const
 {
-    return m_doc ? m_doc->layerCount() : 0;
+    if (!m_doc || (m_doc->layerCount() == 1 && m_doc->layer(0)->props.track == kEmptyTrack))
+        return 0;
+    return m_doc->layerCount();
 }
 
 int GifEditor::selectedFrame() const
 {
-    return m_doc && m_doc->layerCount() > 0 ? m_doc->activeIndex() : -1;
+    return frameCount() > 0 ? m_doc->activeIndex() : -1;
 }
 
 void GifEditor::selectFrame(int index)
 {
-    if (!m_doc || index < 0 || index >= m_doc->layerCount())
+    if (!m_doc || index < 0 || index >= frameCount())
         return;
     m_extraSelection.clear();
     if (index != m_doc->activeIndex())
@@ -3662,15 +3746,16 @@ QImage GifEditor::shownImage() const
         return frameImage(frame);
     }
     // Las pistas, de la de abajo (la 1) a la de arriba, con lo que toca en el cabezal.
-    QImage canvas(m_doc->size(), QImage::Format_ARGB32_Premultiplied);
-    canvas.fill(Qt::transparent);
-    QPainter p(&canvas);
+    // (Con la opacidad y el modo de fusión de cada clip, como al exportar.)
+    QImage canvas(m_doc->size(), kLayerFormat);
+    canvas.fill(kTransparent);
     for (int k = 0; k < trackCount(); ++k) {
         const int frame = frameAtTrack(k, m_time);
-        if (frame >= 0 && !frameHidden(frame))
-            p.drawImage(0, 0, frameImageAt(frame, m_time));
+        if (frame >= 0 && !frameHidden(frame)) {
+            const LayerProps& props = m_doc->layer(frame)->props;
+            blendImage(canvas, QPoint(0, 0), frameImageAt(frame, m_time).convertToFormat(kLayerFormat), props.blend, props.opacity);
+        }
     }
-    p.end();
     return canvas;
 }
 
@@ -3752,7 +3837,7 @@ QImage GifEditor::frameImageAt(int index, int time) const
 
 void GifEditor::updateState()
 {
-    const bool has = m_doc && m_doc->layerCount() > 0;
+    const bool has = frameCount() > 0;
     m_title->setText(m_doc ? tr("Editor de GIF: %1").arg(m_doc->displayName()) : tr("Editor de GIF"));
     const int index = selectedFrame();
     m_preview->setImage(has ? shownImage() : QImage());
@@ -3839,11 +3924,27 @@ void GifEditor::applyFrames(const QList<LayerPtr>& layers, const QList<LayerProp
     const DocumentState before = DocumentState::capture(m_doc);
     DocumentState after = before;
     after.layers = layers;
-    after.images.clear();
-    for (const LayerPtr& l : layers)
-        after.images << l->image;
     after.props = props;
-    after.active = std::clamp(active, 0, std::max(0, int(layers.size()) - 1));
+    // Sin fotogramas había una capa vacía: con lo que se añade, sobra.
+    if (after.layers.size() > 1)
+        for (int i = int(after.layers.size()) - 1; i >= 0; --i)
+            if (after.props[i].track == kEmptyTrack) {
+                after.layers.removeAt(i);
+                after.props.removeAt(i);
+                if (active > i)
+                    --active;
+            }
+    // Y sin ninguno, la vacía.
+    if (after.layers.isEmpty()) {
+        auto empty = std::make_shared<Layer>(tr("Vacío"), m_doc->size());
+        empty->props.track = kEmptyTrack;
+        after.layers << empty;
+        after.props << empty->props;
+    }
+    after.images.clear();
+    for (const LayerPtr& l : std::as_const(after.layers))
+        after.images << l->image;
+    after.active = std::clamp(active, 0, std::max(0, int(after.layers.size()) - 1));
     HistoryIcons::registerIcon(text, icon);
     // Como paso del editor de GIF (su historial lo muestra; el del editor de imágenes, no).
     auto* step = new GifEditCommand(text);
@@ -4094,20 +4195,17 @@ void GifEditor::setAllDelays(int delayMs)
 
 void GifEditor::removeFrame(int index)
 {
-    if (!m_doc || index < 0 || index >= m_doc->layerCount())
+    if (!m_doc || index < 0 || index >= frameCount())
         return;
-    // Una imagen necesita al menos una capa.
-    if (m_doc->layerCount() == 1) {
-        QApplication::beep();
-        return;
-    }
+    // (El último también: queda la línea de tiempo vacía; applyFrames pone la capa vacía.)
     QList<LayerPtr> layers = m_doc->layers();
     QList<LayerProps> props;
     for (const LayerPtr& l : std::as_const(layers))
         props << l->props;
     layers.removeAt(index);
     props.removeAt(index);
-    applyFrames(layers, props, std::min(index, int(layers.size()) - 1), tr("Eliminar fotograma"), QStringLiteral("edit-delete"));
+    applyFrames(layers, props, std::max(0, std::min(index, int(layers.size()) - 1)), tr("Eliminar fotograma"),
+                QStringLiteral("edit-delete"));
 }
 
 void GifEditor::duplicateFrame(int index)
@@ -4147,6 +4245,82 @@ Motion::Clip GifEditor::motion(int index) const
     if (!m_doc || index < 0 || index >= m_doc->layerCount() || !m_doc->layer(index)->props.motion)
         return Motion::Clip();
     return *m_doc->layer(index)->props.motion;
+}
+
+QImage GifEditor::renderText(const GifText& t, QSize size)
+{
+    QImage image(size, kPremulFormat);
+    image.fill(Qt::transparent);
+    QPainter p(&image);
+    p.setRenderHint(QPainter::Antialiasing);
+    QFont font = t.family.isEmpty() ? QApplication::font() : QFont(t.family);
+    font.setPixelSize(std::max(1, t.size));
+    font.setBold(t.bold);
+    QPainterPath path;
+    const QFontMetricsF fm(font);
+    // (Una barra invertida y una n, «\n», parten la línea: el cuadro de texto es de una sola.)
+    const QStringList lines = t.text.split(QRegularExpression(QStringLiteral("\n|\\\\n")));
+    const double lineHeight = fm.lineSpacing();
+    double y = (image.height() - lineHeight * lines.size()) / 2;
+    for (const QString& line : lines) {
+        path.addText((image.width() - fm.horizontalAdvance(line)) / 2, y + fm.ascent(), font, line);
+        y += lineHeight;
+    }
+    if (t.outline)
+        p.strokePath(path, QPen(Qt::black, std::max(1.0, t.size / 8.0), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.fillPath(path, t.color);
+    p.end();
+    return image.convertToFormat(kLayerFormat);
+}
+
+const GifText* GifEditor::frameText(int index) const
+{
+    if (!m_doc || index < 0 || index >= frameCount())
+        return nullptr;
+    return m_doc->layer(index)->props.gifText.get();
+}
+
+bool GifEditor::textIntact(const Layer* layer, QSize size)
+{
+    if (!layer || !layer->props.gifText || layer->image.size() != size)
+        return false;
+    // (Con un margen: al guardar con transparencia, los bordes suaves se redondean.)
+    const QImage a = layer->image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    const QImage b = renderText(*layer->props.gifText, size).convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    for (int y = 0; y < a.height(); ++y) {
+        const uchar* p = a.constScanLine(y);
+        const uchar* q = b.constScanLine(y);
+        for (int i = 0; i < a.width() * 4; ++i)
+            if (std::abs(int(p[i]) - int(q[i])) > 3)
+                return false;
+    }
+    return true;
+}
+
+void GifEditor::setFrameText(int index, const GifText& text)
+{
+    const GifText* before = frameText(index);
+    if (!before || *before == text || text.text.trimmed().isEmpty())
+        return;
+    // Como en GIMP: si se cambió como imagen, al editarlo como texto se pierde; antes, el aviso.
+    if (!textIntact(m_doc->layer(index), m_doc->size()) && !TextTool::confirmTextReedit(this)) {
+        updateState();
+        return;
+    }
+    const int time = m_time;
+    QList<LayerPtr> layers = m_doc->layers();
+    QList<LayerProps> props;
+    for (const LayerPtr& l : std::as_const(layers))
+        props << l->props;
+    LayerProps& p = props[index];
+    p.gifText = std::make_shared<const GifText>(text);
+    p.name = Gif::nameWithDelay(tr("Texto: %1").arg(text.text.left(24)), frameDelay(index));
+    auto layer = std::make_shared<Layer>(p.name, renderText(text, m_doc->size()));
+    layer->props = p;
+    layers[index] = layer;
+    applyFrames(layers, props, index, tr("Cambiar el texto"), QStringLiteral("insert-text"));
+    m_time = time;
+    updateState();
 }
 
 void GifEditor::setMotion(int index, const Motion::Clip& clip, const QString& text)
@@ -4450,11 +4624,6 @@ void GifEditor::removeFrames(const QList<int>& indexes)
         removeFrame(indexes.first());
         return;
     }
-    // Una imagen necesita al menos una capa.
-    if (indexes.size() >= m_doc->layerCount()) {
-        QApplication::beep();
-        return;
-    }
     QList<LayerPtr> layers;
     QList<LayerProps> props;
     for (int i = 0; i < m_doc->layerCount(); ++i)
@@ -4463,7 +4632,8 @@ void GifEditor::removeFrames(const QList<int>& indexes)
             props << m_doc->layers()[i]->props;
         }
     const int first = *std::min_element(indexes.begin(), indexes.end());
-    applyFrames(layers, props, std::min(first, int(layers.size()) - 1), tr("Eliminar fotogramas"), QStringLiteral("edit-delete"));
+    applyFrames(layers, props, std::max(0, std::min(first, int(layers.size()) - 1)), tr("Eliminar fotogramas"),
+                QStringLiteral("edit-delete"));
 }
 
 void GifEditor::duplicateFrames(const QList<int>& indexes)
@@ -4657,6 +4827,352 @@ void GifEditor::editDelay(int index)
         setFrameDelay(index, value);
 }
 
+// --- Editor de vídeo: texto, dividir y efectos de los clips -------------------------------------
+
+namespace {
+
+// Los filtros de color de los clips (en el orden del menú).
+enum ClipFilter { FilterGray = 0, FilterSepia, FilterInvert, FilterBlur, FilterBrighter, FilterDarker, FilterContrast, FilterSaturate };
+
+QImage filteredClip(const QImage& source, int filter)
+{
+    QImage img = source.convertToFormat(kLayerFormat);
+    if (filter == FilterBlur) {
+        // Desenfoque de caja en dos pasadas (horizontal y vertical), radio según el tamaño.
+        const int r = std::max(1, std::min(img.width(), img.height()) / 160);
+        for (int pass = 0; pass < 2; ++pass) {
+            const QImage src = img.convertToFormat(kPremulFormat);
+            QImage dst(src.size(), kPremulFormat);
+            const int w = src.width(), h = src.height();
+            const int outer = pass == 0 ? h : w, inner = pass == 0 ? w : h;
+            for (int o = 0; o < outer; ++o) {
+                auto at = [&](int i) -> QRgb {
+                    i = std::clamp(i, 0, inner - 1);
+                    return pass == 0 ? reinterpret_cast<const QRgb*>(src.constScanLine(o))[i]
+                                     : reinterpret_cast<const QRgb*>(src.constScanLine(i))[o];
+                };
+                int sa = 0, sr = 0, sg = 0, sb = 0;
+                for (int i = -r; i <= r; ++i) {
+                    const QRgb c = at(i);
+                    sa += qAlpha(c); sr += qRed(c); sg += qGreen(c); sb += qBlue(c);
+                }
+                const int n = 2 * r + 1;
+                for (int i = 0; i < inner; ++i) {
+                    const QRgb c = qRgba(sr / n, sg / n, sb / n, sa / n);
+                    if (pass == 0)
+                        reinterpret_cast<QRgb*>(dst.scanLine(o))[i] = c;
+                    else
+                        reinterpret_cast<QRgb*>(dst.scanLine(i))[o] = c;
+                    const QRgb in = at(i + r + 1), out = at(i - r);
+                    sa += qAlpha(in) - qAlpha(out); sr += qRed(in) - qRed(out);
+                    sg += qGreen(in) - qGreen(out); sb += qBlue(in) - qBlue(out);
+                }
+            }
+            img = dst.convertToFormat(kLayerFormat);
+        }
+        return img;
+    }
+    for (int y = 0; y < img.height(); ++y) {
+        QRgb* row = reinterpret_cast<QRgb*>(img.scanLine(y));
+        for (int x = 0; x < img.width(); ++x) {
+            const QRgb c = row[x];
+            int r = qRed(c), g = qGreen(c), b = qBlue(c);
+            const int gray = (r * 299 + g * 587 + b * 114) / 1000;
+            switch (filter) {
+            case FilterGray: r = g = b = gray; break;
+            case FilterSepia:
+                r = std::min(255, (r * 393 + g * 769 + b * 189) / 1000);
+                g = std::min(255, (r * 349 + g * 686 + b * 168) / 1000);
+                b = std::min(255, (qRed(c) * 272 + qGreen(c) * 534 + qBlue(c) * 131) / 1000);
+                break;
+            case FilterInvert: r = 255 - r; g = 255 - g; b = 255 - b; break;
+            case FilterBrighter: r = std::min(255, r + 32); g = std::min(255, g + 32); b = std::min(255, b + 32); break;
+            case FilterDarker: r = std::max(0, r - 32); g = std::max(0, g - 32); b = std::max(0, b - 32); break;
+            case FilterContrast:
+                r = std::clamp((r - 128) * 5 / 4 + 128, 0, 255);
+                g = std::clamp((g - 128) * 5 / 4 + 128, 0, 255);
+                b = std::clamp((b - 128) * 5 / 4 + 128, 0, 255);
+                break;
+            case FilterSaturate:
+                r = std::clamp(gray + (r - gray) * 3 / 2, 0, 255);
+                g = std::clamp(gray + (g - gray) * 3 / 2, 0, 255);
+                b = std::clamp(gray + (b - gray) * 3 / 2, 0, 255);
+                break;
+            default: break;
+            }
+            row[x] = qRgba(r, g, b, qAlpha(c));
+        }
+    }
+    return img;
+}
+
+// La mitad de una animación por puntos clave al cortar el clip en 'at' (ms dentro del clip): la
+// primera acaba con el valor que había en el corte; la segunda empieza con él.
+Motion::Clip splitMotion(const Motion::Clip& clip, int at, bool second)
+{
+    Motion::Clip out = clip;
+    for (int p = 0; p < Motion::PropCount; ++p) {
+        const Motion::Track& source = clip.tracks[p];
+        if (!source.animated())
+            continue;
+        Motion::Track& t = out.tracks[p];
+        const double value = source.value(at);
+        t.keys.clear();
+        for (Motion::Key k : source.keys) {
+            if (second && k.t > at) {
+                k.t -= at;
+                t.keys << k;
+            } else if (!second && k.t < at) {
+                t.keys << k;
+            }
+        }
+        t.setKey(second ? 0 : at, value);
+    }
+    return out;
+}
+
+} // namespace
+
+void GifEditor::addTextClip()
+{
+    if (!m_doc)
+        return;
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Añadir texto"));
+    auto* form = new QGridLayout(&dlg);
+    auto* text = new QLineEdit(tr("Texto"), &dlg);
+    auto* size = new QSpinBox(&dlg);
+    size->setRange(4, 2000);
+    size->setValue(std::max(8, m_doc->size().height() / 10));
+    size->setSuffix(tr(" px"));
+    auto* bold = new QCheckBox(tr("Negrita"), &dlg);
+    bold->setChecked(true);
+    auto* outline = new QCheckBox(tr("Borde negro"), &dlg);
+    outline->setChecked(true);
+    QColor color = Qt::white;
+    auto* colorButton = new QPushButton(&dlg);
+    auto syncColor = [colorButton, &color] {
+        QPixmap pm(32, 16);
+        pm.fill(color);
+        colorButton->setIcon(QIcon(pm));
+        colorButton->setText(color.name());
+    };
+    syncColor();
+    connect(colorButton, &QPushButton::clicked, &dlg, [&] {
+        const QColor c = QColorDialog::getColor(color, &dlg, tr("Color del texto"));
+        if (c.isValid()) {
+            color = c;
+            syncColor();
+        }
+    });
+    auto* place = new QComboBox(&dlg);
+    place->addItems({tr("Arriba"), tr("En el centro"), tr("Abajo")});
+    place->setCurrentIndex(1);
+    auto* seconds = new QDoubleSpinBox(&dlg);
+    seconds->setRange(0.1, 600);
+    seconds->setDecimals(1);
+    seconds->setValue(2.0);
+    seconds->setSuffix(tr(" s"));
+    int row = 0;
+    form->addWidget(new QLabel(tr("Texto:"), &dlg), row, 0);
+    form->addWidget(text, row++, 1);
+    form->addWidget(new QLabel(tr("Tamaño:"), &dlg), row, 0);
+    form->addWidget(size, row++, 1);
+    form->addWidget(new QLabel(tr("Color:"), &dlg), row, 0);
+    form->addWidget(colorButton, row++, 1);
+    form->addWidget(bold, row++, 1);
+    form->addWidget(outline, row++, 1);
+    form->addWidget(new QLabel(tr("Posición:"), &dlg), row, 0);
+    form->addWidget(place, row++, 1);
+    form->addWidget(new QLabel(tr("Duración:"), &dlg), row, 0);
+    form->addWidget(seconds, row++, 1);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    form->addWidget(buttons, row, 0, 1, 2);
+    text->selectAll();
+    if (dlg.exec() != QDialog::Accepted || text->text().trimmed().isEmpty())
+        return;
+    // El texto, en una imagen transparente del tamaño del lienzo, centrado: su cuadro (el de lo que
+    // se ve) es el del texto y gira y cambia de tamaño alrededor de su centro. Arriba o abajo, con su
+    // posición (Y) de la animación. Se guarda con la capa para poder cambiarlo después.
+    GifText gifText;
+    gifText.text = text->text();
+    gifText.family = font().family();
+    gifText.size = size->value();
+    gifText.color = color;
+    gifText.bold = bold->isChecked();
+    gifText.outline = outline->isChecked();
+    const QImage image = renderText(gifText, m_doc->size());
+    double offsetY = 0;
+    {
+        QFont f(gifText.family);
+        f.setPixelSize(gifText.size);
+        f.setBold(gifText.bold);
+        const QFontMetricsF fm(f);
+        const double total = fm.lineSpacing() * gifText.text.split(QRegularExpression(QStringLiteral("\n|\\\\n"))).size();
+        const double margin = image.height() * 0.06;
+        const double centered = (image.height() - total) / 2;
+        if (place->currentIndex() == 0)
+            offsetY = std::round(margin - centered);
+        else if (place->currentIndex() == 2)
+            offsetY = std::round(image.height() - margin - total - centered);
+    }
+    // En una pista nueva encima de las demás, empezando en el cabezal.
+    const int track = std::min(63, trackCount());
+    QList<LayerPtr> layers = m_doc->layers();
+    QList<LayerProps> props;
+    for (const LayerPtr& l : std::as_const(layers))
+        props << l->props;
+    const int delay = std::max(Gif::kMinEditDelayMs, int(std::round(seconds->value() * 1000)));
+    auto layer = std::make_shared<Layer>(Gif::nameWithDelay(tr("Texto: %1").arg(text->text().left(24)), delay), image);
+    layer->props.gifText = std::make_shared<const GifText>(gifText);
+    int end = 0;
+    for (int i : framesOfTrack(track))
+        end = std::max(end, frameEnd(i));
+    layer->props.track = track;
+    layer->props.gap = std::max(0, m_time - end);
+    if (offsetY != 0) {
+        auto motion = std::make_shared<Motion::Clip>();
+        motion->tracks[Motion::PosY].base = offsetY;
+        layer->props.motion = motion;
+    }
+    layers << layer;
+    props << layer->props;
+    m_activeTrack = track;
+    m_doc->setProperty("kaintGifTracks", std::max(trackCount(), track + 1));
+    applyFrames(layers, props, int(layers.size()) - 1, tr("Añadir texto"), QStringLiteral("insert-text"));
+}
+
+void GifEditor::splitAtPlayhead()
+{
+    if (!m_doc)
+        return;
+    const int index = frameAtTrack(activeTrack(), m_time);
+    if (index < 0) {
+        QApplication::beep();
+        return;
+    }
+    const int start = frameStart(index), end = frameEnd(index);
+    const int cut = m_time - start;
+    if (cut < Gif::kMinEditDelayMs || end - m_time < Gif::kMinEditDelayMs) {
+        QApplication::beep();
+        return;
+    }
+    QList<LayerPtr> layers = m_doc->layers();
+    QList<LayerProps> props;
+    for (const LayerPtr& l : std::as_const(layers))
+        props << l->props;
+    const QString base = props[index].name;
+    auto second = std::make_shared<Layer>(*layers[index]);
+    LayerProps& first = props[index];
+    LayerProps rest = first;
+    first.name = Gif::nameWithDelay(base, cut);
+    rest.name = Gif::nameWithDelay(base, end - m_time);
+    rest.gap = 0;
+    if (first.motion && !first.motion->isEmpty()) {
+        first.motion = std::make_shared<Motion::Clip>(splitMotion(*first.motion, cut, false));
+        rest.motion = std::make_shared<Motion::Clip>(splitMotion(*rest.motion, cut, true));
+    }
+    second->props = rest;
+    layers.insert(index + 1, second);
+    props.insert(index + 1, rest);
+    applyFrames(layers, props, index + 1, tr("Dividir el clip"), QStringLiteral("edit-cut"));
+}
+
+void GifEditor::applyClipFilter(const QList<int>& frames, int filter)
+{
+    if (!m_doc || frames.isEmpty())
+        return;
+    QList<LayerPtr> layers = m_doc->layers();
+    QList<LayerProps> props;
+    for (const LayerPtr& l : std::as_const(layers))
+        props << l->props;
+    for (int i : frames) {
+        if (i < 0 || i >= layers.size())
+            continue;
+        auto copy = std::make_shared<Layer>(*layers[i]);
+        copy->image = filteredClip(copy->image, filter);
+        layers[i] = copy;
+    }
+    applyFrames(layers, props, selectedFrame(), tr("Filtro de los clips"), QStringLiteral("tools-wizard"));
+}
+
+void GifEditor::setClipFade(const QList<int>& frames, bool fadeIn, bool fadeOut)
+{
+    if (!m_doc || frames.isEmpty())
+        return;
+    QList<LayerPtr> layers = m_doc->layers();
+    QList<LayerProps> props;
+    for (const LayerPtr& l : std::as_const(layers))
+        props << l->props;
+    for (int i : frames) {
+        if (i < 0 || i >= props.size())
+            continue;
+        const int duration = frameEnd(i) - frameStart(i);
+        const int length = std::min(500, duration / 2);
+        Motion::Clip clip = props[i].motion ? *props[i].motion : Motion::Clip();
+        Motion::Track& opacity = clip.tracks[Motion::Opacity];
+        if (!fadeIn && !fadeOut) {
+            opacity.keys.clear();
+        } else {
+            const double full = opacity.base;
+            if (fadeIn) {
+                opacity.setKey(0, 0);
+                opacity.setKey(length, full);
+            }
+            if (fadeOut) {
+                opacity.setKey(duration - length, full);
+                opacity.setKey(duration, 0);
+            }
+        }
+        props[i].motion = clip.isEmpty() ? nullptr : std::make_shared<Motion::Clip>(clip);
+    }
+    applyFrames(layers, props, selectedFrame(), fadeIn || fadeOut ? tr("Fundido") : tr("Quitar los fundidos"),
+                QStringLiteral("tools-wizard"));
+}
+
+void GifEditor::setClipBlend(const QList<int>& frames, int blendMode)
+{
+    if (!m_doc || frames.isEmpty())
+        return;
+    QList<LayerPtr> layers = m_doc->layers();
+    QList<LayerProps> props;
+    for (const LayerPtr& l : std::as_const(layers))
+        props << l->props;
+    for (int i : frames)
+        if (i >= 0 && i < props.size())
+            props[i].blend = BlendMode(blendMode);
+    applyFrames(layers, props, selectedFrame(), tr("Modo de fusión"), QStringLiteral("tools-wizard"));
+}
+
+void GifEditor::addEffectsMenu(QMenu* menu, const QList<int>& frames)
+{
+    const bool any = !frames.isEmpty();
+    QMenu* fades = menu->addMenu(tr("Fundido"));
+    fades->addAction(tr("Aparecer"), this, [this, frames] { setClipFade(frames, true, false); });
+    fades->addAction(tr("Desaparecer"), this, [this, frames] { setClipFade(frames, false, true); });
+    fades->addAction(tr("Aparecer y desaparecer"), this, [this, frames] { setClipFade(frames, true, true); });
+    fades->addSeparator();
+    fades->addAction(tr("Quitar los fundidos"), this, [this, frames] { setClipFade(frames, false, false); });
+    QMenu* filters = menu->addMenu(tr("Filtro"));
+    const QStringList names{tr("Blanco y negro"), tr("Sepia"), tr("Invertir colores"), tr("Desenfocar"), tr("Más brillo"),
+                            tr("Menos brillo"), tr("Más contraste"), tr("Más saturación")};
+    for (int f = 0; f < names.size(); ++f)
+        filters->addAction(names[f], this, [this, frames, f] { applyClipFilter(frames, f); });
+    QMenu* blend = menu->addMenu(tr("Modo de fusión"));
+    const BlendMode current = any && m_doc && frames.first() < m_doc->layerCount() ? m_doc->layer(frames.first())->props.blend
+                                                                                   : BlendMode::Normal;
+    for (BlendMode mode : layerBlendModes()) {
+        QAction* a = blend->addAction(blendModeName(mode), this, [this, frames, mode] { setClipBlend(frames, int(mode)); });
+        a->setCheckable(true);
+        a->setChecked(mode == current);
+    }
+    blend->setToolTip(tr("Cómo se mezcla el clip con lo de las pistas de debajo"));
+    for (QAction* a : menu->actions())
+        a->setEnabled(any);
+}
+
 void GifEditor::showFrameMenu(int index, const QPoint& globalPos)
 {
     QMenu menu(this);
@@ -4672,6 +5188,9 @@ void GifEditor::showFrameMenu(int index, const QPoint& globalPos)
                    [this, index] { toggleHidden(index); });
     menu.addAction(Icons::theme({"draw-brush", "edit-image"}), tr("Editar con las herramientas"), this,
                    [this, index] { emit editFrameRequested(index); });
+    menu.addAction(Icons::theme({"edit-cut", "transform-crop"}), tr("Dividir en el cabezal"), QKeySequence(Qt::Key_S), this,
+                   [this] { splitAtPlayhead(); });
+    addEffectsMenu(menu.addMenu(Icons::theme({"tools-wizard", "games-config-options"}), tr("Efectos")), chosen);
     menu.addSeparator();
     QAction* del = menu.addAction(Icons::theme({"edit-delete"}), tr("Eliminar"), QKeySequence::Delete, this,
                                   [this, chosen] { removeFrames(chosen); });
@@ -4696,6 +5215,7 @@ static bool isEditorKey(const QKeyEvent* e)
     case Qt::Key_Right:
     case Qt::Key_Home:
     case Qt::Key_K:
+    case Qt::Key_S:
     case Qt::Key_Delete: return true;
     default: return false;
     }
@@ -4734,6 +5254,7 @@ void GifEditor::keyPressEvent(QKeyEvent* e)
     case Qt::Key_Right: step(1); break;
     case Qt::Key_Home: seek(0); break;
     case Qt::Key_K: toggleGlobalKey(); break;
+    case Qt::Key_S: splitAtPlayhead(); break;
     case Qt::Key_Delete:
         // Con un espacio vacío elegido, se quita; con un audio, ese; con un punto clave elegido, ese; si
         // no, los fotogramas elegidos.
@@ -4763,11 +5284,11 @@ void GifEditor::showEvent(QShowEvent* e)
         m_introShown = true;
         settings.setValue(QStringLiteral("gifEditor/introShown"), true);
         QTimer::singleShot(0, this, [this] {
-            QMessageBox box(QMessageBox::Information, tr("Editor de GIF"), tr("El editor de GIF está pensado para hacer GIF animados."),
+            QMessageBox box(QMessageBox::Information, tr("Editor de GIF"), tr("El editor de GIF hace GIF animados y vídeos cortos."),
                             QMessageBox::Ok, this);
-            box.setInformativeText(tr("También exporta vídeo (MP4 o WebM) y admite pistas de audio para esos vídeos, pero no es un "
-                                      "editor de vídeo completo: para vídeos largos o con mucha edición, usa un programa de "
-                                      "edición de vídeo."));
+            box.setInformativeText(tr("Importa vídeos e imágenes, pon textos, corta los clips en el cabezal (S), añade fundidos, "
+                                      "filtros y modos de fusión, pistas de audio y animación por puntos clave, y exporta a GIF, "
+                                      "PNG animado, WebP o vídeo (MP4 o WebM)."));
             box.exec();
         });
     }

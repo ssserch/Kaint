@@ -40,6 +40,11 @@ enum class ToolId {
     Patch,
     HealingBrush,
     SpotHealing,
+    // Las de retoque de PhotoCraft (Desenfocar, Enfocar, Sobreexponer y Subexponer).
+    Blur,
+    Sharpen,
+    Dodge,
+    Burn,
 };
 
 // Paso del historial que su herramienta puede retomar (degradado): al volver a él en el
@@ -108,6 +113,12 @@ public:
         OptSpotType = 1ull << 39,
         // Simetría y formas rápidas (pincel, goma y lápiz).
         OptSymmetry = 1ull << 40,
+        // Sobreexponer/Subexponer y Desenfocar/Enfocar (PhotoCraft).
+        OptToneRange = 1ull << 41,
+        OptExposure = 1ull << 42,
+        OptProtectTones = 1ull << 43,
+        OptRetouchStrength = 1ull << 44,
+        OptProtectDetail = 1ull << 45,
     };
 
     explicit Tool(QObject* parent = nullptr) : QObject(parent) {}

@@ -7,6 +7,7 @@
 
 #include <QLineF>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -628,6 +629,125 @@ void StrokeEngine::composite(const QRect& area)
                 }
                 const QRgb repl = qRgba(c.red(), c.green(), c.blue(), qAlpha(src[x]));
                 dst[x] = lerpStraight(src[x], repl, m * c.alpha() / 255);
+            }
+        }
+        break;
+    }
+
+    case StrokeKind::Blur:
+    case StrokeKind::Sharpen:
+    case StrokeKind::Dodge:
+    case StrokeKind::Burn: {
+        // Como en PhotoCraft. Sobreexponer y Subexponer: la curva de tono una sola vez sobre lo que
+        // había antes del trazo, mezclada con la cobertura (los toques no se acumulan dentro de un
+        // trazo; el siguiente trazo sí parte del anterior). Desenfocar: la media de alrededor (con
+        // el alfa); Enfocar: lo que se aparta de ella, y con «Proteger detalles» la diferencia se
+        // mide con un desenfoque más ancho y se limita suavemente (sin halos ni ruido).
+        const StrokeKind kind = m_params.kind;
+        const bool tone = kind == StrokeKind::Dodge || kind == StrokeKind::Burn;
+        const qreal strength = std::clamp(m_params.retouchStrength, 0.01, 1.0);
+        const bool protectDetail = kind == StrokeKind::Sharpen && m_params.protectDetail;
+        int radius = 1;
+        if (kind == StrokeKind::Blur)
+            radius = std::clamp(int(std::lround(m_params.diameter / 12.0 * 2 * strength)), 1, 8);
+        else if (protectDetail)
+            radius = 4;   // una caja de radio 4 se parece a una gaussiana de sigma 2,5
+        // Cuánto se mezcla: la cobertura (Sobreexponer y Subexponer ya llevan la exposición en la
+        // curva); Desenfocar, según la intensidad.
+        const qreal mix = kind == StrokeKind::Blur ? std::min(1.0, 0.25 + 1.5 * strength) : 1.0;
+        // Enfocar: cuánto se añade de la diferencia (unas cuatro pasadas de PhotoCraft por punto).
+        const qreal amount = protectDetail ? 4 * strength : 2 * strength;
+        constexpr qreal kDetailLimit = 6.0;   // en niveles (0..255), como PhotoCraft
+        const bool burn = kind == StrokeKind::Burn;
+        const qreal e = std::clamp(m_params.exposure, 0.0, 1.0);
+        const int range = m_params.toneRange;
+        // La curva de PhotoCraft para un valor (0..1).
+        auto curve = [e, range, burn](qreal v) {
+            v = std::max(0.0, v);
+            const qreal c = std::min(v, 1.0);
+            switch (range) {
+            case 0: return burn ? v - e * (1 - c) * (1 - c) * v : v + e * (1 - c) * (1 - c) * (1 - c);
+            case 2: return burn ? v - e * c * c * v : v + e * c * c * (1 - c);
+            default: {
+                const qreal w = std::clamp(4 * v * (1 - v), 0.0, 1.0);
+                return v + w * (std::pow(c, burn ? 1 + e : 1 / (1 + e)) - v);
+            }
+            }
+        };
+        auto toned = [&](QRgb c) {
+            const qreal r0 = qRed(c) / 255.0, g0 = qGreen(c) / 255.0, b0 = qBlue(c) / 255.0;
+            qreal r1, g1, b1;
+            if (m_params.protectTones) {
+                // La curva sobre la luminancia y el color escalado a la nueva; lo que se sale de
+                // 0..1 se lleva hacia el gris (no se recorta cada canal, que cambiaría el tono).
+                const qreal l = 0.299 * r0 + 0.587 * g0 + 0.114 * b0;
+                const qreal nl = curve(l);
+                if (l > 1e-6) {
+                    r1 = r0 * nl / l, g1 = g0 * nl / l, b1 = b0 * nl / l;
+                } else {
+                    r1 = g1 = b1 = nl;
+                }
+                const qreal lc = std::clamp(nl, 0.0, 1.0);
+                const qreal lo = std::min({r1, g1, b1}), hi = std::max({r1, g1, b1});
+                qreal t = 1;
+                if (hi > 1 && hi - lc > 1e-9) t = std::min(t, (1 - lc) / (hi - lc));
+                if (lo < 0 && lc - lo > 1e-9) t = std::min(t, lc / (lc - lo));
+                r1 = lc + (r1 - lc) * t, g1 = lc + (g1 - lc) * t, b1 = lc + (b1 - lc) * t;
+            } else {
+                r1 = curve(r0), g1 = curve(g0), b1 = curve(b0);
+            }
+            auto q = [](qreal v) { return std::clamp(int(std::lround(v * 255)), 0, 255); };
+            return qRgba(q(r1), q(g1), q(b1), qAlpha(c));
+        };
+        const QRect bounds = m_before.rect();
+        for (int y = r.top(); y <= r.bottom(); ++y) {
+            const QRgb* src = reinterpret_cast<const QRgb*>(m_before.constScanLine(y));
+            QRgb* dst = reinterpret_cast<QRgb*>(img.scanLine(y));
+            for (int x = r.left(); x <= r.right(); ++x) {
+                const int m = int(std::lround(coverage(x, y) * mix));
+                if (m == 0) {
+                    dst[x] = src[x];
+                    continue;
+                }
+                const QRgb c = src[x];
+                QRgb target = c;
+                if (tone) {
+                    target = toned(c);
+                } else {
+                    qint64 sa = 0, sr = 0, sg = 0, sb = 0;
+                    int n = 0;
+                    const int y0 = std::max(bounds.top(), y - radius), y1 = std::min(bounds.bottom(), y + radius);
+                    const int x0 = std::max(bounds.left(), x - radius), x1 = std::min(bounds.right(), x + radius);
+                    for (int yy = y0; yy <= y1; ++yy) {
+                        const QRgb* row = reinterpret_cast<const QRgb*>(m_before.constScanLine(yy));
+                        for (int xx = x0; xx <= x1; ++xx) {
+                            const QRgb v = row[xx];
+                            const int a = qAlpha(v);
+                            sa += a;
+                            sr += qRed(v) * a;
+                            sg += qGreen(v) * a;
+                            sb += qBlue(v) * a;
+                            ++n;
+                        }
+                    }
+                    if (sa == 0 || n == 0) {
+                        target = kind == StrokeKind::Blur ? qRgba(0, 0, 0, 0) : c;
+                    } else {
+                        const int br = int(sr / sa), bg = int(sg / sa), bb = int(sb / sa), ba = int(sa / n);
+                        if (kind == StrokeKind::Blur) {
+                            target = qRgba(br, bg, bb, ba);
+                        } else {
+                            auto sharp = [amount, protectDetail](int v, int blurred) {
+                                qreal d = v - blurred;
+                                if (protectDetail)
+                                    d = d * kDetailLimit / (kDetailLimit + std::abs(d));
+                                return std::clamp(int(std::lround(v + amount * d)), 0, 255);
+                            };
+                            target = qRgba(sharp(qRed(c), br), sharp(qGreen(c), bg), sharp(qBlue(c), bb), qAlpha(c));
+                        }
+                    }
+                }
+                dst[x] = lerpStraight(c, target, m);
             }
         }
         break;

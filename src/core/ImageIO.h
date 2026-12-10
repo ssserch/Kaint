@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 
 #include <QByteArray>
 #include <QImage>
@@ -25,6 +26,8 @@ void setClipboardImage(QMimeData* data, const QImage& image);
 QString openFilter();
 QString saveFilter(QString* defaultFilter = nullptr);
 QStringList supportedReadSuffixes();
+// Kaint sabe abrir el archivo (por su extensión, con los alias: .pnm, .fit, .lbm...).
+bool canOpen(const QString& path);
 
 bool isLayered(const QString& path);
 bool isWritable(const QString& path);
@@ -52,6 +55,15 @@ struct SaveOptions {
     bool gifHiddenLayers = false;
     Gif::Effects gifEffects;
     QList<int> icoSizes{16, 24, 32, 48, 64, 128, 256};
+    // Con paleta (8 bits o menos): el orden de los colores elegido a mano (Reducir colores u
+    // Opciones de guardado); los que no estén van detrás. El primero es el transparente de los
+    // tiles de las consolas (el índice 0).
+    QList<QRgb> paletteOrder;
+    // BMP sin cabecera (RAW binario): solo los píxeles, de arriba abajo y sin relleno al final de
+    // cada fila (con paleta, los índices de 1, 2, 4 u 8 bits juntos).
+    bool rawPixels = false;
+    // Animaciones: lo que va (fotogramas hechos de 'total'), desde el hilo que guarda.
+    std::function<void(int done, int total)> progress;
 };
 
 bool isAnimation(const QString& path);
@@ -59,6 +71,10 @@ bool isIcon(const QString& path);
 // Paleta de 8 bits óptima (255 colores y uno transparente si hace falta; con 'transparentSlot'
 // siempre se reserva el transparente).
 // 'maxColors': como mucho esos colores (2 a 256; los BMP de 1, 2 y 4 bits).
+// La imagen con paleta con sus colores en el orden 'order' (los que no estén, detrás).
+QImage reorderPalette(const QImage& indexed, const QList<QRgb>& order);
+// Los píxeles sin cabecera (BMP «RAW»): ver SaveOptions::rawPixels.
+QByteArray rawPixels(const QImage& prepared, int bitDepth);
 QImage toIndexed8(const QImage& image, int dither, int alphaThreshold, bool transparentSlot = false, int algorithm = 1,
                   int maxColors = 256);
 // Fotogramas de un GIF animado: las capas visibles, la de abajo primero. Con 'withHidden',

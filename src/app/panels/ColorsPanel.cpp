@@ -9,6 +9,8 @@
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFileInfo>
+#include <QRegularExpression>
 #include <QFileDialog>
 #include <QFrame>
 #include <QGridLayout>
@@ -432,8 +434,7 @@ void ColorsPanel::buildPaletteMenu()
         QDesktopServices::openUrl(QUrl::fromLocalFile(Palette::userFolder()));
     });
     menu->addAction(Icons::theme({"document-import", "document-open-folder"}), tr("Abrir paleta desde archivo…"), this, [this] {
-        const QString path = QFileDialog::getOpenFileName(this, tr("Abrir paleta"), Palette::userFolder(),
-                                                          tr("Paletas de Paint.NET (*.txt);;Todos los archivos (*)"));
+        const QString path = QFileDialog::getOpenFileName(this, tr("Abrir paleta"), Palette::userFolder(), Palette::openFilter());
         if (path.isEmpty())
             return;
         QString error;
@@ -442,6 +443,23 @@ void ColorsPanel::buildPaletteMenu()
             QMessageBox::warning(this, tr("Paletas"), tr("No se pudo abrir la paleta:\n%1").arg(error));
         else
             AppState::instance()->setPalette(colors);
+    });
+    menu->addAction(Icons::theme({"document-export", "document-save-as"}), tr("Exportar la paleta…"), this, [this] {
+        QString selected;
+        QString path = QFileDialog::getSaveFileName(this, tr("Exportar la paleta"),
+                                                    QDir(Palette::userFolder()).filePath(QStringLiteral("paleta.txt")),
+                                                    Palette::saveFilter(), &selected);
+        if (path.isEmpty())
+            return;
+        // Sin extensión, la del filtro elegido.
+        if (QFileInfo(path).suffix().isEmpty()) {
+            static const QRegularExpression ext(QStringLiteral("\\*\\.(\\w+)"));
+            const QRegularExpressionMatch m = ext.match(selected);
+            path += QLatin1Char('.') + (m.hasMatch() ? m.captured(1) : QStringLiteral("txt"));
+        }
+        QString error;
+        if (!Palette::save(AppState::instance()->palette(), path, &error))
+            QMessageBox::warning(this, tr("Paletas"), tr("No se pudo guardar la paleta:\n%1").arg(error));
     });
     menu->addSeparator();
     connect(item(Icons::theme({"edit-reset", "view-refresh"}), tr("Restablecer la paleta predeterminada"), Palette::defaultColors()),

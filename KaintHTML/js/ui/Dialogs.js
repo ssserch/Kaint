@@ -14,7 +14,7 @@ import { download } from "../core/ImageIO.js";
 import { Plugins } from "../plugins/Plugins.js";
 import { UserFonts } from "../UserFonts.js";
 import { REPOSITORY, VERSION } from "../version.js";
-import { baseColors, ColorRoles, customColors, listedScheme, readDesign, resolveScheme, themeChoices, themeFromJson, themeToJson, Win7WindowColors, Win8DefaultColor,
+import { baseColors, ColorRoles, customColors, listedScheme, Presets, readDesign, resolveScheme, themeChoices, themeFromJson, themeToJson, Win7WindowColors, Win8DefaultColor,
          Win8StartColors, Win8WindowColors } from "./Themes.js";
 import { BackgroundAccept, BackgroundDefaults, backgroundAlignment, backgroundType, clearBackground, isVideoFile, loadBackgroundFile, storeBackground } from "./Background.js";
 import { unzip, zip } from "../core/Zip.js";
@@ -937,6 +937,15 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 scheme.value = "5";
                 await customThemeDialog();
             });
+            const allThemes = button(tr("Todos los temas…"), tr("Los temas de Kaint con una vista previa de cada uno, y tus temas guardados (usar, duplicar, cambiar el nombre, borrar, importar y exportar)."), async () => {
+                const chosen = await themeGalleryDialog(Number(Settings.get("colorScheme")) || 0);
+                if (chosen === null || chosen === undefined)
+                    return;
+                scheme.value = String(listedScheme(chosen));
+                scheme.dispatchEvent(new Event("change"));
+                if (chosen === 5)
+                    Settings.set("colorScheme", 5);
+            });
             const languageOptions = () => [["en", "English"], ["es", "Español"], ["pt-BR", "Português (Brasil)"],
                                            ...CustomLanguages.list().map((l) => [`custom:${l.id}`, l.name])];
             const language = select(languageOptions(), Settings.get("language"));
@@ -1130,6 +1139,9 @@ export async function settingsDialog(app = null, startPage = "interface") {
             window.addEventListener("kaint-settings", (e) => (e.detail?.key === "colorScheme" || e.detail?.key === "customTheme") && syncThemeWin7());
             const buttonsSide = select([[0, tr("A la derecha")], [1, tr("A la izquierda")]], Settings.get("titleButtonsLeft") ? 1 : 0);
             buttonsSide.addEventListener("change", () => Settings.set("titleButtonsLeft", buttonsSide.value === "1"));
+            const titleAlign = select([[0, tr("A la izquierda")], [1, tr("En el centro")], [2, tr("A la derecha")]], Number(Settings.get("titleAlignment")) || 0);
+            titleAlign.title = tr("Dónde van el icono y el nombre de Kaint en la barra de título.");
+            titleAlign.addEventListener("change", () => Settings.set("titleAlignment", Number(titleAlign.value)));
             const border = numberInput(Settings.get("panelBorder"), 1, 12);
             border.style.width = "60px";
             border.title = tr("Grosor del borde de las ventanas Herramientas, Historial, Capas y Colores.");
@@ -1321,7 +1333,7 @@ export async function settingsDialog(app = null, startPage = "interface") {
                       tr("En la ventana Historial, junto a deshacer y rehacer: vuelven a la imagen original o al último cambio.")),
                 check(tr("Mostrar los colores semitransparentes de la paleta en la vista ampliada de Colores"), "paletteTranslucent",
                       tr("Las filas de abajo de la paleta de fábrica, como en Paint.NET. El blanco con que se rellenan las paletas de menos colores no se muestra nunca.")),
-                el("label", {}, [tr("Tema:"), scheme, customize]),
+                el("label", {}, [tr("Tema:"), scheme, customize, allThemes]),
                 win7Basic, themeWin7Row, themeGlassRow, themeWin8Row,
                 el("label", {}, [tr("Estilo de la interfaz:"), look]),
                 el("label", {}, [tr("Cursores:"), cursors]),
@@ -1339,11 +1351,15 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 titleVersion,
                 fakeTitle,
                 el("label", {}, [tr("Botones de las ventanas:"), buttonsStyle, win7Shape, buttonsSide]),
+                el("label", {}, [tr("Posición del icono y el nombre:"), titleAlign]),
                 el("label", {}, [tr("Bordes:"), panelStyle]),
                 el("label", {}, [tr("Grosor del borde de las ventanas:"), border, tr("px")]),
                 check(tr("Acoplar las ventanas a los bordes y a las demás ventanas al moverlas"), "snapPanels",
                       tr("Al soltar una ventana cerca de un borde del área de trabajo o de otra ventana, se coloca junto a él.")),
                 ...phoneSection(),
+                check(tr("Usar el selector de archivos nativo del sistema"), "nativeFilePicker",
+                      window.showOpenFilePicker ? tr("Abre y guarda con la ventana de archivos del sistema: deja guardar encima del archivo y elegir la carpeta de «Guardar todos». Desactivado, se elige el archivo y lo que se guarda se descarga.")
+                          : tr("Este navegador no lo tiene: se elige el archivo y lo que se guarda se descarga.")),
                 heading(tr("Al iniciar")),
                 check(tr("Volver a abrir las imágenes de la última sesión"), "reopenLast",
                       window.showOpenFilePicker ? "" : tr("Este navegador no deja volver a abrir los archivos: solo funciona en los que tienen acceso a los archivos del sistema.")),
@@ -1409,6 +1425,16 @@ export async function settingsDialog(app = null, startPage = "interface") {
                       tr("Con Mover píxeles solo queda el icono de mover; con Mover selección desaparecen los tiradores.")),
                 check(tr("Los píxeles pegados o movidos reemplazan a los de debajo, también los transparentes"), "replacePixels",
                       tr("Como en Paint.NET: pegar una imagen con transparencia sobre otra en la misma capa deja ese rectángulo transparente. Desactivado, se mezclan con lo que hay debajo.")),
+                (() => {
+                    const aa = select([[0, tr("Una ventana que aparece y desaparece con cada clic")], [1, tr("Un menú desplegable")],
+                                       [2, tr("Un clic lo activa o desactiva (el menú, en la flecha)")]], Number(Settings.get("antialiasPopup")) || 0);
+                    aa.addEventListener("change", () => Settings.set("antialiasPopup", Number(aa.value)));
+                    return el("label", {}, [tr("Botón de suavizado:"), aa]);
+                })(),
+                check(tr("Sin selección, Mover píxeles toma solo lo que tiene píxeles"), "moveContentOnly",
+                      tr("Desactivado (lo predeterminado), con todo seleccionado o sin selección se mueve la capa entera. Activado, el recuadro se ajusta al dibujo de la capa.")),
+                check(tr("Texto editable: volver a editar el texto con la herramienta Texto al terminarlo"), "editableText",
+                      tr("Como en GIMP: Kaint recuerda el texto, su fuente, su tamaño, su color y su posición. Si lo cambias como imagen (otra herramienta o un efecto), antes te avisa; al volver a editarlo como texto, se pierde lo hecho como imagen.")),
                 heading(tr("Pincel")),
                 (() => {
                     // Las opciones avanzadas (AdvancedBrushPanel de Kaint): «Avanzado…» en la barra del
@@ -1513,7 +1539,47 @@ export async function settingsDialog(app = null, startPage = "interface") {
         row.addEventListener("click", () => show(id));
         sections.appendChild(row);
     });
-    dlg.body.appendChild(el("div", { className: "settings" }, [sections, page]));
+    // Barras de búsqueda: buscar entre todas las opciones (deja solo las secciones que coinciden).
+    let left = sections;
+    if ((Settings.get("kaintFeatures") || []).includes("search") && Settings.get("searchSettings") !== false) {
+        const find = el("input", { type: "search", className: "settings-search", placeholder: tr("Buscar en la configuración…") });
+        const texts = new Map();
+        const fold = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const textOf = async (i) => {
+            if (!texts.has(i)) {
+                let text = plain(pages[i][2]);
+                try {
+                    const holder = el("div", {}, await pages[i][3]());
+                    text += " " + holder.textContent + " " + [...holder.querySelectorAll("[title], [placeholder], option")]
+                        .map((n) => `${n.title || ""} ${n.placeholder || ""} ${n.tagName === "OPTION" ? n.textContent : ""}`).join(" ");
+                } catch {
+                    // (Una página que no se deja leer: solo su nombre.)
+                }
+                texts.set(i, fold(text));
+            }
+            return texts.get(i);
+        };
+        let pass = 0;
+        find.addEventListener("input", async () => {
+            const words = fold(find.value).split(/\s+/).filter(Boolean), mine = ++pass;
+            let first = -1;
+            for (let i = 0; i < pages.length; i++) {
+                const match = !words.length || words.every((w) => texts.get(i)?.includes(w));
+                const text = words.length && !texts.has(i) ? await textOf(i) : null;
+                if (mine !== pass)
+                    return;
+                const ok = text !== null ? words.every((w) => text.includes(w)) : match;
+                sections.children[i].style.display = ok ? "" : "none";
+                if (ok && first < 0)
+                    first = i;
+            }
+            const current = [...sections.children].findIndex((r) => r.classList.contains("selected"));
+            if (first >= 0 && (current < 0 || sections.children[current].style.display === "none"))
+                show(first);
+        });
+        left = el("div", { className: "settings-left" }, [find, sections]);
+    }
+    dlg.body.appendChild(el("div", { className: "settings" }, [left, page]));
     show(startPage);
     // Reinicio completo (como Kaint): toda la configuración de fábrica; pregunta antes.
     const resetAll = dlg.addButton(tr("Restablecer toda la configuración…"), "reset-all");
@@ -1714,6 +1780,297 @@ function shapesPage(refresh) {
 // Tema personalizado: parte de claro, oscuro, Windows 7 (claro u oscuro), XP o Windows 98 (con su
 // estilo de botones, menús y ventanas) y cambia los colores que se quiera; además puede llevar una
 // imagen, un GIF o un vídeo de fondo detrás de la imagen (como el de Kaint).
+// --- Todos los temas (ThemeGalleryDialog de Kaint) ----------------------------------------------
+// Los temas de Kaint con una vista previa, y los propios (el personalizado guardado con un nombre),
+// que se pueden usar, duplicar, renombrar, borrar, importar y exportar. Se guardan en este navegador.
+const OwnThemesKey = "kaint.ownThemes";
+function loadOwnThemes() {
+    try {
+        const list = JSON.parse(localStorage.getItem(OwnThemesKey) || "[]");
+        return Array.isArray(list) ? list.filter((t) => t && t.id && t.theme) : [];
+    } catch {
+        return [];
+    }
+}
+function saveOwnThemes(list) {
+    try {
+        localStorage.setItem(OwnThemesKey, JSON.stringify(list));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// Miniatura de la ventana de Kaint con los colores 'c' (como ThemeGalleryDialog::preview): una
+// ventana de verdad (menús, botones, paneles, listas y controles con su texto) con las variables de
+// color del tema, dibujada al doble de tamaño y reducida.
+function themePreview(c, { radius = 0, mac = false, classic = false, dark = false } = {}) {
+    const v = (key, fallback) => (c[key] && /^#[0-9a-f]{6}$/i.test(c[key]) ? c[key] : fallback);
+    const root = el("div", { className: "theme-sample" + (classic ? " classic" : "") + (dark ? " dark" : "") });
+    const fallback = { window: "#f0f0f0", text: dark ? "#ffffff" : "#000000", border: "#999999", accent: "#0078d7", base: dark ? "#2b2b2b" : "#ffffff",
+                       button: dark ? "#3c3c3c" : "#e1e1e1", workspace: "#808080", panelClose: "#c42b1c" };
+    for (const [key, cssVar] of ColorRoles) {
+        const value = v(key, fallback[key] || null);
+        if (value)
+            root.style.setProperty(cssVar, value);
+    }
+    const window = v("window", fallback.window), menu = v("menuBar", window);
+    for (const [cssVar, value] of [["--menubar", menu], ["--menubar-text", v("menuBarText", v("text", fallback.text))],
+                                   ["--toolbar", v("toolBar", window)], ["--statusbar", v("statusBar", window)], ["--panel", v("panel", window)],
+                                   ["--panel-title", v("panelTitle", menu)], ["--panel-title-end", v("panelTitleEnd", v("panelTitle", menu))],
+                                   ["--panel-title-text", v("panelTitleText", v("text", fallback.text))],
+                                   ["--selection", v("selection", v("accent", fallback.accent))],
+                                   ["--selection-border", v("selectionBorder", v("accent", fallback.accent))]])
+        root.style.setProperty(cssVar, value);
+    root.style.setProperty("--sample-radius", `${Math.min(8, radius) * 2}px`);
+    const plain = (text) => text.replace(/&/g, "");
+    const caption = mac ? el("span", { className: "ts-dots" }, [el("i"), el("i"), el("i")])
+                        : el("span", { className: "ts-caption" }, [el("i", { textContent: "–" }), el("i", { textContent: "□" }), el("i", { className: "close", textContent: "✕" })]);
+    const title = el("div", { className: "ts-title" + (mac ? " mac" : "") },
+                     mac ? [caption, el("span", { className: "ts-name", textContent: "Kaint" })]
+                         : [el("img", { src: "assets/kaint-64.png", alt: "", className: "ts-logo" }), el("span", { className: "ts-name", textContent: "Kaint" }), caption]);
+    const menus = el("div", { className: "ts-menus" }, ["&Archivo", "&Edición", "&Ver", "&Imagen", "&Capas"].map((m) => el("span", { textContent: plain(tr(m)) })));
+    const tools = el("div", { className: "ts-toolbar" }, ["document-new", "document-open", "document-save", "edit-cut", "edit-copy", "edit-paste", "edit-undo", "edit-redo"]
+                     .map((name) => el("span", { className: "ts-tool" }, [icon(name, 16)])));
+    const panel = (name, body, cls = "") => el("div", { className: `ts-panel ${cls}` }, [
+        el("div", { className: "ts-panel-title" }, [el("span", { textContent: name }), el("i", { textContent: "✕" })]), body]);
+    const toolGrid = el("div", { className: "ts-tools" }, ["rectangleselect", "moveselectedpixels", "lassoselect", "zoom", "magicwand", "paintbucket",
+                                                         "paintbrush", "eraser", "pencil", "colorpicker"]
+                        .map((name, i) => el("span", { className: "ts-tool" + (i === 6 ? " checked" : "") }, [icon(name, 16)])));
+    const canvas = el("div", { className: "ts-canvas" });
+    canvas.innerHTML = `<svg viewBox="0 0 100 80" preserveAspectRatio="none"><path d="M12 64 C30 6 52 76 88 16" fill="none" stroke="${v("accent", fallback.accent)}" stroke-width="4" stroke-linecap="round"/></svg>`;
+    const layers = el("div", { className: "ts-list" }, [tr("Capa %1", 2), tr("Fondo")].map((name, i) =>
+        el("div", { className: "ts-row" + (i === 0 ? " selected" : "") }, [el("span", { className: "ts-thumb" }), el("span", { textContent: name })])));
+    const controls = el("div", { className: "ts-controls" }, [
+        el("label", {}, [el("input", { type: "checkbox", checked: true, tabIndex: -1 }), ` ${tr("Suavizado")}`]),
+        el("input", { type: "range", min: 0, max: 100, value: 65, tabIndex: -1 }),
+        el("select", { tabIndex: -1 }, [el("option", { textContent: tr("Normal") })]),
+        el("div", { className: "ts-buttons" }, [el("button", { type: "button", tabIndex: -1, className: "default", textContent: tr("Aceptar") }),
+                                                el("button", { type: "button", tabIndex: -1, textContent: tr("Cancelar") })]),
+    ]);
+    const work = el("div", { className: "ts-work" }, [panel(tr("Herramientas"), toolGrid, "tools"), canvas,
+                                                      el("div", { className: "ts-side" }, [panel(tr("Capas"), layers), panel(tr("Colores"), controls)])]);
+    const status = el("div", { className: "ts-status", textContent: "800 × 600" });
+    root.append(title, menus, tools, work, status);
+    // Solo de muestra: no se puede usar (el clic elige la tarjeta).
+    root.inert = true;
+    return el("div", { className: "theme-sample-frame" }, [root]);
+}
+
+function schemePreview(id) {
+    const r = resolveScheme(id, matchMedia?.("(prefers-color-scheme: dark)")?.matches);
+    const base = Presets[r.base] || Presets.dark;
+    const design = id === 5 ? readDesign(Settings.get("customTheme")?.design || {}) : null;
+    return themePreview({ ...base, ...(r.colors || {}) }, { radius: design ? design.radius : r.linux ? 6 : 0, mac: r.linux === "macos",
+                                                          classic: r.base === "win98", dark: r.base === "dark" });
+}
+
+function ownThemePreview(theme) {
+    const colors = customColors(theme.base, theme.colors || {});
+    const b = Presets[(theme.base || "").startsWith("win98") ? "win98" : theme.base?.includes("dark") ? "dark" : "light"];
+    return themePreview({ ...b, ...colors }, { radius: readDesign(theme.design || {}).radius, classic: (theme.base || "").startsWith("win98") });
+}
+
+async function themeGalleryDialog(current) {
+    const dlg = new Dialog(tr("Todos los temas"), { iconName: "configure" });
+    let chosen = null;
+    const card = (preview, name, selected) => {
+        const b = el("button", { className: "theme-card" + (selected ? " selected" : ""), type: "button" },
+                     [preview, el("span", { textContent: name })]);
+        return b;
+    };
+    const grid = (children) => el("div", { className: "theme-gallery" }, children);
+    const builtIn = grid(themeChoices(tr).map(([id, name]) => {
+        const c = card(schemePreview(id), name, id === listedScheme(current));
+        c.addEventListener("click", () => {
+            chosen = id;
+            dlg.close(id);
+        });
+        return c;
+    }));
+    // Los propios.
+    let own = loadOwnThemes(), selected = own[0]?.id ?? null;
+    const ownGrid = grid([]);
+    const empty = el("p", { textContent: tr("Todavía no hay temas propios. Guarda el personalizado con «Guardar el personalizado» o importa uno (.json o .zip de Kaint y Kaint.HTML).") });
+    const status = el("small", {});
+    const current_ = () => own.find((t) => t.id === selected) || null;
+    const persist = () => {
+        if (!saveOwnThemes(own))
+            status.textContent = tr("No se pudo guardar el tema.");
+    };
+    const actions = [];
+    const action = (text, tip, run, needsSelection = true) => {
+        const b = el("button", { className: "pushbutton", textContent: plain(text), title: tip || "" });
+        b.addEventListener("click", run);
+        if (needsSelection)
+            actions.push(b);
+        return b;
+    };
+    const refresh = () => {
+        own = loadOwnThemes();
+        if (!own.some((t) => t.id === selected))
+            selected = own[0]?.id ?? null;
+        ownGrid.replaceChildren(...own.map((t) => {
+            const c = card(ownThemePreview(t.theme), t.name, t.id === selected);
+            c.addEventListener("click", () => {
+                selected = t.id;
+                refresh();
+            });
+            c.addEventListener("dblclick", () => useOwn());
+            return c;
+        }));
+        empty.hidden = own.length > 0;
+        for (const b of actions)
+            b.disabled = !current_();
+    };
+    const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    const useOwn = async () => {
+        const t = current_();
+        if (!t)
+            return;
+        if (t.media) {
+            const blob = await (await fetch(t.media)).blob();
+            const image = await storeBackground(new File([blob], t.mediaName || "background.png", { type: blob.type }));
+            Settings.set("customTheme", { ...t.theme, image: { ...BackgroundDefaults, ...(t.theme.image || {}), ...image } });
+        } else {
+            await clearBackground();
+            Settings.set("customTheme", { ...t.theme, image: null });
+        }
+        chosen = 5;
+        dlg.close(5);
+    };
+    const asDataUrl = (blob) => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+    });
+    const use = action(tr("Usar"), tr("Usa el tema como el personalizado."), useOwn);
+    const saveCustom = action(tr("Guardar el personalizado…"), tr("Guarda el tema personalizado de ahora con un nombre."), async () => {
+        const name = (await promptText(tr("Guardar el personalizado"), tr("Nombre del tema:"), tr("Mi tema")))?.trim();
+        if (!name)
+            return;
+        const theme = Settings.get("customTheme") || { base: "dark", colors: {} };
+        const blob = theme.image ? await loadBackgroundFile() : null;
+        const entry = { id: newId(), name, theme: { base: theme.base, colors: { ...(theme.colors || {}) }, design: theme.design || null, image: theme.image || null } };
+        if (blob) {
+            entry.media = await asDataUrl(blob);
+            entry.mediaName = theme.image?.name || "background.png";
+        }
+        own.push(entry);
+        selected = entry.id;
+        persist();
+        refresh();
+    }, false);
+    const duplicate = action(tr("Duplicar"), "", () => {
+        const t = current_();
+        if (!t)
+            return;
+        const copy = { ...structuredClone(t), id: newId(), name: tr("%1 (copia)", t.name) };
+        own.push(copy);
+        selected = copy.id;
+        persist();
+        refresh();
+    });
+    const rename = action(tr("Cambiar el nombre…"), "", async () => {
+        const t = current_();
+        if (!t)
+            return;
+        const name = (await promptText(tr("Cambiar el nombre"), tr("Nombre del tema:"), t.name))?.trim();
+        if (!name)
+            return;
+        t.name = name;
+        persist();
+        refresh();
+    });
+    const remove = action(tr("Borrar"), "", async () => {
+        const t = current_();
+        if (!t || !(await confirmDialog(tr("Todos los temas"), tr("¿Borrar el tema «%1»?", t.name), tr("Borrar"))))
+            return;
+        own = own.filter((x) => x.id !== t.id);
+        persist();
+        refresh();
+    });
+    const picker = el("input", { type: "file", accept: ".zip,.json,application/zip,application/json", multiple: true, hidden: true });
+    picker.addEventListener("change", async () => {
+        const files = [...(picker.files || [])];
+        picker.value = "";
+        for (const file of files) {
+            try {
+                const buffer = await file.arrayBuffer();
+                const head = new Uint8Array(buffer, 0, Math.min(2, buffer.byteLength));
+                let json, media = null, mediaName = "";
+                if (head[0] === 0x50 && head[1] === 0x4b) {
+                    const entries = await unzip(buffer);
+                    const text = entries.get("theme.json");
+                    if (!text)
+                        throw new Error(tr("No es un tema de Kaint (falta theme.json)."));
+                    json = JSON.parse(new TextDecoder().decode(text));
+                    mediaName = String(json.workspaceImage || "").split(/[\\/]/).pop();
+                    if (mediaName && entries.get(mediaName))
+                        media = await asDataUrl(new Blob([entries.get(mediaName)], { type: backgroundType(mediaName) }));
+                } else {
+                    json = JSON.parse(new TextDecoder().decode(buffer));
+                    if (json.workspaceImageData) {
+                        mediaName = String(json.workspaceImageName || "fondo.png");
+                        media = `data:${backgroundType(mediaName)};base64,${json.workspaceImageData}`;
+                    }
+                }
+                const imported = themeFromJson(json);
+                const entry = { id: newId(), name: file.name.replace(/\.[^.]+$/, ""),
+                                theme: { base: imported.base, colors: imported.colors, design: imported.design, image: media ? { ...imported.image, name: mediaName } : null } };
+                if (media) {
+                    entry.media = media;
+                    entry.mediaName = mediaName;
+                }
+                own.push(entry);
+                selected = entry.id;
+            } catch (e) {
+                status.textContent = tr("No se pudo leer el tema de «%1».", file.name) + (e?.message ? ` ${e.message}` : "");
+            }
+        }
+        persist();
+        refresh();
+    });
+    const importButton = action(tr("Importar…"), tr("Agrega un tema de Kaint o de Kaint.HTML (.json, o .zip con su fondo)."), () => picker.click(), false);
+    const exportButton = action(tr("Exportar…"), tr("Guarda el tema en un archivo para compartirlo."), async () => {
+        const t = current_();
+        if (!t)
+            return;
+        const safe = t.name.replace(/[\\/:*?"<>|]/g, "_") || "kaint-theme";
+        if (t.media) {
+            const blob = await (await fetch(t.media)).blob();
+            const ext = (String(t.mediaName).match(/\.([a-z0-9]+)$/i)?.[1] || "png").toLowerCase();
+            const json = themeToJson(t.theme, `background.${ext}`);
+            download(zip([{ name: "theme.json", data: new TextEncoder().encode(JSON.stringify(json, null, 2)) },
+                          { name: `background.${ext}`, data: new Uint8Array(await blob.arrayBuffer()) }]), `${safe}.zip`);
+        } else {
+            download(new Blob([JSON.stringify(themeToJson(t.theme), null, 2)], { type: "application/json" }), `${safe}.json`);
+        }
+    });
+    const ownPage = el("div", { className: "theme-own" }, [
+        el("div", { className: "theme-own-list" }, [ownGrid, empty]),
+        el("div", { className: "theme-own-actions" }, [use, saveCustom, duplicate, rename, remove, importButton, exportButton, picker, status]),
+    ]);
+    ownPage.hidden = true;
+    const tabBuiltIn = el("button", { className: "pushbutton tab selected", textContent: tr("Temas de Kaint") });
+    const tabOwn = el("button", { className: "pushbutton tab", textContent: tr("Mis temas") });
+    const show = (ownTab) => {
+        builtIn.hidden = ownTab;
+        ownPage.hidden = !ownTab;
+        tabBuiltIn.classList.toggle("selected", !ownTab);
+        tabOwn.classList.toggle("selected", ownTab);
+    };
+    tabBuiltIn.addEventListener("click", () => show(false));
+    tabOwn.addEventListener("click", () => show(true));
+    refresh();
+    dlg.element.classList.add("theme-gallery-dialog");
+    dlg.body.append(el("div", { className: "theme-tabs" }, [tabBuiltIn, tabOwn]), builtIn, ownPage);
+    dlg.addButton(tr("Cancelar"), null, { isDefault: true });
+    const result = await dlg.exec();
+    return result ?? chosen;
+}
+
 async function customThemeDialog() {
     const dlg = new Dialog(tr("Tema personalizado"), { iconName: "configure" });
     const current = Settings.get("customTheme") || { base: "dark", colors: {} };
@@ -2034,8 +2391,46 @@ async function customThemeDialog() {
 let pluginDropMessage = "";
 
 // Complementos (.paintjs): activar, instalar desde un archivo o desde el catálogo, y quitar.
+// Nombre de una función de la sección Kaint.
+function featureName(feature) {
+    return feature === "search" ? tr("Barras de búsqueda") : feature === "spotify" ? "Spotify Controls" : feature;
+}
+
+// Configuración de Barras de búsqueda (la tienen las funciones de Kaint; en la web, solo esta).
+export async function featureSettingsDialog(feature) {
+    if (feature !== "search")
+        return;
+    const dlg = new Dialog(tr("Configuración de %1", featureName(feature)), { iconName: "configure" });
+    const box = (text, key, on) => {
+        const c = checkbox(text, on);
+        c.key = key;
+        return c;
+    };
+    const checks = [
+        box(tr("En la barra de menús: busca en todos los menús y opciones (también con Ctrl+K)"), "searchMenuBar", Settings.get("searchMenuBar") !== false),
+        box(tr("Arriba de los menús Ajustes y Efectos"), "searchEffects", Settings.get("searchEffects") !== false),
+        box(tr("Arriba de los demás menús (Archivo, Edición, Ver, Imagen, Capas...)"), "searchMenus", Settings.get("searchMenus") === true),
+        box(tr("En Configuración (busca entre todas las opciones)"), "searchSettings", Settings.get("searchSettings") !== false),
+    ];
+    dlg.body.append(el("p", { textContent: tr("Dónde hay barra de búsqueda:") }), ...checks,
+                    el("small", { textContent: tr("Explorar complementos siempre tiene su barra de búsqueda."), style: { opacity: 0.75, display: "block", marginTop: "8px" } }));
+    dlg.addButton(tr("Cancelar"), "cancel");
+    dlg.addButton(tr("Aceptar"), "ok", { isDefault: true });
+    if (await dlg.exec() !== "ok")
+        return;
+    for (const c of checks)
+        Settings.set(c.key, c.input.checked);
+}
+
 function pluginsPage(refresh) {
     const list = el("div", { className: "list plugin-list" });
+    // Las funciones de Kaint activadas (Barras de búsqueda), con el botoncito de su configuración.
+    for (const feature of (Settings.get("kaintFeatures") || []).filter((f) => f === "search")) {
+        const configure = el("button", { className: "tbutton feature-configure", title: tr("Configuración de %1", featureName(feature)) }, [icon("configure", 16)]);
+        configure.addEventListener("click", () => featureSettingsDialog(feature));
+        list.appendChild(el("div", { className: "row feature-row" }, [icon("plugins", 16), el("span", { textContent: featureName(feature) }), configure,
+                                                                     el("small", { className: "plugin-state", textContent: tr("Incluido en Kaint") })]));
+    }
     let selected = Plugins.records[0]?.id || null;
     const details = el("p", { className: "plugin-details" });
     const sync = () => {
@@ -2387,7 +2782,24 @@ async function pluginCatalogDialog() {
         const own = lists[0].list;
         own.replaceChildren();
         for (const entry of kaint) {
-            // Las funciones de Kaint (Spotify Controls...) son del escritorio.
+            // Barras de búsqueda: también aquí; se activa o se desactiva, con su configuración al lado.
+            if (entry.feature === "search") {
+                const active = () => (Settings.get("kaintFeatures") || []).includes(entry.feature);
+                const b = el("button", { className: "pushbutton", textContent: active() ? tr("Desactivar") : tr("Activar") });
+                const configure = el("button", { className: "tbutton", title: tr("Configuración de %1", featureName(entry.feature)) }, [icon("configure", 16)]);
+                configure.addEventListener("click", () => featureSettingsDialog(entry.feature));
+                const r = row(entry, el("div", { className: "catalog-buttons" }, [b, configure]));
+                r.status.textContent = tr("Incluido en Kaint.");
+                b.addEventListener("click", () => {
+                    const on = !active();
+                    const list = (Settings.get("kaintFeatures") || []).filter((id) => id !== entry.feature);
+                    Settings.set("kaintFeatures", on ? [...list, entry.feature] : list);
+                    b.textContent = on ? tr("Desactivar") : tr("Activar");
+                });
+                own.appendChild(r.element);
+                continue;
+            }
+            // Las demás funciones de Kaint (Spotify Controls...) son del escritorio.
             if (entry.feature || !entry.files.length || !entry.files[0].path.endsWith(".paintjs")) {
                 own.appendChild(row(entry, el("small", { className: "catalog-desktop-only", textContent: tr("Solo en Kaint para el escritorio") })).element);
                 continue;

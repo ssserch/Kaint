@@ -37,6 +37,13 @@ export const defaultTools = () => ({
     patchColor: 0,
     healAligned: true,
     spotType: "contentAware",
+    // Sobreexponer y Subexponer (PhotoCraft): rango, exposición (1..100) y proteger tonos;
+    // Desenfocar y Enfocar: intensidad (1..100) y, en Enfocar, proteger detalles.
+    toneRange: "midtones",
+    exposure: 50,
+    protectTones: true,
+    retouchStrength: 50,
+    protectDetail: true,
     rectMode: "normal",
     fixedWidth: 4,
     fixedHeight: 3,

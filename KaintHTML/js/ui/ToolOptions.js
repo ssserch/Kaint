@@ -10,6 +10,7 @@ import { CustomShapes } from "../core/CustomShapes.js";
 import { popupMenu } from "./Menu.js";
 import { ZalgoTypes } from "../core/Zalgo.js";
 import { tr } from "../i18n.js";
+import { Settings } from "../Settings.js";
 import { UserFonts } from "../UserFonts.js";
 import { wheelEnabled, wheelStep, wheelSteps } from "./Wheel.js";
 
@@ -17,7 +18,7 @@ const brushPresets = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 20, 25,
                       90, 95, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500];
 const magneticWidths = [1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 64, 80, 100, 128, 160, 200, 256];
 const fontSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72, 96, 144, 192, 288];
-const fonts = ["Noto Sans, Segoe UI, sans-serif", "Arial", "Times New Roman", "Courier New", "Georgia", "Verdana", "Trebuchet MS",
+export const FontFamilies = ["Noto Sans, Segoe UI, sans-serif", "Arial", "Times New Roman", "Courier New", "Georgia", "Verdana", "Trebuchet MS",
                "Comic Sans MS", "Impact", "serif", "sans-serif", "monospace", "cursive"];
 
 let lists = 0;
@@ -113,20 +114,63 @@ function kit(model) {
     // Botón con menú de opciones (ChoiceButton de Kaint): choices = [[valor, icono, texto], ...].
     // El icono puede ser un nombre o una función que devuelve el elemento (los guiones, anchos).
     // Con 'grid', el menú es una cuadrícula de iconos de esas columnas (el de formas de Paint.NET).
-    function choice(tip, key, choices, { showText = false, grid = 0 } = {}) {
+    // 'popupSetting': el ajuste que dice cómo se elige (el del suavizado: 0 una ventana que aparece y
+    // desaparece con cada clic, 1 el menú, 2 un clic en el icono pasa a la siguiente opción y la
+    // flecha abre el menú). Sin él, el menú.
+    function choice(tip, key, choices, { showText = false, grid = 0, popupSetting = null } = {}) {
         const b = el("button", { className: "tbutton choice", title: tip });
         const real = () => choices.filter((c) => Array.isArray(c));
         const iconOf = (spec) => (typeof spec === "function" ? spec() : spec ? icon(spec, 16) : null);
+        const arrow = el("span", { className: "arrow", textContent: "▼" });
+        let win = null;
         const refresh = () => {
             const current = real().find(([v]) => v === tools()[key]) || real()[0];
-            b.replaceChildren(...[iconOf(current[1]), showText ? el("span", { textContent: current[2] }) : null,
-                                   el("span", { className: "arrow", textContent: "▼" })].filter(Boolean));
+            b.replaceChildren(...[iconOf(current[1]), showText ? el("span", { textContent: current[2] }) : null, arrow].filter(Boolean));
+            win?.querySelectorAll("button[data-index]").forEach((o) => o.classList.toggle("checked", real()[Number(o.dataset.index)]?.[0] === tools()[key]));
         };
-        b.addEventListener("click", () => {
+        const style = () => (popupSetting ? Number(Settings.get(popupSetting)) || 0 : 1);
+        const openMenu = () => {
             const r = b.getBoundingClientRect();
             popupMenu(choices.map((c) => (Array.isArray(c)
                 ? { text: c[2], icon: typeof c[1] === "function" ? c[1]() : c[1], checked: tools()[key] === c[0], run: () => set({ [key]: c[0] }) }
                 : c)), r.left, r.bottom, { grid });
+        };
+        const toggleWindow = () => {
+            if (win) {
+                win.remove();
+                win = null;
+                return;
+            }
+            win = el("div", { className: "choice-window" }, [el("div", { className: "choice-window-title", textContent: tip }),
+                ...real().map((c, i) => {
+                    const o = el("button", { className: "tbutton", type: "button", "data-index": String(i) }, [iconOf(c[1]), el("span", { textContent: c[2] })]);
+                    o.addEventListener("click", () => set({ [key]: c[0] }));
+                    return o;
+                })]);
+            document.body.appendChild(win);
+            const r = b.getBoundingClientRect();
+            win.style.left = `${Math.max(0, Math.min(r.left, innerWidth - win.offsetWidth - 4))}px`;
+            win.style.top = `${r.bottom + win.offsetHeight > innerHeight ? Math.max(0, r.top - win.offsetHeight) : r.bottom}px`;
+            refresh();
+            // Se va con la barra (otra herramienta).
+            const watch = setInterval(() => {
+                if (!b.isConnected || !b.offsetParent) {
+                    win?.remove();
+                    win = null;
+                }
+                if (!win)
+                    clearInterval(watch);
+            }, 500);
+        };
+        b.addEventListener("click", (e) => {
+            const s = style();
+            if (s === 0)
+                toggleWindow();
+            else if (s === 2 && !arrow.contains(e.target)) {
+                const list = real(), i = list.findIndex(([v]) => v === tools()[key]);
+                set({ [key]: list[(i + 1) % list.length][0] });
+            } else
+                openMenu();
         });
         refresh();
         b.refresh = refresh;
@@ -254,7 +298,12 @@ function openAdvancedBrush(kitObj, anchor) {
     // trazo. Se guarda una copia en el navegador (BrushTexture.js).
     section(tr("Textura"));
     const textureName = el("span", { className: "name" });
-    const picker = el("input", { type: "file", accept: BrushTextureAccept, hidden: true });
+    // El selector va fuera del panel (en el documento): el panel es un menú que se cierra al perder
+    // el foco, y con el selector dentro no llegaba a abrirse o su elección se perdía (en el móvil y
+    // en algunos navegadores).
+    document.getElementById("brush-texture-picker")?.remove();
+    const picker = el("input", { type: "file", accept: BrushTextureAccept, hidden: true, id: "brush-texture-picker" });
+    document.body.appendChild(picker);
     const chooseTexture = el("button", { className: "pushbutton", type: "button", textContent: tr("Elegir…"),
                                          title: tr("Una imagen (papel, lienzo, ruido...): donde es oscura, el pincel pinta menos") });
     const clearTexture = el("button", { className: "pushbutton", type: "button", textContent: tr("Quitar") });
@@ -267,7 +316,7 @@ function openAdvancedBrush(kitObj, anchor) {
             set({ brushTexture: name });
     });
     clearTexture.addEventListener("click", () => set({ brushTexture: "" }));
-    const textureRow = el("div", { className: "texture-row" }, [textureName, chooseTexture, clearTexture, picker]);
+    const textureRow = el("div", { className: "texture-row" }, [textureName, chooseTexture, clearTexture]);
     textureRow.refresh = () => {
         const name = tools().brushTexture || "";
         textureName.textContent = name || tr("Ninguna");
@@ -530,7 +579,7 @@ export class ToolOptions {
             break;
         case "antialias":
             this.group(choice(tr("Suavizado"), "antialias", [[true, "opt-aa:1", tr("Suavizado activado")],
-                                                             [false, "opt-aa:0", tr("Suavizado desactivado")]]));
+                                                             [false, "opt-aa:0", tr("Suavizado desactivado")]], { popupSetting: "antialiasPopup" }));
             break;
         case "blend":
             this.group(choice(tr("Modo de fusión"), "blend", [...BlendModes.map((m) => [m, "opt-blend", tr(BlendNames[m][1])]),
@@ -609,6 +658,29 @@ export class ToolOptions {
                 ["contentAware", "spothealing", tr("Según el contenido")], ["createTexture", "spothealing", tr("Crear textura")],
                 ["proximityMatch", "spothealing", tr("Coincidencia por proximidad")]], { showText: true }));
             break;
+        case "toneRange":
+            this.group(label(tr("Rango:")), choice(tr("Rango"), "toneRange", [
+                ["shadows", "burntool", tr("Sombras")], ["midtones", "dodgetool", tr("Medios tonos")],
+                ["highlights", "dodgetool", tr("Iluminaciones")]], { showText: true }));
+            break;
+        case "exposure":
+            this.group(label(tr("Exposición:")), stepper(false, () => set({ exposure: Math.max(1, tools().exposure - 1) }), tr("Reducir")),
+                       barSlider("exposure", 1, 100, (v) => `${v}%`),
+                       stepper(true, () => set({ exposure: Math.min(100, tools().exposure + 1) }), tr("Aumentar")));
+            break;
+        case "protectTones":
+            this.group(choice(tr("Proteger tonos"), "protectTones", [[true, null, tr("Proteger tonos")], [false, null, tr("Sin proteger tonos")]],
+                              { showText: true }));
+            break;
+        case "retouchStrength":
+            this.group(label(tr("Intensidad:")), stepper(false, () => set({ retouchStrength: Math.max(1, tools().retouchStrength - 1) }), tr("Reducir")),
+                       barSlider("retouchStrength", 1, 100, (v) => `${v}%`),
+                       stepper(true, () => set({ retouchStrength: Math.min(100, tools().retouchStrength + 1) }), tr("Aumentar")));
+            break;
+        case "protectDetail":
+            this.group(choice(tr("Proteger detalles"), "protectDetail", [[true, null, tr("Proteger detalles")], [false, null, tr("Sin proteger detalles")]],
+                              { showText: true }));
+            break;
         case "selectionQuality":
             this.group(choice(tr("Calidad de selección"), "selectionAntialias", [
                 [false, "opt-selquality:0", tr("Calidad de selección pixelada")],
@@ -676,7 +748,7 @@ export class ToolOptions {
         case "text": {
             // Las fuentes del navegador y las que se añadieron en Configuración > Fuentes.
             const family = el("select", { style: { width: "150px" } },
-                              [...fonts, ...UserFonts.families().map((f) => `"${f}"`)].map((f) => el("option", { value: f, textContent: f.split(",")[0].replace(/"/g, "") })));
+                              [...FontFamilies, ...UserFonts.families().map((f) => `"${f}"`)].map((f) => el("option", { value: f, textContent: f.split(",")[0].replace(/"/g, "") })));
             family.addEventListener("change", () => set({ fontFamily: family.value }));
             family.refresh = () => { family.value = tools().fontFamily; };
             // N, K, S y abc con su estilo, como los botones de Paint.NET en español (textToggle de Kaint).

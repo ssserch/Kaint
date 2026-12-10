@@ -12,6 +12,7 @@
 #include <QSet>
 #include <QTimer>
 
+#include <atomic>
 #include <memory>
 
 class QPrinter;
@@ -52,6 +53,9 @@ public:
     static void renderPrint(QPrinter* printer, const QImage& image, double dpi, bool actualSize);
 
     void openFiles(const QStringList& paths);
+    // Un ZIP, tar o tar.gz: se elige qué imágenes abrir (solo las de formatos que Kaint abre) y se
+    // abren como imágenes sin archivo.
+    void openArchive(const QString& path);
     void newDefaultDocument();
     void restoreSessionOrNew();
     void startupChecks();
@@ -124,7 +128,10 @@ private:
     bool inGifEditor() const;
     // Ejecuta 'work' en otro hilo sin congelar la ventana (con «label» en una ventana de progreso si
     // tarda); devuelve lo que devuelva.
-    bool runInBackground(const QString& label, const std::function<bool()>& work);
+    // Con 'progress' (de 0 a 1000; -1: sin saber), la barra avanza y la ventana sale enseguida (el
+    // renderizado de las animaciones del editor de GIF).
+    bool runInBackground(const QString& label, const std::function<bool()>& work,
+                         std::shared_ptr<std::atomic<int>> progress = nullptr);
     void updateCentralView();
     bool saveAll();
     // "Guardar todos": nombre, formato y orden de todas las imágenes abiertas en un diálogo.
@@ -227,6 +234,8 @@ private:
     QTimer* m_topRepaint = nullptr;
     void setUnit(int unit);
     void checkForUpdates(bool interactive);
+    // «Actualizar ahora»: guarda lo pendiente y actualiza a 'tag' (Updater).
+    void updateNow(const QString& tag);
     void checkHistoryMemory();
     // Windows: la barra de título se ve activa mientras la ventana activa sea de Kaint.
     void syncTitleBarActivation();
@@ -334,6 +343,10 @@ private:
     bool m_restartRequested = false;
     bool m_resetAllRequested = false;
     class MediaControls* m_media = nullptr;
+    class Layer3D* m_layer3d = nullptr;
+    // Barras de búsqueda (sección Kaint de Explorar complementos): el campo de la barra de menús.
+    class QuickSearch* m_quickSearch = nullptr;
+    void applySearchBars();
     QPoint m_copyOrigin;
     quint64 m_copySignature = 0;
     // Solo en las capturas de la tira (--preview-popup strip): la corona y el equipo de las
@@ -342,4 +355,6 @@ private:
     bool m_syncingHistory = false;
     QString m_toolHint;
     QTimer m_autosaveTimer;
+    // Mientras se abren las imágenes de un archivo comprimido: la carpeta temporal donde están.
+    QString m_archiveTemp;
 };

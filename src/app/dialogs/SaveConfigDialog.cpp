@@ -4,6 +4,7 @@
 #include "app/Theme.h"
 #include "app/dialogs/DialogButtons.h"
 #include "app/widgets/BarSlider.h"
+#include "app/widgets/PaletteGrid.h"
 #include "app/widgets/UnitField.h"
 #include "core/Raster.h"
 
@@ -103,7 +104,44 @@ SaveConfigDialog::SaveConfigDialog(const QImage& flattened, const QString& path,
             m_thresholdNote->setWordWrap(true);
             form->addRow(m_thresholdNote);
         }
+        if (QFileInfo(path).suffix().compare(QLatin1String("bmp"), Qt::CaseInsensitive) == 0) {
+            m_raw = new QComboBox(this);
+            m_raw->addItem(tr("Con cabecera BMP"), false);
+            m_raw->addItem(tr("Sin cabecera (RAW binario)"), true);
+            m_raw->setToolTip(tr("Sin cabecera: solo los píxeles, de arriba abajo y sin relleno al final de las filas (con "
+                                 "paleta, los índices de 1, 2, 4 u 8 bits juntos), para los programas de tiles y sprites."));
+            m_raw->setCurrentIndex(initial.rawPixels ? 1 : 0);
+            connect(m_raw, &QComboBox::currentIndexChanged, this, &SaveConfigDialog::schedule);
+            form->addRow(tr("Archivo:"), m_raw);
+            // La paleta del archivo: se ordena arrastrando y el cuentagotas elige el color transparente.
+            m_paletteRow = new QWidget(this);
+            auto* paletteLayout = new QVBoxLayout(m_paletteRow);
+            paletteLayout->setContentsMargins(0, 0, 0, 0);
+            m_paletteBar = new PaletteGrid(m_paletteRow);
+            m_paletteBar->markFirst = true;
+            m_paletteBar->setToolTip(tr("Arrastra un color sobre otro para cambiarlos de sitio en la paleta."));
+            m_paletteBar->onSwapped = [this](int a, int b) {
+                QList<QRgb> order = m_paletteBar->colors();
+                order.swapItemsAt(a, b);
+                m_paletteOrder = order;
+                m_paletteBar->setColors(order);
+                schedule();
+            };
+            m_pick = new QToolButton(m_paletteRow);
+            m_pick->setIcon(Icons::theme({"color-picker", "gtk-color-picker"}));
+            m_pick->setText(tr("Color transparente..."));
+            m_pick->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            m_pick->setCheckable(true);
+            m_pick->setToolTip(tr("Cuentagotas: haz clic en la vista previa en el color que es transparente; pasa al índice 0 "
+                                  "de la paleta (el transparente de los tiles y sprites)."));
+            auto* paletteTitle = new QLabel(tr("Paleta (arrastra para ordenar):"), m_paletteRow);
+            paletteLayout->addWidget(paletteTitle);
+            paletteLayout->addWidget(m_paletteBar);
+            paletteLayout->addWidget(m_pick, 0, Qt::AlignLeft);
+            form->addRow(m_paletteRow);
+        }
     }
+    m_paletteOrder = initial.paletteOrder;
     if (ImageIO::supportsInterlace(path)) {
         m_interlaced = new QCheckBox(tr("Entrelazado"), this);
         m_interlaced->setToolTip(tr("La imagen se ve entera a baja resolución mientras se carga (Adam7)."));
@@ -216,7 +254,37 @@ SaveConfigDialog::SaveConfigDialog(const QImage& flattened, const QString& path,
 
     m_size = new QLabel(this);
     m_previewPane = new EncodedPreview(path, this);
-    connect(m_previewPane, &EncodedPreview::statusChanged, m_size, &QLabel::setText);
+    connect(m_previewPane, &EncodedPreview::statusChanged, this, [this](const QString& text) {
+        // Sin cabecera: el tamaño de los píxeles solos (la vista previa codifica el BMP entero).
+        if (m_raw && m_raw->currentData().toBool() && m_previewPane->frameCount() > 0) {
+            int depth = m_depth ? m_depth->currentData().toInt() : 0;
+            if (depth == 0)
+                depth = ImageIO::automaticBitDepth(m_image);
+            const qint64 w = m_image.width(), h = m_image.height();
+            const qint64 row = depth <= 8 ? (w * depth + 7) / 8 : w * (depth / 8);
+            m_size->setText(tr("Tamaño del archivo: %1 (sin cabecera)").arg(QLocale().formattedDataSize(row * h)));
+            return;
+        }
+        m_size->setText(text);
+    });
+    if (m_paletteBar) {
+        connect(m_previewPane, &EncodedPreview::encoded, this, [this] { m_paletteBar->setColors(m_previewPane->palette()); });
+        connect(m_pick, &QToolButton::toggled, m_previewPane, &EncodedPreview::setPicking);
+        m_previewPane->onPick = [this](QRgb picked) {
+            QList<QRgb> order = m_paletteBar->colors();
+            int at = -1;
+            for (int i = 0; i < order.size(); ++i)
+                if ((order[i] & 0xffffffu) == (picked & 0xffffffu))
+                    at = i;
+            m_pick->setChecked(false);
+            if (at <= 0)
+                return;
+            order.swapItemsAt(0, at);
+            m_paletteOrder = order;
+            m_paletteBar->setColors(order);
+            schedule();
+        };
+    }
 
     auto* side = new QVBoxLayout;
     side->addLayout(form);
@@ -279,6 +347,9 @@ void SaveConfigDialog::loadOptions(const ImageIO::SaveOptions& o)
     }
     for (QCheckBox* c : std::as_const(m_icoSizes))
         c->setChecked(o.icoSizes.contains(c->property("kaintIcoSide").toInt()));
+    if (m_raw)
+        m_raw->setCurrentIndex(o.rawPixels ? 1 : 0);
+    m_paletteOrder = o.paletteOrder;
     updateControls();
     schedule();
 }
@@ -298,6 +369,9 @@ ImageIO::SaveOptions SaveConfigDialog::options() const
         o.quantization = m_quantization->currentData().toInt();
     if (m_interlaced)
         o.interlaced = m_interlaced->isChecked();
+    if (m_raw)
+        o.rawPixels = m_raw->currentData().toBool();
+    o.paletteOrder = m_paletteOrder;
     // Sin animación posible (una sola capa) no se guarda "sin animación" para la próxima vez.
     if (m_animation)
         o.animation = m_animation->isEnabled() ? m_animation->isChecked() : true;
@@ -351,7 +425,10 @@ QList<Gif::Frame> SaveConfigDialog::animationFrames() const
 
 EncodedPreview::Encoder SaveConfigDialog::encoder(const ImageIO::SaveOptions& options, const QList<Gif::Frame>& frames) const
 {
-    return [image = m_image, path = m_path, options, frames](QString* error) {
+    // (La vista previa, siempre con cabecera: sin ella no se podría volver a leer.)
+    ImageIO::SaveOptions o = options;
+    o.rawPixels = false;
+    return [image = m_image, path = m_path, options = o, frames](QString* error) {
         if (!frames.isEmpty())
             return ImageIO::encodeAnimation(frames, options, error);
         return ImageIO::encode(ImageIO::prepare(image, path, options), path, options, error);
@@ -422,6 +499,8 @@ void SaveConfigDialog::updateControls()
         m_thresholdNote->setEnabled(eight);
     if (m_quantization)
         m_quantization->setEnabled(eight);
+    if (m_paletteRow)
+        m_paletteRow->setVisible(eight);
     // Con las capas, solo hay animación con dos o más; con las imágenes, siempre.
     if (m_animation) {
         const bool possible = m_fromImages || m_layerFrames.size() > 1;

@@ -522,6 +522,7 @@ int main(int argc, char** argv)
     // Automáticos con los temas sin botones propios (Claro, Oscuro, Azul...): los de Windows 10.
     WindowFrame::setAutoFallback(WindowFrame::Buttons::Windows10);
     WindowFrame::setButtonsOnLeft(startup.titleButtonsLeft);
+    WindowFrame::setTitleAlignment(startup.titleAlignment);
     WindowFrame::setPanelClose7(WindowFrame::PanelClose7(std::clamp(startup.win7PanelClose, 0, 2)));
     WindowFrame::setAeroExtended(startup.win7ExtendedGlass);
     // Recreación de Windows 11 (estilo Paint.NET) y temas de Windows 7: esquinas redondeadas en

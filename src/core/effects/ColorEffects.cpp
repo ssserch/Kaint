@@ -1,6 +1,7 @@
 // Efectos > Color > Cuantificar: reduce la imagen a una paleta de N colores.
 
 #include "core/effects/EffectUtils.h"
+#include "core/Parallel.h"
 
 #include <memory>
 #include <vector>
@@ -196,22 +197,46 @@ void renderQuantize(const RenderArgs& a)
     const auto palette = std::any_cast<std::vector<Rgb>>(a.state);
     const double dither = ival(a.values, "dither") / 8.0;
     const int threshold = a.values.value(QStringLiteral("threshold"), 0).toInt();
-    std::vector<int16_t> cache(32768, -1);
-    auto nearest = [&](int r, int g, int b) {
-        const int key = (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3);
-        int16_t& slot = cache[size_t(key)];
-        if (slot >= 0)
-            return int(slot);
-        int best = 0, bestD = INT32_MAX;
-        for (size_t i = 0; i < palette.size(); ++i) {
-            const int dr = palette[i].r - r, dg = palette[i].g - g, db = palette[i].b - b;
-            const int d = dr * dr * 3 + dg * dg * 4 + db * db * 2;
-            if (d < bestD)
-                bestD = d, best = int(i);
+    // El color de la paleta más cercano a cada color de 15 bits, calculado antes y en paralelo (en
+    // imágenes grandes buscarlo píxel a píxel era lo más lento).
+    std::vector<int16_t> cache(32768, 0);
+    parallelRows(0, 32, [&](int r0, int r1) {
+        for (int key = r0 << 10; key < (r1 << 10); ++key) {
+            const int r = ((key >> 10) & 31) << 3 | 4, g = ((key >> 5) & 31) << 3 | 4, b = (key & 31) << 3 | 4;
+            int best = 0, bestD = INT32_MAX;
+            for (size_t i = 0; i < palette.size(); ++i) {
+                const int dr = palette[i].r - r, dg = palette[i].g - g, db = palette[i].b - b;
+                const int d = dr * dr * 3 + dg * dg * 4 + db * db * 2;
+                if (d < bestD)
+                    bestD = d, best = int(i);
+            }
+            cache[size_t(key)] = int16_t(best);
         }
-        slot = int16_t(best);
-        return best;
-    };
+    }, 1);
+    auto nearest = [&](int r, int g, int b) { return int(cache[size_t((r >> 3) << 10 | (g >> 3) << 5 | (b >> 3))]); };
+    const ConstPixels in0(a.src);
+    const Pixels out0(a.dst);
+    // Sin tramado, cada fila va por su cuenta: en paralelo.
+    if (dither <= 0) {
+        parallelRows(a.roi.top(), a.roi.bottom() + 1, [&](int y0, int y1) {
+            for (int y = y0; y < y1 && !a.cancel; ++y) {
+                const QRgb* s = in0.row(y);
+                QRgb* d = out0.row(y);
+                for (int x = a.roi.left(); x <= a.roi.right(); ++x) {
+                    if (qAlpha(s[x]) == 0 || qAlpha(s[x]) < threshold) {
+                        d[x] = 0;
+                        continue;
+                    }
+                    const QRgb u = qUnpremultiply(s[x]);
+                    const Rgb& c = palette[size_t(nearest(qRed(u), qGreen(u), qBlue(u)))];
+                    d[x] = qPremultiply(qRgba(c.r, c.g, c.b, qAlpha(u)));
+                }
+            }
+        });
+        if (a.ctx.progress)
+            a.ctx.progress->done += a.roi.height();
+        return;
+    }
     const int w = a.roi.width();
     std::vector<float> err(size_t(w + 2) * 3 * 2, 0.f);
     const ConstPixels in(a.src);

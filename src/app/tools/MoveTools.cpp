@@ -204,7 +204,7 @@ FloatingPtr MoveSelectedTool::lift(bool keepCopy, LayerPtr layer, bool fitConten
     // Todo el lienzo (sin selección o con Seleccionar todo): el recuadro se ajusta a lo que tiene
     // píxeles. Antes rodeaba el lienzo entero y, al girar un dibujo más pequeño que el lienzo, los
     // tiradores quedaban lejos de sus esquinas.
-    if (fitContent && sel.isRectangular() && sel.bounds() == doc->rect()) {
+    if (fitContent && AppState::instance()->preferences().moveContentOnly && sel.isRectangular() && sel.bounds() == doc->rect()) {
         const QRect content = contentBounds(f->original);
         if (content.isValid() && content != doc->rect())
             sel = Selection::fromRect(content, doc->size());
@@ -243,7 +243,8 @@ QRect MoveSelectedTool::wholeCanvasContent() const
     Document* doc = document();
     const Selection& sel = doc->selection();
     const QRect b = sel.isEmpty() ? doc->rect() : sel.bounds();
-    if (!doc->activeLayer() || !doc->linkedLayers().isEmpty() || b != doc->rect() || !(sel.isEmpty() || sel.isRectangular()))
+    if (!AppState::instance()->preferences().moveContentOnly || !doc->activeLayer() || !doc->linkedLayers().isEmpty()
+        || b != doc->rect() || !(sel.isEmpty() || sel.isRectangular()))
         return {};
     const QImage& image = doc->activeLayer()->image;
     if (m_contentKey != image.cacheKey()) {

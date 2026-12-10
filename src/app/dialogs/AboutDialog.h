@@ -14,5 +14,6 @@ public:
     static QString credits();
     // El logo (icono y "kaint.qt6"), que se aclara desde muy desenfocado al mostrarse (sin
     // animaciones, ya nítido). También lo usa la bienvenida.
-    static QWidget* createLogo(QWidget* parent);
+    // 'about': el de Acerca de ("kaint.kde" en Plasma, a veces "kaint.qt6"); si no, "kaint".
+    static QWidget* createLogo(QWidget* parent, bool about = false);
 };

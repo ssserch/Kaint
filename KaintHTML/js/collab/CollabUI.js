@@ -133,7 +133,10 @@ export class CollabController extends EventTarget {
         for (const type of ["pointerdown", "pointerup", "pointercancel"])
             app.view.canvas.addEventListener(type, () => setTimeout(() => this.sendCursor(app.view.mouse), 0));
         app.tools.addEventListener("changed", () => this.sendCursor(app.view.mouse));
-        app.addEventListener("document", () => this.refreshPointers());
+        app.addEventListener("document", () => {
+            this.refreshPointers();
+            this.updateStatus();
+        });
         window.addEventListener("kaint-settings", (e) => {
             if (String(e.detail?.key || "").startsWith("collab"))
                 this.settingsChanged();
@@ -258,8 +261,11 @@ export class CollabController extends EventTarget {
 
     updateStatus() {
         const s = this.session;
-        this.statusElement.hidden = !this.active;
-        if (!this.active)
+        // Con otra imagen delante, nada (antes seguían los botones y se podía chatear o sugerir
+        // cambios desde una imagen que no es la de la sesión).
+        const elsewhere = this.active && s.doc && this.app.doc !== s.doc;
+        this.statusElement.hidden = !this.active || elsewhere;
+        if (!this.active || elsewhere)
             return;
         let text = tr("Conectando…");
         if (s.state === "joined") {

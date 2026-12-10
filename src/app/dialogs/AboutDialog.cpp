@@ -12,6 +12,7 @@
 #include <QGraphicsBlurEffect>
 #include <QLabel>
 #include <QPainter>
+#include <QRandomGenerator>
 #include <QPushButton>
 #include <QTextBrowser>
 #include <QUrl>
@@ -20,12 +21,14 @@
 
 namespace {
 
-// Logo: el icono de Kaint y "kaint.qt6" ("kaint.kde" dentro de Plasma) con la fuente fina del
-// logo de Paint.NET (Segoe UI Light si está instalada; si no, la del sistema en su grosor más fino).
+// Logo: el icono de Kaint y "kaint" con la fuente fina del logo de Paint.NET (Segoe UI Light si
+// está instalada; si no, la del sistema en su grosor más fino). En Acerca de, "kaint.kde" dentro de
+// Plasma y, en cualquier otro escritorio, "kaint.qt6" una vez de cada cien.
 class AboutLogo : public QWidget {
 public:
-    explicit AboutLogo(QWidget* parent)
+    AboutLogo(QWidget* parent, bool about)
         : QWidget(parent)
+        , m_text(logoText(about))
     {
         m_font = QFontDatabase::families().contains(QStringLiteral("Segoe UI Light")) ? QFont(QStringLiteral("Segoe UI Light"))
                                                                                    : QFont(font().family());
@@ -53,12 +56,18 @@ protected:
     }
 
 private:
-    static QString text()
+    QString text() const { return m_text; }
+    static QString logoText(bool about)
     {
+        if (!about)
+            return QStringLiteral("kaint");
         const bool kde = qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(QLatin1String("KDE"), Qt::CaseInsensitive)
                          || !qEnvironmentVariableIsEmpty("KDE_FULL_SESSION");
-        return kde ? QStringLiteral("kaint.kde") : QStringLiteral("kaint.qt6");
+        if (kde)
+            return QStringLiteral("kaint.kde");
+        return QRandomGenerator::global()->bounded(100) == 0 ? QStringLiteral("kaint.qt6") : QStringLiteral("kaint");
     }
+    QString m_text;
     static constexpr int kIcon = 56;
     static constexpr int kGap = 10;
     static constexpr int kMargin = 4;
@@ -106,9 +115,9 @@ QString AboutDialog::credits()
     return html;
 }
 
-QWidget* AboutDialog::createLogo(QWidget* parent)
+QWidget* AboutDialog::createLogo(QWidget* parent, bool about)
 {
-    auto* logo = new AboutLogo(parent);
+    auto* logo = new AboutLogo(parent, about);
     // Se aclara desde muy desenfocado cada vez que se abre (sin animaciones, ya nítido).
     if (Animations::enabled()) {
         auto* blur = new QGraphicsBlurEffect(logo);
@@ -134,7 +143,7 @@ AboutDialog::AboutDialog(QWidget* parent)
     setWindowTitle(tr("Acerca de Kaint"));
     setWindowIcon(Icons::theme({"help-about"}));
 
-    QWidget* logo = createLogo(this);
+    QWidget* logo = createLogo(this, true);
     auto* version = new QLabel(QStringLiteral("Kaint v%1").arg(QStringLiteral(KAINT_VERSION)), this);
     auto* copyright = new QLabel(tr("Copyright © 2026 SSSerch (aka Y2Kerchy) y colaboradores.") + QLatin1Char('\n')
                                      + tr("Software libre con licencia GPL-3.0."),

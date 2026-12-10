@@ -10,6 +10,7 @@
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPolygonF>
 #include <QPainterPathStroker>
 #include <QSettings>
 #include <QtMath>
@@ -1028,6 +1029,67 @@ void drawHealingBrush(QPainter& p)
     puzzleBadge(p);
 }
 
+void drawBlurTool(QPainter& p)
+{
+    // Una gota de agua (como en los programas de fotos), con un brillo.
+    aa(p);
+    QPainterPath drop;
+    drop.moveTo(10, 2.2);
+    drop.cubicTo(12.8, 6.6, 15.8, 9.6, 15.8, 12.6);
+    drop.cubicTo(15.8, 16.0, 13.2, 18.2, 10, 18.2);
+    drop.cubicTo(6.8, 18.2, 4.2, 16.0, 4.2, 12.6);
+    drop.cubicTo(4.2, 9.6, 7.2, 6.6, 10, 2.2);
+    p.setPen(QPen(QColor(46, 96, 160), 0.9));
+    p.setBrush(QColor(128, 178, 232));
+    p.drawPath(drop);
+    p.setPen(QPen(QColor(236, 246, 255), 1.2, Qt::SolidLine, Qt::RoundCap));
+    p.drawArc(QRectF(6.4, 10.4, 5.2, 5.2), 180 * 16, 70 * 16);
+    puzzleBadge(p);
+}
+
+void drawSharpenTool(QPainter& p)
+{
+    // Un triángulo afilado (la punta arriba), con su arista clara.
+    aa(p);
+    QPolygonF cone{QPointF(10, 1.8), QPointF(16.6, 17.6), QPointF(3.4, 17.6)};
+    p.setPen(QPen(QColor(78, 84, 98), 0.9));
+    p.setBrush(QColor(172, 180, 196));
+    p.drawPolygon(cone);
+    p.setPen(QPen(QColor(244, 246, 250), 1.0));
+    p.drawLine(QPointF(10, 3.4), QPointF(6.0, 15.8));
+    puzzleBadge(p);
+}
+
+void drawDodgeTool(QPainter& p)
+{
+    // Una paleta redonda con mango (la de aclarar).
+    aa(p);
+    p.setPen(QPen(QColor(90, 90, 96), 1.6, Qt::SolidLine, Qt::RoundCap));
+    p.drawLine(QPointF(12.6, 10.6), QPointF(17.4, 18.0));
+    p.setPen(QPen(QColor(70, 70, 76), 0.9));
+    p.setBrush(QColor(250, 222, 120));
+    p.drawEllipse(QPointF(8.8, 8.0), 6.2, 6.2);
+    p.setBrush(QColor(255, 246, 206));
+    p.drawEllipse(QPointF(7.4, 6.6), 2.0, 2.0);
+    puzzleBadge(p);
+}
+
+void drawBurnTool(QPainter& p)
+{
+    // Una mano que tapa la luz: un círculo medio oscuro.
+    aa(p);
+    p.setPen(QPen(QColor(60, 48, 40), 0.9));
+    p.setBrush(QColor(214, 160, 112));
+    p.drawEllipse(QPointF(10, 10), 7.6, 7.6);
+    QPainterPath shade;
+    shade.moveTo(10, 2.4);
+    shade.arcTo(QRectF(2.4, 2.4, 15.2, 15.2), 90, 180);
+    shade.closeSubpath();
+    p.setBrush(QColor(110, 72, 44));
+    p.drawPath(shade);
+    puzzleBadge(p);
+}
+
 void drawSpotHealing(QPainter& p)
 {
     // Una mancha roja en un círculo de hormigas (abajo a la izquierda) y una tirita pequeña arriba.
@@ -1246,6 +1308,10 @@ const QHash<QString, Entry>& table()
         {QStringLiteral("patch"), {TS, drawPatch, ""}},
         {QStringLiteral("healingbrush"), {TS, drawHealingBrush, ""}},
         {QStringLiteral("spothealing"), {TS, drawSpotHealing, ""}},
+        {QStringLiteral("blurtool"), {TS, drawBlurTool, ""}},
+        {QStringLiteral("sharpentool"), {TS, drawSharpenTool, ""}},
+        {QStringLiteral("dodgetool"), {TS, drawDodgeTool, ""}},
+        {QStringLiteral("burntool"), {TS, drawBurnTool, ""}},
         {QStringLiteral("toolbar-cut"), {BS, drawCut, "menu_edit_cut_icon"}},
         {QStringLiteral("toolbar-copy"), {BS, drawCopy, "menu_edit_copy_icon"}},
         {QStringLiteral("toolbar-paste"), {BS, drawPaste, "menu_edit_paste_icon"}},
@@ -1578,6 +1644,8 @@ QCursor toolCursor(const QString& name, Qt::CursorShape fallback)
         {QStringLiteral("magneticlasso"), {2.2, 17.6}},   {QStringLiteral("objectselection"), {2.5, 2.5}},
         {QStringLiteral("remove"), {3.8, 16.2}},          {QStringLiteral("patch"), {5.6, 5.6}},
         {QStringLiteral("healingbrush"), {9.6, 9.6}},     {QStringLiteral("spothealing"), {6.4, 13.6}},
+        {QStringLiteral("blurtool"), {10, 12}},           {QStringLiteral("sharpentool"), {10, 2}},
+        {QStringLiteral("dodgetool"), {8.8, 8}},          {QStringLiteral("burntool"), {10, 10}},
     };
     const QIcon icon = pdn(name);
     if (icon.isNull())

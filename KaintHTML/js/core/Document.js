@@ -4,8 +4,13 @@
 import { cloneCanvas, context, createCanvas, drawBlended } from "./Raster.js";
 import { Selection } from "./Selection.js";
 import { tr } from "../i18n.js";
+import { drawScene } from "./Scene3D.js";
 
 let nextLayerId = 1;
+
+// Tras cada cambio del historial (antes del evento "history"): changed(doc, pushed). El texto
+// editable marca así el paso que convierte un texto en imagen (TextTool.js).
+export const HistoryHooks = { changed: null };
 
 // Alpha-Lock: 'pixels' vuelve a tener el alfa de 'before' (RGBA del mismo tamaño); donde era
 // transparente, queda como estaba.
@@ -36,23 +41,31 @@ export class Layer {
         this.track = 0;
         // Y el espacio vacío (ms) antes de él en su pista.
         this.gap = 0;
+        // Capa 3D (Scene3D.js): el modelo y cómo se ve (null: una capa normal). No se cambia: se pone
+        // otra; sus píxeles son la escena dibujada (setProps la vuelve a dibujar al cambiarla).
+        this.scene3d = null;
         this.id = nextLayerId++;
     }
 
     props() {
         return { name: this.name, visible: this.visible, opacity: this.opacity, blend: this.blend, alphaLock: this.alphaLock,
-                 motion: this.motion, track: this.track || 0, gap: this.gap || 0 };
+                 motion: this.motion, track: this.track || 0, gap: this.gap || 0, scene3d: this.scene3d || null,
+                 gifText: this.gifText || null };
     }
 
     setProps(p) {
+        const before = this.scene3d;
         Object.assign(this, p);
+        if (this.scene3d && this.scene3d !== before)
+            drawScene(this);
     }
 
     duplicate(name) {
         const copy = new Layer(this.canvas.width, this.canvas.height, name);
         copy.ctx.drawImage(this.canvas, 0, 0);
         copy.setProps({ visible: this.visible, opacity: this.opacity, blend: this.blend, alphaLock: this.alphaLock, motion: this.motion,
-                        track: this.track || 0, gap: this.gap || 0 });
+                        track: this.track || 0, gap: this.gap || 0, gifText: this.gifText || null });
+        copy.scene3d = this.scene3d || null; // (los píxeles ya son la escena dibujada)
         return copy;
     }
 
@@ -190,6 +203,7 @@ export class Document extends EventTarget {
             this.cleanIndex = -1;
         h.steps.push(step);
         h.index = h.steps.length - 1;
+        HistoryHooks.changed?.(this, true);
         this.emit("history");
         this.emit("modified");
     }
@@ -200,6 +214,7 @@ export class Document extends EventTarget {
             return;
         h.steps[h.index].undo();
         h.index--;
+        HistoryHooks.changed?.(this, false);
         this.emit("history");
         this.emit("modified");
     }
@@ -210,6 +225,7 @@ export class Document extends EventTarget {
             return;
         h.index++;
         h.steps[h.index].redo();
+        HistoryHooks.changed?.(this, false);
         this.emit("history");
         this.emit("modified");
     }

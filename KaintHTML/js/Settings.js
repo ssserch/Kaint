@@ -12,6 +12,15 @@ const defaults = {
     fakeTitleBar: typeof navigator === "undefined" || !/Windows/i.test(navigator.userAgentData?.platform || navigator.userAgent || ""),
     stripFullHeight: true,
     boltBaitEffects: [],
+    // Las funciones de la sección Kaint de Explorar complementos activadas («search»: Barras de
+    // búsqueda) y dónde hay barra de búsqueda (su configuración, como en Kaint).
+    kaintFeatures: [],
+    // Texto editable (como en GIMP): se vuelve a editar con la herramienta Texto. Activado de fábrica.
+    editableText: true,
+    searchMenuBar: true,
+    searchEffects: true,
+    searchMenus: false,
+    searchSettings: true,
     // Modo colaborativo (Configuración > Colaboración; js/collab/CollabUI.js).
     collabName: "",
     collabColor: "",
@@ -51,6 +60,8 @@ const defaults = {
     uiStyle: 1,
     // Se mostró la bienvenida de la primera vez.
     welcomed: false,
+    // Quitar una imagen reciente (la X de la bienvenida) sin preguntar.
+    recentRemoveNoAsk: false,
     // Subrayar siempre las letras de acceso de los menús (si no, como en Windows, solo con Alt).
     menuMnemonics: false,
     colorScheme: 0, // 0: sistema · 1: claro · 2: oscuro · 4: Windows 98 · 5: personalizado · 6: azul · 7: Windows 7 · 8: XP · 9: 98 ALT · 10: Windows 7 oscuro
@@ -66,10 +77,18 @@ const defaults = {
     // imágenes sin guardar cada tantos minutos (0: nunca); memoria máxima del historial de cada
     // imagen en MB (0: sin límite).
     reopenLast: false,
+    // El selector de archivos del sistema (con acceso a los archivos: guardar encima, elegir carpeta).
+    nativeFilePicker: false,
+    saveAllArchive: "",
+    saveAllArchiveName: "",
     autosaveMinutes: 5,
     historyLimitMB: 4096,
     // Los píxeles pegados o movidos reemplazan a los de debajo, también los transparentes.
     replacePixels: true,
+    // Mover píxeles sin selección: solo lo que tiene píxeles (si no, toda la capa).
+    moveContentOnly: false,
+    // El botón de suavizado: 0 ventana (aparece y desaparece con cada clic), 1 menú, 2 alternar.
+    antialiasPopup: 0,
     // Herramientas Mover: ocultar el contorno y los tiradores mientras se arrastra.
     hideMoveBox: true,
     // La rueda del ratón cambia el valor de los deslizadores (ui/Wheel.js) y su paso: 0, el 1 % del
@@ -134,6 +153,8 @@ const defaults = {
     // 1 Windows 11, 2 macOS, 3 Windows 7, 4 Windows XP, 5 Windows 98; y a la izquierda.
     titleButtons: 0,
     titleButtonsLeft: false,
+    // El icono y el nombre de la barra de título: 0 izquierda, 1 centro, 2 derecha.
+    titleAlignment: 0,
     // La X de las ventanas con los botones de Windows 7: 0 unida al borde de arriba, 1 rectángulo,
     // 2 cuadrado.
     win7PanelClose: 1,
@@ -170,6 +191,12 @@ function load() {
             delete saved.layerDropLine;
             delete saved.rulerStyle;
             saved.defaults121 = true;
+        }
+        // 1.3.0: el texto editable pasa a venir activado; quien lo tenía guardado desactivado sin
+        // haberlo elegido (era lo de fábrica) lo recibe activado una vez.
+        if (!saved.defaults130) {
+            delete saved.editableText;
+            saved.defaults130 = true;
         }
         // 1.2.1: el modo de la barra superior (antes solo había color propio o el del tema). Quien
         // tenía un color propio lo conserva; los demás pasan al automático, el de fábrica.

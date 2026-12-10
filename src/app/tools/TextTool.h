@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "app/tools/Tool.h"
 #include "core/LayerEdit.h"
 
@@ -7,6 +9,12 @@
 #include <QTimer>
 
 class QFontMetricsF;
+class QWidget;
+
+namespace TextToolDetail {
+struct TextState;
+struct TextRecord;
+} // namespace TextToolDetail
 
 // Texto editable hasta que se termina (Esc, botón Terminar, clic fuera del texto o cambio de
 // herramienta), como en Paint.NET: cursor con flechas, Inicio/Fin, Ctrl para saltar palabras,
@@ -42,6 +50,22 @@ public:
     // Inserta texto en la posición del cursor (Pegar mientras se escribe).
     void insertText(const QString& text);
 
+    // Texto editable (Configuración > Herramientas; AppState::preferences().editableText): Kaint
+    // recuerda cada texto terminado y un clic con la herramienta Texto encima lo vuelve a editar.
+    // Cambiarlo como imagen (otra herramienta, un efecto) no avisa: queda en el historial (el paso
+    // que lo cambió lleva «texto convertido en imagen»; al deshacerlo, vuelve a ser texto).
+    static bool hasEditableText(Document* doc);
+    // Tras cada cambio del historial: marca el paso que convirtió un texto en imagen.
+    static void noteHistory(Document* doc);
+    // Volver a editar como texto uno que se cambió como imagen: el aviso de que se perderá lo hecho
+    // como imagen (como en GIMP). true con «Editar como texto».
+    static bool confirmTextReedit(QWidget* parent);
+    // Texto editable en el archivo (OpenRaster, como las capas de texto del XCF de GIMP): antes de
+    // guardar, los textos de cada capa van a Layer::editableTexts; al abrir, vuelven a ser textos que
+    // se pueden editar con la herramienta Texto.
+    static void storeTexts(Document* doc);
+    static void adoptTexts(Document* doc);
+
 private:
     QFont font() const;
     void render();
@@ -56,6 +80,10 @@ private:
     QPoint positionAt(const QPointF& imagePos) const;
     QPointF moveIcon() const;
     void ensureCaretVisible();
+    // Texto editable: retoma el texto recordado bajo 'pos' (con el aviso si se cambió como imagen).
+    bool reopen(Document* doc, const QPointF& pos);
+    void remember();
+    void applyState(const TextToolDetail::TextState& state);
 
     LayerEdit m_edit;
     QPointF m_pos;
@@ -72,4 +100,6 @@ private:
     bool m_resumed = false;
     bool m_pushing = false;
     bool m_restoring = false;
+    // Texto editable: lo que se recordará al terminar (TextTool.cpp).
+    std::shared_ptr<TextToolDetail::TextRecord> m_pendingRecord;
 };

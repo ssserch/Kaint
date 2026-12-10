@@ -1,4 +1,5 @@
 #include "core/plugins/PaintJs.h"
+#include "core/plugins/TiledPaletteQuant.h"
 
 #include "core/Document.h"
 #include "core/Layer.h"
@@ -951,6 +952,8 @@ return Object.freeze({
     // la imagen entera.
     render(e, src, w, h, valuesJson, selection, bounds, rect) {
         const values = JSON.parse(valuesJson);
+        // render({ progress }): de 0 a 1, para la barra de Kaint (como en la web).
+        const progress = (p) => native.progress(Number(p) || 0);
         if (typeof e.renderPixel === "function") {
             const d = new Uint8ClampedArray(src);
             for (let y = rect.y; y < rect.y + rect.h; ++y)
@@ -984,7 +987,8 @@ return Object.freeze({
                 sub.set(full.subarray(((bounds.y + y) * w + bounds.x) * 4, ((bounds.y + y) * w + bounds.x + bw) * 4), y * bw * 4);
             const subDestination = new Uint8ClampedArray(sub);
             const subResult = normalize(e.render({ source: sub, destination: subDestination, width: bw, height: bh, values,
-                                                   selection: null, selectionBounds: { x: 0, y: 0, width: bw, height: bh } }),
+                                                   selection: null, selectionBounds: { x: 0, y: 0, width: bw, height: bh },
+                                                   progress }),
                                         subDestination, bw, bh);
             const out = new Uint8ClampedArray(full);
             for (let y = 0; y < bh; ++y)
@@ -992,7 +996,7 @@ return Object.freeze({
             return out;
         }
         const source = full, destination = new Uint8ClampedArray(source);
-        return normalize(e.render({ source, destination, width: w, height: h, values, selection, selectionBounds: bounds }),
+        return normalize(e.render({ source, destination, width: w, height: h, values, selection, selectionBounds: bounds, progress }),
                          destination, w, h);
     },
     // renderPixel() en un bloque de filas (src tiene solo esas filas): Kaint reparte los bloques
@@ -1218,6 +1222,16 @@ public:
     JSValue evaluate(const QByteArray& code, const char* file, QString* error);
     bool interrupted() const;
     const PackagePtr& package() const { return m_pkg; }
+    // Lo que informa render({ progress }) va a 'progress' (nulo: a ningún sitio).
+    void setProgress(EffectProgress* progress) { m_progress = progress; }
+    void reportProgress(double fraction)
+    {
+        if (!m_progress)
+            return;
+        if (m_progress->total.load() < 100)
+            m_progress->total = 1000;
+        m_progress->done = qint64(std::clamp(fraction, 0.0, 0.999) * double(m_progress->total.load()));
+    }
 
     static Sandbox* of(JSContext* ctx) { return static_cast<Sandbox*>(JS_GetContextOpaque(ctx)); }
 
@@ -1234,6 +1248,7 @@ private:
     JSValue m_def = JS_UNDEFINED;
     PackagePtr m_pkg;
     const std::atomic_bool* m_cancel = nullptr;
+    EffectProgress* m_progress = nullptr;
     QDeadlineTimer m_deadline;
     bool m_ready = false;
 };
@@ -1393,6 +1408,17 @@ Sandbox::~Sandbox()
         JS_FreeRuntime(m_rt);
 }
 
+namespace {
+JSValue jsProgress(JSContext* ctx, JSValueConst, int argc, JSValueConst* argv)
+{
+    double value = 0;
+    if (argc > 0 && JS_ToFloat64(ctx, &value, argv[0]) == 0)
+        if (Sandbox* box = Sandbox::of(ctx))
+            box->reportProgress(value);
+    return JS_UNDEFINED;
+}
+} // namespace
+
 void Sandbox::installNatives(JSValueConst native)
 {
     const struct {
@@ -1407,6 +1433,7 @@ void Sandbox::installNatives(JSValueConst native)
         {"asset", jsAsset, 1},
         {"effectsList", jsEffectsList, 0},
         {"effectsApply", jsEffectsApply, 5},
+        {"progress", jsProgress, 1},
     };
     for (const auto& f : functions)
         JS_SetPropertyStr(m_ctx, native, f.name, JS_NewCFunction(m_ctx, f.fn, f.name, f.length));
@@ -1855,7 +1882,32 @@ void PaintJsEffect::render(const RenderArgs& args) const
         renderPixels(args, valuesJson);
         return;
     }
+    // Tiled Palette Quant: en C++ (en QuickJS, sin JIT, tardaba minutos).
+    if (m_pkg && m_pkg->id == QLatin1String(TiledPaletteQuant::kPluginId) && m_spec.id == QLatin1String(TiledPaletteQuant::kEffectId)) {
+        const int w = args.src.width(), h = args.src.height();
+        const QByteArray rgba = rgbaBytes(args.src);
+        QByteArray out(rgba.size(), Qt::Uninitialized);
+        EffectProgress* progress = args.ctx.progress;
+        if (progress && progress->total.load() < 100)
+            progress->total = 1000;
+        const auto report = [progress](double f) {
+            if (progress)
+                progress->done = qint64(std::clamp(f, 0.0, 0.999) * double(progress->total.load()));
+        };
+        if (!TiledPaletteQuant::render(reinterpret_cast<const uint8_t*>(rgba.constData()), w, h,
+                                       QJsonDocument::fromJson(valuesJson).object(), reinterpret_cast<uint8_t*>(out.data()), report,
+                                       args.cancel))
+            return;
+        const QImage converted = imageFromRgba(reinterpret_cast<const uint8_t*>(out.constData()), w, h).convertToFormat(args.dst.format());
+        for (int y = args.roi.top(); y <= args.roi.bottom(); ++y)
+            std::memcpy(args.dst.scanLine(y) + qsizetype(args.roi.left()) * 4, converted.constScanLine(y) + qsizetype(args.roi.left()) * 4,
+                        size_t(args.roi.width()) * 4);
+        if (progress)
+            progress->done = progress->total.load();
+        return;
+    }
     Sandbox box(m_pkg, &args.cancel);
+    box.setProgress(args.ctx.progress);
     QString message;
     if (!box.load(&message)) {
         if (!args.cancel)

@@ -58,6 +58,10 @@ QCursor Tool::cursor() const
             {int(ToolId::Remove), QStringLiteral("cross")},
             {int(ToolId::HealingBrush), QStringLiteral("cross")},
             {int(ToolId::SpotHealing), QStringLiteral("cross")},
+            {int(ToolId::Blur), QStringLiteral("cross")},
+            {int(ToolId::Sharpen), QStringLiteral("cross")},
+            {int(ToolId::Dodge), QStringLiteral("cross")},
+            {int(ToolId::Burn), QStringLiteral("cross")},
         };
         if (id() == ToolId::MoveSelected || id() == ToolId::MoveSelection)
             return QCursor(Qt::SizeAllCursor);
@@ -88,6 +92,10 @@ QCursor Tool::cursor() const
         {int(ToolId::Patch), QStringLiteral("patch")},
         {int(ToolId::HealingBrush), QStringLiteral("healingbrush")},
         {int(ToolId::SpotHealing), QStringLiteral("spothealing")},
+        {int(ToolId::Blur), QStringLiteral("blurtool")},
+        {int(ToolId::Sharpen), QStringLiteral("sharpentool")},
+        {int(ToolId::Dodge), QStringLiteral("dodgetool")},
+        {int(ToolId::Burn), QStringLiteral("burntool")},
     };
     // Como en Paint.NET, con estas se sigue viendo el puntero y el icono va a su lado en miniatura.
     static const QSet<int> mini{int(ToolId::RectSelect), int(ToolId::LassoSelect), int(ToolId::EllipseSelect),

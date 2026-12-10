@@ -1,4 +1,5 @@
 #include "app/dialogs/EffectDialog.h"
+#include "app/dialogs/ProgressDialog.h"
 
 #include "core/Parallel.h"
 
@@ -941,11 +942,11 @@ QImage applyEffectWithProgress(const Effect& effect, const QImage& src, const Se
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QElapsedTimer clock;
     clock.start();
-    std::unique_ptr<QProgressDialog> dialog;
+    std::unique_ptr<ProgressDialog> dialog;
     while (!done->load()) {
         if (!dialog && clock.elapsed() > 500) {
             QApplication::restoreOverrideCursor();
-            dialog = std::make_unique<QProgressDialog>(QObject::tr("Aplicando «%1»…").arg(effect.name()),
+            dialog = std::make_unique<ProgressDialog>(QObject::tr("Aplicando «%1»…").arg(effect.name()),
                                                        QObject::tr("Cancelar"), 0, 1000, parent);
             dialog->setWindowTitle(effect.name());
             dialog->setWindowModality(Qt::WindowModal);

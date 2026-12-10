@@ -24,6 +24,10 @@ public:
     void setExtrasEnabled(bool on);
     bool extrasEnabled() const { return m_extras; }
     bool isAvailable(const Tool* t) const { return t && (!t->isExtra() || m_extras); }
+    // Las que no se pueden elegir ahora (con una capa 3D delante, las que la pintarían): salen en
+    // gris. La que estaba elegida sigue elegida.
+    void setBlocked(const QList<ToolId>& ids);
+    bool isBlocked(const Tool* t) const { return t && m_blocked.contains(t->id()); }
 
     // Configuración > Herramientas: al terminar una selección se pasa a la herramienta Mover
     // selección (Paint.NET no lo hace; activado por defecto).
@@ -31,6 +35,7 @@ public:
 signals:
     void toolChanged(Tool* tool);
     void availabilityChanged();
+    void blockedChanged();
 
 private:
     Canvas* m_canvas;
@@ -38,4 +43,5 @@ private:
     Tool* m_current = nullptr;
     Tool* m_previous = nullptr;
     bool m_extras = false;
+    QList<ToolId> m_blocked;
 };

@@ -1,3 +1,3 @@
 // Generado por tools/sync.mjs a partir de version.json: no se edita a mano.
-export const VERSION = "1.2.1";
+export const VERSION = "1.3.0";
 export const REPOSITORY = "https://github.com/ssserch/Kaint";

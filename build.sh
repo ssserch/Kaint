@@ -43,12 +43,14 @@ APP_ID=io.github.ssserch.Kaint
 START_TIME=$SECONDS
 
 # --- Paquetes (necesarios y recomendados) -----------------------------------
-ARCH_REQUIRED=(gcc cmake ninja qt6-base qt6-tools qt6-wayland qt6-svg zlib breeze-icons libdatachannel)
-ARCH_OPTIONAL=(qt6-imageformats kimageformats qt6-translations qt6-multimedia mono libgdiplus)
+# libdatachannel es opcional: si no está (ni como paquete ni compilada a mano en /usr o /usr/local),
+# CMake la descarga y la compila junto a Kaint.
+ARCH_REQUIRED=(gcc cmake ninja qt6-base qt6-tools qt6-wayland qt6-svg zlib breeze-icons)
+ARCH_OPTIONAL=(libdatachannel qt6-imageformats kimageformats qt6-translations qt6-multimedia qt6-webengine mono libgdiplus)
 DEB_REQUIRED=(build-essential cmake ninja-build qt6-base-dev qt6-base-dev-tools qt6-tools-dev
               qt6-tools-dev-tools qt6-l10n-tools qt6-svg-plugins qt6-wayland zlib1g-dev libgl-dev
               libssl-dev breeze-icon-theme)
-DEB_OPTIONAL=(qt6-image-formats-plugins kimageformat6-plugins qt6-translations-l10n qt6-multimedia-dev mono-devel libgdiplus)
+DEB_OPTIONAL=(qt6-image-formats-plugins kimageformat6-plugins qt6-translations-l10n qt6-multimedia-dev qt6-pdf-dev mono-devel libgdiplus)
 # --deb: CPack calcula las dependencias del paquete con file y dpkg-shlibdeps
 ARCH_DEB_TOOLS=(file dpkg)
 DEB_DEB_TOOLS=(file dpkg-dev)
@@ -793,14 +795,14 @@ check_packages() {
     local installed=$1 install_cmd=$2; shift 2
     local -n required=$1 optional=$2
     local missing=() optional_missing=() pkg
-    for pkg in "${required[@]}"; do $installed "$pkg" || missing+=("$pkg"); done
+    for pkg in "${required[@]}"; do $installed "$pkg" || installed_by_hand "$pkg" || missing+=("$pkg"); done
     if (( ${#missing[@]} )); then
         echo "${c_red}${c_bold}Faltan paquetes necesarios:${c_reset} ${missing[*]}" >&2
         echo "Instálalos con:" >&2
         echo "  $install_cmd ${missing[*]}" >&2
         exit 1
     fi
-    for pkg in "${optional[@]}"; do $installed "$pkg" || optional_missing+=("$pkg"); done
+    for pkg in "${optional[@]}"; do $installed "$pkg" || installed_by_hand "$pkg" || optional_missing+=("$pkg"); done
     if (( ${#optional_missing[@]} )); then
         echo "${c_yellow}Recomendado (opcional):${c_reset} $install_cmd ${optional_missing[*]}"
         if [[ " ${optional_missing[*]} " == *" mono"* ]]; then
@@ -817,6 +819,31 @@ check_packages() {
     fi
 }
 pacman_installed() { pacman -Qq "$1" >/dev/null 2>&1; }
+
+# Lo instalado sin el gestor de paquetes (compilado a mano con «sudo make install», en /usr/local...):
+# se busca lo que Kaint usa de ello (el programa, o la configuración de CMake y la biblioteca).
+# Así «make install» de libdatachannel en /usr/lib cuenta como instalada (issue #12).
+library_by_hand() { # $1: el paquete de CMake (LibDataChannel), $2: la biblioteca (libdatachannel)
+    local dir
+    for dir in /usr/lib /usr/lib64 /usr/local/lib /usr/local/lib64 /usr/lib/*-linux-gnu /usr/local/lib/*-linux-gnu; do
+        [[ -f "$dir/cmake/$1/$1Config.cmake" || -f "$dir/cmake/$1/$(tr '[:upper:]' '[:lower:]' <<<"$1")-config.cmake" ]] && return 0
+        compgen -G "$dir/$2.so*" >/dev/null && return 0
+    done
+    command -v pkg-config >/dev/null 2>&1 && pkg-config --exists "$2" 2>/dev/null
+}
+installed_by_hand() {
+    case $1 in
+        gcc|cmake|file) command -v "$1" >/dev/null 2>&1 ;;
+        ninja|ninja-build) command -v ninja >/dev/null 2>&1 || command -v samu >/dev/null 2>&1 ;;
+        build-essential) command -v g++ >/dev/null 2>&1 && command -v make >/dev/null 2>&1 ;;
+        dpkg|dpkg-dev) command -v dpkg-shlibdeps >/dev/null 2>&1 ;;
+        libdatachannel) library_by_hand LibDataChannel libdatachannel ;;
+        zlib|zlib1g-dev) library_by_hand ZLIB libz ;;
+        mono|mono-devel) command -v mono >/dev/null 2>&1 && command -v mcs >/dev/null 2>&1 ;;
+        libgdiplus) library_by_hand libgdiplus libgdiplus ;;
+        *) return 1 ;;
+    esac
+}
 
 # FFmpeg: Kaint usa el programa ffmpeg para leer el audio que no es WAV en el editor de GIF (MP3, OGG,
 # FLAC...) y para exportar vídeo (MP4, WebM). No hace falta para compilar: si falta, se ofrece

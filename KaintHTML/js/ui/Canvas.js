@@ -853,7 +853,7 @@ export class CanvasView extends EventTarget {
             this.drawPixelGrid(ctx, v);
         this.drawSelection(ctx);
         this.renderRulers();
-        if (this.tool) {
+        if (this.tool && !this.layer3d?.routes(this.tool)) {
             ctx.save();
             this.tool.paintOverlay?.(ctx, this);
             ctx.restore();
@@ -1558,6 +1558,9 @@ export class CanvasView extends EventTarget {
             this.setCursor(handCursor(true));
         } else if (this.spaceDown) {
             this.setCursor(handCursor(false));
+        } else if (this.layer3d?.routes(this.tool)) {
+            // Capa 3D: el puntero normal (lo que hace es mover el modelo).
+            this.setCursor("default");
         } else {
             const outline = this.brushCursor();
             this.outlineInCursor = !!outline && !this.outlineNearEdge;
@@ -1967,6 +1970,13 @@ export class CanvasView extends EventTarget {
             this.dispatchEvent(new CustomEvent("pen-eraser", { detail: true }));
             te.button = "left";
         }
+        // Capa 3D: lo que pintaría gira el modelo (con Mayús lo mueve; con Ctrl, el tamaño). Las
+        // herramientas 2D no la cambian como imagen (para eso, «Renderizar como imagen»).
+        if (e.button === 0 && this.layer3d?.routes(this.tool)) {
+            this.drag3d = true;
+            this.layer3d.press(te);
+            return;
+        }
         this.dragEvent = te;
         this.tool?.onPointerDown?.(te);
         this.update();
@@ -2039,6 +2049,10 @@ export class CanvasView extends EventTarget {
             }
             return;
         }
+        if (this.drag3d) {
+            this.layer3d?.move(te);
+            return;
+        }
         this.updateAutoScroll(te, e.buttons);
         if (this.dragEvent)
             this.dragEvent = te;
@@ -2053,6 +2067,11 @@ export class CanvasView extends EventTarget {
         this.stopAutoScroll();
         if (!this.doc)
             return;
+        if (this.drag3d && (e.button === 0 || e.type === "pointercancel")) {
+            this.drag3d = false;
+            this.layer3d?.release();
+            return;
+        }
         if (e.button === 0 || e.button === 2 || e.type === "pointercancel")
             this.dragEvent = null;
         if (this.panning) {

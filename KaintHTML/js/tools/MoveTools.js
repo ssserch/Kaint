@@ -13,6 +13,7 @@ import { handCursor, iconCursor, rotateCursor, toolPixelCursor } from "../ui/Ico
 import { hollowHandles, ringHandle } from "./EditableSteps.js";
 import { Settings } from "../Settings.js";
 import { tr } from "../i18n.js";
+import { drawScene } from "../core/Scene3D.js";
 
 // Distancias en la pantalla, como TransformBox de Kaint: franja junto al borde en la que se estira
 // con la mano, franja de fuera en la que se gira y radio de los tiradores.
@@ -612,8 +613,220 @@ class MoveToolBase extends Tool {
     }
 }
 
+// Lo que ocupa lo dibujado en una capa (null si está vacía).
+function alphaBounds(layer) {
+    const w = layer.canvas.width, h = layer.canvas.height, data = layer.ctx.getImageData(0, 0, w, h).data;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0, i = 3; y < h; y++)
+        for (let x = 0; x < w; x++, i += 4)
+            if (data[i]) {
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                y1 = y;
+            }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
 export class MoveSelectedTool extends MoveToolBase {
     get options() { return ["interpolation", "gamma", "selectionQuality", "finish"]; }
+
+    // --- Capa 3D delante (Layer3D::boxPress de Kaint) -------------------------------------------
+    // Sin Girar, Mover o Tamaño elegidos en su barra, el cuadro rodea el modelo dibujado y lo que se
+    // hace con él cambia la vista del modelo (no sus píxeles): dentro se mueve, con los tiradores
+    // cambia el tamaño (sin estirarlo) y justo fuera del borde, o con el botón derecho, gira.
+
+    model3d() {
+        const c = this.app.layer3d;
+        return c?.active() && !c.engaged ? c : null;
+    }
+
+    // El cuadro del modelo (con su punto de giro) mientras la escena no cambie.
+    modelBox() {
+        const l = this.app.layer3d.layer;
+        if (this.model?.layer !== l || this.model.scene !== l.scene3d) {
+            const b = alphaBounds(l);
+            this.model = { layer: l, scene: l.scene3d, box: b ? new TransformBox(b) : null };
+        }
+        return this.model.box;
+    }
+
+    // La vista con lo que se le hizo al cuadro: el centro del modelo va donde lo lleva y el giro y
+    // la escala del cuadro son los del modelo.
+    modelView(box, view) {
+        const m = box.matrix(), det = m.a * m.d - m.b * m.c;
+        if (det <= 1e-9)
+            return null;
+        const cx = this.doc.width / 2, cy = this.doc.height / 2;
+        const o = m.transformPoint({ x: cx + (view.x || 0), y: cy + (view.y || 0) });
+        let roll = ((view.roll || 0) - (Math.atan2(m.b, m.a) * 180) / Math.PI) % 360;
+        if (roll > 180) roll -= 360;
+        if (roll <= -180) roll += 360;
+        return { ...view, x: o.x - cx, y: o.y - cy, roll, scale: Math.min(50, Math.max(0.02, view.scale * Math.sqrt(det))) };
+    }
+
+    hint() {
+        return this.model3d() ? tr("Arrastra el modelo 3D para moverlo y los controles para cambiar su tamaño. Arrastra con el botón derecho del ratón, o justo fuera del borde, para girarlo.")
+                              : super.hint();
+    }
+
+    isBusy() {
+        return !!this.drag3d || super.isBusy();
+    }
+
+    onPointerDown(e) {
+        const c = this.model3d();
+        if (!c)
+            return super.onPointerDown(e);
+        const box = (e.button === "left" || e.button === "right") && this.modelBox();
+        if (!box)
+            return;
+        const hit = this.hit(e, box);
+        if (hit.kind === "resetPivot") {
+            box.pivot = null;
+            this.view.update();
+            return;
+        }
+        const l = c.layer, p = { x: e.x, y: e.y }, pivot = box.pivotPoint();
+        this.drag3d = { ...hit, box, layer: l, scene: l.scene3d, view: l.scene3d.view, next: null, frame: 0, start: box.save(), from: p, pivot,
+                        fromAngle: Math.atan2(p.y - pivot.y, p.x - pivot.x) };
+        if (hit.kind === "resize")
+            this.view.setCursor(handCursor(true));
+    }
+
+    onPointerMove(e) {
+        const d = this.drag3d;
+        if (!d) {
+            if (!this.model3d())
+                return super.onPointerMove(e);
+            const box = this.modelBox();
+            const hit = box ? this.hit(e, box) : { kind: "none" };
+            if ((hit.kind === "resetPivot") !== !!this.resetHot) {
+                this.resetHot = hit.kind === "resetPivot";
+                this.view.update();
+            }
+            this.view.setCursor(!box ? "default" : hit.kind === "resize" ? handCursor(false) : hit.kind === "rotate" ? rotateCursor(this.angleTo(box, e))
+                                : hit.kind === "pivot" || hit.kind === "resetPivot" ? "default" : "move");
+            return;
+        }
+        const box = d.box, p = { x: e.x, y: e.y };
+        if (d.kind === "pivot") {
+            box.setPivot(p);
+            this.view.update();
+            return;
+        }
+        if (d.kind === "move") {
+            box.tx = d.start.tx + p.x - d.from.x;
+            box.ty = d.start.ty + p.y - d.from.y;
+        } else if (d.kind === "resize") {
+            box.resize(d.handle, p, true);
+            // Por un lado, también proporcional.
+            if (d.handle % 2) {
+                const k = d.handle === 1 || d.handle === 5 ? Math.abs(box.sy) : Math.abs(box.sx);
+                box.sx = Math.sign(box.sx || 1) * k;
+                box.sy = Math.sign(box.sy || 1) * k;
+            }
+        } else {
+            box.restore(d.start);
+            let delta = Math.atan2(p.y - d.pivot.y, p.x - d.pivot.x) - d.fromAngle;
+            if (e.shift)
+                delta = Math.round((d.start.angle + delta) / (Math.PI / 12)) * (Math.PI / 12) - d.start.angle;
+            box.rotateAround(delta, d.pivot);
+            this.setHint(tr("Ángulo: %1°", ((-box.angle * 180) / Math.PI).toFixed(2)));
+            this.view.setCursor(rotateCursor(this.angleTo(box, e), true));
+        }
+        const v = this.modelView(box, d.view);
+        if (v)
+            d.next = v;
+        // Uno por fotograma, sin suavizar (al soltar se dibuja bien).
+        if (d.next && !d.frame)
+            d.frame = requestAnimationFrame(() => {
+                d.frame = 0;
+                if (this.drag3d !== d || d.layer.scene3d !== d.scene)
+                    return;
+                drawScene(d.layer, { ...d.scene, view: d.next }, true);
+                this.doc.pixelsChanged(d.layer);
+            });
+        this.view.update();
+    }
+
+    onPointerUp(e) {
+        const d = this.drag3d;
+        if (!d)
+            return super.onPointerUp(e);
+        this.drag3d = null;
+        cancelAnimationFrame(d.frame);
+        this.setHint(this.hint());
+        if (d.kind !== "pivot") {
+            d.box.restore(d.start);
+            const c = this.app.layer3d;
+            if (d.next && c.layer === d.layer && d.layer.scene3d === d.scene)
+                c.apply({ view: d.next }, d.kind === "move" ? tr("Mover el modelo 3D") : d.kind === "resize" ? tr("Tamaño del modelo 3D") : tr("Girar el modelo 3D"));
+        }
+        this.view.update();
+    }
+
+    cancel() {
+        const d = this.drag3d;
+        if (d) {
+            this.drag3d = null;
+            cancelAnimationFrame(d.frame);
+            d.box.restore(d.start);
+            if (d.next && d.layer.scene3d === d.scene) {
+                drawScene(d.layer);
+                this.doc?.pixelsChanged(d.layer);
+            }
+            this.view?.update();
+        }
+        super.cancel();
+    }
+
+    onKeyDown(e) {
+        const c = this.model3d();
+        if (!c)
+            return super.onKeyDown(e);
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (!step || this.drag3d)
+            return false;
+        const k = e.shiftKey ? 10 : 1, v = c.layer.scene3d.view;
+        c.apply({ view: { x: (v.x || 0) + step[0] * k, y: (v.y || 0) + step[1] * k } }, tr("Mover el modelo 3D"));
+        return true;
+    }
+
+    paintOverlay(ctx, view) {
+        if (!this.model3d())
+            return super.paintOverlay(ctx, view);
+        const d = this.drag3d, box = d?.box || this.modelBox();
+        if (!box)
+            return;
+        const g = this.viewGeometry(box), dragging = !!d && d.kind !== "pivot";
+        ctx.save();
+        ctx.beginPath();
+        g.corners.forEach((c, i) => (i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y)));
+        ctx.closePath();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.stroke();
+        if (!dragging) {
+            g.handles.forEach((v, i) => {
+                ctx.globalAlpha = handlePulse(i + 1);
+                drawHandle(ctx, v, "circle");
+            });
+            ctx.globalAlpha = handlePulse(0);
+            drawPivot(ctx, g.pivot, box.angle);
+            ctx.globalAlpha = 1;
+            if (box.pivotMoved())
+                drawHandle(ctx, g.reset, "resetPivot", !!this.resetHot, g.resetAngle, false);
+        } else if (d.kind === "rotate") {
+            drawPivot(ctx, g.pivot, box.angle);
+        }
+        ctx.globalAlpha = handlePulse(9);
+        drawHandle(ctx, g.moveIcon, "move");
+        ctx.restore();
+    }
 
     activate() {
         super.activate();
@@ -660,6 +873,8 @@ export class MoveSelectedTool extends MoveToolBase {
     }
 
     wholeCanvas(sel) {
+        if (!Settings.get("moveContentOnly"))
+            return false;
         const r = sel?.rect, doc = this.doc;
         return !!r && !sel.path && r.x === 0 && r.y === 0 && r.w === doc.width && r.h === doc.height;
     }

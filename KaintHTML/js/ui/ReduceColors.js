@@ -59,7 +59,7 @@ export async function reduceColorsDialog(doc, layer) {
         el("div", { textContent: tr("Paleta:") }),
         grid,
         el("div", { className: "sort" }, [count, byLight, byHue]),
-        el("div", { className: "note", textContent: tr("Un clic en un color de la paleta lo cambia por otro. Al guardar como BMP, PNG o GIF de 8 bits o menos, se usan estos colores.") }),
+        el("div", { className: "note", textContent: tr("Un clic en un color de la paleta lo cambia por otro; arrastra un color sobre otro para cambiarlos de sitio (el primero es el índice 0, el transparente de los tiles). Al guardar como BMP, PNG o GIF de 8 bits o menos, se usan estos colores en este orden.") }),
     ]));
     const ok = dlg.addButton(tr("Aceptar"), "ok", { isDefault: true });
     dlg.addButton(tr("Cancelar"), null);
@@ -71,9 +71,20 @@ export async function reduceColorsDialog(doc, layer) {
     const showPalette = () => {
         grid.replaceChildren(...palette.map((original, i) => {
             const c = unpack(edits.get(original) ?? original);
-            const cell = el("button", { type: "button", className: "cell", title: `#${hex(c)}` });
+            const cell = el("button", { type: "button", className: i === 0 ? "cell first" : "cell", title: `${i} · #${hex(c)}`, draggable: true });
             cell.style.setProperty("--c", `rgba(${c.r},${c.g},${c.b},${c.a / 255})`);
             cell.addEventListener("click", () => editColor(i));
+            // Arrastrar un color sobre otro los intercambia (el orden de la paleta al guardar).
+            cell.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/x-kaint-palette", String(i)));
+            cell.addEventListener("dragover", (e) => e.preventDefault());
+            cell.addEventListener("drop", (e) => {
+                e.preventDefault();
+                const from = Number(e.dataTransfer.getData("text/x-kaint-palette"));
+                if (Number.isInteger(from) && from !== i && palette[from] !== undefined) {
+                    [palette[from], palette[i]] = [palette[i], palette[from]];
+                    showPalette();
+                }
+            });
             return cell;
         }));
         count.textContent = palette.length === 1 ? tr("1 color") : tr("%1 colores", palette.length);
@@ -167,5 +178,8 @@ export async function reduceColorsDialog(doc, layer) {
     };
     recompute();
     const r = await dlg.exec();
+    if (r && result)
+        // El orden de la paleta, para guardar con paleta (0xRRGGBB).
+        doc.paletteOrder = palette.map((c) => (edits.get(c) ?? c) & 0xffffff);
     return r && result ? result : null;
 }

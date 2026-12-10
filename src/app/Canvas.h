@@ -27,6 +27,12 @@ public:
     explicit Canvas(QWidget* parent = nullptr);
 
     void setDocument(Document* doc);
+    // Con una capa 3D delante, las herramientas que pintan giran, mueven o escalan el modelo.
+    void setLayer3D(class Layer3D* controller) { m_layer3d = controller; }
+    // Si lo que se arrastra con el botón izquierdo va a la capa 3D (y el cursor es el normal).
+    bool routes3D() const;
+    // «Mover píxeles» con una capa 3D delante: su cuadro mueve, gira y cambia el tamaño del modelo.
+    bool box3D() const;
     Document* document() const { return m_doc; }
     void forgetDocument(Document* doc);
 
@@ -245,6 +251,9 @@ private:
     QHash<Document*, ViewState> m_views;
 
     bool m_panning = false;
+    class Layer3D* m_layer3d = nullptr;
+    bool m_drag3d = false;
+    Qt::MouseButton m_drag3dButton = Qt::LeftButton;
     bool m_spaceDown = false;
     QPointF m_panLast;
     Qt::MouseButton m_toolButton = Qt::NoButton;

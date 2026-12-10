@@ -1,4 +1,8 @@
 #include "core/ImageIO.h"
+
+#include "core/GimpFormats.h"
+#include "core/MoreFormats.h"
+#include "core/BlendMode.h"
 #include "core/ModernFormats.h"
 #include "core/Motion.h"
 #include "core/Raster.h"
@@ -24,6 +28,9 @@
 #include <QMimeData>
 #include <QObject>
 #include <QPainter>
+#ifdef KAINT_HAVE_QTPDF
+#include <QPdfDocument>
+#endif
 #include <QSaveFile>
 
 #include <cmath>
@@ -45,6 +52,18 @@ QString suffixOf(const QString& path)
         {QStringLiteral("rgb"), QStringLiteral("sgi")},   {QStringLiteral("rgba"), QStringLiteral("sgi")},
         {QStringLiteral("bw"), QStringLiteral("sgi")},    {QStringLiteral("sun"), QStringLiteral("ras")},
         {QStringLiteral("j2k"), QStringLiteral("jp2")},   {QStringLiteral("jpf"), QStringLiteral("jp2")},
+        {QStringLiteral("fit"), QStringLiteral("fits")},  {QStringLiteral("fts"), QStringLiteral("fits")},
+        {QStringLiteral("dicom"), QStringLiteral("dcm")}, {QStringLiteral("dc3"), QStringLiteral("dcm")},
+        {QStringLiteral("ilbm"), QStringLiteral("iff")},  {QStringLiteral("lbm"), QStringLiteral("iff")},
+        {QStringLiteral("pnm"), QStringLiteral("ppm")},
+        // Los de los complementos de GIMP (GimpFormats).
+        {QStringLiteral("im1"), QStringLiteral("ras")},   {QStringLiteral("im8"), QStringLiteral("ras")},
+        {QStringLiteral("im24"), QStringLiteral("ras")},  {QStringLiteral("im32"), QStringLiteral("ras")},
+        {QStringLiteral("rs"), QStringLiteral("ras")},    {QStringLiteral("matte"), QStringLiteral("pix")},
+        {QStringLiteral("mask"), QStringLiteral("pix")},  {QStringLiteral("alpha"), QStringLiteral("pix")},
+        {QStringLiteral("als"), QStringLiteral("pix")},   {QStringLiteral("pntg"), QStringLiteral("mac")},
+        {QStringLiteral("htm"), QStringLiteral("html")},  {QStringLiteral("epsf"), QStringLiteral("eps")},
+        {QStringLiteral("epsi"), QStringLiteral("eps")},
     };
     return aliases.value(s, s);
 }
@@ -86,11 +105,33 @@ const FormatInfo kOpenFormats[] = {
     {"ico", QT_TRANSLATE_NOOP("QObject", "Icono de Windows"), "*.ico"},
     {"cur", QT_TRANSLATE_NOOP("QObject", "Cursor de Windows"), "*.cur"},
     {"qoi", QT_TRANSLATE_NOOP("QObject", "QOI"), "*.qoi"},
-    {"ppm", QT_TRANSLATE_NOOP("QObject", "Netpbm"), "*.ppm *.pgm *.pbm"},
+    {"ppm", QT_TRANSLATE_NOOP("QObject", "Netpbm"), "*.ppm *.pgm *.pbm *.pnm"},
     {"pam", QT_TRANSLATE_NOOP("QObject", "PAM (Netpbm con transparencia)"), "*.pam"},
     {"pcx", QT_TRANSLATE_NOOP("QObject", "PCX (Paintbrush)"), "*.pcx"},
     {"sgi", QT_TRANSLATE_NOOP("QObject", "SGI (Silicon Graphics)"), "*.sgi *.rgb *.rgba *.bw"},
     {"ff", QT_TRANSLATE_NOOP("QObject", "Farbfeld"), "*.ff"},
+    {"dpx", QT_TRANSLATE_NOOP("QObject", "DPX (cine digital)"), "*.dpx"},
+    {"cin", QT_TRANSLATE_NOOP("QObject", "Cineon"), "*.cin"},
+    {"fits", QT_TRANSLATE_NOOP("QObject", "FITS (astronomía)"), "*.fits *.fit *.fts"},
+    {"dcm", QT_TRANSLATE_NOOP("QObject", "DICOM (imagen médica)"), "*.dcm *.dicom *.dc3"},
+    {"ras", QT_TRANSLATE_NOOP("QObject", "Sun Raster"), "*.ras *.sun *.im1 *.im8 *.im24 *.im32 *.rs"},
+    {"xwd", QT_TRANSLATE_NOOP("QObject", "X Window Dump"), "*.xwd"},
+    {"pix", QT_TRANSLATE_NOOP("QObject", "Alias PIX"), "*.pix *.matte *.mask *.alpha *.als"},
+    {"gbr", QT_TRANSLATE_NOOP("QObject", "Pincel de GIMP"), "*.gbr"},
+    {"pat", QT_TRANSLATE_NOOP("QObject", "Patrón de GIMP"), "*.pat"},
+    {"cel", QT_TRANSLATE_NOOP("QObject", "KISS CEL"), "*.cel"},
+    {"mac", QT_TRANSLATE_NOOP("QObject", "MacPaint"), "*.mac *.pntg"},
+    {"xmc", QT_TRANSLATE_NOOP("QObject", "Cursor de X11"), "*.xmc"},
+    {"dcx", QT_TRANSLATE_NOOP("QObject", "DCX (PCX de varias páginas)"), "*.dcx"},
+    {"ani", QT_TRANSLATE_NOOP("QObject", "Cursor animado de Windows"), "*.ani"},
+    {"ps", QT_TRANSLATE_NOOP("QObject", "PostScript"), "*.ps"},
+    {"eps", QT_TRANSLATE_NOOP("QObject", "PostScript encapsulado"), "*.eps *.epsf *.epsi"},
+    {"c", QT_TRANSLATE_NOOP("QObject", "Código fuente C"), "*.c"},
+    {"h", QT_TRANSLATE_NOOP("QObject", "Cabecera C"), "*.h"},
+    {"html", QT_TRANSLATE_NOOP("QObject", "Tabla HTML"), "*.html *.htm"},
+#ifdef KAINT_HAVE_QTPDF
+    {"pdf", QT_TRANSLATE_NOOP("QObject", "PDF (cada página en una capa)"), "*.pdf"},
+#endif
     // Con los complementos de imagen de Qt (qt6-imageformats o kimageformats), si están.
     {"kra", QT_TRANSLATE_NOOP("QObject", "Krita (imagen combinada)"), "*.kra"},
     {"xcf", QT_TRANSLATE_NOOP("QObject", "GIMP (imagen combinada)"), "*.xcf"},
@@ -98,8 +139,6 @@ const FormatInfo kOpenFormats[] = {
     {"hdr", QT_TRANSLATE_NOOP("QObject", "Radiance HDR"), "*.hdr"},
     {"jp2", QT_TRANSLATE_NOOP("QObject", "JPEG 2000"), "*.jp2 *.j2k *.jpf"},
     {"icns", QT_TRANSLATE_NOOP("QObject", "Icono de macOS"), "*.icns"},
-    {"ani", QT_TRANSLATE_NOOP("QObject", "Cursor animado de Windows"), "*.ani"},
-    {"ras", QT_TRANSLATE_NOOP("QObject", "Sun Raster"), "*.ras *.sun"},
     {"pic", QT_TRANSLATE_NOOP("QObject", "Softimage PIC"), "*.pic"},
     {"pxr", QT_TRANSLATE_NOOP("QObject", "Pixar"), "*.pxr"},
     {"svg", QT_TRANSLATE_NOOP("QObject", "SVG (como imagen)"), "*.svg *.svgz"},
@@ -132,11 +171,34 @@ const FormatInfo kSaveFormats[] = {
     {"ico", QT_TRANSLATE_NOOP("QObject", "Icono de Windows"), "*.ico"},
     {"cur", QT_TRANSLATE_NOOP("QObject", "Cursor de Windows"), "*.cur"},
     {"qoi", QT_TRANSLATE_NOOP("QObject", "QOI"), "*.qoi"},
-    {"ppm", QT_TRANSLATE_NOOP("QObject", "Netpbm"), "*.ppm *.pgm *.pbm"},
+    {"ppm", QT_TRANSLATE_NOOP("QObject", "Netpbm"), "*.ppm *.pgm *.pbm *.pnm"},
     {"pam", QT_TRANSLATE_NOOP("QObject", "PAM (Netpbm con transparencia)"), "*.pam"},
     {"pcx", QT_TRANSLATE_NOOP("QObject", "PCX (Paintbrush)"), "*.pcx"},
     {"sgi", QT_TRANSLATE_NOOP("QObject", "SGI (Silicon Graphics)"), "*.sgi *.rgb"},
     {"ff", QT_TRANSLATE_NOOP("QObject", "Farbfeld"), "*.ff"},
+    {"dpx", QT_TRANSLATE_NOOP("QObject", "DPX (cine digital)"), "*.dpx"},
+    {"cin", QT_TRANSLATE_NOOP("QObject", "Cineon"), "*.cin"},
+    {"fits", QT_TRANSLATE_NOOP("QObject", "FITS (astronomía)"), "*.fits *.fit"},
+    {"pfm", QT_TRANSLATE_NOOP("QObject", "PFM"), "*.pfm"},
+    {"hdr", QT_TRANSLATE_NOOP("QObject", "Radiance HDR"), "*.hdr"},
+    {"iff", QT_TRANSLATE_NOOP("QObject", "Amiga IFF"), "*.iff *.ilbm"},
+    {"pdf", QT_TRANSLATE_NOOP("QObject", "PDF"), "*.pdf"},
+    {"ras", QT_TRANSLATE_NOOP("QObject", "Sun Raster"), "*.ras *.sun"},
+    {"xwd", QT_TRANSLATE_NOOP("QObject", "X Window Dump"), "*.xwd"},
+    {"pix", QT_TRANSLATE_NOOP("QObject", "Alias PIX"), "*.pix"},
+    {"gbr", QT_TRANSLATE_NOOP("QObject", "Pincel de GIMP"), "*.gbr"},
+    {"pat", QT_TRANSLATE_NOOP("QObject", "Patrón de GIMP"), "*.pat"},
+    {"cel", QT_TRANSLATE_NOOP("QObject", "KISS CEL"), "*.cel"},
+    {"mac", QT_TRANSLATE_NOOP("QObject", "MacPaint"), "*.mac"},
+    {"xmc", QT_TRANSLATE_NOOP("QObject", "Cursor de X11"), "*.xmc"},
+    {"dcx", QT_TRANSLATE_NOOP("QObject", "DCX (PCX de varias páginas)"), "*.dcx"},
+    {"ani", QT_TRANSLATE_NOOP("QObject", "Cursor animado de Windows"), "*.ani"},
+    {"dcm", QT_TRANSLATE_NOOP("QObject", "DICOM (imagen médica)"), "*.dcm"},
+    {"ps", QT_TRANSLATE_NOOP("QObject", "PostScript"), "*.ps"},
+    {"eps", QT_TRANSLATE_NOOP("QObject", "PostScript encapsulado"), "*.eps"},
+    {"c", QT_TRANSLATE_NOOP("QObject", "Código fuente C"), "*.c"},
+    {"h", QT_TRANSLATE_NOOP("QObject", "Cabecera C"), "*.h"},
+    {"html", QT_TRANSLATE_NOOP("QObject", "Tabla HTML"), "*.html *.htm"},
     // Con los complementos de imagen de Qt, si los escriben.
     {"exr", QT_TRANSLATE_NOOP("QObject", "OpenEXR"), "*.exr"},
     {"jp2", QT_TRANSLATE_NOOP("QObject", "JPEG 2000"), "*.jp2"},
@@ -147,6 +209,34 @@ const FormatInfo kSaveFormats[] = {
     {"wbmp", QT_TRANSLATE_NOOP("QObject", "WBMP"), "*.wbmp"},
 };
 
+// Los de los complementos de GIMP (GimpFormats.cpp): una imagen; varias (fotogramas o páginas, como
+// capas; el PostScript, con Ghostscript, puede traer varias páginas); y los de texto (el código C, la
+// cabecera C y la tabla HTML), que se leen y se escriben aparte.
+bool gimpFormat(const QByteArray& suffix)
+{
+    return suffix == "ras" || suffix == "xwd" || suffix == "pix" || suffix == "gbr" || suffix == "pat" || suffix == "cel" || suffix == "mac";
+}
+
+bool gimpMulti(const QByteArray& suffix)
+{
+    return suffix == "xmc" || suffix == "dcx" || suffix == "ani";
+}
+
+bool gimpText(const QByteArray& suffix)
+{
+    return suffix == "c" || suffix == "h" || suffix == "html";
+}
+
+bool isPostScript(const QString& suffix)
+{
+    return suffix == QLatin1String("ps") || suffix == QLatin1String("eps");
+}
+
+bool gimpExport(const QByteArray& suffix)
+{
+    return suffix == "ps" || suffix == "eps" || suffix == "c" || suffix == "h" || suffix == "html" || suffix == "dcm";
+}
+
 // Formatos que escribe Kaint sin depender de los complementos de Qt (los de Netpbm los escribe
 // siempre Qt). JPEG XL, AVIF, HEIC y JPEG XR aparecen si hay un complemento de Qt que los escriba
 // (kimageformats).
@@ -156,7 +246,8 @@ bool ownWriter(const QByteArray& suffix)
         return true;
     return suffix == "ora" || suffix == "pdn" || suffix == "psd" || suffix == "psb" || suffix == "gif" || suffix == "ico"
            || suffix == "cur" || suffix == "tga" || suffix == "dds" || suffix == "qoi" || suffix == "pcx" || suffix == "sgi"
-           || suffix == "ff" || suffix == "pam";
+           || suffix == "ff" || suffix == "pam" || suffix == "dpx" || suffix == "cin" || suffix == "fits" || suffix == "pfm"
+           || suffix == "hdr" || suffix == "iff" || suffix == "pdf" || gimpFormat(suffix) || gimpMulti(suffix) || gimpExport(suffix);
 }
 
 // Photoshop: el PSD se lee y se escribe; el PSB (documento grande), solo se lee.
@@ -191,9 +282,11 @@ bool wicWrites(const QString& suffix)
 // Formatos que Kaint también lee por su cuenta (ExtraFormats), aunque Qt no pueda.
 bool ownReader(const QString& suffix)
 {
-    static const QStringList own{QStringLiteral("tga"), QStringLiteral("dds"), QStringLiteral("qoi"), QStringLiteral("pcx"),
-                                 QStringLiteral("sgi"), QStringLiteral("ff"),  QStringLiteral("pam")};
-    return own.contains(suffix);
+    static const QStringList own{QStringLiteral("tga"), QStringLiteral("dds"),  QStringLiteral("qoi"), QStringLiteral("pcx"),
+                                 QStringLiteral("sgi"), QStringLiteral("ff"),   QStringLiteral("pam"), QStringLiteral("dpx"),
+                                 QStringLiteral("cin"), QStringLiteral("fits"), QStringLiteral("pfm"), QStringLiteral("hdr"),
+                                 QStringLiteral("iff"), QStringLiteral("dcm")};
+    return own.contains(suffix) || gimpFormat(suffix.toLatin1()) || gimpText(suffix.toLatin1()) || isPostScript(suffix);
 }
 
 QImage decodeOwn(const QString& suffix, const QByteArray& data, QString* error)
@@ -210,11 +303,77 @@ QImage decodeOwn(const QString& suffix, const QByteArray& data, QString* error)
         return Farbfeld::decode(data, error);
     if (suffix == QLatin1String("pam"))
         return Pam::decode(data, error);
+    if (suffix == QLatin1String("dpx"))
+        return Dpx::decode(data, error);
+    if (suffix == QLatin1String("cin"))
+        return Cineon::decode(data, error);
+    if (suffix == QLatin1String("fits"))
+        return Fits::decode(data, error);
+    if (suffix == QLatin1String("pfm"))
+        return Pfm::decode(data, error);
+    if (suffix == QLatin1String("hdr"))
+        return Hdr::decode(data, error);
+    if (suffix == QLatin1String("iff"))
+        return Iff::decode(data, error);
+    if (suffix == QLatin1String("dcm"))
+        return Dicom::decode(data, error);
+    if (suffix == QLatin1String("ras"))
+        return SunRaster::decode(data, error);
+    if (suffix == QLatin1String("xwd"))
+        return Xwd::decode(data, error);
+    if (suffix == QLatin1String("pix"))
+        return AliasPix::decode(data, error);
+    if (suffix == QLatin1String("gbr"))
+        return GimpBrush::decode(data, error);
+    if (suffix == QLatin1String("pat"))
+        return GimpPattern::decode(data, error);
+    if (suffix == QLatin1String("cel"))
+        return KissCel::decode(data, error);
+    if (suffix == QLatin1String("mac"))
+        return MacPaint::decode(data, error);
+    if (suffix == QLatin1String("c"))
+        return CSource::decode(data, error);
+    if (suffix == QLatin1String("h"))
+        return CHeader::decode(data, error);
+    if (suffix == QLatin1String("html"))
+        return HtmlTable::decode(data, error);
+    if (isPostScript(suffix))
+        return PostScript::decode(data, error).value(0);
     return Qoi::decode(data, error);
 }
 
-QByteArray encodeOwn(const QString& suffix, const QImage& image)
+QByteArray encodeOwn(const QString& suffix, const QImage& image, const QString& name = QString())
 {
+    if (suffix == QLatin1String("ras"))
+        return SunRaster::encode(image);
+    if (suffix == QLatin1String("xwd"))
+        return Xwd::encode(image);
+    if (suffix == QLatin1String("pix"))
+        return AliasPix::encode(image);
+    if (suffix == QLatin1String("gbr"))
+        return GimpBrush::encode(image, name);
+    if (suffix == QLatin1String("pat"))
+        return GimpPattern::encode(image, name);
+    if (suffix == QLatin1String("cel"))
+        return KissCel::encode(image);
+    if (suffix == QLatin1String("mac"))
+        return MacPaint::encode(image);
+    if (suffix == QLatin1String("xmc"))
+        return XCursor::encode({image}, {0});
+    if (suffix == QLatin1String("dcx"))
+        return Dcx::encode({image});
+    if (suffix == QLatin1String("ani"))
+        return Ani::encode({image}, {100});
+    if (suffix == QLatin1String("dcm"))
+        return DicomExport::encode(image);
+    if (suffix == QLatin1String("ps") || suffix == QLatin1String("eps"))
+        return PostScript::encode(image, suffix == QLatin1String("eps"));
+    if (suffix == QLatin1String("c"))
+        return CSource::encode(image, name.isEmpty() ? QStringLiteral("image") : name);
+    if (suffix == QLatin1String("h"))
+        return CHeader::encode(image, name.isEmpty() ? QStringLiteral("image") : name);
+    if (suffix == QLatin1String("html"))
+        return HtmlTable::encode(image);
     if (suffix == QLatin1String("tga"))
         return Tga::encode(image);
     if (suffix == QLatin1String("dds"))
@@ -227,7 +386,21 @@ QByteArray encodeOwn(const QString& suffix, const QImage& image)
         return Farbfeld::encode(image);
     if (suffix == QLatin1String("pam"))
         return Pam::encode(image);
-    return Qoi::encode(image);
+    if (suffix == QLatin1String("dpx"))
+        return Dpx::encode(image);
+    if (suffix == QLatin1String("cin"))
+        return Cineon::encode(image);
+    if (suffix == QLatin1String("fits"))
+        return Fits::encode(image);
+    if (suffix == QLatin1String("pfm"))
+        return Pfm::encode(image);
+    if (suffix == QLatin1String("hdr"))
+        return Hdr::encode(image);
+    if (suffix == QLatin1String("iff"))
+        return Iff::encode(image);
+    if (suffix == QLatin1String("qoi"))
+        return Qoi::encode(image);
+    return {};
 }
 
 // Formato de un complemento de paint.js para el archivo. Los de las listas de arriba los lee y
@@ -308,9 +481,15 @@ void setClipboardImage(QMimeData* data, const QImage& source)
 
 QStringList supportedReadSuffixes()
 {
-    QStringList list{QStringLiteral("ora"), QStringLiteral("pdn"), QStringLiteral("psd"), QStringLiteral("psb"),
-                     QStringLiteral("tga"), QStringLiteral("dds"), QStringLiteral("qoi"), QStringLiteral("pcx"),
-                     QStringLiteral("sgi"), QStringLiteral("ff"),  QStringLiteral("pam"), QStringLiteral("cur")};
+    QStringList list{QStringLiteral("ora"), QStringLiteral("pdn"),  QStringLiteral("psd"), QStringLiteral("psb"),
+                     QStringLiteral("tga"), QStringLiteral("dds"),  QStringLiteral("qoi"), QStringLiteral("pcx"),
+                     QStringLiteral("sgi"), QStringLiteral("ff"),   QStringLiteral("pam"), QStringLiteral("cur"),
+                     QStringLiteral("dpx"), QStringLiteral("cin"),  QStringLiteral("fits"), QStringLiteral("pfm"),
+                     QStringLiteral("hdr"), QStringLiteral("iff"),  QStringLiteral("dcm"), QStringLiteral("ras"),
+                     QStringLiteral("xwd"), QStringLiteral("pix"),  QStringLiteral("gbr"), QStringLiteral("pat"),
+                     QStringLiteral("cel"), QStringLiteral("mac"),  QStringLiteral("xmc"), QStringLiteral("dcx"),
+                     QStringLiteral("ani"), QStringLiteral("ps"),   QStringLiteral("eps"), QStringLiteral("c"),
+                     QStringLiteral("h"),   QStringLiteral("html")};
     for (const QByteArray& f : QImageReader::supportedImageFormats()) {
         const QString s = suffixOf(QStringLiteral("x.") + QString::fromLatin1(f));
         if (!list.contains(s))
@@ -357,6 +536,14 @@ QString openFilter()
         if (!all.join(QLatin1Char(' ')).split(QLatin1Char(' ')).contains(pattern))
             all << pattern;
     }
+    // Los archivos comprimidos (se elige qué imágenes abrir).
+    const QString archives = QStringLiteral("*.zip *.tar *.tar.gz *.tgz");
+    all << archives;
+    filters << QObject::tr("Archivos comprimidos (%1)").arg(archives);
+    // Los modelos 3D (se abren en una capa 3D); el .mtl, para elegirlo junto con su .obj.
+    const QString models = QStringLiteral("*.glb *.gltf *.obj *.fbx *.mtl");
+    all << models;
+    filters << QObject::tr("Modelos 3D (%1)").arg(models);
     filters.prepend(QObject::tr("Todos los tipos de imagen (%1)").arg(all.join(QLatin1Char(' '))));
     // Al abrir un paquete de paint.js, se instala (como en la web).
     filters << QObject::tr("Complementos de paint.js (*.paintjs)");
@@ -422,7 +609,10 @@ bool supportsQuality(const QString& path)
 bool supportsAlpha(const QString& path)
 {
     static const QStringList opaque{QStringLiteral("jpg"), QStringLiteral("jpeg"), QStringLiteral("bmp"), QStringLiteral("ppm"),
-                                    QStringLiteral("pgm"), QStringLiteral("pbm")};
+                                    QStringLiteral("pgm"), QStringLiteral("pbm"),  QStringLiteral("cin"), QStringLiteral("fits"),
+                                    QStringLiteral("pfm"), QStringLiteral("hdr"),  QStringLiteral("iff"),
+                                    QStringLiteral("xwd"), QStringLiteral("pix"),  QStringLiteral("mac"), QStringLiteral("ps"),
+                                    QStringLiteral("eps"), QStringLiteral("h"),    QStringLiteral("dcm")};
     return !opaque.contains(suffixOf(path));
 }
 
@@ -504,8 +694,11 @@ QImage decode(const QByteArray& data, const QString& path)
     const QString suffix = suffixOf(path);
     if (isPsd(suffix))
         return Psd::decodeComposite(data);
-    if (ownReader(suffix))
-        return decodeOwn(suffix, data, nullptr);
+    if (ownReader(suffix)) {
+        const QImage own = decodeOwn(suffix, data, nullptr);
+        if (!own.isNull() || suffix != QLatin1String("hdr"))
+            return own;
+    }
     if (ModernFormats::canRead(suffix)) {
         const QImage modern = ModernFormats::decode(suffix, data, nullptr);
         if (!modern.isNull())
@@ -522,6 +715,61 @@ QImage decode(const QByteArray& data, const QString& path)
     return image;
 }
 
+namespace {
+
+// PDF: cada página en una capa, a 150 ppp (como mucho 64 páginas y 40 megapíxeles cada una), sobre
+// blanco; la primera, arriba y la única visible.
+Document* loadPdf(const QString& path, QString* error)
+{
+#ifdef KAINT_HAVE_QTPDF
+    QPdfDocument pdf;
+    if (pdf.load(path) != QPdfDocument::Error::None || pdf.pageCount() <= 0) {
+        if (error)
+            *error = pdf.status() == QPdfDocument::Status::Error && pdf.error() == QPdfDocument::Error::IncorrectPassword
+                         ? QObject::tr("El PDF tiene contraseña.")
+                         : QObject::tr("No se pudo leer el PDF.");
+        return nullptr;
+    }
+    constexpr double kDpi = 150;
+    const int pages = std::min(pdf.pageCount(), 64);
+    QList<QImage> images;
+    QSize canvas;
+    for (int i = 0; i < pages; ++i) {
+        QSizeF size = pdf.pagePointSize(i) * kDpi / 72.0;
+        const double area = size.width() * size.height();
+        if (area > 40e6)
+            size *= std::sqrt(40e6 / area);
+        const QSize px = size.toSize().expandedTo(QSize(1, 1));
+        QImage page(px, QImage::Format_ARGB32_Premultiplied);
+        page.fill(Qt::white);
+        {
+            QPainter p(&page);
+            p.drawImage(0, 0, pdf.render(i, px));
+        }
+        images << page;
+        canvas = canvas.expandedTo(px);
+    }
+    QList<LayerPtr> layers;
+    for (int i = int(images.size()) - 1; i >= 0; --i) {
+        auto layer = std::make_shared<Layer>(QObject::tr("Página %1").arg(i + 1), canvas);
+        Raster::blit(layer->image, images[i].convertToFormat(kLayerFormat), QPoint(0, 0));
+        layer->props.visible = i == 0;
+        layers << layer;
+    }
+    auto* doc = new Document(canvas);
+    doc->replaceState(canvas, layers, int(layers.size()) - 1);
+    doc->setDpi(kDpi);
+    return doc;
+#else
+    Q_UNUSED(path);
+    if (error)
+        *error = QObject::tr("Esta versión de Kaint no abre PDF (se compiló sin Qt PDF).");
+    return nullptr;
+#endif
+}
+
+} // namespace
+
 Document* load(const QString& path, QString* error)
 {
     Document* doc = nullptr;
@@ -534,6 +782,8 @@ Document* load(const QString& path, QString* error)
         doc = Ora::load(path, error);
     } else if (suffixOf(path) == QLatin1String("pdn")) {
         doc = Pdn::load(path, error);
+    } else if (suffixOf(path) == QLatin1String("pdf")) {
+        doc = loadPdf(path, error);
     } else if (isAnimation(path)) {
         const Gif::Animation anim = Gif::read(path, error);
         if (anim.frames.isEmpty())
@@ -553,6 +803,44 @@ Document* load(const QString& path, QString* error)
         // anima después (el editor de GIF), debe repetirse sin fin, como cualquier GIF nuevo; si no,
         // se veía una vez y se quedaba quieto.
         doc->setGifLoops(anim.frames.size() > 1 ? anim.loops : 0);
+    } else if (gimpMulti(suffixOf(path).toLatin1()) || isPostScript(suffixOf(path))) {
+        // Cursor de X11, cursor animado, DCX y PostScript: cada imagen, una capa (los fotogramas con su
+        // duración en el nombre, como un GIF; las páginas, «Página 1»...), arriba a la izquierda.
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            if (error)
+                *error = file.errorString();
+            return nullptr;
+        }
+        const QByteArray data = file.readAll();
+        const QString suffix = suffixOf(path);
+        QList<int> delays;
+        const bool pages = suffix == QLatin1String("dcx") || isPostScript(suffix);
+        const QList<QImage> images = isPostScript(suffix)            ? PostScript::decode(data, error)
+                                     : suffix == QLatin1String("dcx") ? Dcx::decode(data, error)
+                                     : suffix == QLatin1String("xmc") ? XCursor::decode(data, &delays, error)
+                                                                      : Ani::decode(data, &delays, error);
+        if (images.isEmpty())
+            return nullptr;
+        QSize canvas;
+        for (const QImage& img : images)
+            canvas = canvas.expandedTo(img.size());
+        QList<LayerPtr> layers;
+        for (int i = 0; i < images.size(); ++i) {
+            const QString name = images.size() == 1 ? QObject::tr("Fondo")
+                                 : pages ? QObject::tr("Página %1").arg(i + 1)
+                                                                  : Gif::nameWithDelay(QObject::tr("Fotograma %1").arg(i + 1), delays.value(i, 100));
+            auto layer = std::make_shared<Layer>(name, canvas);
+            Raster::blit(layer->image, images[i].convertToFormat(kLayerFormat), QPoint(0, 0));
+            layers << layer;
+        }
+        // (La primera página o el primer fotograma, arriba: como el GIF, el fotograma 1 es la capa de abajo.)
+        if (pages)
+            std::reverse(layers.begin(), layers.end());
+        doc = new Document(canvas);
+        doc->replaceState(canvas, layers, pages ? int(layers.size()) - 1 : 0);
+        if (images.first().dotsPerMeterX() > 0)
+            doc->setDpi(images.first().dotsPerMeterX() * 0.0254);
     } else if (isIcon(path) || suffixOf(path) == QLatin1String("cur")) {
         // Como GIMP: cada versión del icono (cada tamaño) es una capa, de la más pequeña (abajo) a la
         // más grande (arriba), arriba a la izquierda del lienzo del tamaño de la más grande.
@@ -604,6 +892,12 @@ Document* load(const QString& path, QString* error)
         }
     }
     return doc;
+}
+
+bool canOpen(const QString& path)
+{
+    const QStringList readable = supportedReadSuffixes();
+    return readable.contains(suffixOf(path)) || readable.contains(QFileInfo(path).suffix().toLower());
 }
 
 bool hasBitDepth(const QString& path)
@@ -665,6 +959,88 @@ QImage toIndexed8(const QImage& image, int dither, int alphaThreshold, bool tran
     return indexed;
 }
 
+QImage reorderPalette(const QImage& indexed, const QList<QRgb>& order)
+{
+    if (indexed.format() != QImage::Format_Indexed8 || order.isEmpty())
+        return indexed;
+    const QList<QRgb> table = indexed.colorTable();
+    // El orden pedido (solo los colores que hay) y detrás los demás.
+    QList<QRgb> sorted;
+    for (QRgb c : order) {
+        const QRgb want = qAlpha(c) == 0 ? 0u : c;
+        for (QRgb t : table)
+            if ((qAlpha(t) == 0 ? 0u : t) == want && !sorted.contains(t)) {
+                sorted << t;
+                break;
+            }
+    }
+    for (QRgb t : table)
+        if (!sorted.contains(t))
+            sorted << t;
+    if (sorted == table)
+        return indexed;
+    QList<uchar> map(table.size(), 0);
+    for (int i = 0; i < table.size(); ++i)
+        map[i] = uchar(sorted.indexOf(table[i]));
+    QImage out = indexed.copy();
+    out.setColorTable(sorted);
+    for (int y = 0; y < out.height(); ++y) {
+        uchar* row = out.scanLine(y);
+        for (int x = 0; x < out.width(); ++x)
+            row[x] = map.value(row[x], row[x]);
+    }
+    return out;
+}
+
+QByteArray rawPixels(const QImage& prepared, int bitDepth)
+{
+    QByteArray out;
+    const int w = prepared.width(), h = prepared.height();
+    if (prepared.format() == QImage::Format_Indexed8) {
+        const int bits = bitDepth == 1 || bitDepth == 2 || bitDepth == 4 ? bitDepth : 8;
+        const int perByte = 8 / bits;
+        const int rowBytes = (w + perByte - 1) / perByte;
+        out.resize(qsizetype(rowBytes) * h, '\0');
+        for (int y = 0; y < h; ++y) {
+            const uchar* src = prepared.constScanLine(y);
+            uchar* dst = reinterpret_cast<uchar*>(out.data()) + qsizetype(rowBytes) * y;
+            for (int x = 0; x < w; ++x) {
+                const int shift = 8 - bits * (x % perByte + 1);
+                dst[x / perByte] |= uchar((src[x] & ((1 << bits) - 1)) << shift);
+            }
+        }
+        return out;
+    }
+    if (bitDepth == 16) {
+        out.reserve(qsizetype(w) * h * 2);
+        const QImage rgb = prepared.convertToFormat(QImage::Format_RGB32);
+        for (int y = 0; y < h; ++y) {
+            const QRgb* row = reinterpret_cast<const QRgb*>(rgb.constScanLine(y));
+            for (int x = 0; x < w; ++x) {
+                const quint16 v = quint16(((qRed(row[x]) >> 3) << 10) | ((qGreen(row[x]) >> 3) << 5) | (qBlue(row[x]) >> 3));
+                out.append(char(v & 0xff));
+                out.append(char(v >> 8));
+            }
+        }
+        return out;
+    }
+    // 24 y 32 bits: azul, verde, rojo (y alfa), como en el BMP.
+    const bool alpha = bitDepth == 32 || (bitDepth == 0 && prepared.hasAlphaChannel());
+    const QImage img = prepared.convertToFormat(QImage::Format_ARGB32);
+    out.reserve(qsizetype(w) * h * (alpha ? 4 : 3));
+    for (int y = 0; y < h; ++y) {
+        const QRgb* row = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+        for (int x = 0; x < w; ++x) {
+            out.append(char(qBlue(row[x])));
+            out.append(char(qGreen(row[x])));
+            out.append(char(qRed(row[x])));
+            if (alpha)
+                out.append(char(qAlpha(row[x])));
+        }
+    }
+    return out;
+}
+
 bool supportsInterlace(const QString& path)
 {
     return suffixOf(path) == QLatin1String("png");
@@ -683,7 +1059,8 @@ QImage prepare(const QImage& flattened, const QString& path, const SaveOptions& 
         depth = 24;
 
     if (depth == 8)
-        return toIndexed8(flattened, options.dither, options.alphaThreshold, false, options.quantization);
+        return reorderPalette(toIndexed8(flattened, options.dither, options.alphaThreshold, false, options.quantization),
+                              options.paletteOrder);
     // BMP de 1, 2 y 4 bits (2, 4 y 16 colores, sin transparencia) y de 16 (X1R5G5B5).
     if (suffix == QLatin1String("bmp") && (depth == 1 || depth == 2 || depth == 4 || depth == 16)) {
         QImage opaque(flattened.size(), QImage::Format_RGB32);
@@ -693,7 +1070,8 @@ QImage prepare(const QImage& flattened, const QString& path, const SaveOptions& 
         p.end();
         if (depth == 16)
             return opaque;
-        return toIndexed8(opaque, options.dither, options.alphaThreshold, false, options.quantization, 1 << depth);
+        return reorderPalette(toIndexed8(opaque, options.dither, options.alphaThreshold, false, options.quantization, 1 << depth),
+                              options.paletteOrder);
     }
     if (depth == 24) {
         QImage opaque(flattened.size(), QImage::Format_RGB32);
@@ -734,16 +1112,31 @@ QByteArray encode(const QImage& prepared, const QString& path, const SaveOptions
     const QString format = suffixOf(path);
     // BMP con la profundidad elegida, tal cual (Qt escribía 4 bits si había pocos colores aunque se
     // pidieran 8, y 24 si no había transparencia aunque se pidieran 32).
+    // Sin cabecera: solo los píxeles.
+    if (format == QLatin1String("bmp") && options.rawPixels)
+        return rawPixels(prepared, options.bitDepth);
     if (format == QLatin1String("bmp") && options.bitDepth > 0) {
         const QByteArray bmp = BmpLow::encode(prepared, options.bitDepth);
         if (bmp.isEmpty() && error)
             *error = QObject::tr("No se pudo comprimir la imagen.");
         return bmp;
     }
+    if (format == QLatin1String("pdf")) {
+        const QByteArray pdf = PdfExport::encode(prepared);
+        if (pdf.isEmpty() && error)
+            *error = QObject::tr("No se pudo crear el PDF.");
+        return pdf;
+    }
     if (ModernFormats::canWrite(format))
         return ModernFormats::encode(format, prepared, options.quality, error);
     if (wicWrites(format))
         return Wic::encode(prepared, format, options.quality, error);
+    if (gimpMulti(format.toLatin1()) || gimpExport(format.toLatin1())) {
+        const QByteArray own = encodeOwn(format, prepared, QFileInfo(path).completeBaseName());
+        if (own.isEmpty() && error)
+            *error = QObject::tr("No se pudo comprimir la imagen.");
+        return own;
+    }
     if (ownReader(format)) {
         if (format == QLatin1String("tga") && (prepared.width() > 0xffff || prepared.height() > 0xffff)) {
             if (error)
@@ -756,7 +1149,7 @@ QByteArray encode(const QImage& prepared, const QString& path, const SaveOptions
                 *error = QObject::tr("Este formato admite imágenes de hasta 65535 × 65535 píxeles.");
             return {};
         }
-        const QByteArray own = encodeOwn(format, prepared);
+        const QByteArray own = encodeOwn(format, prepared, QFileInfo(path).completeBaseName());
         if (own.isEmpty() && error)
             *error = QObject::tr("No se pudo comprimir la imagen.");
         return own;
@@ -815,6 +1208,29 @@ bool save(const Document* doc, const QString& path, const SaveOptions& options, 
     }
     if (isAnimation(path) && options.animation && doc->layerCount() > 1)
         return saveAnimation(animationFrames(doc, options.frameDelay, options.gifHiddenLayers), path, options, error);
+    // Cursores animados (cada capa, un fotograma, como en el GIF) y DCX (cada capa visible, una página,
+    // de arriba abajo).
+    if (gimpMulti(suffixOf(path).toLatin1()) && doc->layerCount() > 1) {
+        const QString suffix = suffixOf(path);
+        QList<QImage> images;
+        QList<int> delays;
+        if (suffix == QLatin1String("dcx")) {
+            for (int i = doc->layerCount() - 1; i >= 0; --i)
+                if (doc->layer(i)->props.visible)
+                    images << doc->layer(i)->image;
+        } else {
+            for (const Gif::Frame& f : animationFrames(doc, options.frameDelay, options.gifHiddenLayers)) {
+                images << f.image;
+                delays << f.delayMs;
+            }
+        }
+        if (!images.isEmpty()) {
+            data = suffix == QLatin1String("dcx") ? Dcx::encode(images)
+                   : suffix == QLatin1String("xmc") ? XCursor::encode(images, delays, error)
+                                                    : Ani::encode(images, delays, error);
+            return !data.isEmpty() && writeFile(path, data, error);
+        }
+    }
     QImage image = prepare(doc->flattened(), path, options);
     const int dpm = int(std::round(doc->dpi() / 0.0254));
     image.setDotsPerMeterX(dpm);
@@ -844,6 +1260,7 @@ QByteArray encodeAnimation(QList<Gif::Frame> frames, const SaveOptions& options,
     o.quantization = options.quantization;
     o.globalPalette = options.gifGlobalPalette;
     o.stack = options.gifStack;
+    o.progress = options.progress;
     return Gif::encode(Gif::applyEffects(frames, options.gifEffects), o, error);
 }
 
@@ -891,9 +1308,9 @@ QList<Gif::Frame> trackFrames(const Document* doc, int defaultDelay, bool withHi
     QList<Gif::Frame> frames;
     for (int c = 0; c + 1 < cuts.size(); ++c) {
         const int t = cuts[c];
-        QImage canvas(doc->size(), QImage::Format_ARGB32_Premultiplied);
-        canvas.fill(Qt::transparent);
-        QPainter p(&canvas);
+        // (Con la opacidad y el modo de fusión de cada clip.)
+        QImage canvas(doc->size(), kLayerFormat);
+        canvas.fill(kTransparent);
         for (const QList<Span>& track : std::as_const(byTrack))
             for (const Span& s : track) {
                 if (t < s.start || t >= s.end)
@@ -901,13 +1318,11 @@ QList<Gif::Frame> trackFrames(const Document* doc, int defaultDelay, bool withHi
                 QImage image = s.layer->image;
                 if (s.layer->props.motion && !s.layer->props.motion->isEmpty())
                     image = Motion::render(image, s.layer->props.motion->sample(t - s.start));
-                p.setOpacity(s.layer->props.opacity / 255.0);
-                p.drawImage(0, 0, image);
+                blendImage(canvas, QPoint(0, 0), image.convertToFormat(kLayerFormat), s.layer->props.blend, s.layer->props.opacity);
                 break;
             }
-        p.end();
         Gif::Frame f;
-        f.image = canvas.convertToFormat(kLayerFormat);
+        f.image = canvas;
         f.delayMs = cuts[c + 1] - t;
         // Los que no cambian respecto al anterior se juntan (dura más).
         if (!frames.isEmpty() && frames.last().image == f.image)

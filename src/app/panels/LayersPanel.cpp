@@ -1,5 +1,7 @@
 #include "app/panels/LayersPanel.h"
 
+#include "app/Theme.h"
+
 #include <QGuiApplication>
 
 #include "app/Icons.h"
@@ -22,6 +24,8 @@
 #include <QVBoxLayout>
 #include <QVariantAnimation>
 
+#include <cmath>
+#include <algorithm>
 #include <functional>
 
 namespace {
@@ -37,6 +41,9 @@ constexpr int OffsetRole = Qt::UserRole + 4;
 constexpr int DraggedRole = Qt::UserRole + 5;
 // La capa tiene la transparencia bloqueada (Alpha-Lock): un candado junto a la casilla.
 constexpr int AlphaLockRole = Qt::UserRole + 6;
+// Capa 3D: la fila en rojo (más clara u oscura según el tema; elegida, como la selección pero roja)
+// y «(3D)» en negrita delante del nombre.
+constexpr int Layer3DRole = Qt::UserRole + 7;
 
 class LayerDelegate : public QStyledItemDelegate {
 public:
@@ -71,6 +78,34 @@ public:
             p->fillRect(option.rect, option.palette.color(QPalette::Base));
         opt.text.clear();
         opt.icon = QIcon();
+        const bool is3d = index.data(Layer3DRole).toBool();
+        if (is3d) {
+            // El fondo lo pone la fila (algunos estilos pintan la selección con su propio azul): como la
+            // selección del tema (su relleno, su borde y sus esquinas), en rojo; sin elegir, un rojo suave.
+            const Theme::Spec theme = Theme::active();
+            const QColor hl = option.palette.color(QPalette::Highlight);
+            const bool dark = option.palette.color(QPalette::Base).lightness() < 128;
+            // (El relleno, un rojo no tan puro; el borde, siempre distinto de él: más claro con los
+            // temas oscuros y más oscuro con los claros, como el de la selección.)
+            const auto red = [](const QColor& c, int minSaturation, int maxSaturation) {
+                return QColor::fromHsv(0, std::clamp(c.hsvSaturation(), minSaturation, maxSaturation), c.value(), c.alpha());
+            };
+            const bool selected3d = option.state & QStyle::State_Selected;
+            const QColor fill = selected3d ? red(theme.selection.isValid() ? theme.selection : hl, 90, 150)
+                                           : (dark ? QColor(78, 36, 38) : QColor(255, 236, 236));
+            QColor border = selected3d ? red(theme.selectionBorder.isValid() ? theme.selectionBorder : hl.darker(130), 150, 210)
+                                       : (dark ? QColor(140, 60, 62) : QColor(232, 170, 170));
+            if (std::abs(border.value() - fill.value()) < 50)
+                border = dark ? QColor::fromHsv(0, 170, std::min(255, fill.value() + 70)) : QColor::fromHsv(0, 190, std::max(0, fill.value() - 90));
+            const qreal radius = std::clamp(theme.radius, 2, 4);
+            p->save();
+            p->setRenderHint(QPainter::Antialiasing);
+            p->setPen(QPen(border, 1));
+            p->setBrush(fill);
+            p->drawRoundedRect(QRectF(option.rect).adjusted(1.5, 1.5, -1.5, -1.5), radius, radius);
+            p->restore();
+            opt.state &= ~QStyle::State_Selected;
+        }
         style->drawControl(QStyle::CE_ItemViewItem, &opt, p, w);
         // Capa que se mueve junto con la activa: resaltada más suave.
         if (index.data(LinkedRole).toBool() && !(option.state & QStyle::State_Selected)) {
@@ -101,8 +136,19 @@ public:
             const QRect lock(checkRect(r).left() - 20, r.top() + (r.height() - 16) / 2, 16, 16);
             Icons::theme({"object-locked", "lock"}).paint(p, lock);
         }
-        p->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft,
-                    option.fontMetrics.elidedText(index.data().toString(), Qt::ElideRight, textRect.width()));
+        QRect nameRect = textRect;
+        if (is3d) {
+            QFont bold = option.font;
+            bold.setBold(true);
+            const QString tag = QStringLiteral("(3D) ");
+            p->save();
+            p->setFont(bold);
+            p->drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft, tag);
+            p->restore();
+            nameRect.setLeft(nameRect.left() + QFontMetrics(bold).horizontalAdvance(tag));
+        }
+        p->drawText(nameRect, Qt::AlignVCenter | Qt::AlignLeft,
+                    option.fontMetrics.elidedText(index.data().toString(), Qt::ElideRight, std::max(0, nameRect.width())));
 
         QStyleOptionButton check;
         check.rect = checkRect(r);
@@ -503,6 +549,7 @@ void LayersPanel::rebuild()
         auto* item = new QListWidgetItem(l->props.name, m_list);
         item->setData(VisibleRole, l->props.visible);
         item->setData(AlphaLockRole, l->props.alphaLock);
+        item->setData(Layer3DRole, bool(l->props.scene3d));
         item->setToolTip(tr("%1\nOpacidad: %2 · Fusión: %3")
                              .arg(l->props.name)
                              .arg(l->props.opacity)
@@ -524,6 +571,13 @@ void LayersPanel::slideMovedRows(const QList<const Layer*>& before)
 {
     // Como la lista de capas de paint.js: las que cambian de sitio (al subirlas, bajarlas,
     // arrastrarlas o al añadir y quitar otras) se deslizan desde donde estaban.
+    // Si aún se deslizaban (bajar la capa otra vez antes de que llegue), cada una sigue desde donde
+    // se veía en vez de saltar a su fila y volver a empezar.
+    QHash<const Layer*, qreal> carried;
+    if (m_slide && m_slide->state() == QAbstractAnimation::Running)
+        for (auto it = m_slideFrom.constBegin(); it != m_slideFrom.constEnd(); ++it)
+            carried.insert(it.key(), it.value() * m_slideAt);
+    m_slideFrom.clear();
     if (m_slide)
         m_slide->stop();
     endSlideGhost();
@@ -533,8 +587,13 @@ void LayersPanel::slideMovedRows(const QList<const Layer*>& before)
     QHash<int, qreal> start;
     for (int row = 0; row < m_rowLayers.size(); ++row) {
         const int old = int(before.indexOf(m_rowLayers[row]));
-        if (old >= 0 && old != row)
-            start.insert(row, qreal(old - row) * rowHeight);
+        if (old < 0)
+            continue;
+        const qreal offset = qreal(old - row) * rowHeight + carried.value(m_rowLayers[row], 0.0);
+        if (std::abs(offset) >= 0.5) {
+            start.insert(row, offset);
+            m_slideFrom.insert(m_rowLayers[row], offset);
+        }
     }
     if (start.isEmpty())
         return;
@@ -556,7 +615,9 @@ void LayersPanel::slideMovedRows(const QList<const Layer*>& before)
         m_list->item(activeRow)->setData(DraggedRole, true);
     }
     const int slideTime = Animations::kListMove + 80;
+    m_slideAt = 1.0;
     m_slide = Animations::run(this, 1.0, 0.0, slideTime, Animations::listMoveCurve(), [this, start, ghostRect, ghostStart](qreal v) {
+        m_slideAt = v;
         for (auto it = start.constBegin(); it != start.constEnd(); ++it)
             if (QListWidgetItem* item = m_list->item(it.key()))
                 item->setData(OffsetRole, it.value() * v);
@@ -590,7 +651,10 @@ void LayersPanel::glideRow(const Layer* layer, qreal offset)
     if (m_slide)
         m_slide->stop();
     endSlideGhost();
+    m_slideFrom = {{layer, offset}};
+    m_slideAt = 1.0;
     m_slide = Animations::run(this, 1.0, 0.0, Animations::kListMove + 60, Animations::listMoveCurve(), [this, row, offset](qreal v) {
+        m_slideAt = v;
         if (QListWidgetItem* item = m_list->item(row))
             item->setData(OffsetRole, offset * v);
         m_list->viewport()->update();

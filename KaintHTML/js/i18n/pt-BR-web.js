@@ -333,4 +333,37 @@ export default {
     "El efecto no se pudo calcular:\n%1": "Não foi possível calcular o efeito:\n%1",
     "Las imágenes abiertas se cierran (las copias de recuperación se conservan). Los idiomas personalizados también se conservan.":
         "As imagens abertas são fechadas (as cópias de recuperação são mantidas). Os idiomas personalizados também são mantidos.",
+    // 1.3.0
+    "Abre y guarda con la ventana de archivos del sistema: deja guardar encima del archivo y elegir la carpeta de «Guardar todos». Desactivado, se elige el archivo y lo que se guarda se descarga.":
+        "Abre e salva com a janela de arquivos do sistema: permite salvar por cima do arquivo e escolher a pasta de “Salvar todos”. Desativado, o arquivo é escolhido e o que se salva é baixado.",
+    "Arriba de los demás menús (Archivo, Edición, Ver, Imagen, Capas...)":
+        "No topo dos outros menus (Arquivo, Editar, Exibir, Imagem, Camadas...)",
+    "Arriba de los menús Ajustes y Efectos":
+        "No topo dos menus Ajustes e Efeitos",
+    "Barras de búsqueda":
+        "Barras de pesquisa",
+    "Dónde hay barra de búsqueda:":
+        "Onde há barra de pesquisa:",
+    "El nombre del archivo comprimido":
+        "O nome do arquivo compactado",
+    "En Configuración (busca entre todas las opciones)":
+        "Nas Configurações (pesquisa entre todas as opções)",
+    "En la barra de menús: busca en todos los menús y opciones (también con Ctrl+K)":
+        "Na barra de menus: pesquisa em todos os menus e opções (também com Ctrl+K)",
+    "Este navegador no lo tiene: se elige el archivo y lo que se guarda se descarga.":
+        "Este navegador não tem: o arquivo é escolhido e o que se salva é baixado.",
+    "Explorar complementos siempre tiene su barra de búsqueda.":
+        "Explorar complementos sempre tem sua barra de pesquisa.",
+    "Incluido en Kaint":
+        "Incluído no Kaint",
+    "No volver a preguntar":
+        "Não perguntar novamente",
+    "Quitar de las imágenes recientes":
+        "Remover das imagens recentes",
+    "Usar el selector de archivos nativo del sistema":
+        "Usar o seletor de arquivos nativo do sistema",
+    "Sin proteger tonos":
+        "Sem proteger tons",
+    "Sin proteger detalles":
+        "Sem proteger detalhes",
 };

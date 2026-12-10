@@ -1431,14 +1431,18 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Open palette</translation>
     </message>
     <message>
-        <source>Paletas de Paint.NET (*.txt);;Todos los archivos (*)</source>
-        <translation>Paint.NET palettes (*.txt);;All files (*)</translation>
-    </message>
-    <message>
         <source>No se pudo abrir la paleta:
 %1</source>
         <translation>The palette could not be opened:
 %1</translation>
+    </message>
+    <message>
+        <source>Exportar la paleta…</source>
+        <translation>Export Palette…</translation>
+    </message>
+    <message>
+        <source>Exportar la paleta</source>
+        <translation>Export Palette</translation>
     </message>
     <message>
         <source>Arcoíris</source>
@@ -2335,6 +2339,30 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Adds a track above the others (what is on the upper tracks is shown on top)</translation>
     </message>
     <message>
+        <source>Texto</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Añade un texto en una pista nueva, en el cabezal (títulos, subtítulos...)</source>
+        <translation>Adds a text on a new track at the playhead (titles, subtitles...)</translation>
+    </message>
+    <message>
+        <source>Dividir</source>
+        <translation>Divide</translation>
+    </message>
+    <message>
+        <source>Corta el clip de la pista elegida en dos por el cabezal (S)</source>
+        <translation>Cuts the clip of the selected track in two at the playhead (S)</translation>
+    </message>
+    <message>
+        <source>Efectos</source>
+        <translation>Effects</translation>
+    </message>
+    <message>
+        <source>Fundidos, filtros de color y modo de fusión de los clips elegidos</source>
+        <translation>Fades, color filters and blend mode of the selected clips</translation>
+    </message>
+    <message>
         <source>Audio</source>
         <translation>Audio</translation>
     </message>
@@ -2419,6 +2447,10 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Frame %1 of %2</translation>
     </message>
     <message>
+        <source>Vacío</source>
+        <translation>Empty</translation>
+    </message>
+    <message>
         <source>Fotograma %1</source>
         <translation>Frame %1</translation>
     </message>
@@ -2457,6 +2489,10 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     <message>
         <source>Duplicar fotograma</source>
         <translation>Duplicate frame</translation>
+    </message>
+    <message>
+        <source>Cambiar el texto</source>
+        <translation>Change Text</translation>
     </message>
     <message>
         <source>Quitar el punto clave global</source>
@@ -2523,6 +2559,130 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Duration of frame %1 (ms):</translation>
     </message>
     <message>
+        <source>Añadir texto</source>
+        <translation>Add Text</translation>
+    </message>
+    <message>
+        <source> px</source>
+        <translation> px</translation>
+    </message>
+    <message>
+        <source>Negrita</source>
+        <translation>Bold</translation>
+    </message>
+    <message>
+        <source>Borde negro</source>
+        <translation>Black outline</translation>
+    </message>
+    <message>
+        <source>Color del texto</source>
+        <translation>Text Color</translation>
+    </message>
+    <message>
+        <source>Arriba</source>
+        <translation>Top</translation>
+    </message>
+    <message>
+        <source>En el centro</source>
+        <translation>Center</translation>
+    </message>
+    <message>
+        <source>Abajo</source>
+        <translation>Bottom</translation>
+    </message>
+    <message>
+        <source>Texto:</source>
+        <translation>Text:</translation>
+    </message>
+    <message>
+        <source>Tamaño:</source>
+        <translation>Size:</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Color:</translation>
+    </message>
+    <message>
+        <source>Posición:</source>
+        <translation>Position:</translation>
+    </message>
+    <message>
+        <source>Texto: %1</source>
+        <translation>Text: %1</translation>
+    </message>
+    <message>
+        <source>Dividir el clip</source>
+        <translation>Split Clip</translation>
+    </message>
+    <message>
+        <source>Filtro de los clips</source>
+        <translation>Clip Filter</translation>
+    </message>
+    <message>
+        <source>Fundido</source>
+        <translation>Fade</translation>
+    </message>
+    <message>
+        <source>Quitar los fundidos</source>
+        <translation>Remove Fades</translation>
+    </message>
+    <message>
+        <source>Modo de fusión</source>
+        <translation>Blend mode</translation>
+    </message>
+    <message>
+        <source>Aparecer</source>
+        <translation>Fade in</translation>
+    </message>
+    <message>
+        <source>Desaparecer</source>
+        <translation>Fade out</translation>
+    </message>
+    <message>
+        <source>Aparecer y desaparecer</source>
+        <translation>Fade in and out</translation>
+    </message>
+    <message>
+        <source>Filtro</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <source>Blanco y negro</source>
+        <translation>Black and White</translation>
+    </message>
+    <message>
+        <source>Sepia</source>
+        <translation>Sepia</translation>
+    </message>
+    <message>
+        <source>Invertir colores</source>
+        <translation>Invert Colors</translation>
+    </message>
+    <message>
+        <source>Desenfocar</source>
+        <translation>Blur</translation>
+    </message>
+    <message>
+        <source>Más brillo</source>
+        <translation>Brighter</translation>
+    </message>
+    <message>
+        <source>Menos brillo</source>
+        <translation>Darker</translation>
+    </message>
+    <message>
+        <source>Más contraste</source>
+        <translation>More contrast</translation>
+    </message>
+    <message>
+        <source>Más saturación</source>
+        <translation>More saturation</translation>
+    </message>
+    <message>
+        <source>Cómo se mezcla el clip con lo de las pistas de debajo</source>
+        <translation>How the clip blends with the tracks below it</translation>
+    </message>
+    <message>
         <source>Cortar</source>
         <translation>Cut</translation>
     </message>
@@ -2551,20 +2711,24 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Edit with the tools</translation>
     </message>
     <message>
-        <source>El editor de GIF está pensado para hacer GIF animados.</source>
-        <translation>The GIF editor is made for creating animated GIFs.</translation>
-    </message>
-    <message>
-        <source>También exporta vídeo (MP4 o WebM) y admite pistas de audio para esos vídeos, pero no es un editor de vídeo completo: para vídeos largos o con mucha edición, usa un programa de edición de vídeo.</source>
-        <translation>It can also export video (MP4 or WebM) and supports audio tracks for those videos, but it isn&apos;t a full video editor: for long videos or heavy editing, use a video editing program.</translation>
-    </message>
-    <message>
         <source>Añadir audio</source>
         <translation>Add audio</translation>
     </message>
     <message>
         <source>Audio (%1)</source>
         <translation>Audio (%1)</translation>
+    </message>
+    <message>
+        <source>Dividir en el cabezal</source>
+        <translation>Split at Playhead</translation>
+    </message>
+    <message>
+        <source>El editor de GIF hace GIF animados y vídeos cortos.</source>
+        <translation>The GIF editor makes animated GIFs and short videos.</translation>
+    </message>
+    <message>
+        <source>Importa vídeos e imágenes, pon textos, corta los clips en el cabezal (S), añade fundidos, filtros y modos de fusión, pistas de audio y animación por puntos clave, y exporta a GIF, PNG animado, WebP o vídeo (MP4 o WebM).</source>
+        <translation>Import videos and images, add texts, cut clips at the playhead (S), add fades, filters and blend modes, audio tracks and keyframe animation, and export to GIF, animated PNG, WebP or video (MP4 or WebM).</translation>
     </message>
     <message>
         <source>Añadir audios</source>
@@ -2629,6 +2793,15 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     <message>
         <source>Mover el tramo</source>
         <translation>Move the segment</translation>
+    </message>
+    <message>
+        <source>Lo que dice el texto (Intro para aplicarlo; \n parte la línea)</source>
+        <translation>What the text says (Enter applies it; 
+ breaks the line)</translation>
+    </message>
+    <message>
+        <source>Fuente:</source>
+        <translation>Font:</translation>
     </message>
     <message>
         <source>Pone un punto clave con todos los valores (posición, escala, rotación y opacidad) en el cabezal, o lo quita si ya hay uno ahí (K)</source>
@@ -3220,13 +3393,6 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
 </context>
 <context>
-    <name>Intro</name>
-    <message>
-        <source>Mantén presionado Espacio para saltar</source>
-        <translation>Hold Space to skip</translation>
-    </message>
-</context>
-<context>
     <name>LanguageEditorDialog</name>
     <message>
         <source>Editar el idioma</source>
@@ -3302,6 +3468,139 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     <message>
         <source>Selección de lazo</source>
         <translation>Lasso Select</translation>
+    </message>
+</context>
+<context>
+    <name>Layer3D</name>
+    <message>
+        <source>Capa 3D</source>
+        <translation>3D Layer</translation>
+    </message>
+    <message>
+        <source>Girar</source>
+        <translation>Rotate</translation>
+    </message>
+    <message>
+        <source>Mover</source>
+        <translation>Move</translation>
+    </message>
+    <message>
+        <source>Tamaño</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para girar el modelo (con Mayús, se mueve; con Ctrl, cambia de tamaño).</source>
+        <translation>Drag on the canvas to turn the model (with Shift it moves; with Ctrl it changes size).</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para mover el modelo.</source>
+        <translation>Drag on the canvas to move the model.</translation>
+    </message>
+    <message>
+        <source>Arrastra hacia arriba o hacia abajo para cambiar el tamaño del modelo.</source>
+        <translation>Drag up or down to change the size of the model.</translation>
+    </message>
+    <message>
+        <source>Textura…</source>
+        <translation>Texture…</translation>
+    </message>
+    <message>
+        <source>Elige una imagen como textura de todo el modelo.</source>
+        <translation>Choose an image as the texture of the whole model.</translation>
+    </message>
+    <message>
+        <source>Texturas del modelo</source>
+        <translation>Model Textures</translation>
+    </message>
+    <message>
+        <source>Textura del modelo 3D</source>
+        <translation>3D Model Texture</translation>
+    </message>
+    <message>
+        <source>Vuelve a las texturas que trae el modelo.</source>
+        <translation>Goes back to the textures that come with the model.</translation>
+    </message>
+    <message>
+        <source>Iluminación…</source>
+        <translation>Lighting…</translation>
+    </message>
+    <message>
+        <source>Restablecer la vista</source>
+        <translation>Reset View</translation>
+    </message>
+    <message>
+        <source>Restablecer la vista 3D</source>
+        <translation>Reset 3D View</translation>
+    </message>
+    <message>
+        <source>Renderizar como imagen</source>
+        <translation>Render as Image</translation>
+    </message>
+    <message>
+        <source>Convierte la capa 3D en una capa normal con lo que se ve ahora (ya se puede pintar en ella).</source>
+        <translation>Turns the 3D layer into a normal layer with what you see now (you can paint on it then).</translation>
+    </message>
+    <message>
+        <source>No se pudo importar</source>
+        <translation>Could not import</translation>
+    </message>
+    <message>
+        <source>No se pudo abrir «%1»:
+%2</source>
+        <translation>Could not open “%1”:
+%2</translation>
+    </message>
+    <message>
+        <source>Importar modelo 3D</source>
+        <translation>Import 3D Model</translation>
+    </message>
+    <message>
+        <source>Mover el modelo 3D</source>
+        <translation>Move 3D Model</translation>
+    </message>
+    <message>
+        <source>Tamaño del modelo 3D</source>
+        <translation>3D Model Size</translation>
+    </message>
+    <message>
+        <source>Girar el modelo 3D</source>
+        <translation>Rotate 3D Model</translation>
+    </message>
+    <message>
+        <source>Iluminación del modelo 3D</source>
+        <translation>3D Model Lighting</translation>
+    </message>
+    <message>
+        <source>Restablecer</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <source>Perspectiva (lo lejano se ve más pequeño)</source>
+        <translation>Perspective (what is far away looks smaller)</translation>
+    </message>
+    <message>
+        <source>Texturas suavizadas</source>
+        <translation>Smooth textures</translation>
+    </message>
+    <message>
+        <source>Dirección de la luz (horizontal):</source>
+        <translation>Light direction (horizontal):</translation>
+    </message>
+    <message>
+        <source>Dirección de la luz (vertical):</source>
+        <translation>Light direction (vertical):</translation>
+    </message>
+    <message>
+        <source>Intensidad:</source>
+        <translation>Intensity:</translation>
+    </message>
+    <message>
+        <source>Luz ambiente:</source>
+        <translation>Ambient light:</translation>
+    </message>
+    <message>
+        <source>Color de la luz:</source>
+        <translation>Light color:</translation>
     </message>
 </context>
 <context>
@@ -3866,6 +4165,10 @@ Opacity: %2 · Blend: %3</translation>
         <translation>Classic GIF editor</translation>
     </message>
     <message>
+        <source>Arrastra el modelo 3D para moverlo y los controles para cambiar su tamaño. Arrastra con el botón derecho del ratón, o justo fuera del borde, para girarlo.</source>
+        <translation>Drag the 3D model to move it and the handles to resize it. Drag with the right mouse button, or just outside the edge, to rotate it.</translation>
+    </message>
+    <message>
         <source>Vídeo (%1)</source>
         <translation>Video (%1)</translation>
     </message>
@@ -3874,8 +4177,54 @@ Opacity: %2 · Blend: %3</translation>
         <translation>Frame %1</translation>
     </message>
     <message>
+        <source>Modelo 3D</source>
+        <translation>3D Model</translation>
+    </message>
+    <message>
+        <source>«%1» se abrió, pero:
+
+%2</source>
+        <translation>“%1” was opened, but:
+
+%2</translation>
+    </message>
+    <message>
         <source>Abrir un vídeo</source>
         <translation>Open a Video</translation>
+    </message>
+    <message>
+        <source>«%1» no tiene imágenes que Kaint pueda abrir.</source>
+        <translation>“%1” has no images that Kaint can open.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Elige las imágenes que quieres abrir (%n compatible(s)):</source>
+        <translation>
+            <numerusform>Choose the images you want to open (%n compatible):</numerusform>
+            <numerusform>Choose the images you want to open (%n compatible):</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Todas</source>
+        <translation>All</translation>
+    </message>
+    <message>
+        <source>Ninguna</source>
+        <translation>None</translation>
+    </message>
+    <message numerus="yes">
+        <source>(%n archivo(s) de otros tipos no se abren)</source>
+        <translation>
+            <numerusform>(%n file of another type is not opened)</numerusform>
+            <numerusform>(%n files of other types are not opened)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No se pudo abrir «%1».</source>
+        <translation>Could not open “%1”.</translation>
+    </message>
+    <message>
+        <source>Aplicando «%1»…</source>
+        <translation>Applying “%1”…</translation>
     </message>
     <message>
         <source>No existe la carpeta «%1».</source>
@@ -3884,6 +4233,13 @@ Opacity: %2 · Blend: %3</translation>
     <message>
         <source>Exportar GIF</source>
         <translation>Export GIF</translation>
+    </message>
+    <message numerus="yes">
+        <source>Se guardaron %n imagen(es) en «%1».</source>
+        <translation>
+            <numerusform>%n image was saved in “%1”.</numerusform>
+            <numerusform>%n images were saved in “%1”.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Expandir el grupo</source>
@@ -3916,10 +4272,6 @@ Opacity: %2 · Blend: %3</translation>
     <message>
         <source>Desagrupar</source>
         <translation>Ungroup</translation>
-    </message>
-    <message>
-        <source>Guardando «%1»…</source>
-        <translation>Saving “%1”…</translation>
     </message>
     <message>
         <source>Efectos añadidos (en Ajustes o Efectos): %1</source>
@@ -4341,6 +4693,10 @@ What do you want to do?</translation>
         <translation>Could not save</translation>
     </message>
     <message>
+        <source>Renderizando «%1»…</source>
+        <translation>Rendering “%1”…</translation>
+    </message>
+    <message>
         <source>No se pudo guardar «%1»:
 %2</source>
         <translation>Could not save “%1”:
@@ -4613,6 +4969,14 @@ Do you want to replace them?</translation>
     <message>
         <source>Visibilidad de la capa</source>
         <translation>Layer visibility</translation>
+    </message>
+    <message>
+        <source>Capa 3D</source>
+        <translation>3D Layer</translation>
+    </message>
+    <message>
+        <source>Los efectos y ajustes no se aplican a una capa 3D. Para usarlos, conviértela antes con «Renderizar como imagen» (en la barra 3D de arriba).</source>
+        <translation>Effects and adjustments don’t apply to a 3D layer. To use them, convert it first with “Render as Image” (in the 3D bar at the top).</translation>
     </message>
     <message>
         <source>El efecto no se pudo aplicar:
@@ -5153,6 +5517,10 @@ Left click: active slot · right click: inactive slot</translation>
     <message>
         <source>Actualizar</source>
         <translation>Update</translation>
+    </message>
+    <message>
+        <source>Configuración de %1</source>
+        <translation>%1 Settings</translation>
     </message>
     <message>
         <source>Ningún complemento coincide con la búsqueda.</source>
@@ -5859,6 +6227,10 @@ Left click: active slot · right click: inactive slot</translation>
     <message>
         <source>Lleva las pistas de audio del editor de GIF.</source>
         <translation>It includes the GIF editor audio tracks.</translation>
+    </message>
+    <message>
+        <source>Renderizando «%1»…</source>
+        <translation>Rendering “%1”…</translation>
     </message>
     <message>
         <source>Restablecer</source>
@@ -7938,6 +8310,58 @@ Left click: active slot · right click: inactive slot</translation>
         <translation>Farbfeld</translation>
     </message>
     <message>
+        <source>DPX (cine digital)</source>
+        <translation>DPX (digital cinema)</translation>
+    </message>
+    <message>
+        <source>Cineon</source>
+        <translation>Cineon</translation>
+    </message>
+    <message>
+        <source>FITS (astronomía)</source>
+        <translation>FITS (astronomy)</translation>
+    </message>
+    <message>
+        <source>DICOM (imagen médica)</source>
+        <translation>DICOM (medical image)</translation>
+    </message>
+    <message>
+        <source>X Window Dump</source>
+        <translation>X Window Dump</translation>
+    </message>
+    <message>
+        <source>Alias PIX</source>
+        <translation>Alias PIX</translation>
+    </message>
+    <message>
+        <source>Pincel de GIMP</source>
+        <translation>GIMP brush</translation>
+    </message>
+    <message>
+        <source>Patrón de GIMP</source>
+        <translation>GIMP pattern</translation>
+    </message>
+    <message>
+        <source>KISS CEL</source>
+        <translation>KISS CEL</translation>
+    </message>
+    <message>
+        <source>MacPaint</source>
+        <translation>MacPaint</translation>
+    </message>
+    <message>
+        <source>Cursor de X11</source>
+        <translation>X11 cursor</translation>
+    </message>
+    <message>
+        <source>DCX (PCX de varias páginas)</source>
+        <translation>DCX (multi-page PCX)</translation>
+    </message>
+    <message>
+        <source>PDF (cada página en una capa)</source>
+        <translation>PDF (each page on a layer)</translation>
+    </message>
+    <message>
         <source>Krita (imagen combinada)</source>
         <translation>Krita (merged image)</translation>
     </message>
@@ -8022,6 +8446,38 @@ Left click: active slot · right click: inactive slot</translation>
         <translation>Photoshop large document with layers</translation>
     </message>
     <message>
+        <source>PDF</source>
+        <translation>PDF</translation>
+    </message>
+    <message>
+        <source>PostScript</source>
+        <translation>PostScript</translation>
+    </message>
+    <message>
+        <source>PostScript encapsulado</source>
+        <translation>Encapsulated PostScript</translation>
+    </message>
+    <message>
+        <source>Código fuente C</source>
+        <translation>C source code</translation>
+    </message>
+    <message>
+        <source>Cabecera C</source>
+        <translation>C header</translation>
+    </message>
+    <message>
+        <source>Tabla HTML</source>
+        <translation>HTML table</translation>
+    </message>
+    <message>
+        <source>Archivos comprimidos (%1)</source>
+        <translation>Archives (%1)</translation>
+    </message>
+    <message>
+        <source>Modelos 3D (%1)</source>
+        <translation>3D models (%1)</translation>
+    </message>
+    <message>
         <source>Todos los tipos de imagen (%1)</source>
         <translation>All image types (%1)</translation>
     </message>
@@ -8032,6 +8488,22 @@ Left click: active slot · right click: inactive slot</translation>
     <message>
         <source>Todos los archivos (*)</source>
         <translation>All files (*)</translation>
+    </message>
+    <message>
+        <source>El PDF tiene contraseña.</source>
+        <translation>The PDF is password-protected.</translation>
+    </message>
+    <message>
+        <source>No se pudo leer el PDF.</source>
+        <translation>Could not read the PDF.</translation>
+    </message>
+    <message>
+        <source>Página %1</source>
+        <translation>Page %1</translation>
+    </message>
+    <message>
+        <source>Esta versión de Kaint no abre PDF (se compiló sin Qt PDF).</source>
+        <translation>This version of Kaint cannot open PDF files (it was built without Qt PDF).</translation>
     </message>
     <message>
         <source>Fondo</source>
@@ -8048,6 +8520,10 @@ Left click: active slot · right click: inactive slot</translation>
     <message>
         <source>No se pudo comprimir la imagen.</source>
         <translation>The image could not be compressed.</translation>
+    </message>
+    <message>
+        <source>No se pudo crear el PDF.</source>
+        <translation>Could not create the PDF.</translation>
     </message>
     <message>
         <source>TGA admite imágenes de hasta 65535 × 65535 píxeles.</source>
@@ -9278,12 +9754,227 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
         <source>En la captura, en vez de la ventana: un menú abierto (menu:effects, menu:adjustments, menu:effects/Artístico...), el diálogo de un efecto (effect:linocut...) o la tira de imágenes (strip: la primera sin guardar, la segunda y la última de una sesión colaborativa).</source>
         <translation>In the screenshot, instead of the window: an open menu (menu:effects, menu:adjustments, menu:effects/Artístico...), an effect&apos;s dialog (effect:linocut...) or the image strip (strip: the first image unsaved, the second and the last from a collaborative session).</translation>
     </message>
+    <message>
+        <source>Paletas (*.txt *.gpl *.aco *.act *.ase)</source>
+        <translation>Palettes (*.txt *.gpl *.aco *.act *.ase)</translation>
+    </message>
+    <message>
+        <source>Paletas de Paint.NET (*.txt)</source>
+        <translation>Paint.NET palettes (*.txt)</translation>
+    </message>
+    <message>
+        <source>Paletas de GIMP (*.gpl)</source>
+        <translation>GIMP palettes (*.gpl)</translation>
+    </message>
+    <message>
+        <source>Muestras de Photoshop (*.aco *.act)</source>
+        <translation>Photoshop swatches (*.aco *.act)</translation>
+    </message>
+    <message>
+        <source>Adobe Swatch Exchange (*.ase)</source>
+        <translation>Adobe Swatch Exchange (*.ase)</translation>
+    </message>
+    <message>
+        <source>Muestras de Photoshop (*.aco)</source>
+        <translation>Photoshop swatches (*.aco)</translation>
+    </message>
+    <message>
+        <source>Tabla de colores de Photoshop (*.act)</source>
+        <translation>Photoshop color table (*.act)</translation>
+    </message>
+    <message>
+        <source>El archivo no tiene colores que Kaint sepa leer.</source>
+        <translation>The file has no colors that Kaint can read.</translation>
+    </message>
+    <message>
+        <source>El archivo comprimido está dañado.</source>
+        <translation>The archive is damaged.</translation>
+    </message>
+    <message>
+        <source>El archivo DPX está dañado.</source>
+        <translation>The DPX file is damaged.</translation>
+    </message>
+    <message>
+        <source>No es un archivo DPX.</source>
+        <translation>It isn’t a DPX file.</translation>
+    </message>
+    <message>
+        <source>Este DPX está comprimido y Kaint no lo puede leer.</source>
+        <translation>This DPX is compressed and Kaint can’t read it.</translation>
+    </message>
+    <message>
+        <source>Kaint no sabe leer este tipo de DPX.</source>
+        <translation>Kaint can’t read this kind of DPX.</translation>
+    </message>
+    <message>
+        <source>El archivo Cineon está dañado.</source>
+        <translation>The Cineon file is damaged.</translation>
+    </message>
+    <message>
+        <source>No es un archivo Cineon.</source>
+        <translation>It isn’t a Cineon file.</translation>
+    </message>
+    <message>
+        <source>Kaint no sabe leer este tipo de Cineon.</source>
+        <translation>Kaint can’t read this kind of Cineon.</translation>
+    </message>
+    <message>
+        <source>No es un archivo FITS.</source>
+        <translation>It isn’t a FITS file.</translation>
+    </message>
+    <message>
+        <source>El archivo FITS está dañado.</source>
+        <translation>The FITS file is damaged.</translation>
+    </message>
+    <message>
+        <source>Kaint no sabe leer este tipo de FITS.</source>
+        <translation>Kaint can’t read this kind of FITS.</translation>
+    </message>
+    <message>
+        <source>No es un archivo PFM.</source>
+        <translation>It isn’t a PFM file.</translation>
+    </message>
+    <message>
+        <source>El archivo PFM está dañado.</source>
+        <translation>The PFM file is damaged.</translation>
+    </message>
+    <message>
+        <source>No es un archivo Radiance HDR.</source>
+        <translation>It isn’t a Radiance HDR file.</translation>
+    </message>
+    <message>
+        <source>El archivo Radiance HDR está dañado.</source>
+        <translation>The Radiance HDR file is damaged.</translation>
+    </message>
+    <message>
+        <source>No es una imagen IFF (ILBM o PBM).</source>
+        <translation>It isn’t an IFF image (ILBM or PBM).</translation>
+    </message>
+    <message>
+        <source>La imagen IFF está dañada.</source>
+        <translation>The IFF image is damaged.</translation>
+    </message>
+    <message>
+        <source>El archivo DICOM no tiene imagen.</source>
+        <translation>The DICOM file has no image.</translation>
+    </message>
+    <message>
+        <source>No es un archivo DICOM.</source>
+        <translation>It isn’t a DICOM file.</translation>
+    </message>
+    <message>
+        <source>El archivo DICOM está dañado.</source>
+        <translation>The DICOM file is damaged.</translation>
+    </message>
+    <message>
+        <source>Este DICOM está comprimido de una forma que Kaint no sabe leer.</source>
+        <translation>This DICOM is compressed in a way Kaint can’t read.</translation>
+    </message>
+    <message>
+        <source>Modelos 3D</source>
+        <translation>3D models</translation>
+    </message>
+    <message>
+        <source>No se encontró la textura «%1».</source>
+        <translation>The texture “%1” was not found.</translation>
+    </message>
+    <message>
+        <source>No se encontró «%1» (los materiales): ábrelo junto con el modelo.</source>
+        <translation>“%1” (the materials) was not found: open it together with the model.</translation>
+    </message>
+    <message>
+        <source>El archivo GLB está incompleto.</source>
+        <translation>The GLB file is incomplete.</translation>
+    </message>
+    <message>
+        <source>El glTF no es válido (%1).</source>
+        <translation>The glTF isn’t valid (%1).</translation>
+    </message>
+    <message>
+        <source>No se encontró «%1» (los datos del modelo): ábrelo junto con el modelo.</source>
+        <translation>“%1” (the model data) was not found: open it together with the model.</translation>
+    </message>
+    <message>
+        <source>El archivo FBX está incompleto.</source>
+        <translation>The FBX file is incomplete.</translation>
+    </message>
+    <message>
+        <source>No es un archivo FBX que Kaint entienda.</source>
+        <translation>It isn’t an FBX file that Kaint understands.</translation>
+    </message>
+    <message>
+        <source>Un .mtl solo tiene los materiales: abre el .obj (con el .mtl a su lado o junto con él).</source>
+        <translation>An .mtl only has the materials: open the .obj (with the .mtl next to it or together with it).</translation>
+    </message>
+    <message>
+        <source>Kaint no abre modelos .%1.</source>
+        <translation>Kaint doesn’t open .%1 models.</translation>
+    </message>
+    <message>
+        <source>El archivo no tiene ninguna malla que dibujar.</source>
+        <translation>The file has no mesh to draw.</translation>
+    </message>
+    <message>
+        <source>Modelo 3D</source>
+        <translation>3D Model</translation>
+    </message>
+    <message>
+        <source>«%1» se abrió, pero:
+
+%2</source>
+        <translation>“%1” was opened, but:
+
+%2</translation>
+    </message>
+    <message>
+        <source>El archivo %1 está dañado o no es compatible.</source>
+        <translation>The %1 file is damaged or not supported.</translation>
+    </message>
+    <message>
+        <source>pincel de GIMP</source>
+        <translation>GIMP brush</translation>
+    </message>
+    <message>
+        <source>patrón de GIMP</source>
+        <translation>GIMP pattern</translation>
+    </message>
+    <message>
+        <source>Este formato admite imágenes de hasta 32767 × 32767 píxeles.</source>
+        <translation>This format supports images up to 32767 × 32767 pixels.</translation>
+    </message>
+    <message>
+        <source>cursor de X11</source>
+        <translation>X11 cursor</translation>
+    </message>
+    <message>
+        <source>cursor animado de Windows</source>
+        <translation>Windows animated cursor</translation>
+    </message>
+    <message>
+        <source>Para abrir este PostScript hace falta Ghostscript.</source>
+        <translation>Opening this PostScript file needs Ghostscript.</translation>
+    </message>
 </context>
 <context>
     <name>QPrintPreviewDialog</name>
     <message>
         <source>Page setup</source>
         <translation>Page setup</translation>
+    </message>
+</context>
+<context>
+    <name>QuickSearch</name>
+    <message>
+        <source>Buscar en los menús (Ctrl+K)</source>
+        <translation>Search the menus (Ctrl+K)</translation>
+    </message>
+    <message>
+        <source>Nada coincide con la búsqueda.</source>
+        <translation>Nothing matches the search.</translation>
+    </message>
+    <message>
+        <source>Buscar…</source>
+        <translation>Search…</translation>
     </message>
 </context>
 <context>
@@ -9394,8 +10085,8 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
         <translation>Sort by hue</translation>
     </message>
     <message>
-        <source>Un clic en un color de la paleta lo cambia por otro. Al guardar como BMP, PNG o GIF de 8 bits o menos, se usan estos colores.</source>
-        <translation>Click a color of the palette to change it for another. Saving as an 8-bit (or less) BMP, PNG or GIF uses these colors.</translation>
+        <source>Un clic en un color de la paleta lo cambia por otro; arrastra un color sobre otro para cambiarlos de sitio (el primero es el índice 0, el transparente de los tiles). Al guardar como BMP, PNG o GIF de 8 bits o menos, se usan estos colores en este orden.</source>
+        <translation>Click a palette color to change it for another; drag a color onto another to swap them (the first one is index 0, the transparent one of tiles). When saving as BMP, PNG or GIF with 8 bits or less, these colors are used in this order.</translation>
     </message>
     <message>
         <source>1 color</source>
@@ -9454,6 +10145,41 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     <message>
         <source>%1 × %2 (%3 por capa)</source>
         <translation>%1 × %2 (%3 per layer)</translation>
+    </message>
+</context>
+<context>
+    <name>RetouchBrushTool</name>
+    <message>
+        <source>Desenfocar</source>
+        <translation>Blur</translation>
+    </message>
+    <message>
+        <source>Enfocar</source>
+        <translation>Sharpen</translation>
+    </message>
+    <message>
+        <source>Sobreexponer</source>
+        <translation>Dodge</translation>
+    </message>
+    <message>
+        <source>Subexponer</source>
+        <translation>Burn</translation>
+    </message>
+    <message>
+        <source>Pinta encima para desenfocar lo que hay debajo (otra pasada, más desenfoque).</source>
+        <translation>Paint over to blur what is underneath (another pass, more blur).</translation>
+    </message>
+    <message>
+        <source>Pinta encima para enfocar lo que hay debajo: resalta los bordes.</source>
+        <translation>Paint over to sharpen what is underneath: it brings out the edges.</translation>
+    </message>
+    <message>
+        <source>Pinta encima para aclarar lo que hay debajo.</source>
+        <translation>Paint over to lighten what is underneath.</translation>
+    </message>
+    <message>
+        <source>Pinta encima para oscurecer lo que hay debajo.</source>
+        <translation>Paint over to darken what is underneath.</translation>
     </message>
 </context>
 <context>
@@ -9578,8 +10304,40 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
         <translation>Unchecked, all of them are saved in the folder above. Choosing another folder unchecks it.</translation>
     </message>
     <message>
+        <source>Archivos sueltos</source>
+        <translation>Separate files</translation>
+    </message>
+    <message>
+        <source>Un archivo ZIP</source>
+        <translation>One ZIP file</translation>
+    </message>
+    <message>
+        <source>Un archivo tar.gz</source>
+        <translation>One tar.gz file</translation>
+    </message>
+    <message>
+        <source>imagenes</source>
+        <translation>images</translation>
+    </message>
+    <message>
+        <source>El nombre del archivo comprimido (se guarda en la carpeta de abajo)</source>
+        <translation>The name of the archive (it is saved in the folder below)</translation>
+    </message>
+    <message>
+        <source>Nombre del archivo:</source>
+        <translation>File name:</translation>
+    </message>
+    <message>
+        <source>Guardar como:</source>
+        <translation>Save as:</translation>
+    </message>
+    <message>
         <source>Guardar</source>
         <translation>Save</translation>
+    </message>
+    <message>
+        <source>Guardar en el archivo</source>
+        <translation>Save to the archive</translation>
     </message>
     <message>
         <source>Cancelar</source>
@@ -9614,6 +10372,10 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     <message>
         <source>No se pudo crear la carpeta «%1».</source>
         <translation>Could not create the folder “%1”.</translation>
+    </message>
+    <message>
+        <source>Ya existe «%1». ¿Quieres reemplazarlo?</source>
+        <translation>“%1” already exists. Do you want to replace it?</translation>
     </message>
     <message>
         <source>Ya existen estos archivos:
@@ -9697,6 +10459,38 @@ Do you want to replace them?</translation>
     <message>
         <source>Los píxeles que tengan un valor del canal alfa menor que el umbral serán totalmente transparentes.</source>
         <translation>Pixels with an alpha value below the threshold will be fully transparent.</translation>
+    </message>
+    <message>
+        <source>Con cabecera BMP</source>
+        <translation>With BMP header</translation>
+    </message>
+    <message>
+        <source>Sin cabecera (RAW binario)</source>
+        <translation>Without header (raw binary)</translation>
+    </message>
+    <message>
+        <source>Sin cabecera: solo los píxeles, de arriba abajo y sin relleno al final de las filas (con paleta, los índices de 1, 2, 4 u 8 bits juntos), para los programas de tiles y sprites.</source>
+        <translation>Without header: only the pixels, top to bottom and with no padding at the end of the rows (with a palette, the 1, 2, 4 or 8-bit indexes packed together), for tile and sprite programs.</translation>
+    </message>
+    <message>
+        <source>Archivo:</source>
+        <translation>File:</translation>
+    </message>
+    <message>
+        <source>Arrastra un color sobre otro para cambiarlos de sitio en la paleta.</source>
+        <translation>Drag a color onto another to swap them in the palette.</translation>
+    </message>
+    <message>
+        <source>Color transparente...</source>
+        <translation>Transparent color...</translation>
+    </message>
+    <message>
+        <source>Cuentagotas: haz clic en la vista previa en el color que es transparente; pasa al índice 0 de la paleta (el transparente de los tiles y sprites).</source>
+        <translation>Eyedropper: click the transparent color in the preview; it moves to index 0 of the palette (the transparent one of tiles and sprites).</translation>
+    </message>
+    <message>
+        <source>Paleta (arrastra para ordenar):</source>
+        <translation>Palette (drag to reorder):</translation>
     </message>
     <message>
         <source>Entrelazado</source>
@@ -9785,6 +10579,10 @@ Do you want to replace them?</translation>
     <message>
         <source>Tamaños:</source>
         <translation>Sizes:</translation>
+    </message>
+    <message>
+        <source>Tamaño del archivo: %1 (sin cabecera)</source>
+        <translation>File size: %1 (without header)</translation>
     </message>
     <message>
         <source>Predeterminado</source>
@@ -11395,6 +12193,110 @@ Reset all settings?</translation>
         <translation>Enabled</translation>
     </message>
     <message>
+        <source>Buscar en la configuración…</source>
+        <translation>Search settings…</translation>
+    </message>
+    <message>
+        <source>macOS Sierra</source>
+        <translation>macOS Sierra</translation>
+    </message>
+    <message>
+        <source>El gris claro de macOS Sierra, su azul y los tres botones de colores.</source>
+        <translation>The light gray of macOS Sierra, its blue and the three colored buttons.</translation>
+    </message>
+    <message>
+        <source>macOS Sierra oscuro</source>
+        <translation>macOS Sierra Dark</translation>
+    </message>
+    <message>
+        <source>macOS Sierra con el modo oscuro.</source>
+        <translation>macOS Sierra in dark mode.</translation>
+    </message>
+    <message>
+        <source>ArtCraft</source>
+        <translation>ArtCraft</translation>
+    </message>
+    <message>
+        <source>El de PhotoCraft: gris pizarra, paneles redondeados y el azul de ArtCraft.</source>
+        <translation>PhotoCraft’s: slate gray, rounded panels and ArtCraft’s blue.</translation>
+    </message>
+    <message>
+        <source>ArtCraft Pro (claro)</source>
+        <translation>ArtCraft Pro (light)</translation>
+    </message>
+    <message>
+        <source>El claro de PhotoCraft.</source>
+        <translation>PhotoCraft’s light one.</translation>
+    </message>
+    <message>
+        <source>Rust</source>
+        <translation>Rust</translation>
+    </message>
+    <message>
+        <source>Oscuro y cálido, con el naranja óxido.</source>
+        <translation>Dark and warm, with rust orange.</translation>
+    </message>
+    <message>
+        <source>Todos los temas…</source>
+        <translation>All Themes…</translation>
+    </message>
+    <message>
+        <source>Los temas de Kaint con una vista previa de cada uno, y tus temas guardados (usar, duplicar, cambiar el nombre, borrar, importar y exportar).</source>
+        <translation>Kaint’s themes with a preview of each one, and your saved themes (use, duplicate, rename, delete, import and export).</translation>
+    </message>
+    <message>
+        <source>En el centro</source>
+        <translation>Center</translation>
+    </message>
+    <message>
+        <source>Dónde van el icono y el nombre de Kaint en la barra de título.</source>
+        <translation>Where Kaint’s icon and name go in the title bar.</translation>
+    </message>
+    <message>
+        <source>Posición del icono y el nombre:</source>
+        <translation>Icon and name position:</translation>
+    </message>
+    <message>
+        <source>Una ventana que aparece y desaparece con cada clic</source>
+        <translation>A window that appears and disappears with each click</translation>
+    </message>
+    <message>
+        <source>Un menú desplegable</source>
+        <translation>A drop-down menu</translation>
+    </message>
+    <message>
+        <source>Un clic lo activa o desactiva (el menú, en la flecha)</source>
+        <translation>A click turns it on or off (the menu, on the arrow)</translation>
+    </message>
+    <message>
+        <source>Botón de suavizado:</source>
+        <translation>Antialiasing button:</translation>
+    </message>
+    <message>
+        <source>Sin selección, Mover píxeles toma solo lo que tiene píxeles</source>
+        <translation>Without a selection, Move Selected Pixels takes only what has pixels</translation>
+    </message>
+    <message>
+        <source>Desactivado (lo predeterminado), con todo seleccionado o sin selección se mueve la capa entera. Activado, el recuadro se ajusta al dibujo de la capa.</source>
+        <translation>Off (the default): with everything selected or no selection, the whole layer moves. On: the box fits the drawing on the layer.</translation>
+    </message>
+    <message>
+        <source>Texto editable: volver a editar el texto con la herramienta Texto al terminarlo</source>
+        <translation>Editable text: edit the text again with the Text tool after finishing it</translation>
+    </message>
+    <message>
+        <source>Como en GIMP: Kaint recuerda el texto, su fuente, su tamaño, su color y su posición. Si lo cambias como imagen (otra herramienta o un efecto), antes te avisa; al volver a editarlo como texto, se pierde lo hecho como imagen.</source>
+        <translation>Kaint remembers the text, its font, size, color and position. If you change it as an image (another tool or an effect), it warns you first; editing it as text again loses what was done to it as an image.</translation>
+    </message>
+    <message>
+        <source>Kaint</source>
+        <translation>Kaint</translation>
+    </message>
+    <message>
+        <source>Configuración de %1</source>
+        <translation>%1 Settings</translation>
+    </message>
+    <message>
         <source>Formato</source>
         <translation>File type</translation>
     </message>
@@ -11471,6 +12373,14 @@ Do you want to replace them?</translation>
     <message>
         <source>No hay complementos instalados.</source>
         <translation>No plugins installed.</translation>
+    </message>
+    <message>
+        <source>%1
+
+Incluido en Kaint (sección Kaint de Explorar complementos). Se desactiva desde Explorar complementos; su configuración, con el botón de al lado del nombre.</source>
+        <translation>%1
+
+Included in Kaint (Kaint section of Browse Plugins). It is turned off from Browse Plugins; its settings, with the button next to its name.</translation>
     </message>
     <message>
         <source>, versión %1</source>
@@ -11731,6 +12641,10 @@ Do you want to replace them?</translation>
     <message>
         <source>Buscar ahora</source>
         <translation>Check now</translation>
+    </message>
+    <message>
+        <source>Actualizar ahora a la %1</source>
+        <translation>Update now to %1</translation>
     </message>
     <message>
         <source>Buscar también versiones preliminares (beta) de Kaint</source>
@@ -12604,6 +13518,26 @@ Do you want to replace them?</translation>
 <context>
     <name>TextTool</name>
     <message>
+        <source>texto convertido en imagen</source>
+        <translation>text converted to image</translation>
+    </message>
+    <message>
+        <source>Editar el texto</source>
+        <translation>Edit the Text</translation>
+    </message>
+    <message>
+        <source>Este texto se cambió como imagen.</source>
+        <translation>This text was changed as an image.</translation>
+    </message>
+    <message>
+        <source>Si lo vuelves a editar como texto, perderá todo lo que le hiciste como imagen (por ejemplo, si lo estiraste): solo conservará el texto, su tamaño, su color y su posición.</source>
+        <translation>If you edit it as text again, it will lose everything you did to it as an image (for example, if you stretched it): only the text, its size, color and position are kept.</translation>
+    </message>
+    <message>
+        <source>Editar como texto</source>
+        <translation>Edit as Text</translation>
+    </message>
+    <message>
         <source>Escribe el texto. Flechas, Inicio y Fin mueven el cursor; arrastra el tirador o con el botón derecho para moverlo. Esc o Terminar: aplicar.</source>
         <translation>Type the text. Arrows, Home and End move the cursor; drag the handle or use the right button to move it. Esc or Finish: apply.</translation>
     </message>
@@ -13288,6 +14222,129 @@ Do you want to replace them?</translation>
     <message>
         <source>Desenfoque gaussiano, en píxeles de la pantalla.</source>
         <translation>Gaussian blur, in screen pixels.</translation>
+    </message>
+</context>
+<context>
+    <name>ThemeGalleryDialog</name>
+    <message>
+        <source>Todos los temas</source>
+        <translation>All Themes</translation>
+    </message>
+    <message>
+        <source>Temas de Kaint</source>
+        <translation>Kaint Themes</translation>
+    </message>
+    <message>
+        <source>Todavía no hay temas propios. Guarda el personalizado con «Guardar el personalizado» o importa uno (.json o .zip de Kaint y Kaint.HTML).</source>
+        <translation>There are no themes of your own yet. Save the custom one with “Save Custom” or import one (.json or .zip from Kaint and Kaint.HTML).</translation>
+    </message>
+    <message>
+        <source>Usar</source>
+        <translation>Use</translation>
+    </message>
+    <message>
+        <source>Usa el tema como el personalizado.</source>
+        <translation>Uses the theme as the custom one.</translation>
+    </message>
+    <message>
+        <source>Guardar el personalizado…</source>
+        <translation>Save Custom…</translation>
+    </message>
+    <message>
+        <source>Guarda el tema personalizado de ahora con un nombre.</source>
+        <translation>Saves the current custom theme with a name.</translation>
+    </message>
+    <message>
+        <source>Duplicar</source>
+        <translation>Duplicate</translation>
+    </message>
+    <message>
+        <source>Cambiar el nombre…</source>
+        <translation>Rename…</translation>
+    </message>
+    <message>
+        <source>Borrar</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <source>Importar…</source>
+        <translation>Import…</translation>
+    </message>
+    <message>
+        <source>Agrega un tema de Kaint o de Kaint.HTML (.json, o .zip con su fondo).</source>
+        <translation>Adds a Kaint or Kaint.HTML theme (.json, or .zip with its background).</translation>
+    </message>
+    <message>
+        <source>Exportar…</source>
+        <translation>Export…</translation>
+    </message>
+    <message>
+        <source>Guarda el tema en un archivo para compartirlo.</source>
+        <translation>Saves the theme to a file to share it.</translation>
+    </message>
+    <message>
+        <source>Mis temas</source>
+        <translation>My Themes</translation>
+    </message>
+    <message>
+        <source>Usar este tema</source>
+        <translation>Use This Theme</translation>
+    </message>
+    <message>
+        <source>No se pudo guardar el tema.</source>
+        <translation>Could not save the theme.</translation>
+    </message>
+    <message>
+        <source>Guardar el personalizado</source>
+        <translation>Save Custom</translation>
+    </message>
+    <message>
+        <source>Nombre del tema:</source>
+        <translation>Theme name:</translation>
+    </message>
+    <message>
+        <source>Mi tema</source>
+        <translation>My theme</translation>
+    </message>
+    <message>
+        <source>%1 (copia)</source>
+        <translation>%1 (copy)</translation>
+    </message>
+    <message>
+        <source>Cambiar el nombre</source>
+        <translation>Rename</translation>
+    </message>
+    <message>
+        <source>¿Borrar el tema «%1»?</source>
+        <translation>Delete the theme “%1”?</translation>
+    </message>
+    <message>
+        <source>Importar tema</source>
+        <translation>Import Theme</translation>
+    </message>
+    <message>
+        <source>Temas de Kaint (*.zip *.json);;Temas con fondo (*.zip);;Temas (*.json)</source>
+        <translation>Kaint themes (*.zip *.json);;Themes with a background (*.zip);;Themes (*.json)</translation>
+    </message>
+    <message>
+        <source>No se pudo leer el tema de «%1».</source>
+        <translation>Could not read the theme in “%1”.</translation>
+    </message>
+    <message>
+        <source>Exportar tema</source>
+        <translation>Export Theme</translation>
+    </message>
+    <message>
+        <source>Tema con fondo (*.zip)</source>
+        <translation>Theme with a background (*.zip)</translation>
+    </message>
+    <message>
+        <source>Temas de Kaint (*.json)</source>
+        <translation>Kaint themes (*.json)</translation>
+    </message>
+    <message>
+        <source>No se pudo guardar «%1».</source>
+        <translation>Could not save “%1”.</translation>
     </message>
 </context>
 <context>
@@ -13976,6 +15033,70 @@ Do you want to replace them?</translation>
         <translation>Type:</translation>
     </message>
     <message>
+        <source>Rango</source>
+        <translation>Range</translation>
+    </message>
+    <message>
+        <source>Sombras</source>
+        <translation>Shadows</translation>
+    </message>
+    <message>
+        <source>Cambian sobre todo las zonas oscuras.</source>
+        <translation>Mostly the dark areas change.</translation>
+    </message>
+    <message>
+        <source>Medios tonos</source>
+        <translation>Midtones</translation>
+    </message>
+    <message>
+        <source>Cambian sobre todo los tonos intermedios; el negro y el blanco se quedan igual.</source>
+        <translation>Mostly the middle tones change; black and white stay the same.</translation>
+    </message>
+    <message>
+        <source>Iluminaciones</source>
+        <translation>Highlights</translation>
+    </message>
+    <message>
+        <source>Cambian sobre todo las zonas claras.</source>
+        <translation>Mostly the light areas change.</translation>
+    </message>
+    <message>
+        <source>Rango:</source>
+        <translation>Range:</translation>
+    </message>
+    <message>
+        <source>Cuánto aclara u oscurece cada trazo</source>
+        <translation>How much each stroke lightens or darkens</translation>
+    </message>
+    <message>
+        <source>Exposición:</source>
+        <translation>Exposure:</translation>
+    </message>
+    <message>
+        <source>Proteger tonos</source>
+        <translation>Protect Tones</translation>
+    </message>
+    <message>
+        <source>Se aclara u oscurece sin cambiar el tono ni la saturación de los colores</source>
+        <translation>Lightens or darkens without changing the hue or saturation of the colors</translation>
+    </message>
+    <message>
+        <source>Cuánto desenfoca o enfoca cada trazo</source>
+        <translation>How much each stroke blurs or sharpens</translation>
+    </message>
+    <message>
+        <source>Intensidad:</source>
+        <translation>Intensity:</translation>
+    </message>
+    <message>
+        <source>Proteger detalles</source>
+        <translation>Protect Detail</translation>
+    </message>
+    <message>
+        <source>Enfoca con suavidad: los bordes se marcan sin halos ni ruido</source>
+        <translation>Sharpens gently: edges stand out without halos or noise</translation>
+    </message>
+    <message>
         <source>Trayectoria</source>
         <translation>Path</translation>
     </message>
@@ -14250,6 +15371,26 @@ Do you want to replace them?</translation>
     <message>
         <source>elementary OS oscuro</source>
         <translation>elementary OS Dark</translation>
+    </message>
+    <message>
+        <source>macOS Sierra</source>
+        <translation>macOS Sierra</translation>
+    </message>
+    <message>
+        <source>macOS Sierra oscuro</source>
+        <translation>macOS Sierra Dark</translation>
+    </message>
+    <message>
+        <source>ArtCraft</source>
+        <translation>ArtCraft</translation>
+    </message>
+    <message>
+        <source>ArtCraft Pro (claro)</source>
+        <translation>ArtCraft Pro (light)</translation>
+    </message>
+    <message>
+        <source>Rust</source>
+        <translation>Rust</translation>
     </message>
     <message>
         <source>Personalizado</source>

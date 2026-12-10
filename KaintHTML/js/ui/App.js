@@ -1,10 +1,10 @@
 // Ventana principal (src/app/MainWindow.cpp de Kaint): imágenes abiertas, acciones y menús,
 // barras, ventanas flotantes, barra de estado, teclado, portapapeles y archivos.
 import { AppState } from "../AppState.js";
-import { Document, Layer } from "../core/Document.js";
+import { Document, HistoryHooks, Layer } from "../core/Document.js";
 import { Effects, Categories, defaultValues, findEffect } from "../core/Effects.js";
 import { Customization } from "../Customization.js";
-import { animationFrames, baseName, download, embeddedProfile, encode, flattenedImage, formatFor, openFile, OpenAccept, OpenExtensions, SaveFormats } from "../core/ImageIO.js";
+import { animationFrames, baseName, download, embeddedProfile, encode, flattenedImage, formatFor, openFile, OpenAccept, OpenExtensions, OraHooks, SaveFormats } from "../core/ImageIO.js";
 import { defaultSaveOptions, hasOptions as hasSaveOptions } from "../core/Encode.js";
 import { Plugins, kaintValues, pluginValues } from "../plugins/Plugins.js";
 import { isCraftFile } from "../plugins/Craft.js";
@@ -19,6 +19,8 @@ import { currentLanguage, tr, trn } from "../i18n.js";
 import { Action, keyCombo, toolButton, updateActions } from "./Actions.js";
 import { applySetting as applyAnimations, enabled as animationsEnabled } from "./Animations.js";
 import { CanvasView, ZoomPresets } from "./Canvas.js";
+import { Layer3DController } from "./Layer3D.js";
+import { companionsFrom, isModelFile, ModelExtensions } from "../core/Scene3D.js";
 import { forgetCopiedFrames, GifEditor } from "./GifEditor.js";
 import { applyThemeColors, applyWindowButtons } from "./Themes.js";
 import { applyBackground } from "./Background.js";
@@ -29,7 +31,7 @@ import {
 import { delayFromName } from "../core/Codecs.js";
 import { computeEffect, effectDialog, effectInput, renderEffect } from "./EffectDialog.js";
 import { collabMark, computerMark, crownMark, icon, iconUrl, refreshIcons, setActiveColors, unsavedStar } from "./Icons.js";
-import { MenuBar, popupMenu } from "./Menu.js";
+import { MenuBar, popupMenu, quickSearchInput } from "./Menu.js";
 import { colorsPanel, FloatingPanel, historyPanel, layersPanel, toolsPanel } from "./Panels.js";
 import { isPhone, MobilePanels } from "./Mobile.js";
 import { ToolOptions } from "./ToolOptions.js";
@@ -38,6 +40,7 @@ import { maskOutline } from "../core/QuickShape.js";
 import { BrushSliders } from "./BrushSliders.js";
 import { saveConfigDialog } from "./SaveDialog.js";
 import { saveAllDialog } from "./SaveAllDialog.js";
+import { isArchive, listArchive, writeArchive } from "../core/Archive.js";
 import { installRangeWheel } from "./Wheel.js";
 import { formatLength, pixelsPerUnit, unitSuffix } from "./Units.js";
 import { ToolManager } from "../tools/Tool.js";
@@ -47,9 +50,14 @@ import { MoveSelectedTool, MoveSelectionTool } from "../tools/MoveTools.js";
 import { ColorPickerTool, PanTool, ZoomTool } from "../tools/ViewTools.js";
 import { GradientTool, PaintBucketTool } from "../tools/FillTools.js";
 import { BrushTool, CloneStampTool, EraserTool, PencilTool, RecolorTool } from "../tools/PaintTools.js";
-import { HealingBrushTool, MagneticLassoTool, ObjectSelectionTool, PatchTool, RemoveTool, SpotHealingTool } from "../tools/RetouchTools.js";
-import { TextTool } from "../tools/TextTool.js";
+import { BlurTool, BurnTool, DodgeTool, HealingBrushTool, MagneticLassoTool, ObjectSelectionTool, PatchTool, RemoveTool, SharpenTool, SpotHealingTool } from "../tools/RetouchTools.js";
+import { adoptTexts, noteTextHistory, storeTexts, TextTool } from "../tools/TextTool.js";
 import { LineTool, ShapesTool } from "../tools/ShapeTools.js";
+
+// Al guardar un OpenRaster, los textos editables de cada capa (como las capas de texto de GIMP).
+OraHooks.beforeSave = storeTexts;
+// Texto editable: el paso que convierte un texto en imagen lo dice en el historial.
+HistoryHooks.changed = noteTextHistory;
 
 const openUrl = (url) => () => window.open(url, "_blank", "noopener,noreferrer");
 
@@ -166,6 +174,19 @@ function zoomText(z) {
     return `${Number(pct.toFixed(2))} %`;
 }
 
+// El selector de archivos del sistema (showOpenFilePicker...), si se eligió en Configuración y el
+// navegador lo tiene; si no, el de siempre (elegir archivo y descargar).
+function nativePicker(name) {
+    return Settings.get("nativeFilePicker") && typeof window[name] === "function";
+}
+
+
+// Si hay barra de búsqueda en 'place' (complemento Barras de búsqueda activado y su configuración).
+function searchBar(place) {
+    const on = (Settings.get("kaintFeatures") || []).includes("search");
+    return on && (place === "searchMenus" ? Settings.get(place) === true : Settings.get(place) !== false);
+}
+
 export class App extends EventTarget {
     constructor() {
         super();
@@ -183,7 +204,8 @@ export class App extends EventTarget {
             // Las de PhotoCraft en sus sitios de la ventana Herramientas (solo con ellas activadas).
             RectSelectTool, MoveSelectedTool, LassoSelectTool, MoveSelectionTool, MagneticLassoTool, ObjectSelectionTool,
             EllipseSelectTool, ZoomTool, MagicWandTool, PanTool, PaintBucketTool, GradientTool, BrushTool, EraserTool, PencilTool,
-            ColorPickerTool, CloneStampTool, RecolorTool, RemoveTool, PatchTool, HealingBrushTool, SpotHealingTool, TextTool,
+            ColorPickerTool, CloneStampTool, RecolorTool, RemoveTool, PatchTool, HealingBrushTool, SpotHealingTool,
+            BlurTool, SharpenTool, DodgeTool, BurnTool, TextTool,
             LineTool, ShapesTool,
         ]);
         this.actions = new Map();
@@ -191,6 +213,8 @@ export class App extends EventTarget {
         this.createActions();
         this.applyShortcuts();
         this.menuBar = new MenuBar(document.getElementById("menubar"));
+        this.menuBar.searchFor = (m) => (searchBar(m.className === "effect-menu" ? "searchEffects" : "searchMenus")
+            ? { placeholder: tr("Buscar…"), none: tr("Nada coincide con la búsqueda.") } : null);
         this.createMenus();
         this.createToolBar();
         this.createPanels();
@@ -200,6 +224,9 @@ export class App extends EventTarget {
         // Modo colaborativo (Archivo > Colaboración y Configuración > Colaboración).
         this.collab = new CollabController(this);
         this.toolOptions = new ToolOptions(document.getElementById("tool-options"), this);
+        // Capas 3D: su barra (solo con una delante) y el puntero en el lienzo.
+        this.layer3d = new Layer3DController(this);
+        this.view.layer3d = this.layer3d;
         this.brushSliders = new BrushSliders(this, document.getElementById("workspace"));
         this.tools.addEventListener("changed", () => {
             this.view.tool = this.tools.current;
@@ -295,6 +322,8 @@ export class App extends EventTarget {
     }
 
     applySettings() {
+        if (this.quickSearch)
+            this.quickSearch.hidden = !searchBar("searchMenuBar");
         applyProgramIcon();
         setWindowTitle(this.doc ? `${this.doc.isModified() ? "*" : ""}${this.doc.displayName()} - ${titleProgram()}` : titleProgram());
         this.applyTheme();
@@ -356,6 +385,8 @@ export class App extends EventTarget {
     // --- Documentos ------------------------------------------------------------------------
 
     addDocument(doc) {
+        // (Los textos editables que traiga el archivo: se vuelven a poder editar.)
+        adoptTexts(doc);
         this.docs.push(doc);
         const forward = (type) => doc.addEventListener(type, (e) => {
             if (doc === this.doc)
@@ -613,8 +644,36 @@ export class App extends EventTarget {
         const chosen = await saveAllDialog(entries, formats);
         if (!chosen)
             return;
+        // Todas en un ZIP o un tar.gz (una copia: las imágenes no cambian de archivo).
+        if (chosen.archive) {
+            const files = [], errors = [];
+            document.body.classList.add("busy");
+            try {
+                for (const { index, name } of chosen) {
+                    const doc = this.docs[index];
+                    if (!doc)
+                        continue;
+                    const format = this.formatOf(name);
+                    const options = this.saveOptions?.[format.ext] ? structuredClone(this.saveOptions[format.ext]) : defaultSaveOptions();
+                    if (format.animation && !this.saveOptions?.[format.ext])
+                        options.loops = doc.gifLoops ?? 0;
+                    try {
+                        files.push({ name, data: new Uint8Array(await (await encode(doc, format, options)).arrayBuffer()) });
+                    } catch (e) {
+                        errors.push(tr("«%1»: %2", name, String(e?.message || e)));
+                    }
+                }
+                if (files.length)
+                    download(await writeArchive(chosen.archive.kind, files), chosen.archive.name);
+            } finally {
+                document.body.classList.remove("busy");
+            }
+            if (errors.length)
+                await message(tr("No se pudo guardar"), tr("No se pudieron guardar:\n\n%1", errors.join("\n")), "dialog-warning");
+            return;
+        }
         let dir = null;
-        if (window.showDirectoryPicker) {
+        if (nativePicker("showDirectoryPicker")) {
             try {
                 dir = await window.showDirectoryPicker({ id: "kaint-save-all", mode: "readwrite" });
             } catch (e) {
@@ -1645,6 +1704,10 @@ export class App extends EventTarget {
 
     createCornerButtons() {
         const box = document.getElementById("corner-buttons");
+        // Barras de búsqueda (sección Kaint de Explorar complementos): busca en todos los menús.
+        this.quickSearch = quickSearchInput(this.menuBar, tr("Buscar en los menús (Ctrl+K)"), tr("Nada coincide con la búsqueda."));
+        this.quickSearch.hidden = !searchBar("searchMenuBar");
+        box.appendChild(this.quickSearch);
         // Con el aspecto de Paint.NET, sus iconos (el martillo, el reloj, las hojas, la rueda, el
         // engranaje y la ayuda, con el contorno blanco grueso); con el de Kaint, los de siempre (CSS).
         const pdn = (b, name) => {
@@ -1770,6 +1833,11 @@ export class App extends EventTarget {
         if (this.statusMessage) {
             iconName = null;
             text = this.statusMessage;
+        } else if (this.layer3d?.routes(tool)) {
+            // Capa 3D: lo que hace el puntero con ella (girar, mover o cambiar el tamaño del modelo).
+            const mode = this.layer3d.modeButton();
+            iconName = mode?.dataset.icon || iconName;
+            text = mode?.title || text;
         } else if (doc && tool?.highlightSelection && !tool.isBusy() && !doc.selection.isEmpty() && text === tool.hint()) {
             const u = this.unit(), ppu = pixelsPerUnit(u, doc.dpi), b = doc.selection.bounds();
             const len = (n) => `${formatLength(n, u, doc.dpi)} ${unitSuffix(u)}`;
@@ -2030,31 +2098,99 @@ export class App extends EventTarget {
 
     pickFiles(multiple = true) {
         return new Promise((resolve) => {
-            const input = el("input", { type: "file", accept: [OpenAccept, ...Plugins.openExtensions()].join(","), multiple });
+            const input = el("input", { type: "file", accept: [OpenAccept, ...ModelExtensions, ...Plugins.openExtensions()].join(","), multiple });
             input.addEventListener("change", () => resolve([...input.files]));
             input.click();
         });
     }
 
     async open() {
-        if (window.showOpenFilePicker) {
+        if (nativePicker("showOpenFilePicker")) {
             try {
-                const handles = await window.showOpenFilePicker({ multiple: true, types: [{ description: tr("Todos los tipos de imagen (%1)", OpenExtensions.map((e) => `*${e}`).join(" ")), accept: { "image/*": OpenExtensions } }] });
+                const archives = [".zip", ".tar", ".gz", ".tgz"];
+                const handles = await window.showOpenFilePicker({ multiple: true, types: [{ description: tr("Todos los tipos de imagen (%1)", [...OpenExtensions, ...archives, ...ModelExtensions].map((e) => `*${e}`).join(" ")),
+                                                                                           accept: { "image/*": OpenExtensions, "application/zip": [".zip"], "application/x-tar": [".tar"], "application/gzip": [".gz", ".tgz"],
+                                                                                                     "application/octet-stream": ModelExtensions } }] });
+                const files = [];
                 for (const h of handles)
-                    await this.openFile(await h.getFile(), h);
+                    files.push(await h.getFile());
+                await this.openMany(files, handles);
                 return;
             } catch (e) {
                 if (e.name === "AbortError")
                     return;
             }
         }
-        for (const f of await this.pickFiles())
-            await this.openFile(f);
+        await this.openMany(await this.pickFiles());
+    }
+
+    // Varios archivos a la vez. Con un modelo 3D entre ellos, los demás (su .mtl, sus texturas, el
+    // .bin de un .gltf...) son lo que lo acompaña y no se abren aparte.
+    async openMany(files, handles = []) {
+        const models = files.filter((f) => isModelFile(f.name) && !/\.mtl$/i.test(f.name));
+        if (models.length) {
+            const companion = companionsFrom(files);
+            for (const f of models)
+                await this.layer3d.openModel(f, companion);
+            return;
+        }
+        for (let i = 0; i < files.length; ++i)
+            await this.openFile(files[i], handles[i] || null);
+    }
+
+    // Un ZIP, tar o tar.gz: antes de descomprimir nada se eligen las imágenes (solo las de formatos
+    // que Kaint abre) y se abren las elegidas.
+    async openArchive(file) {
+        let entries;
+        try {
+            entries = await listArchive(file);
+        } catch {
+            await message(tr("Abrir"), tr("No se pudo abrir «%1».", file.name));
+            return;
+        }
+        const readable = new Set([...OpenExtensions, ...Plugins.openExtensions()].map((e) => e.toLowerCase()));
+        const images = entries.filter((e) => readable.has(`.${e.name.split(".").pop().toLowerCase()}`) && !isArchive(e.name));
+        if (!images.length) {
+            await message(tr("Abrir «%1»", file.name), tr("«%1» no tiene imágenes que Kaint pueda abrir.", file.name));
+            return;
+        }
+        const dlg = new Dialog(tr("Abrir «%1»", file.name), { iconName: "document-open" });
+        dlg.body.append(el("p", { textContent: trn("Elige las imágenes que quieres abrir (%n compatible(s)):", images.length) }));
+        const size = (n) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+        const boxes = images.map((e) => checkbox(`${e.name}  (${size(e.size)})`, true));
+        const list = el("div", { className: "archive-list" }, boxes);
+        const ok = dlg.addButton(tr("Abrir"), "ok", { isDefault: true });
+        dlg.addButton(tr("Cancelar"), null);
+        const sync = () => (ok.disabled = !boxes.some((b) => b.input.checked));
+        boxes.forEach((b) => b.input.addEventListener("change", sync));
+        const all = el("button", { type: "button", textContent: tr("Todas"), onclick: () => { boxes.forEach((b) => (b.input.checked = true)); sync(); } });
+        const none = el("button", { type: "button", textContent: tr("Ninguna"), onclick: () => { boxes.forEach((b) => (b.input.checked = false)); sync(); } });
+        const others = entries.length - images.length;
+        dlg.body.append(list, el("div", { className: "archive-pick" }, [all, none, others ? el("span", { className: "note", textContent: trn("(%n archivo(s) de otros tipos no se abren)", others) }) : ""]));
+        if ((await dlg.exec()) !== "ok")
+            return;
+        const chosen = images.filter((_, i) => boxes[i].input.checked);
+        for (const entry of chosen) {
+            try {
+                const data = await entry.read();
+                await this.openFile(new File([data], entry.name.split("/").pop(), { type: "" }));
+            } catch {
+                await message(tr("Abrir"), tr("No se pudo abrir «%1».", entry.name));
+            }
+        }
     }
 
     async openFile(file, handle = null) {
         if (/\.paintjs$/i.test(file.name) || isCraftFile(file.name)) {
             await this.installPlugin(file);
+            return;
+        }
+        if (isArchive(file.name)) {
+            await this.openArchive(file);
+            return;
+        }
+        if (isModelFile(file.name)) {
+            await this.layer3d.openModel(file, companionsFrom([file]));
             return;
         }
         let doc;
@@ -2255,7 +2391,7 @@ export class App extends EventTarget {
             name = `${baseName(name)}.${ext}`;
         if (!this.formatOf(name))
             name = `${baseName(name)}.ora`;
-        if (window.showSaveFilePicker && !window.KaintAndroid?.saveFile) {
+        if (nativePicker("showSaveFilePicker") && !window.KaintAndroid?.saveFile) {
             const formats = this.saveFormats(), chosen = this.formatOf(name);
             try {
                 const handle = await window.showSaveFilePicker({
@@ -2298,7 +2434,7 @@ export class App extends EventTarget {
             if (choice === oraChoice) {
                 name = oraName;
                 format = this.formatOf(name);
-                if (handle && window.showSaveFilePicker && !window.KaintAndroid?.saveFile) {
+                if (handle && nativePicker("showSaveFilePicker") && !window.KaintAndroid?.saveFile) {
                     try {
                         handle = await window.showSaveFilePicker({ suggestedName: oraName, types: [{ description: tr(format.name), accept: { [format.mime]: [".ora"] } }] });
                         name = handle.name;
@@ -2318,6 +2454,9 @@ export class App extends EventTarget {
         let options = this.saveOptions?.[format.ext] ? structuredClone(this.saveOptions[format.ext]) : defaultSaveOptions();
         if (format.animation && !this.saveOptions?.[format.ext])
             options.loops = doc.gifLoops ?? 0;
+        // El orden de la paleta de Reducir colores (si no se eligió otro al guardar).
+        if (!options.paletteOrder?.length && doc.paletteOrder?.length)
+            options.paletteOrder = [...doc.paletteOrder];
         let edited = null;
         if (!format.plugin && hasSaveOptions(format.ext)) {
             // GIF: los fotogramas son las capas o, con varias imágenes abiertas, las que se elijan.
@@ -2965,14 +3104,25 @@ export class App extends EventTarget {
     }
 
     async importLayer() {
-        const [file] = await this.pickFiles(false);
-        if (file)
-            await this.importLayerFile(file);
+        // (Varios a la vez: un modelo 3D con su .mtl y sus texturas.)
+        const files = await this.pickFiles(true);
+        const models = files.filter((f) => isModelFile(f.name) && !/\.mtl$/i.test(f.name));
+        if (models.length) {
+            const companion = companionsFrom(files);
+            for (const f of models)
+                await this.layer3d.importModel(f, companion);
+        } else if (files[0]) {
+            await this.importLayerFile(files[0]);
+        }
     }
 
     // La imagen de un archivo como capa nueva sobre la activa (Importar desde archivo, soltar como
     // capa); los de varias capas, acoplados.
     async importLayerFile(file) {
+        if (isModelFile(file.name)) {
+            await this.layer3d.importModel(file, companionsFrom([file]));
+            return;
+        }
         try {
             const imported = await openFile(file);
             this.paste(imported.flattened(), "newLayer");
@@ -2988,6 +3138,12 @@ export class App extends EventTarget {
         const doc = this.doc;
         if (!effect || !doc)
             return;
+        // Las capas 3D no se cambian como imagen (sus píxeles son el modelo dibujado).
+        if (doc.activeLayer?.scene3d) {
+            await message(tr("Capa 3D"), tr("Los efectos y ajustes no se aplican a una capa 3D. Para usarlos, conviértela antes con «Renderizar como imagen» (en la barra 3D de arriba)."),
+                          "dialog-information");
+            return;
+        }
         let values = this.effectValues[effect.id], result = null, input = null;
         if (!repeat && effect.configure) {
             values = await this.configureEffect(effect);
@@ -3077,7 +3233,7 @@ export class App extends EventTarget {
             const files = [...e.dataTransfer.files];
             // Los complementos se instalan; las imágenes, con una abierta, como en Paint.NET: ¿se
             // abren o se agregan como capas?
-            const plugins = files.filter((f) => /\.paintjs$/i.test(f.name) || isCraftFile(f.name));
+            const plugins = files.filter((f) => /\.paintjs$/i.test(f.name) || isCraftFile(f.name) || isArchive(f.name));
             const images = files.filter((f) => !plugins.includes(f));
             for (const file of plugins)
                 await this.openFile(file);
@@ -3093,6 +3249,14 @@ export class App extends EventTarget {
                 ask.addChoice("dialog-cancel", tr("Cancelar"), "");
                 const choice = await ask.exec();
                 if (choice === layer) {
+                    // Con un modelo 3D, los demás archivos son lo que lo acompaña.
+                    const models = images.filter((f) => isModelFile(f.name) && !/\.mtl$/i.test(f.name));
+                    if (models.length) {
+                        const companion = companionsFrom(images);
+                        for (const file of models)
+                            await this.layer3d.importModel(file, companion);
+                        return;
+                    }
                     for (const file of images)
                         await this.importLayerFile(file);
                     return;
@@ -3100,8 +3264,7 @@ export class App extends EventTarget {
                 if (choice !== open)
                     return;
             }
-            for (const file of images)
-                await this.openFile(file);
+            await this.openMany(images);
         });
     }
 }

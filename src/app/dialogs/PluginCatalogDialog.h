@@ -7,6 +7,7 @@
 #include <QUrl>
 
 #include <memory>
+struct AppSettings;
 class QLabel;
 class QLineEdit;
 class QNetworkAccessManager;
@@ -70,6 +71,10 @@ public:
     // Las funciones de la sección Kaint activadas (AppSettings::kaintFeatures).
     void setEnabledFeatures(const QStringList& ids) { m_features = ids; }
     QStringList enabledFeatures() const { return m_features; }
+    // La configuración que cambian los botones de configuración de las funciones (Spotify Controls,
+    // Barras de búsqueda); optionsChanged() dice si se cambió algo.
+    void setSettings(AppSettings* settings) { m_settings = settings; }
+    bool optionsChanged() const { return m_optionsChanged; }
 
 private:
     struct InstallJob;
@@ -100,4 +105,6 @@ private:
     QList<Entry> m_entries;
     QStringList m_builtins;
     QStringList m_features;
+    AppSettings* m_settings = nullptr;
+    bool m_optionsChanged = false;
 };

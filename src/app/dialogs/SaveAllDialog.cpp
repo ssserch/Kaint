@@ -537,6 +537,31 @@ SaveAllDialog::SaveAllDialog(const QList<Entry>& entries, const QStringList& suf
     m_ownFolder = new QCheckBox(tr("Las que ya tienen archivo se guardan en su misma carpeta"), this);
     m_ownFolder->setChecked(settings.value(QStringLiteral("saveAll/ownFolder"), false).toBool());
     m_ownFolder->setToolTip(tr("Sin marcar, todas se guardan en la carpeta de arriba. Elegir otra carpeta lo desmarca."));
+    // Sueltas o todas dentro de un archivo comprimido (con su nombre).
+    auto* target = new QHBoxLayout;
+    m_target = new QComboBox(this);
+    m_target->addItem(tr("Archivos sueltos"), int(Archive::Kind::None));
+    m_target->addItem(tr("Un archivo ZIP"), int(Archive::Kind::Zip));
+    m_target->addItem(tr("Un archivo tar.gz"), int(Archive::Kind::TarGz));
+    m_target->setCurrentIndex(std::max(0, m_target->findData(settings.value(QStringLiteral("saveAll/archive"), 0).toInt())));
+    m_archiveName = new QLineEdit(settings.value(QStringLiteral("saveAll/archiveName"), tr("imagenes")).toString(), this);
+    m_archiveName->setToolTip(tr("El nombre del archivo comprimido (se guarda en la carpeta de abajo)"));
+    m_archiveSuffix = new QLabel(this);
+    auto* archiveLabel = new QLabel(tr("Nombre del archivo:"), this);
+    target->addWidget(new QLabel(tr("Guardar como:"), this));
+    target->addWidget(m_target);
+    target->addSpacing(8);
+    target->addWidget(archiveLabel);
+    target->addWidget(m_archiveName, 1);
+    target->addWidget(m_archiveSuffix);
+    auto syncTarget = [this, archiveLabel] {
+        const bool archive = archiveKind() != Archive::Kind::None;
+        archiveLabel->setEnabled(archive);
+        m_archiveName->setEnabled(archive);
+        m_archiveSuffix->setText(archive ? QLatin1Char('.') + Archive::suffixOf(archiveKind()) : QString());
+        m_ownFolder->setEnabled(!archive);
+        m_ok->setText(archive ? tr("Guardar en el archivo") : tr("Guardar"));
+    };
 
     m_count = new QLabel(this);
     auto* buttons = new QDialogButtonBox(this);
@@ -556,9 +581,12 @@ SaveAllDialog::SaveAllDialog(const QList<Entry>& entries, const QStringList& suf
     layout->addLayout(numbers);
     layout->addLayout(sequences);
     layout->addWidget(scroll, 1);
+    layout->addLayout(target);
     layout->addLayout(where);
     layout->addWidget(m_ownFolder);
     layout->addLayout(bottom);
+    connect(m_target, &QComboBox::currentIndexChanged, this, syncTarget);
+    syncTarget();
 
     connect(m_all, &QCheckBox::clicked, this, [this] {
         // Un clic en la casilla de todas: si no estaban todas, todas; si sí, ninguna.
@@ -815,7 +843,7 @@ QString SaveAllDialog::pathFor(const Row* row) const
 {
     const Entry& e = m_entries[row->index];
     QString dir = folder();
-    if (m_ownFolder->isChecked() && !e.filePath.isEmpty())
+    if (m_ownFolder->isChecked() && !e.filePath.isEmpty() && archiveKind() == Archive::Kind::None)
         dir = QFileInfo(e.filePath).absolutePath();
     QString name = row->name->text().trimmed();
     // Si se escribió la extensión en el nombre, no se repite.
@@ -846,9 +874,11 @@ void SaveAllDialog::accept()
             continue;
         if (!SaveAll::validName(r->name->text().trimmed()))
             problems << tr("«%1» no es un nombre de archivo válido.").arg(r->name->text());
-        if (!m_ownFolder->isChecked() || m_entries[r->index].filePath.isEmpty())
+        if (!m_ownFolder->isChecked() || m_entries[r->index].filePath.isEmpty() || archiveKind() != Archive::Kind::None)
             needsFolder = true;
     }
+    if (archiveKind() != Archive::Kind::None && !SaveAll::validName(m_archiveName->text().trimmed()))
+        problems << tr("«%1» no es un nombre de archivo válido.").arg(m_archiveName->text());
     if (needsFolder && folder().isEmpty())
         problems << tr("Elige la carpeta donde se guardan.");
     // Dos imágenes con el mismo archivo.
@@ -875,6 +905,17 @@ void SaveAllDialog::accept()
         QMessageBox::warning(this, tr("Guardar todos"), tr("No se pudo crear la carpeta «%1».").arg(m_folder->text()));
         return;
     }
+    // En un archivo comprimido: si ya existe, se pregunta por él (las imágenes no se guardan sueltas).
+    if (archiveKind() != Archive::Kind::None) {
+        if (QFileInfo::exists(archivePath())
+            && QMessageBox::question(this, tr("Guardar todos"),
+                                     tr("Ya existe «%1». ¿Quieres reemplazarlo?").arg(QFileInfo(archivePath()).fileName()))
+                   != QMessageBox::Yes)
+            return;
+        saveSettings();
+        QDialog::accept();
+        return;
+    }
     // Archivos que ya existen (y no son el de la propia imagen).
     QStringList existing;
     for (const Result& r : chosen) {
@@ -899,6 +940,22 @@ void SaveAllDialog::saveSettings() const
     s.setValue(QStringLiteral("saveAll/decoration"), m_decoration->currentData().toString());
     s.setValue(QStringLiteral("saveAll/numberFirst"), m_numberFirst->isChecked());
     s.setValue(QStringLiteral("saveAll/ownFolder"), m_ownFolder->isChecked());
+    s.setValue(QStringLiteral("saveAll/archive"), m_target->currentData().toInt());
+    s.setValue(QStringLiteral("saveAll/archiveName"), m_archiveName->text().trimmed());
     s.setValue(QStringLiteral("saveAll/bySequence"), m_bySequence->isChecked());
     s.setValue(QStringLiteral("saveAll/keepNumbers"), m_keepNumbers->isChecked());
+}
+
+Archive::Kind SaveAllDialog::archiveKind() const
+{
+    return m_target ? Archive::Kind(m_target->currentData().toInt()) : Archive::Kind::None;
+}
+
+QString SaveAllDialog::archivePath() const
+{
+    QString name = m_archiveName->text().trimmed();
+    const QString suffix = QLatin1Char('.') + Archive::suffixOf(archiveKind());
+    if (!name.endsWith(suffix, Qt::CaseInsensitive))
+        name += suffix;
+    return QDir(folder()).filePath(name);
 }

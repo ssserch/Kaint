@@ -5,11 +5,12 @@
 import { Tool } from "./Tool.js";
 import { StepRecorder } from "./EditableSteps.js";
 import { AppState } from "../AppState.js";
-import { cloneCanvas, compositeTool, context, createCanvas, unionRect } from "../core/Raster.js";
+import { cloneCanvas, compositeTool, context, createCanvas, OraNames, unionRect } from "../core/Raster.js";
 import { Settings } from "../Settings.js";
 import { zalgo } from "../core/Zalgo.js";
 import { miniCursor, toolPixelCursor } from "../ui/Icons.js";
 import { tr } from "../i18n.js";
+import { gifTextIntact } from "../core/GifText.js";
 
 // El tirador de mover de Kaint (Handles::draw, Shape::Move): un recuadro con una cruz de cuatro
 // flechas.
@@ -59,6 +60,142 @@ function drawKeyboardHandle(ctx, c, open) {
     ctx.textBaseline = "middle";
     ctx.fillText("A", c.x, c.y + 1);
     ctx.restore();
+}
+
+// Texto editable (Configuración > Herramientas; activado de fábrica), como en GIMP y en Kaint
+// (TextTool.cpp): se recuerda cada texto terminado (lo escrito, sus opciones, el área, lo que había
+// debajo y cómo quedó) y un clic con Texto encima lo vuelve a editar. Cambiarlo como imagen no
+// avisa: el paso que lo cambió lo dice en el historial (al deshacerlo, vuelve a ser texto).
+const textRecords = [];
+const editableOn = () => Settings.get("editableText") !== false;
+
+function alive(r) {
+    // (Abierto de un archivo: no tiene paso en el historial; vive mientras viva su capa.)
+    if (r.loaded)
+        return r.doc.layers.includes(r.layer);
+    const h = r.doc.history, i = h.steps.indexOf(r.step);
+    return i >= 0 && i <= h.index && r.doc.layers.includes(r.layer);
+}
+
+function pruneRecords() {
+    for (let i = textRecords.length - 1; i >= 0; i--)
+        if (!alive(textRecords[i]))
+            textRecords.splice(i, 1);
+}
+
+function changedAsImage(r) {
+    const now = r.layer.ctx.getImageData(r.rect.x, r.rect.y, r.rect.w, r.rect.h).data, was = r.drawn;
+    if (now.length !== was.length)
+        return true;
+    for (let i = 0; i < now.length; i++)
+        if (now[i] !== was[i])
+            return true;
+    return false;
+}
+
+// Texto editable en el archivo (OpenRaster, como las capas de texto del XCF de GIMP; el mismo JSON
+// que Kaint para el escritorio): antes de guardar, los textos de cada capa van a layer.editableTexts
+// (el atributo «kaint-texts»); al abrir, vuelven a ser textos que se pueden editar.
+export async function storeTexts(doc) {
+    pruneRecords();
+    const color = (c) => [c.r, c.g, c.b, c.a ?? 255];
+    for (const layer of doc.layers) {
+        const texts = [];
+        for (const r of textRecords) {
+            if (r.doc !== doc || r.layer !== layer)
+                continue;
+            const st = r.state, s = st.settings;
+            texts.push({ area: [r.rect.x, r.rect.y, r.rect.w, r.rect.h], pos: [st.pos.x, st.pos.y], text: st.text,
+                         primary: color(st.primary), secondary: color(st.secondary), fontFamily: s.fontFamily || "", fontSize: s.fontSize,
+                         fontMetric: s.fontMetric || "points", textRendering: s.textRendering || "smooth", bold: !!s.bold, italic: !!s.italic,
+                         underline: !!s.underline, strikeout: !!s.strikeout, zalgo: !!s.zalgo, zalgoType: s.zalgoType ?? 1,
+                         textAlign: s.textAlign || "left", antialias: s.antialias !== false, blend: OraNames[s.blend] || OraNames.normal,
+                         under: r.under.toDataURL("image/png").split(",")[1], changed: changedAsImage(r) });
+        }
+        layer.editableTexts = texts.length ? JSON.stringify(texts) : "";
+    }
+}
+
+export async function adoptTexts(doc) {
+    const fromOra = Object.fromEntries(Object.entries(OraNames).map(([k, v]) => [v, k]));
+    const color = (a, fallback) => (Array.isArray(a) && a.length === 4 ? { r: +a[0], g: +a[1], b: +a[2], a: +a[3] } : fallback);
+    for (const layer of doc.layers) {
+        if (!layer.editableTexts)
+            continue;
+        let texts = [];
+        try {
+            texts = JSON.parse(layer.editableTexts);
+        } catch {}
+        layer.editableTexts = "";
+        for (const o of Array.isArray(texts) ? texts : []) {
+            const [x, y, w, h] = (o.area || []).map(Number);
+            if (!(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= doc.width && y + h <= doc.height))
+                continue;
+            let under;
+            try {
+                const bytes = Uint8Array.from(atob(String(o.under || "")), (c) => c.charCodeAt(0));
+                const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+                if (image.width !== w || image.height !== h)
+                    continue;
+                under = createCanvas(w, h);
+                context(under).drawImage(image, 0, 0);
+            } catch {
+                continue;
+            }
+            const settings = { fontFamily: String(o.fontFamily || ""), fontSize: Math.min(2000, Math.max(1, Number(o.fontSize) || 12)),
+                               fontMetric: o.fontMetric === "fixed96" ? "fixed96" : "points",
+                               textRendering: ["sharpModern", "sharpClassic"].includes(o.textRendering) ? o.textRendering : "smooth",
+                               bold: !!o.bold, italic: !!o.italic, underline: !!o.underline, strikeout: !!o.strikeout, zalgo: !!o.zalgo,
+                               zalgoType: Number(o.zalgoType) || 1, textAlign: ["center", "right"].includes(o.textAlign) ? o.textAlign : "left",
+                               antialias: o.antialias !== false, blend: fromOra[o.blend] || "normal" };
+            // (Si ya se había cambiado como imagen, sigue así: al volver a editarlo, el aviso.)
+            textRecords.push({ doc, layer, rect: { x, y, w, h }, under, wasChanged: !!o.changed, loaded: true, step: null,
+                               state: { pos: { x: Number(o.pos?.[0]) || 0, y: Number(o.pos?.[1]) || 0 }, text: String(o.text ?? ""),
+                                        primary: color(o.primary, { r: 0, g: 0, b: 0, a: 255 }),
+                                        secondary: color(o.secondary, { r: 255, g: 255, b: 255, a: 255 }), settings },
+                               drawn: o.changed ? new Uint8ClampedArray(0) : layer.ctx.getImageData(x, y, w, h).data });
+        }
+    }
+}
+
+// Los textos del editor de GIF (la capa es el texto): si ya estaban cambiados como imagen la última
+// vez que se miró el historial.
+const gifTextStates = new WeakMap();
+
+export function hasEditableText(doc) {
+    if (!doc || !editableOn())
+        return false;
+    pruneRecords();
+    const layer = doc.activeLayer;
+    return textRecords.some((r) => r.doc === doc && r.layer === layer && !changedAsImage(r)) || (!!layer?.gifText && gifTextIntact(layer));
+}
+
+// Tras cada cambio del historial (HistoryHooks): como GIMP, sin aviso; si el último paso cambió como
+// imagen un texto que estaba intacto, su nombre lo dice (con la herramienta Texto se puede volver a
+// editar, con el aviso de que se perderá lo hecho como imagen).
+export function noteTextHistory(doc, pushed) {
+    if (!editableOn())
+        return;
+    pruneRecords();
+    let converted = false;
+    for (const r of textRecords) {
+        if (r.doc !== doc)
+            continue;
+        const now = changedAsImage(r);
+        converted ||= now && !r.wasChanged;
+        r.wasChanged = now;
+    }
+    // (Del editor de GIF, solo la capa activa: comprobarlo dibuja el texto.)
+    const layer = doc.activeLayer;
+    if (layer?.gifText) {
+        const now = !gifTextIntact(layer);
+        if (gifTextStates.has(layer))
+            converted ||= now && !gifTextStates.get(layer);
+        gifTextStates.set(layer, now);
+    }
+    const h = doc.history, step = h.steps[h.index], mark = tr("texto convertido en imagen");
+    if (converted && pushed && h.index > 0 && step && !String(step.name).includes(mark))
+        step.name = `${step.name} (${mark})`;
 }
 
 export class TextTool extends Tool {
@@ -259,6 +396,25 @@ export class TextTool extends Tool {
             }
             this.finish();
         }
+        if (e.button === "left" && editableOn()) {
+            pruneRecords();
+            const at = (layer) => [...textRecords].reverse().find((t) => t.doc === this.doc && t.layer === layer
+                && e.x >= t.rect.x && e.y >= t.rect.y && e.x < t.rect.x + t.rect.w && e.y < t.rect.y + t.rect.h);
+            // El texto de la capa activa; si ahí no hay, el de la capa visible más alta que tenga uno
+            // (como GIMP: un clic en un texto lo edita y su capa pasa a ser la activa).
+            let r = at(this.doc.activeLayer);
+            for (let k = this.doc.layers.length - 1; !r && k >= 0; k--) {
+                const layer = this.doc.layers[k];
+                if (layer !== this.doc.activeLayer && layer.visible && (r = at(layer)))
+                    this.doc.setActiveIndex(k);
+            }
+            if (r) {
+                this.reopen(r, e);
+                return;
+            }
+        }
+        if (e.button !== "left" && !this.editing)
+            return;
         this.editing = true;
         this.resumed = false;
         this.pos = { x: e.x, y: e.y };
@@ -355,6 +511,45 @@ export class TextTool extends Tool {
                 this.doc.setPreview(null);
             this.setHint(this.hint());
         }
+    }
+
+    // Texto editable: retoma un texto recordado (con el aviso si se cambió como imagen: perderá lo
+    // hecho como imagen; conserva el texto, su tamaño, su color y su posición).
+    async reopen(r, e) {
+        if (changedAsImage(r)) {
+            const { confirmDialog } = await import("../ui/Dialogs.js");
+            const ok = await confirmDialog(tr("Editar el texto"),
+                                           tr("Este texto se cambió como imagen.") + "\n\n" + tr("Si lo vuelves a editar como texto, perderá todo lo que le hiciste como imagen (por ejemplo, si lo estiraste): solo conservará el texto, su tamaño, su color y su posición."),
+                                           tr("Editar como texto"), "dialog-warning");
+            if (!ok || this.editing)
+                return;
+        }
+        textRecords.splice(textRecords.indexOf(r), 1);
+        const doc = this.doc, st = r.state, base = cloneCanvas(r.layer.canvas), ctx = context(base);
+        ctx.clearRect(r.rect.x, r.rect.y, r.rect.w, r.rect.h);
+        ctx.drawImage(r.under, r.rect.x, r.rect.y);
+        this.restoring = true;
+        AppState.updateTools(st.settings);
+        AppState.setPrimary(st.primary);
+        AppState.setSecondary(st.secondary);
+        this.restoring = false;
+        this.editing = true;
+        this.resumed = true;
+        this.pos = { ...st.pos };
+        this.layer = r.layer;
+        this.start = base;
+        this.preview = cloneCanvas(r.layer.canvas);
+        this.temp = createCanvas(doc.width, doc.height);
+        this.bounds = null;
+        this.steps.start();
+        // El área del texto de antes también se rehace (se borra lo que quedaba de él).
+        this.steps.rect = { ...r.rect };
+        this.input.value = st.text;
+        doc.setPreview({ layer: this.layer, canvas: this.preview });
+        this.focusInput(e);
+        this.setHint(this.hint());
+        this.render();
+        this.changed();
     }
 
     // Se vuelve a un paso del texto: su posición, lo escrito, sus opciones y colores.
@@ -529,8 +724,26 @@ export class TextTool extends Tool {
             if (this.steps.dirty)
                 this.commitLive();
             doc.preview = null;
+            // Texto editable: lo que se recordará (lo de debajo sale de la capa de antes de escribir).
+            const b = this.bounds && editableOn() && this.input.value.trim()
+                ? { x: Math.max(0, Math.floor(this.bounds.x)), y: Math.max(0, Math.floor(this.bounds.y)) } : null;
+            let record = null;
+            if (b) {
+                b.w = Math.min(doc.width, Math.ceil(this.bounds.x + this.bounds.w)) - b.x;
+                b.h = Math.min(doc.height, Math.ceil(this.bounds.y + this.bounds.h)) - b.y;
+                if (b.w > 0 && b.h > 0) {
+                    const under = createCanvas(b.w, b.h);
+                    context(under).drawImage(this.start, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
+                    record = { doc, layer, rect: b, under, state: this.saveState(), wasChanged: false };
+                }
+            }
             this.steps.finish(tr("Finalizar texto"), this.icon);
             doc.pixelsChanged(layer, null);
+            if (record) {
+                record.step = doc.history.steps[doc.history.index];
+                record.drawn = layer.ctx.getImageData(b.x, b.y, b.w, b.h).data;
+                textRecords.push(record);
+            }
         }
         this.input.value = "";
         this.setHint(this.hint());

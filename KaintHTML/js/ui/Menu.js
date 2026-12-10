@@ -54,6 +54,7 @@ function normalize(entry) {
 // 'beside' es la opción de la que sale un submenú: va a su derecha y, si ahí no cabe, a su
 // izquierda (como en Qt; antes se corría hacia dentro y tapaba el menú del que salía).
 export function popupMenu(entries, x, y, { level = 0, onClose, minWidth, above = false, grid = 0, beside = null, className = "" } = {}) {
+    const x0 = x, y0 = y;
     while (openMenus.length > level)
         openMenus.pop().remove();
     const menu = document.createElement("div");
@@ -98,6 +99,23 @@ export function popupMenu(entries, x, y, { level = 0, onClose, minWidth, above =
             cell.entry = entry;
             items.push(cell);
             cells.appendChild(cell);
+            continue;
+        }
+        // Barra de búsqueda (complemento Barras de búsqueda): al escribir, el menú se vuelve a abrir
+        // con solo lo que coincide, también lo de sus submenús.
+        if (entry.search) {
+            const input = Object.assign(document.createElement("input"), { type: "search", placeholder: entry.placeholder || "", value: entry.value || "" });
+            menu.appendChild(Object.assign(document.createElement("div"), { className: "menu-search" })).appendChild(input);
+            menu.searchInput = input;
+            input.addEventListener("input", () => {
+                const query = input.value;
+                const found = query.trim() ? searchEntries(entry.source, query) : entry.source;
+                const shown = query.trim() && !found.length ? [{ text: entry.none || "—", enabled: false }] : found;
+                const again = popupMenu([{ ...entry, value: query }, ...shown], x0, y0,
+                                        { level, onClose, minWidth: Math.max(minWidth || 0, menu.offsetWidth), above, beside, className });
+                again.searchInput.focus({ preventScroll: true });
+                again.searchInput.setSelectionRange(query.length, query.length);
+            });
             continue;
         }
         if (entry === "-") {
@@ -178,7 +196,72 @@ export function popupMenu(entries, x, y, { level = 0, onClose, minWidth, above =
     menu.items = items;
     menu.onCloseCallback = onClose;
     openMenus.push(menu);
+    // (En pantallas táctiles no: sacaría el teclado cada vez que se abre el menú.)
+    if (menu.searchInput && !matchMedia("(pointer: coarse)").matches)
+        menu.searchInput.focus({ preventScroll: true });
     return menu;
+}
+
+const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Las opciones de 'entries' (y de sus submenús) que contienen todas las palabras de 'query', con
+// su ruta («Imagen › Girar 90°») por nombre.
+export function searchEntries(entries, query, prefix = "") {
+    const words = fold(query).split(/\s+/).filter(Boolean), out = [];
+    const walk = (list, path) => {
+        for (const raw of list) {
+            const entry = normalize(raw);
+            if (!entry || entry === "-" || entry.section !== undefined || entry.search || !entry.text || out.length >= 60)
+                continue;
+            const name = plain(entry.text), full = path ? `${path} › ${name}` : name;
+            if (entry.submenu) {
+                if (entry.enabled !== false)
+                    walk(entry.submenu(), full);
+            } else if (words.length && words.every((w) => fold(full).includes(w))) {
+                out.push({ ...entry, text: full.replace(/&/g, "") });
+            }
+        }
+    };
+    walk(entries, prefix);
+    return out;
+}
+
+// El menú con su barra de búsqueda arriba.
+export function withSearch(entries, placeholder, none) {
+    return [{ search: true, source: entries, placeholder, none }, "-", ...entries];
+}
+
+// Barra de búsqueda de la barra de menús: busca en todos los menús; Intro o un clic ejecuta.
+// Ctrl+K la enfoca.
+export function quickSearchInput(menuBar, placeholder, none) {
+    const box = document.createElement("div");
+    box.className = "quick-search";
+    const input = Object.assign(document.createElement("input"), { type: "search", placeholder });
+    box.appendChild(input);
+    const show = () => {
+        const query = input.value;
+        if (!query.trim()) {
+            closeMenus();
+            return;
+        }
+        const found = [];
+        for (const m of menuBar.menus)
+            found.push(...searchEntries(m.entries(), query, plain(m.title)));
+        const r = input.getBoundingClientRect();
+        const menu = popupMenu(found.length ? found.slice(0, 40) : [{ text: none, enabled: false }], r.left, r.bottom, { minWidth: r.width });
+        menu.classList.add("quick-search-results");
+        menu.items[0]?.classList.add("active");
+    };
+    input.addEventListener("input", show);
+    input.addEventListener("focus", () => input.value.trim() && show());
+    document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && box.isConnected && !box.hidden) {
+            e.preventDefault();
+            input.focus();
+            input.select();
+        }
+    });
+    return box;
 }
 
 // Teclado dentro de los menús abiertos: flechas, Intro, Esc y teclas de acceso.
@@ -186,6 +269,8 @@ document.addEventListener("keydown", (e) => {
     if (!openMenus.length)
         return;
     const menu = openMenus[openMenus.length - 1];
+    // Escribiendo en una barra de búsqueda: las letras son para ella.
+    const inSearch = !!e.target?.closest?.(".menu-search, .quick-search");
     const items = menu.items.filter((i) => !i.classList.contains("disabled"));
     const current = items.findIndex((i) => i.classList.contains("active"));
     const select = (i) => {
@@ -208,6 +293,10 @@ document.addEventListener("keydown", (e) => {
         openMenus.pop().remove();
     } else if (e.key === "Enter" && current >= 0) {
         items[current].click();
+    } else if (e.key === "Enter" && inSearch) {
+        items[0]?.click();
+    } else if (inSearch && e.key !== "Escape") {
+        return;
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
         const match = items.find((i) => i.mnemonic === e.key.toLowerCase());
         if (match) {
@@ -222,7 +311,7 @@ document.addEventListener("keydown", (e) => {
 }, true);
 
 document.addEventListener("pointerdown", (e) => {
-    if (openMenus.length && !e.target.closest(".popup-menu") && !e.target.closest(".menubar"))
+    if (openMenus.length && !e.target.closest(".popup-menu") && !e.target.closest(".menubar") && !e.target.closest(".quick-search"))
         closeMenus();
 }, true);
 
@@ -267,7 +356,12 @@ export class MenuBar {
         this.element.classList.add("active");
         title.classList.add("open");
         const r = title.getBoundingClientRect();
-        popupMenu(m.entries(), r.left, r.bottom, { level: 0, className: m.className || "" });
+        let entries = m.entries();
+        // Barras de búsqueda: con la suya arriba, si su configuración lo dice.
+        const search = this.searchFor?.(m);
+        if (search)
+            entries = withSearch(entries, search.placeholder, search.none);
+        popupMenu(entries, r.left, r.bottom, { level: 0, className: m.className || "" });
     }
 
     // Alt + letra abre el menú con esa tecla de acceso.

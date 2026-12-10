@@ -9,6 +9,8 @@ import extraPt from "./i18n/pt-BR-web.js";
 let pt = null;
 
 const extra = {
+    "Sin proteger tonos": "Without protecting tones",
+    "Sin proteger detalles": "Without protecting detail",
     // 1.2.1: la bienvenida de Kaint.APK y el editor de GIF de la web.
     "Arrastra para cambiar la altura de las pistas": "Drag to change the height of the tracks",
     "Mostrar la barra de desplazamiento horizontal": "Show the horizontal scroll bar",
@@ -371,6 +373,35 @@ const extra = {
     "El efecto no se pudo calcular:\n%1": "The effect couldn't be calculated:\n%1",
     "Las imágenes abiertas se cierran (las copias de recuperación se conservan). Los idiomas personalizados también se conservan.":
         "The open images are closed (the recovery copies are kept). Custom languages are kept too.",
+    // 1.3.0
+    "Abre y guarda con la ventana de archivos del sistema: deja guardar encima del archivo y elegir la carpeta de «Guardar todos». Desactivado, se elige el archivo y lo que se guarda se descarga.":
+        "Opens and saves with the system's file window: it can save over the file and choose the folder for “Save All”. Off, the file is chosen and what is saved is downloaded.",
+    "Arriba de los demás menús (Archivo, Edición, Ver, Imagen, Capas...)":
+        "At the top of the other menus (File, Edit, View, Image, Layers...)",
+    "Arriba de los menús Ajustes y Efectos":
+        "At the top of the Adjustments and Effects menus",
+    "Barras de búsqueda":
+        "Search Bars",
+    "Dónde hay barra de búsqueda:":
+        "Where there is a search bar:",
+    "El nombre del archivo comprimido":
+        "The name of the archive",
+    "En Configuración (busca entre todas las opciones)":
+        "In Settings (searches all the options)",
+    "En la barra de menús: busca en todos los menús y opciones (también con Ctrl+K)":
+        "In the menu bar: searches all menus and options (also with Ctrl+K)",
+    "Este navegador no lo tiene: se elige el archivo y lo que se guarda se descarga.":
+        "This browser doesn't have it: the file is chosen and what is saved is downloaded.",
+    "Explorar complementos siempre tiene su barra de búsqueda.":
+        "Browse Plugins always has its search bar.",
+    "Incluido en Kaint":
+        "Included in Kaint",
+    "No volver a preguntar":
+        "Don't ask again",
+    "Quitar de las imágenes recientes":
+        "Remove from recent images",
+    "Usar el selector de archivos nativo del sistema":
+        "Use the system's native file picker",
 };
 
 let language = "en";

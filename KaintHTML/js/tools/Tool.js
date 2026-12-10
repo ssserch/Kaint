@@ -105,6 +105,20 @@ export class ToolManager extends EventTarget {
         this.tools = classes.map((C) => new C(app));
         this.current = null;
         this.previous = null;
+        // Las que no se pueden elegir ahora (con una capa 3D, las que no sirven para ella).
+        this.blocked = new Set();
+    }
+
+    setBlocked(ids) {
+        const next = new Set(ids);
+        if (next.size === this.blocked.size && [...next].every((id) => this.blocked.has(id)))
+            return;
+        this.blocked = next;
+        this.dispatchEvent(new Event("blocked"));
+    }
+
+    isBlocked(tool) {
+        return !!tool && this.blocked.has(tool.id);
     }
 
     find(id) {
@@ -129,7 +143,7 @@ export class ToolManager extends EventTarget {
 
     select(id) {
         const tool = this.find(id);
-        if (!tool || tool === this.current || !this.available(tool))
+        if (!tool || tool === this.current || !this.available(tool) || this.isBlocked(tool))
             return;
         if (this.current) {
             // Un error al aplicar lo pendiente no puede dejar atrapada la herramienta (ningún
@@ -159,7 +173,7 @@ export class ToolManager extends EventTarget {
     // Atajo de una letra: la primera herramienta con esa letra o, si ya es la actual, la
     // siguiente que la comparta.
     selectByLetter(letter) {
-        const matching = this.tools.filter((t) => t.letter === letter.toUpperCase() && this.available(t));
+        const matching = this.tools.filter((t) => t.letter === letter.toUpperCase() && this.available(t) && !this.isBlocked(t));
         if (!matching.length)
             return false;
         const i = matching.indexOf(this.current);

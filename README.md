@@ -405,6 +405,37 @@ color you choose for the glass of the windows (**Settings → User interface**).
   </tr>
   <tr>
     <td valign="top">
+      <h4>3D layers</h4>
+      Open or import glTF, GLB, OBJ (with its MTL) and FBX models into a red <b>(3D)</b> layer: drag to
+      turn, move or resize the model, pick a texture, change the light, and <b>Render as Image</b>
+      when you want to paint on it. See <a href="#3d-models">3D models</a>.
+    </td>
+    <td valign="top">
+      <h4>Retouching and text</h4>
+      <b>Blur</b> and <b>Sharpen</b> brushes with Strength (Sharpen with <b>Protect Detail</b>, no halos
+      or noise), <b>Dodge</b> and <b>Burn</b> with Range (shadows, midtones, highlights), Exposure and
+      <b>Protect Tones</b> (hue and saturation stay), and editable text (on by default; turn it off in
+      <b>Settings → Tools</b>): click a text you wrote to change it again. Painting over it or stretching
+      it turns it into pixels without interrupting you, and the History shows that step; undo it and the
+      text is editable again. Texts stay editable when saved as OpenRaster (<code>.ora</code>).
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h4>Updates</h4>
+      When a new version is out, <b>Update now</b> (in the new version window or in <b>Settings →
+      Updates</b>) saves your images, downloads or builds the new Kaint and restarts it; if something
+      fails, a window shows what happened, with its log.
+    </td>
+    <td valign="top">
+      <h4>Search bars</h4>
+      The <b>Search Bars</b> plugin (Browse Plugins → Kaint) adds a search field to the menu bar (Ctrl+K),
+      to the effect menus, to other menus and to Settings, each one with its own switch (the gear next to
+      the plugin).
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <h4>Plugins</h4>
       Paint.NET effect plugins (.dll), through the .NET Framework built into Windows and, on Linux,
       macOS and FreeBSD, with the plugin system you choose (in <b>Settings → Plugins</b> or the welcome
@@ -582,24 +613,36 @@ heavy the GIF will be and how long it lasts, turning yellow and red as it gets c
   (still images and animated GIFs).
 - **Player**: play and pause, frame by frame, loop and preview speed.
 - **Timeline**: drop media or files on it, drag clips to reorder them, stretch a clip by either edge
-  to change its duration (the left one takes the empty space in front or pushes the clips behind, as
-  in Filmora or CapCut), duplicate, hide, delete, reverse, back and forth, the same duration for all,
+  to change its duration (the left one takes the empty space in front or pushes the clips behind),
+  duplicate, hide, delete, reverse, back and forth, the same duration for all,
   and edit any frame with the tools. Drag a box from an empty spot to pick every clip it touches (or
   Ctrl+click and Shift+click), and stretching one of the picked clips stretches them all; Ctrl+C,
   Ctrl+X, Ctrl+V and Ctrl+D copy, cut, paste and duplicate them.
 - **Tracks**: each track is its own row of frames, and the upper tracks show on top of the lower
   ones.
+- **Texts**: **Text** adds a text clip. Select it and the panel on the right starts with its text,
+  font and size: change them and the clip is drawn again. A text clip is both text and image: paint
+  on it in the image editor and it stays an image with its text remembered (a warning comes first),
+  and editing the text again warns that what you painted on it will be lost.
 - **Audio tracks** (for MP4 and WebM videos; a GIF has no sound): add MP3, WAV, OGG, FLAC... files
   with the **Audio** button or by dropping them on the timeline. Move and trim them, mute them, set
   their **volume** and **fade in and out**, and double-click a clip to add **volume keyframes** that you
   drag up, down and sideways. They play with the preview and are saved inside the `.ora`.
+
+<br>
+<div align="center">
+  <img src="img/other/gifeditor-audio.png" alt="GIF editor with four frames on a track and an audio track with volume keyframes next to a muted clip" width="900">
+  <br><sub>Frames on a track, an audio track with volume keyframes and a muted clip.</sub>
+</div>
+<br>
+
 - **Keyframes**: the panel on the right sets the **scale** (proportional or not),
   **position**, **rotation**, **3D rotation** (the image tilts like a thin card, with perspective)
   and **opacity** of the selected frame. The diamond next to each value adds a keyframe at the
   playhead, and the diamonds appear under the clip on the timeline (white, or in your accent color
   when selected): drag them apart and the motion lasts longer, right-click for **Linear, Curve,
   Continuous Curve, Freeze, Bézier, Ease In or Ease Out**. The graph (**Position XY** by default, X
-  and Y together, as in Filmora) shows how the value changes: drag its points, drag the line between
+  and Y together) shows how the value changes: drag its points, drag the line between
   two to bend it (Alt moves it whole) and drag the two handles of a Bézier curve to shape the easing
   exactly. **Smooth when rotating or scaling** is off by default, so pixel art stays crisp.
 - **Transforming in the preview**: click the image to get its box. Drag it to move it along its
@@ -608,12 +651,10 @@ heavy the GIF will be and how long it lasts, turning yellow and red as it gets c
   keyframes, the change becomes a keyframe at the playhead. **Convert to frames** turns the motion
   into ordinary frames.
 
+<br>
 <div align="center">
   <img src="img/other/gifeditor-keyframes.png" alt="GIF editor with keyframes: the image on its dotted motion path, the keyframe diamonds on the timeline, the Position XY graph and an audio track with volume keyframes" width="900">
-</div>
-
-<div align="center">
-  <img src="img/other/gifeditor-audio.png" alt="GIF editor with two audio tracks, one of them muted, and volume keyframes" width="900">
+  <br><sub>Keyframes: the image on its dotted motion path, the diamonds on the timeline and the Position XY graph.</sub>
 </div>
 
 ## Web version
@@ -688,6 +729,27 @@ Linux) or, on Windows, from the system's codecs: without them they don't appear 
 | PCX (Paintbrush) | `.pcx` | ✔ | ✔ | ✔ / ✔ |
 | SGI (Silicon Graphics) | `.sgi` `.rgb` `.rgba` `.bw` | ✔ | ✔ | ✔ / ✔ |
 | Farbfeld | `.ff` | ✔ | ✔ | ✔ / ✔ |
+| Radiance HDR | `.hdr` | ✔ | ✔ | ✔ / ✔ |
+| PFM (floating point) | `.pfm` | ✔ | ✔ | ✔ / ✔ |
+| Amiga IFF (ILBM, EHB, HAM, PBM) | `.iff` `.ilbm` `.lbm` | ✔ | ✔ | ✔ / ✔ |
+| DPX (film scans) | `.dpx` | ✔ | ✔ | ✔ / ✔ |
+| Cineon | `.cin` | ✔ | ✔ | ✔ / ✔ |
+| FITS (astronomy) | `.fits` `.fit` `.fts` | ✔ | ✔ | ✔ / ✔ |
+| DICOM (medical images; saved as an RGB image) | `.dcm` `.dicom` `.dc3` | ✔ | ✔ | ✔ / ✔ |
+| Sun Raster | `.ras` `.sun` `.im1` `.im8` `.im24` `.im32` `.rs` | ✔ | ✔ | ✔ / ✔ |
+| X Window Dump | `.xwd` | ✔ | ✔ | ✔ / ✔ |
+| Alias PIX | `.pix` `.matte` `.mask` `.alpha` `.als` | ✔ | ✔ | ✔ / ✔ |
+| GIMP brush (gray mask or color) | `.gbr` | ✔ | ✔ | ✔ / ✔ |
+| GIMP pattern | `.pat` | ✔ | ✔ | ✔ / ✔ |
+| KISS CEL (32 bits; 4 and 8 bits open in gray, without their `.kcf` palette) | `.cel` | ✔ | ✔ | ✔ / ✔ |
+| MacPaint (576 × 720 in black and white: saving crops and dithers) | `.mac` `.pntg` | ✔ | ✔ | ✔ / ✔ |
+| X11 cursor (each size or frame on its own layer) | `.xmc` | ✔ | ✔ | ✔ / ✔ |
+| Animated Windows cursor (each frame on its own layer, with its duration) | `.ani` | ✔ | ✔ | ✔ / ✔ |
+| DCX, multi-page PCX (each page on its own layer) | `.dcx` | ✔ | ✔ | ✔ / ✔ |
+| PostScript and Encapsulated PostScript (saved at the image's resolution) ⁴ | `.ps` `.eps` | ✔ | ✔ | ✔ / ✔ |
+| C source and C header (the pixels as code) | `.c` `.h` | ✔ | ✔ | ✔ / ✔ |
+| HTML table (one cell per pixel) | `.html` `.htm` | ✔ | ✔ | ✔ / ✔ |
+| PDF (open: each page on a layer ³; save: one page with the image, at its resolution) | `.pdf` | ✔ | ✔ | ✔ / ✔ |
 | AVIF ² | `.avif` | ✔ | ✔ | ✔ / ⚪ |
 | JPEG XL ² | `.jxl` | ✔ | ✔ | ✔ / ⚪ |
 | HEIC / HEIF ² | `.heic` `.heif` `.hif` | ✔ | ✔ | ✔ / ❌ |
@@ -697,15 +759,10 @@ Linux) or, on Windows, from the system's codecs: without them they don't appear 
 | XPM, XBM, WBMP ¹ | `.xpm` `.xbm` `.wbmp` | ✔ | ✔ | ❌ / ❌ |
 | Softimage PIC ¹ | `.pic` | ✔ | ✔ | ❌ / ❌ |
 | macOS icon ¹ | `.icns` | ✔ | ✔ | ✔ / ⚪ |
-| Radiance HDR ¹ | `.hdr` | ✔ | ❌ | ✔ / ⚪ |
-| Sun Raster ¹ | `.ras` `.sun` | ✔ | ❌ | ✔ / ⚪ |
 | Krita, merged image ¹ | `.kra` | ⚪ | ❌ | ❌ / ❌ |
 | GIMP, merged image ¹ | `.xcf` | ✔ | ❌ | ✔ / ⚪ |
 | Camera RAW ¹ | `.dng` `.cr2` `.cr3` `.nef` `.arw` `.orf` `.rw2` `.raf` `.pef` `.srw` | ⚪ | ❌ | ❌ / ❌ |
-| Animated Windows cursor, first frame ¹ | `.ani` | ✔ | ❌ | ❌ / ❌ |
 | Pixar ¹ | `.pxr` | ⚪ | ❌ | ❌ / ❌ |
-| Amiga IFF ¹ | `.iff` `.ilbm` `.lbm` | ⚪ | ❌ | ❌ / ❌ |
-| PFM (floating point) ¹ | `.pfm` | ✔ | ❌ | ✔ / ⚪ |
 | PlayStation TIM ¹ | `.tim` | ✔ | ❌ | ✔ / ⚪ |
 | SVG, as an image (rasterized at its size) ¹ | `.svg` `.svgz` | ✔ | ❌ | ✔ / ⚪ |
 | Formats of installed paint.js plugins (Photoshop with layers...) | `.paintjs` | ⚪ | ⚪ | ⚪ / ⚪ |
@@ -715,15 +772,61 @@ Kaint can save, saved and opened again) with the Kaint built for this release on
 XR also needs `libjxr` (Arch: `sudo pacman -S libjxr`): without it, kimageformats doesn't load its
 JPEG XR plugin. On Windows, JPEG XR is built in and HEIC, AVIF and JPEG XL need their Microsoft
 Store extensions. The web version (tested in Chromium) opens AVIF with the browser, SVG as an image,
-JPEG XR with jpegxr.js, and HEIC, JPEG XL, OpenEXR, JPEG 2000, Radiance HDR, PFM, Sun Raster, GIMP,
+JPEG XR with jpegxr.js, and HEIC, JPEG XL, OpenEXR, JPEG 2000, GIMP,
 PlayStation TIM and macOS icons with magick-wasm when the browser can't; saving AVIF or JPEG XL
 depends on the browser.
 
 ² With Kaint's own codecs when it is built with libwebp, libavif, libjxl and libheif (the Arch package
 and the AppImage are): HEIC is read only. Without them, from Qt's image plugins, like ¹.
 
+³ Opening a PDF needs Qt PDF (on Arch, part of `qt6-webengine`; to build on Debian or Ubuntu,
+`qt6-pdf-dev`): each page, at 150 dpi on white, goes on its own layer, with the first one on top.
+Password-protected PDFs don't open. The web version and Kaint.APK save PDF but don't open it.
+
+⁴ Kaint itself reads the image inside the PostScript files that Kaint and GIMP save. Any other
+PostScript (drawings, text, several pages) opens with Ghostscript if it's installed: each page at
+150 dpi goes on its own layer (an EPS is cropped to its bounding box and keeps its transparency).
+The web version and Kaint.APK open only the image inside.
+
 Photoshop files keep each layer's name, visibility, opacity and blend mode (the ones both programs
 share); PNG, JPEG, WebP and TIFF keep their color profile and resolution.
+
+### Archives
+
+| What | Extensions | Open | Save | Web / Android |
+| --- | --- | :---: | :---: | :---: |
+| ZIP, tar and tar.gz: a window lists the images Kaint can open and only the chosen ones are extracted | `.zip` `.tar` `.tar.gz` `.tgz` | ✔ | ✔ | ✔ / ✔ |
+
+**File → Save All As…** can put every image in one ZIP or tar.gz: choose the archive type and its
+name, and the images that go in it.
+
+### 3D models
+
+<div align="center">
+  <img src="img/other/3d-model.png" alt="A plush 3D model in a 3D layer over a space background, turned a little with Rotate, its red (3D) layer selected" width="900">
+  <br><sub>A glTF model in a 3D layer over a photo, turned with <b>Rotate</b> (full ambient light, no directional light).</sub>
+</div>
+<br>
+
+| Format | Extensions | Open / import | Web / Android |
+| --- | --- | :---: | :---: |
+| glTF and binary glTF (with their textures) | `.gltf` `.glb` | ✔ | ✔ / ✔ |
+| Wavefront OBJ with its MTL materials | `.obj` `.mtl` | ✔ | ✔ / ✔ |
+| FBX (binary and text, with embedded or separate textures) | `.fbx` | ✔ | ✔ / ✔ |
+
+Opening a model creates a new image with it in a **3D layer**; **Layers → Import From File** (or
+dropping it on the image) adds it as a 3D layer over the current one. 3D layers are red in the
+Layers window and show a bold **(3D)** before their name. With a 3D layer selected, dragging on the
+canvas turns the model (with Shift it moves, with Ctrl it changes size): the tools that would change
+its pixels turn gray, while the selection tools, Zoom, Pan and the Color Picker keep working (choose
+Rotate, Move or Size to drag the model with them too). **Move Selected Pixels** puts its box around the
+model: drag inside to move it, drag the handles to resize it and drag just outside the edge (or with
+the right button) to rotate it, and the arrow keys nudge it. The 3D bar, on the same row as the tool
+options, has Rotate, Move and Size, **Texture…** (any image for the whole model),
+**Lighting…** (direction, intensity, ambient light, color, perspective and smooth textures), **Reset
+View** and **Render as Image**, which turns it into a normal layer to paint on. Brushes, effects and
+other 2D tools don't change a 3D layer. Choose the `.obj` together with its `.mtl` and textures (or
+the `.gltf` with its `.bin`) so Kaint finds them; on the desktop they are read from the same folder.
 
 ### Other files
 
@@ -734,7 +837,7 @@ share); PNG, JPEG, WebP and TIFF keep their color profile and resolution.
 | PhotoCraft filter plugins | `.wasm` | Settings → Plugins |
 | LightCraft looks and develop presets | `.cube` `.3dl` `.xmp` | Settings → Plugins |
 | paint.js plugins | `.paintjs` | Settings → Plugins, or open it |
-| Paint.NET palettes | `.txt` | Colors window → palette menu |
+| Palettes: Paint.NET, GIMP, Photoshop swatches, color tables and exchange | `.txt` `.gpl` `.aco` `.act` `.ase` | Colors window → palette menu (open and export) |
 | Paint.NET shapes | `.xaml` | Settings → Shapes |
 | Fonts for the Text tool | `.ttf` `.otf` `.ttc` `.otc` `.woff` `.woff2` | Settings → Fonts |
 | Icon packs | `.zip` (with an `asset-pack.json`) | Settings → Icon packs |
@@ -792,12 +895,33 @@ sudo pacman -S --needed gcc cmake ninja qt6-base qt6-tools qt6-wayland qt6-svg z
 ./build.sh --install        # installs to ~/.local (shows up in the app menu)
 ```
 
+libdatachannel can also be built by hand (`sudo make install` to `/usr/lib` or `/usr/local/lib`); if it's
+missing altogether, Kaint downloads and builds it.
+
 Or build a native package with `makepkg` and install it with pacman:
 
 ```bash
 ./build.sh --pkg            # builds build-pkg/kaint-<version>-1-x86_64.pkg.tar.zst
 sudo pacman -U build-pkg/kaint-*.pkg.tar.zst
 ```
+
+</details>
+
+<details>
+<summary><b>🐧 Gentoo</b></summary>
+
+`packaging/gentoo` is a small overlay with the `media-gfx/kaint` ebuild (`kaint-9999` builds the latest
+code from GitHub). Add it as a local repository and emerge it:
+
+```bash
+sudo mkdir -p /etc/portage/repos.conf
+printf '[kaint]\nlocation = %s\n' "$PWD/packaging/gentoo" | sudo tee /etc/portage/repos.conf/kaint.conf
+sudo ebuild packaging/gentoo/media-gfx/kaint/kaint-1.3.0.ebuild manifest
+sudo emerge --ask media-gfx/kaint
+```
+
+USE flags: `codecs` (WebP, AVIF, JPEG XL, HEIC), `collab` (online collaboration), `kde`, `mono`
+(Paint.NET plugins) and `multimedia` (audio in the GIF editor).
 
 </details>
 

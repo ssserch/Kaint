@@ -188,6 +188,11 @@ ToolSettings AppState::toolDefaults() const
     t.patchColor = std::clamp(num("patchColor", t.patchColor), 0, 10);
     t.healAligned = num("healAligned", t.healAligned);
     t.spotType = std::clamp(num("spotType", t.spotType), 0, 2);
+    t.toneRange = std::clamp(num("toneRange", t.toneRange), 0, 2);
+    t.exposure = std::clamp(num("exposure", t.exposure), 1, 100);
+    t.protectTones = num("protectTones", t.protectTones);
+    t.retouchStrength = std::clamp(num("retouchStrength", t.retouchStrength), 1, 100);
+    t.protectDetail = num("protectDetail", t.protectDetail);
     return t;
 }
 
@@ -287,6 +292,11 @@ void AppState::setToolDefaults(const ToolSettings& t)
     s.setValue(QStringLiteral("patchColor"), t.patchColor);
     s.setValue(QStringLiteral("healAligned"), t.healAligned);
     s.setValue(QStringLiteral("spotType"), t.spotType);
+    s.setValue(QStringLiteral("toneRange"), t.toneRange);
+    s.setValue(QStringLiteral("exposure"), t.exposure);
+    s.setValue(QStringLiteral("protectTones"), t.protectTones);
+    s.setValue(QStringLiteral("retouchStrength"), t.retouchStrength);
+    s.setValue(QStringLiteral("protectDetail"), t.protectDetail);
 }
 
 namespace {

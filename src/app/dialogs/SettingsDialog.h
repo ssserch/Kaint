@@ -63,7 +63,7 @@ struct AppSettings {
     bool coloredToolIcons = true;
     // Abrir y Guardar como con el diálogo del sistema (el de Firefox y los demás programas) o con
     // el de Qt.
-    bool systemFileDialogs = true;
+    bool systemFileDialogs = false;
     // Cursores con una miniatura al lado (selección, degradado, línea, texto y formas): la flecha
     // del tema de cursores del sistema o la de Kaint.
     bool systemPointer = true;
@@ -108,6 +108,18 @@ struct AppSettings {
     QStringList boltBaitEffects;
     // Las funciones de la sección Kaint de Explorar complementos activadas («spotify»: Spotify Controls).
     QStringList kaintFeatures;
+    // Configuración de Spotify Controls: carátula, artista, botones y ancho máximo del texto.
+    bool spotifyArt = true;
+    bool spotifyArtist = true;
+    bool spotifyButtons = true;
+    int spotifyTextWidth = 220;
+    // Configuración de Barras de búsqueda («search»): dónde hay barra de búsqueda. En la barra de
+    // menús (busca en todos los menús, también con Ctrl+K), arriba de Ajustes y Efectos, en
+    // Configuración y en los menús de la barra principal (Archivo, Edición...).
+    bool searchMenuBar = true;
+    bool searchEffects = true;
+    bool searchSettings = true;
+    bool searchMenus = false;
     // Colores ampliado: también los colores semitransparentes de la paleta (las filas de abajo de
     // la de fábrica, como en Paint.NET). El blanco de relleno de las paletas cortas nunca se ve.
     bool paletteTranslucent = true;
@@ -161,6 +173,8 @@ struct AppSettings {
     int uiScale = 100;
     // Los botones a la izquierda de la barra de título.
     bool titleButtonsLeft = false;
+    // El icono y el nombre de la barra de título: 0 izquierda, 1 centro, 2 derecha.
+    int titleAlignment = 0;
     // Recreación de Windows (solo con el estilo Paint.NET): 10 u 11 (esquinas redondeadas en modo
     // ventana y, por defecto, los botones de Windows 11).
     int windowsVersion = 10;
@@ -194,6 +208,12 @@ struct AppSettings {
     // los píxeles de debajo (también los transparentes). Ambas como Paint.NET.
     bool hideMoveBox = true;
     bool replacePixels = true;
+    // Mover píxeles sin selección: solo lo que tiene píxeles (si no, toda la capa).
+    bool moveContentOnly = false;
+    // Texto editable (como en GIMP): se puede volver a editar al terminarlo. Activado de fábrica.
+    bool editableText = true;
+    // El botón de suavizado: 0 ventana (aparece y desaparece con cada clic), 1 menú, 2 alternar.
+    int antialiasPopup = 0;
     // Al cerrar con varias imágenes sin guardar: una sola pregunta para todas (como Paint.NET)
     // o una por imagen.
     bool askOnceOnClose = true;
@@ -272,6 +292,8 @@ public:
 signals:
     void settingsChanged(const AppSettings& settings);
     void checkUpdatesRequested();
+    // «Actualizar ahora» (Configuración > Actualizaciones) a la versión 'tag'.
+    void updateNowRequested(const QString& tag);
 
 private:
     QWidget* createInterfacePage();
@@ -307,6 +329,11 @@ private:
     bool m_pluginRefreshQueued = false;
     // Páginas que se crean al abrirlas por primera vez (su índice y cómo crearla).
     QHash<int, std::function<QWidget*()>> m_lazyPages;
+    // Crea la página 'row' si aún no se creó (las que tardan se crean la primera vez que se abren).
+    void ensurePage(int row);
+    // Barras de búsqueda: deja en la lista solo las páginas con opciones que coinciden.
+    void filterSections(const QString& query);
+    QHash<int, QString> m_pageText;
     void showPluginDetails();
     void addPlugins();
     // Lo arrastrado a la página Complementos (archivos y carpetas): se copian los complementos que

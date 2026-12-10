@@ -24,6 +24,9 @@ public:
 
     // Encendido desde Explorar complementos (AppSettings::kaintFeatures contiene "spotify").
     void setEnabledFeature(bool on);
+    // Su configuración (el botón de al lado de «Activar»): la carátula, el artista, los botones y
+    // el ancho máximo del texto.
+    void setOptions(bool art, bool artist, bool buttons, int textWidth);
 
 private:
     void poll();
@@ -47,4 +50,9 @@ private:
     QNetworkAccessManager* m_net = nullptr;
     QString m_artUrl;
     bool m_enabled = false;
+    bool m_showArt = true;
+    bool m_showArtist = true;
+    bool m_showButtons = true;
+    QString m_title;
+    QString m_artist;
 };

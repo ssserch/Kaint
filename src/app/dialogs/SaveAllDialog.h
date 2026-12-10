@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/Archive.h"
+
 #include <QDialog>
 #include <QImage>
 #include <QList>
@@ -51,6 +53,9 @@ public:
     // Las marcadas, en el orden de la lista.
     QList<Result> results() const;
     QString folder() const;
+    // Guardarlas todas en un archivo comprimido (ZIP o tar.gz) en la carpeta, en vez de sueltas.
+    Archive::Kind archiveKind() const;
+    QString archivePath() const;
 
     // Color con que se muestra la extensión de cada formato.
     static QColor extensionColor(const QString& suffix);
@@ -108,6 +113,9 @@ private:
     int m_dragGrab = 0;
     SaveAll::Row* m_dragRow = nullptr;
     QLineEdit* m_folder = nullptr;
+    QComboBox* m_target = nullptr;
+    QLineEdit* m_archiveName = nullptr;
+    QLabel* m_archiveSuffix = nullptr;
     QCheckBox* m_ownFolder = nullptr;
     QLabel* m_count = nullptr;
     QPushButton* m_ok = nullptr;

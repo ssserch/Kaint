@@ -323,8 +323,24 @@ export async function saveAllDialog(entries, formats) {
     });
     keepNumbers.input.addEventListener("change", () => applyPattern(false));
 
+    // Sueltas o todas dentro de un archivo comprimido (con su nombre).
+    const target = select([["", tr("Archivos sueltos")], ["zip", tr("Un archivo ZIP")], ["tar.gz", tr("Un archivo tar.gz")]], Settings.get("saveAllArchive") || "");
+    const archiveName = el("input", { type: "text", value: Settings.get("saveAllArchiveName") || tr("imagenes"), title: tr("El nombre del archivo comprimido") });
+    const archiveSuffix = el("span");
+    const archiveRow = el("div", { className: "save-all-numbers save-all-archive" }, [el("span", { textContent: tr("Guardar como:") }), target,
+        el("span", { textContent: tr("Nombre del archivo:") }), archiveName, archiveSuffix]);
+    dlg.body.appendChild(archiveRow);
+    const syncTarget = () => {
+        archiveName.disabled = !target.value;
+        archiveSuffix.textContent = target.value ? `.${target.value}` : "";
+        if (typeof ok !== "undefined")
+            ok.textContent = target.value ? tr("Guardar en el archivo") : tr("Guardar");
+    };
+    target.addEventListener("change", syncTarget);
+
     dlg.buttons.prepend(count);
     const ok = dlg.addButton(tr("Guardar"), "ok", { isDefault: true });
+    syncTarget();
     dlg.addButton(tr("Cancelar"), null);
     sync();
 
@@ -347,6 +363,8 @@ export async function saveAllDialog(entries, formats) {
                 problems.push(tr("Hay varias imágenes que se guardarían como «%1».", r.name));
             seen.add(r.name.toLowerCase());
         }
+        if (target.value && !validName(archiveName.value.trim()))
+            problems.push(tr("«%1» no es un nombre de archivo válido.", archiveName.value));
         if (problems.length) {
             message(tr("Guardar todos"), [...new Set(problems)].join("\n"));
             return false;
@@ -362,5 +380,15 @@ export async function saveAllDialog(entries, formats) {
     Settings.set("saveAllNumberFirst", numberFirst.input.checked);
     Settings.set("saveAllBySequence", bySequence.input.checked);
     Settings.set("saveAllKeepNumbers", keepNumbers.input.checked);
-    return results().map(({ index, name }) => ({ index, name }));
+    Settings.set("saveAllArchive", target.value);
+    Settings.set("saveAllArchiveName", archiveName.value.trim());
+    const chosen = results().map(({ index, name }) => ({ index, name }));
+    // Todas en un ZIP o un tar.gz: el tipo y el nombre del archivo (con su extensión).
+    if (target.value) {
+        let n = archiveName.value.trim();
+        if (!n.toLowerCase().endsWith(`.${target.value}`))
+            n += `.${target.value}`;
+        chosen.archive = { kind: target.value, name: n };
+    }
+    return chosen;
 }

@@ -153,6 +153,14 @@ struct ToolSettings {
     bool healAligned = true;
     // Pincel corrector puntual: 0 según el contenido, 1 crear textura, 2 coincidencia por proximidad.
     int spotType = 0;
+    // Sobreexponer y Subexponer: rango (0 sombras, 1 medios tonos, 2 iluminaciones), exposición
+    // (1..100 %) y proteger los tonos (el tono y la saturación se mantienen).
+    int toneRange = 1;
+    int exposure = 50;
+    bool protectTones = true;
+    // Desenfocar y Enfocar: intensidad (1..100 %); Enfocar: proteger los detalles (sin halos ni ruido).
+    int retouchStrength = 50;
+    bool protectDetail = true;
 };
 
 // Preferencias de Configuración que usan las herramientas (las pone MainWindow al aplicar la
@@ -164,6 +172,12 @@ struct ToolPreferences {
     // Los píxeles que se pegan o se mueven reemplazan a los de debajo, también donde son
     // transparentes (como en Paint.NET); si no, se mezclan con ellos.
     bool replacePixels = true;
+    // Mover píxeles con todo el lienzo seleccionado (o sin selección): solo lo que tiene píxeles la
+    // capa (el recuadro ajustado al dibujo). Por defecto, no: se mueve la capa entera.
+    bool moveContentOnly = false;
+    // Texto editable (como en GIMP; activado de fábrica): Kaint recuerda cada texto terminado
+    // para volver a editarlo con la herramienta Texto (TextTool).
+    bool editableText = true;
 };
 
 class AppState : public QObject {

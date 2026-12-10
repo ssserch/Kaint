@@ -19,6 +19,7 @@ class Document;
 class QCheckBox;
 class QComboBox;
 class QLabel;
+class QMenu;
 class QScrollArea;
 class QSlider;
 class QSpinBox;
@@ -26,6 +27,7 @@ class QTabWidget;
 class QToolButton;
 struct Layer;
 struct LayerProps;
+struct GifText;
 using LayerPtr = std::shared_ptr<Layer>;
 
 // Archivo > Editor de GIF: la imagen como una animación, con una interfaz de editor de vídeo
@@ -179,6 +181,15 @@ public:
     // cada cambio es un paso del historial.
     Motion::Clip motion(int index) const;
     void setMotion(int index, const Motion::Clip& clip, const QString& text);
+    // El texto del fotograma (añadido con «Texto»; nulo si es una imagen) y cambiarlo: la capa se
+    // vuelve a dibujar con él (un paso del historial).
+    const GifText* frameText(int index) const;
+    void setFrameText(int index, const GifText& text);
+    // El texto dibujado en el centro de una imagen transparente de 'size' (su cuadro es el del texto).
+    static QImage renderText(const GifText& text, QSize size);
+    // Si la capa de un texto se ve aún como su texto (no se cambió como imagen: pintando encima, con un
+    // efecto...). Como en GIMP, volver a editarlo como texto pierde lo hecho como imagen.
+    static bool textIntact(const Layer* layer, QSize size);
     // Mientras se arrastra un punto en la gráfica: la animación como quedaría (motion() la devuelve y
     // todo se dibuja con ella), sin pasar todavía al historial.
     void setMotionPreview(int index, const Motion::Clip& clip);
@@ -214,6 +225,14 @@ public:
     // Arrastrar la imagen en la vista previa: la mueve (Posición X e Y) en el cabezal.
     void previewDragged(QPointF delta, bool finished);
     void toggleHidden(int index);
+    // Editor de vídeo: un texto (en una pista nueva, en el cabezal), cortar el clip en el cabezal,
+    // y los efectos de los clips (fundidos, filtros de color y el modo de fusión con lo de debajo).
+    void addTextClip();
+    void splitAtPlayhead();
+    void applyClipFilter(const QList<int>& frames, int filter);
+    void setClipFade(const QList<int>& frames, bool fadeIn, bool fadeOut);
+    void setClipBlend(const QList<int>& frames, int blendMode);
+    void addEffectsMenu(QMenu* menu, const QList<int>& frames);
     void showFrameMenu(int index, const QPoint& globalPos);
     void editDelay(int index);
     int playTime() const { return m_time; }

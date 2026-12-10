@@ -66,6 +66,17 @@ bool save(const Document* doc, const QString& path, QString* error)
             xml.writeAttribute(QStringLiteral("kaint-gif-track"), QString::number(l->props.track));
         if (l->props.gap > 0)
             xml.writeAttribute(QStringLiteral("kaint-gif-gap"), QString::number(l->props.gap));
+        if (const GifText* t = l->props.gifText.get())
+            xml.writeAttribute(QStringLiteral("kaint-gif-text"),
+                               QString::fromUtf8(QJsonDocument(QJsonObject{{QStringLiteral("text"), t->text},
+                                                                           {QStringLiteral("family"), t->family},
+                                                                           {QStringLiteral("size"), t->size},
+                                                                           {QStringLiteral("color"), t->color.name(QColor::HexArgb)},
+                                                                           {QStringLiteral("bold"), t->bold},
+                                                                           {QStringLiteral("outline"), t->outline}})
+                                                     .toJson(QJsonDocument::Compact)));
+        if (!l->editableTexts.isEmpty())
+            xml.writeAttribute(QStringLiteral("kaint-texts"), l->editableTexts);
         if (l->props.motion && !l->props.motion->isEmpty())
             xml.writeAttribute(QStringLiteral("kaint-motion"),
                                QString::fromUtf8(QJsonDocument(l->props.motion->toJson()).toJson(QJsonDocument::Compact)));
@@ -128,6 +139,7 @@ Document* load(const QString& path, QString* error)
         LayerProps props;
         QString src;
         QPoint pos;
+        QString texts;
     };
     QList<LayerInfo> infos;
     QSize size;
@@ -155,6 +167,23 @@ Document* load(const QString& path, QString* error)
             info.props.alphaLock = attrs.value(QLatin1String("kaint-alpha-lock")) == QLatin1String("true");
             info.props.track = std::clamp(attrs.value(QLatin1String("kaint-gif-track")).toInt(), 0, 63);
             info.props.gap = std::clamp(attrs.value(QLatin1String("kaint-gif-gap")).toInt(), 0, 3600000);
+            info.texts = attrs.value(QLatin1String("kaint-texts")).toString();
+            const auto gifText = attrs.value(QLatin1String("kaint-gif-text"));
+            if (!gifText.isEmpty()) {
+                const QJsonObject o = QJsonDocument::fromJson(gifText.toUtf8()).object();
+                if (o.contains(QLatin1String("text"))) {
+                    GifText t;
+                    t.text = o.value(QLatin1String("text")).toString();
+                    t.family = o.value(QLatin1String("family")).toString();
+                    t.size = std::clamp(o.value(QLatin1String("size")).toInt(32), 4, 2000);
+                    const QColor c(o.value(QLatin1String("color")).toString());
+                    if (c.isValid())
+                        t.color = c;
+                    t.bold = o.value(QLatin1String("bold")).toBool(true);
+                    t.outline = o.value(QLatin1String("outline")).toBool(true);
+                    info.props.gifText = std::make_shared<const GifText>(t);
+                }
+            }
             const auto motion = attrs.value(QLatin1String("kaint-motion"));
             if (!motion.isEmpty()) {
                 const QJsonObject o = QJsonDocument::fromJson(motion.toUtf8()).object();
@@ -175,6 +204,7 @@ Document* load(const QString& path, QString* error)
     for (auto it = infos.crbegin(); it != infos.crend(); ++it) {
         auto layer = std::make_shared<Layer>(it->props.name, size);
         layer->props = it->props;
+        layer->editableTexts = it->texts;
         if (layer->props.name.isEmpty())
             layer->props.name = QObject::tr("Capa %1").arg(layers.size() + 1);
         QImage img;

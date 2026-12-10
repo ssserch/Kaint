@@ -7,11 +7,13 @@
 #include <QImage>
 
 class BarSlider;
+class PaletteGrid;
 class QCheckBox;
 class QComboBox;
 class QLabel;
 class QPushButton;
 class QSpinBox;
+class QToolButton;
 
 // "Opciones de guardado" de Paint.NET: opciones del formato (calidad, profundidad de
 // bits, tramado, umbral de transparencia) con una vista previa del resultado y el tamaño que
@@ -111,6 +113,13 @@ private:
     // Se editaron los fotogramas en la configuración avanzada con las capas ocultas a la vista:
     // se quedan en la lista hasta cerrar este diálogo.
     bool m_hiddenLocked = false;
+    // BMP: con o sin cabecera, y la paleta (8 bits o menos) ordenada a mano con el color
+    // transparente (cuentagotas) en el índice 0.
+    QComboBox* m_raw = nullptr;
+    QWidget* m_paletteRow = nullptr;
+    PaletteGrid* m_paletteBar = nullptr;
+    QToolButton* m_pick = nullptr;
+    QList<QRgb> m_paletteOrder;
     QLabel* m_size;
     EncodedPreview* m_previewPane;
 };

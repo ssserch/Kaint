@@ -27,8 +27,9 @@ namespace Theme {
 enum class Scheme { System = 0, Light = 1, Dark = 2, Kde = 3, Custom = 4, Windows98 = 5, Blue = 6, Windows7 = 7, WindowsXP = 8,
                     Windows98Alt = 9, Windows7Dark = 10, Windows8 = 11, Windows8Dark = 12, Windows7Basic = 13,
                     Windows7BasicDark = 14, Ubuntu = 15, UbuntuDark = 16, Gnome = 17, GnomeDark = 18, Mint = 19, MintDark = 20,
-                    Elementary = 21, ElementaryDark = 22, CachyOS = 23 };
-constexpr int kLastScheme = 23;
+                    Elementary = 21, ElementaryDark = 22, CachyOS = 23, MacSierra = 24, MacSierraDark = 25, ArtCraft = 26,
+                    ArtCraftLight = 27, Rust = 28 };
+constexpr int kLastScheme = 28;
 enum class ImageMode { Tile = 0, Center = 1, Stretch = 2, Fit = 3, Fill = 4 };
 enum class ButtonStyle { Flat = 0, Framed = 1, Rounded = 2 };
 enum class Density { Compact = 0, Normal = 1, Comfortable = 2 };
@@ -142,7 +143,9 @@ Spec blue();
 Spec windows8(bool dark, const QColor& window = QColor());
 // Windows 7 Basic: el de Windows 7 sin cristal (claro u oscuro).
 Spec windows7Basic(bool dark);
-// Los de escritorios de Linux: "yaru" (Ubuntu), "adwaita" (GNOME), "mint" y "elementary".
+// Los de escritorios de Linux: "yaru" (Ubuntu), "adwaita" (GNOME), "mint" y "elementary"; y los
+// de 1.3.0: "macos" (macOS Sierra, con sus botones de colores), "artcraft" (los de PhotoCraft:
+// ArtCraft oscuro y Pro claro) y "rust" (oscuro cálido con el naranja óxido).
 Spec linuxDesktop(const QString& desktop, bool dark);
 // El tema del que salen los colores sin cambiar del personalizado: el claro o el oscuro de
 // Paint.NET o, con su estilo, Windows 7 (claro u oscuro) o Windows XP.
@@ -167,6 +170,8 @@ bool isAnimatedBackground(const QString& file);
 // El filtro del diálogo para elegir el fondo (imágenes, animaciones y vídeos).
 QString backgroundFileFilter();
 Spec loadCustom();
+// Los colores de un tema sin aplicarlo (las vistas previas de «Todos los temas»).
+Spec specFor(Scheme scheme);
 void saveCustom(const Spec& custom);
 
 QPalette palette(const Spec& spec);

@@ -30,18 +30,26 @@ public:
     bool isPlaying() const { return m_playTimer.isActive(); }
     void setPlaying(bool playing);
     int frameCount() const { return int(m_frames.size()); }
+    // La paleta del archivo codificado (BMP con paleta; vacía si no tiene), en su orden.
+    const QList<QRgb>& palette() const { return m_palette; }
+    // Cuentagotas: un clic en la vista previa da el color de ese píxel a 'onPick'.
+    void setPicking(bool on);
+    std::function<void(QRgb)> onPick;
 
 signals:
     // "Tamaño del archivo: …", "calculando…" o el error al codificar.
     void statusChanged(const QString& text);
+    // Se terminó de codificar (y la paleta está al día).
+    void encoded();
 
 protected:
     void showEvent(QShowEvent* e) override;
+    bool eventFilter(QObject* watched, QEvent* e) override;
 
 private:
     void start();
     void onEncoded(const QList<Gif::Frame>& frames, const QList<QImage>& fits, qint64 bytes, const QString& error,
-                   int generation);
+                   int generation, const QList<QRgb>& palette);
     void showFrame(int index);
     void nextFrame();
 
@@ -63,6 +71,8 @@ private:
     // imagen grande en el hilo de la interfaz trababa la ventana al abrirse.
     QList<QImage> m_fits;
     bool m_shown = false;
+    bool m_picking = false;
+    QList<QRgb> m_palette;
     int m_index = 0;
     int m_playsLeft = 0;
 };

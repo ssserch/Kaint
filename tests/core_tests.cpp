@@ -3,9 +3,12 @@
 #include "core/Commands.h"
 #include "core/CustomShapes.h"
 #include "core/Document.h"
+#include "core/Scene3D.h"
 #include "core/ExtraFormats.h"
 #include "core/FloodFill.h"
 #include "core/Gif.h"
+#include "core/GimpFormats.h"
+#include "core/MoreFormats.h"
 #include "core/ModernFormats.h"
 #include "core/Motion.h"
 #include "core/ImageIO.h"
@@ -96,6 +99,146 @@ static void testStrokeAndUndo()
     CHECK(sameImage(doc->layer(0)->image, original));
     doc->undoStack()->redo();
     CHECK(!sameImage(doc->layer(0)->image, original));
+}
+
+// Sobreexponer, Subexponer y Enfocar con las opciones de PhotoCraft: aclaran u oscurecen, «Proteger
+// tonos» mantiene el tono, los medios tonos dejan el negro y el blanco, y «Proteger detalles» enfoca
+// con menos salto que sin él.
+// Los formatos de los complementos de GIMP (GimpFormats): ida y vuelta.
+static void testGimpFormats()
+{
+    QImage alpha(37, 23, QImage::Format_ARGB32), solid(37, 23, QImage::Format_ARGB32);
+    for (int y = 0; y < 23; ++y)
+        for (int x = 0; x < 37; ++x) {
+            const int i = y * 37 + x;
+            alpha.setPixel(x, y, i < 20 ? qRgba(10, 20, 30, 200) : qRgba(i * 37 & 255, i * 11 & 255, i * 3 & 255, i * 7 & 255));
+            solid.setPixel(x, y, i < 20 ? qRgb(10, 20, 30) : qRgb(i * 37 & 255, i * 11 & 255, i * 3 & 255));
+        }
+    auto same = [](const QImage& a, const QImage& b) {
+        return a.size() == b.size() && a.convertToFormat(QImage::Format_ARGB32) == b.convertToFormat(QImage::Format_ARGB32);
+    };
+    CHECK(same(alpha, SunRaster::decode(SunRaster::encode(alpha))));
+    CHECK(same(solid, SunRaster::decode(SunRaster::encode(solid))));
+    CHECK(same(solid, Xwd::decode(Xwd::encode(solid))));
+    CHECK(same(solid, AliasPix::decode(AliasPix::encode(solid))));
+    CHECK(same(alpha, GimpBrush::decode(GimpBrush::encode(alpha, QStringLiteral("x")))));
+    CHECK(same(solid.convertToFormat(QImage::Format_Grayscale8).convertToFormat(QImage::Format_ARGB32),
+               GimpBrush::decode(GimpBrush::encode(solid.convertToFormat(QImage::Format_Grayscale8), QStringLiteral("x")))));
+    CHECK(same(alpha, GimpPattern::decode(GimpPattern::encode(alpha, QStringLiteral("x")))));
+    CHECK(same(alpha, KissCel::decode(KissCel::encode(alpha))));
+    QImage bw(576, 720, QImage::Format_RGB32);
+    for (int y = 0; y < 720; ++y)
+        for (int x = 0; x < 576; ++x)
+            bw.setPixel(x, y, (x >> 3 & 1) ? qRgb(0, 0, 0) : qRgb(255, 255, 255));
+    CHECK(same(bw, MacPaint::decode(MacPaint::encode(bw))));
+    QList<int> delays;
+    const QList<QImage> cursor = XCursor::decode(XCursor::encode({solid, solid.copy(0, 0, 8, 8)}, {50, 70}), &delays);
+    CHECK(cursor.size() == 2 && same(solid, cursor.value(0)) && delays.value(1) == 70);
+    const QList<QImage> pages = Dcx::decode(Dcx::encode({solid, solid}));
+    CHECK(pages.size() == 2 && same(solid, pages.value(1)));
+    delays.clear();
+    const QList<QImage> ani = Ani::decode(Ani::encode({solid, solid}, {100, 200}), &delays);
+    CHECK(ani.size() == 2 && same(solid, ani.value(0)) && std::abs(delays.value(1) - 200) <= 17);
+    CHECK(same(solid, Dicom::decode(DicomExport::encode(solid))));
+    CHECK(PostScript::encode(solid, true).startsWith("%!PS-Adobe-3.0 EPSF-3.0"));
+    CHECK(CSource::encode(solid, QStringLiteral("my img")).contains("my_img = {"));
+    CHECK(CHeader::encode(solid, QStringLiteral("x")).contains("HEADER_PIXEL"));
+    CHECK(HtmlTable::encode(alpha).contains("colspan=\"20\""));
+    // Y se leen: lo que escribe Kaint (exacto) y lo que escribe GIMP (macros, RLE, paleta, rowspan...).
+    auto premultiplied = [](const QImage& img) { return img.convertToFormat(QImage::Format_ARGB32_Premultiplied); };
+    CHECK(same(alpha, CSource::decode(CSource::encode(alpha, QStringLiteral("a")))));
+    CHECK(same(solid, CSource::decode(CSource::encode(solid, QStringLiteral("b")))));
+    CHECK(same(solid, CHeader::decode(CHeader::encode(solid, QStringLiteral("c")))));
+    CHECK(premultiplied(alpha) == premultiplied(HtmlTable::decode(HtmlTable::encode(alpha))));
+    QImage printed = solid;
+    printed.setDotsPerMeterX(3780);
+    printed.setDotsPerMeterY(3780);
+    for (const bool eps : {false, true}) {
+        const QList<QImage> ps = PostScript::decode(PostScript::encode(printed, eps));
+        CHECK(ps.size() == 1 && same(solid, ps.value(0)) && ps.value(0).dotsPerMeterX() == 3780);
+    }
+    const QImage rle = CSource::decode("#define IMG_WIDTH (2)\n#define IMG_HEIGHT (1)\n#define IMG_BYTES_PER_PIXEL (3) /* 3:RGB */\n"
+                                       "#define IMG_RLE_PIXEL_DATA ((unsigned char*) IMG_rle_pixel_data)\n"
+                                       "static const unsigned char IMG_rle_pixel_data[4 + 1] =\n(\"\\202\\377\\0\\0\");\n");
+    CHECK(rle.size() == QSize(2, 1) && rle.pixel(1, 0) == qRgb(255, 0, 0));
+    const QImage indexed = CHeader::decode("static unsigned int width = 2;\nstatic unsigned int height = 1;\n"
+                                           "static char header_data_cmap[256][3] = {\n\t{255,  0,  0},\n\t{  0,  0,255}\n\t};\n"
+                                           "static unsigned char header_data[] = {\n\t1,0\n\t};\n");
+    CHECK(indexed.size() == QSize(2, 1) && indexed.pixel(0, 0) == qRgb(0, 0, 255) && indexed.pixel(1, 0) == qRgb(255, 0, 0));
+    const QImage table = HtmlTable::decode("<TABLE BORDER=0><TR><TD ROWSPAN=\"2\" BGCOLOR=#ff0000>&nbsp;</TD>"
+                                           "<TD BGCOLOR=#00ff00></TD></TR><TR><TD BGCOLOR=0000ff></TD></TR></TABLE>");
+    CHECK(table.size() == QSize(2, 2) && table.pixel(0, 1) == qRgb(255, 0, 0) && table.pixel(1, 1) == qRgb(0, 0, 255));
+    const QList<QImage> gimp = PostScript::decode("%!PS-Adobe-3.0\n%%Creator: GIMP PostScript file plug-in\n%%BoundingBox: 0 0 1 2\n"
+                                                  "0 2 translate\n1 -2 scale\n/scanline 1 3 mul string def\n% Image geometry\n1 2 8\n"
+                                                  "% Transformation matrix\n[ 1 0 0 2 0 0 ]\n"
+                                                  "{ currentfile scanline readhexstring pop } false 3\ncolorimage\nff0000\n0000ff\nshowpage\n");
+    CHECK(gimp.size() == 1 && gimp.value(0).pixel(0, 0) == qRgb(255, 0, 0) && gimp.value(0).pixel(0, 1) == qRgb(0, 0, 255));
+    // (El nivel 2 de GIMP: ASCII85 con RunLength, un bloque por fila y canal.)
+    const QList<QImage> planes = PostScript::decode(
+        "%!PS-Adobe-3.0\n%%Creator: GIMP PostScript file plug-in\n1 -1 scale\n1 1 8\n[ 1 0 0 1 0 0 ]\n"
+        "{currentfile /ASCII85Decode filter /RunLengthDecode filter rstr readstring pop}\n"
+        "{currentfile /ASCII85Decode filter /RunLengthDecode filter gstr readstring pop}\n"
+        "{currentfile /ASCII85Decode filter /RunLengthDecode filter bstr readstring pop}\ntrue 3\ncolorimage\n"
+        "!<7Q~>\n!!%N~>\n!.]S~>\nshowpage\n");
+    CHECK(planes.size() == 1 && planes.value(0).pixel(0, 0) == qRgb(255, 0, 128));
+}
+
+static void testRetouchBrushOptions()
+{
+    auto paint = [](const QImage& start, StrokeKind kind, auto&& tweak) {
+        std::unique_ptr<Document> doc(Document::createBlank(start.size(), Qt::white));
+        doc->layer(0)->image = start.convertToFormat(kLayerFormat);
+        StrokeEngine stroke;
+        StrokeParams p;
+        p.kind = kind;
+        p.diameter = 30;
+        p.hardness = 1;
+        p.color = QColor(0, 0, 0, 255);
+        tweak(p);
+        stroke.begin(doc.get(), doc->layerPtr(0), p);
+        stroke.moveTo(QPointF(4, start.height() / 2.0), 1.0);
+        stroke.lineTo(QPointF(start.width() - 4, start.height() / 2.0), 1.0);
+        stroke.end(QStringLiteral("Retoque"));
+        return doc->layer(0)->image.convertToFormat(QImage::Format_ARGB32);
+    };
+    // Un color medio saturado y, a los lados, negro y blanco.
+    QImage img(60, 20, QImage::Format_ARGB32);
+    img.fill(QColor(160, 90, 60));
+    for (int y = 0; y < 20; ++y) {
+        img.setPixel(1, y, qRgb(0, 0, 0));
+        img.setPixel(58, y, qRgb(255, 255, 255));
+    }
+    const QColor before = img.pixelColor(30, 10);
+    const QImage dodged = paint(img, StrokeKind::Dodge, [](StrokeParams&) {});
+    const QImage burned = paint(img, StrokeKind::Burn, [](StrokeParams&) {});
+    const QColor d = dodged.pixelColor(30, 10), b = burned.pixelColor(30, 10);
+    CHECK(d.lightness() > before.lightness() && b.lightness() < before.lightness());
+    CHECK(std::abs(d.hsvHue() - before.hsvHue()) <= 3 && std::abs(b.hsvHue() - before.hsvHue()) <= 3);
+    CHECK(dodged.pixel(1, 10) == qRgb(0, 0, 0) && dodged.pixel(58, 10) == qRgb(255, 255, 255));
+    // Más exposición, más cambio.
+    const QImage strong = paint(img, StrokeKind::Dodge, [](StrokeParams& p) { p.exposure = 1.0; });
+    CHECK(strong.pixelColor(30, 10).lightness() > d.lightness());
+    // Sombras: la zona oscura cambia más que la clara.
+    QImage ramp(60, 20, QImage::Format_ARGB32);
+    ramp.fill(Qt::black);
+    for (int y = 0; y < 20; ++y)
+        for (int x = 30; x < 60; ++x)
+            ramp.setPixel(x, y, qRgb(200, 200, 200));
+    for (int y = 0; y < 20; ++y)
+        for (int x = 0; x < 30; ++x)
+            ramp.setPixel(x, y, qRgb(50, 50, 50));
+    const QImage shadows = paint(ramp, StrokeKind::Dodge, [](StrokeParams& p) { p.toneRange = 0; });
+    CHECK(qRed(shadows.pixel(15, 10)) - 50 > qRed(shadows.pixel(45, 10)) - 200);
+    // Enfocar un borde: con «Proteger detalles», menos salto que sin él, y los dos más que antes.
+    QImage edge(60, 20, QImage::Format_ARGB32);
+    for (int y = 0; y < 20; ++y)
+        for (int x = 0; x < 60; ++x)
+            edge.setPixel(x, y, x < 30 ? qRgb(90, 90, 90) : qRgb(160, 160, 160));
+    const QImage hard = paint(edge, StrokeKind::Sharpen, [](StrokeParams& p) { p.protectDetail = false; });
+    const QImage soft = paint(edge, StrokeKind::Sharpen, [](StrokeParams& p) { p.protectDetail = true; });
+    const int jumpHard = qRed(hard.pixel(30, 10)) - qRed(hard.pixel(29, 10));
+    const int jumpSoft = qRed(soft.pixel(30, 10)) - qRed(soft.pixel(29, 10));
+    CHECK(jumpHard > jumpSoft && jumpSoft > 70);
 }
 
 // Lápiz: tramos inclinados hacia la izquierda y hacia arriba sin huecos (antes se perdían los
@@ -2965,6 +3108,18 @@ static void testTiledPaletteQuant()
     CHECK(out.size() == src.size() && colors.size() <= 16 && colors.size() > 1 && threeBits);
     if (colors.size() > 16 || !threeBits)
         std::fprintf(stderr, "  Tiled Palette Quant: %d colores, 3 bits: %d\n", int(colors.size()), int(threeBits));
+    // Una imagen mayor termina en poco tiempo (en QuickJS, sin JIT, tardaba minutos y el diálogo se
+    // quedaba en 0 %; en C++ es cosa de un instante).
+    {
+        QImage big(320, 240, kLayerFormat);
+        for (int y = 0; y < big.height(); ++y)
+            for (int x = 0; x < big.width(); ++x)
+                big.setPixel(x, y, qRgb(x * 255 / 319, y * 255 / 239, (x ^ y) & 255));
+        QElapsedTimer timer;
+        timer.start();
+        const QImage quantized = Effects::apply(*effect, big, Selection(), Effects::defaults(*effect), EffectContext(), never);
+        CHECK(quantized.size() == big.size() && timer.elapsed() < 20000);
+    }
     qDeleteAll(info.effects);
 }
 
@@ -3340,6 +3495,72 @@ static void testSymmetryAndQuickShapes()
     CustomShapes::setSearchPathsForTesting(oldPaths);
 }
 
+// Capas 3D: OBJ con su MTL y su textura, glTF (con un nodo movido) y FBX de texto; la escena se
+// dibuja en la capa y cambiarla (o deshacerlo) la vuelve a dibujar.
+static void testScene3D()
+{
+    const QByteArray obj = "mtllib cube.mtl\nv -1 -1 -1\nv 1 -1 -1\nv 1 1 -1\nv -1 1 -1\nv -1 -1 1\nv 1 -1 1\nv 1 1 1\nv -1 1 1\n"
+                           "vt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nusemtl m\nf 1/1 2/2 3/3 4/4\nf 5/1 6/2 7/3 8/4\nf 1/1 5/2 8/3 4/4\n"
+                           "f 2/1 6/2 7/3 3/4\nf 4/1 3/2 7/3 8/4\nf 1/1 2/2 6/3 5/4\n";
+    QImage red(2, 2, QImage::Format_ARGB32);
+    red.fill(Qt::red);
+    QByteArray png;
+    {
+        QBuffer buf(&png);
+        buf.open(QIODevice::WriteOnly);
+        red.save(&buf, "PNG");
+    }
+    auto companion = [&](const QString& name) -> QByteArray {
+        if (name == QLatin1String("cube.mtl"))
+            return "newmtl m\nKd 1 1 1\nmap_Kd -s 1 1 1 tex.png\n";
+        return name == QLatin1String("tex.png") ? png : QByteArray();
+    };
+    QString error;
+    auto cube = Scene3D::load(obj, QStringLiteral("obj"), companion, &error);
+    CHECK(cube && cube->triangleCount() == 12 && cube->materials.size() == 1 && !cube->materials[0].texture.isNull() && cube->warnings.isEmpty());
+    if (!cube)
+        return;
+    auto scene = std::make_shared<Scene3D::Scene>();
+    scene->model = cube;
+    const QImage img = Scene3D::render(*scene, QSize(64, 48));
+    const QRgb c = img.pixel(32, 24);
+    CHECK(qAlpha(c) == 255 && qRed(c) > 100 && qGreen(c) < 60 && qAlpha(img.pixel(0, 0)) == 0);
+
+    const QByteArray gltf = R"({"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA","byteLength":36}],
+        "bufferViews":[{"buffer":0,"byteLength":36}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"}],
+        "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"nodes":[{"mesh":0,"translation":[1,2,3]}],"scenes":[{"nodes":[0]}]})";
+    auto tri = Scene3D::load(gltf, QStringLiteral("gltf"), {}, &error);
+    CHECK(tri && tri->triangleCount() == 1 && tri->vertices[0].pos == QVector3D(1, 2, 3) && tri->vertices[1].pos == QVector3D(2, 2, 3));
+
+    const QByteArray fbx = "; FBX 7.4.0 project file\nObjects:  {\n\tGeometry: 100, \"Geometry::Quad\", \"Mesh\" {\n"
+                           "\t\tVertices: *12 {\n\t\t\ta: 0,0,0,1,0,0,1,1,0,0,1,0\n\t\t}\n\t\tPolygonVertexIndex: *4 {\n\t\t\ta: 0,1,2,-4\n\t\t}\n\t}\n"
+                           "\tModel: 200, \"Model::Quad\", \"Mesh\" {\n\t\tProperties70:  {\n"
+                           "\t\t\tP: \"Lcl Translation\", \"Lcl Translation\", \"\", \"A\",5,0,0\n\t\t}\n\t}\n}\n"
+                           "Connections:  {\n\tC: \"OO\",100,200\n\tC: \"OO\",200,0\n}\n";
+    auto quad = Scene3D::load(fbx, QStringLiteral("fbx"), {}, &error);
+    CHECK(quad && quad->triangleCount() == 2 && quad->vertices[0].pos == QVector3D(5, 0, 0));
+    CHECK(!Scene3D::load("newmtl m\n", QStringLiteral("mtl"), {}, &error) && !error.isEmpty());
+    // Decimales con punto aunque el sistema use la coma (como el español).
+    auto decimals = Scene3D::load("v 0.5 -1.25 2e-1\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", QStringLiteral("obj"), {}, &error);
+    CHECK(decimals && qFuzzyCompare(decimals->vertices[0].pos.x(), 0.5f) && qFuzzyCompare(decimals->vertices[0].pos.y(), -1.25f)
+          && qFuzzyCompare(decimals->vertices[0].pos.z(), 0.2f));
+
+    // En una capa: cambiar la vista la vuelve a dibujar; deshacer, también.
+    Document doc(QSize(64, 48));
+    auto layer = std::make_shared<Layer>(QStringLiteral("3D"), doc.size());
+    layer->props.scene3d = scene;
+    layer->image = img;
+    doc.replaceState(doc.size(), {doc.layerPtr(0), layer}, 1);
+    auto turned = std::make_shared<Scene3D::Scene>(*scene);
+    turned->view.yaw += 45;
+    LayerProps after = layer->props;
+    after.scene3d = turned;
+    doc.undoStack()->push(new LayerPropsCommand(&doc, 1, layer->props, after, QStringLiteral("Girar")));
+    CHECK(layer->image != img);
+    doc.undoStack()->undo();
+    CHECK(layer->image == img && layer->props.scene3d == scene);
+}
+
 int main(int argc, char** argv)
 {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -3353,6 +3574,8 @@ int main(int argc, char** argv)
         return g_failures ? 1 : 0;
     }
     testStrokeAndUndo();
+    testRetouchBrushOptions();
+    testGimpFormats();
     testPencilLines();
     testSelection();
     testFloodFill();
@@ -3394,6 +3617,7 @@ int main(int argc, char** argv)
     testPackaging();
     testAnimatedExport();
     testSymmetryAndQuickShapes();
+    testScene3D();
     if (g_failures == 0)
         std::printf("Todas las pruebas del núcleo pasaron.\n");
     return g_failures == 0 ? 0 : 1;

@@ -1355,3 +1355,58 @@ export class ObjectSelectionTool extends SelectTool {
         }
     }
 }
+
+// Desenfocar, Enfocar, Sobreexponer y Subexponer (las de retoque de PhotoCraft, como
+// RetouchBrushTool de Kaint): un pincel que suaviza, realza, aclara u oscurece lo que hay debajo.
+class RetouchBrushTool extends StrokeTool {
+    get extra() { return true; }
+    get letter() { return ""; }
+    get options() {
+        const tone = this.mode === "dodge" || this.mode === "burn";
+        return ["brushSize", "hardness", "spacing",
+                ...(tone ? ["toneRange", "exposure", "protectTones"] : ["retouchStrength"]),
+                ...(this.mode === "sharpen" ? ["protectDetail"] : []),
+                "smoothing", "pressure", "antialias", "selectionQuality"];
+    }
+
+    strokeOptions(e) {
+        const s = this.settings;
+        return { mode: this.mode, color: { r: 0, g: 0, b: 0, a: 255 }, antialias: s.antialias,
+                 hardness: s.hardness, spacing: s.spacing, smoothing: !!s.smoothing, diameter: s.brushSize,
+                 retouch: { toneRange: s.toneRange ?? "midtones", exposure: (s.exposure ?? 50) / 100,
+                            protectTones: s.protectTones !== false, strength: (s.retouchStrength ?? 50) / 100,
+                            protectDetail: s.protectDetail !== false } };
+    }
+}
+
+export class BlurTool extends RetouchBrushTool {
+    get id() { return "blurtool"; }
+    get name() { return tr("Desenfocar"); }
+    get icon() { return "blurtool"; }
+    get mode() { return "blur"; }
+    hint() { return tr("Pinta encima para desenfocar lo que hay debajo (otra pasada, más desenfoque)."); }
+}
+
+export class SharpenTool extends RetouchBrushTool {
+    get id() { return "sharpentool"; }
+    get name() { return tr("Enfocar"); }
+    get icon() { return "sharpentool"; }
+    get mode() { return "sharpen"; }
+    hint() { return tr("Pinta encima para enfocar lo que hay debajo: resalta los bordes."); }
+}
+
+export class DodgeTool extends RetouchBrushTool {
+    get id() { return "dodgetool"; }
+    get name() { return tr("Sobreexponer"); }
+    get icon() { return "dodgetool"; }
+    get mode() { return "dodge"; }
+    hint() { return tr("Pinta encima para aclarar lo que hay debajo."); }
+}
+
+export class BurnTool extends RetouchBrushTool {
+    get id() { return "burntool"; }
+    get name() { return tr("Subexponer"); }
+    get icon() { return "burntool"; }
+    get mode() { return "burn"; }
+    hint() { return tr("Pinta encima para oscurecer lo que hay debajo."); }
+}

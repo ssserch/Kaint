@@ -2596,6 +2596,13 @@ body.busy, body.busy * {
     accent-color: var(--accent);
 }
 
+.progress-percent {
+    margin-top: 4px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+}
+
 /* Selector de color con transparencia */
 .color-dialog {
     display: flex;
@@ -3045,7 +3052,8 @@ fieldset.group > legend {
     max-width: 380px;
 }
 
-.reduce-colors .palette {
+.reduce-colors .palette,
+.save-palette {
     display: grid;
     grid-template-columns: repeat(16, 18px);
     grid-auto-rows: 18px;
@@ -3053,7 +3061,8 @@ fieldset.group > legend {
     padding: 0 1px 1px 0;
 }
 
-.reduce-colors .palette .cell {
+.reduce-colors .palette .cell,
+.save-palette .cell {
     margin: 0 -1px -1px 0;
     padding: 0;
     min-width: 0;
@@ -3066,7 +3075,8 @@ fieldset.group > legend {
 }
 
 .reduce-colors .palette .cell:hover,
-.reduce-colors .palette .cell:focus-visible {
+.reduce-colors .palette .cell:focus-visible,
+.save-palette .cell:hover {
     position: relative;
     border-color: var(--accent, #0078d7);
     outline: none;
@@ -5903,6 +5913,25 @@ html, body {
     min-width: 0;
 }
 
+/* El texto elegido en el editor de GIF (arriba de «Animación del fotograma»). */
+.gif-text-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+}
+.gif-text-box[hidden] {
+    display: none;
+}
+.gif-text-value {
+    width: 100%;
+    box-sizing: border-box;
+}
+.gif-text-font {
+    flex: 1;
+    min-width: 0;
+}
+
 .gif-section-title {
     font-weight: bold;
 }
@@ -7620,4 +7649,442 @@ input[type="color"]:disabled {
     opacity: 0.35;
     cursor: not-allowed;
     filter: grayscale(1);
+}
+
+/* --- 1.3.0: Todos los temas (vistas previas y temas propios) ---------------------------------- */
+.theme-gallery-dialog { width: min(860px, 96vw); }
+.theme-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.theme-tabs .tab.selected { outline: 2px solid var(--accent, #0078d7); outline-offset: -2px; }
+.theme-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    /* (Tres filas de tarjetas.) */
+    max-height: min(80vh, 548px);
+    overflow-y: auto;
+    padding: 2px;
+}
+.theme-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.theme-card:hover { border-color: var(--border, #999); }
+.theme-card.selected { border-color: var(--accent, #0078d7); background: color-mix(in srgb, var(--accent, #0078d7) 18%, transparent); }
+.theme-own { display: flex; gap: 10px; }
+.theme-own-list { flex: 1; min-width: 0; }
+.theme-own-actions { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
+@media (max-width: 600px) {
+    .theme-own { flex-direction: column; }
+    .theme-gallery { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .theme-sample-frame { --sample-scale: 0.375; width: 156px !important; height: 99px !important; }
+}
+
+/* 1.3.0: la miniatura de cada tema es una ventana de verdad (con texto, botones, listas y
+   controles) con los colores del tema, al doble de tamaño y reducida. */
+.theme-sample-frame {
+    --sample-scale: 0.5;
+    position: relative;
+    width: 208px;
+    height: 132px;
+    overflow: hidden;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+}
+.theme-sample {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 416px;
+    height: 264px;
+    transform: scale(var(--sample-scale));
+    transform-origin: 0 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--window);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--sample-radius, 0);
+    overflow: hidden;
+    font: 12px/1.25 system-ui, sans-serif;
+    text-align: left;
+}
+.theme-sample * { box-sizing: border-box; }
+.theme-sample .ts-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 6px;
+    background: var(--win-title, var(--menubar));
+    color: var(--win-title-text, var(--menubar-text));
+}
+.theme-sample .ts-title.mac .ts-name { flex: 1; text-align: center; margin-right: 52px; }
+.theme-sample .ts-logo { width: 16px; height: 16px; }
+.theme-sample .ts-name { flex: 1; font-weight: 600; }
+.theme-sample .ts-caption { display: flex; gap: 2px; }
+.theme-sample .ts-caption i { width: 26px; text-align: center; font-style: normal; }
+.theme-sample .ts-caption i.close { background: var(--panel-close); color: #fff; border-radius: 2px; }
+.theme-sample .ts-dots { display: flex; gap: 7px; }
+.theme-sample .ts-dots i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.theme-sample .ts-dots i:nth-child(2) { background: #febc2e; }
+.theme-sample .ts-dots i:nth-child(3) { background: #28c840; }
+.theme-sample .ts-menus {
+    display: flex;
+    gap: 14px;
+    padding: 3px 10px;
+    background: var(--menubar);
+    color: var(--menubar-text);
+}
+.theme-sample .ts-toolbar {
+    display: flex;
+    gap: 2px;
+    padding: 3px 6px;
+    background: var(--toolbar);
+    border-bottom: 1px solid var(--border);
+}
+.theme-sample .ts-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+}
+.theme-sample .ts-tool.checked { background: var(--selection); border-color: var(--selection-border); }
+.theme-sample .ts-tool img, .theme-sample .ts-tool svg { width: 16px; height: 16px; }
+.theme-sample .ts-work {
+    flex: 1;
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    min-height: 0;
+    background: var(--workspace);
+}
+.theme-sample .ts-panel {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: min(var(--sample-radius, 0px), 8px);
+    overflow: hidden;
+}
+.theme-sample .ts-panel-title {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 6px;
+    font-size: 11px;
+    background: linear-gradient(to right, var(--panel-title), var(--panel-title-end));
+    color: var(--panel-title-text);
+}
+.theme-sample .ts-panel-title i { font-style: normal; color: var(--panel-close); }
+.theme-sample .ts-panel.tools { width: 62px; }
+.theme-sample .ts-tools { display: grid; grid-template-columns: repeat(2, 24px); gap: 2px; padding: 4px; }
+.theme-sample .ts-canvas {
+    flex: 1;
+    align-self: center;
+    height: 80%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.theme-sample .ts-canvas svg { width: 100%; height: 100%; display: block; }
+.theme-sample .ts-side { display: flex; flex-direction: column; gap: 6px; width: 140px; }
+.theme-sample .ts-list { background: var(--base); margin: 3px; border: 1px solid var(--border); }
+.theme-sample .ts-row { display: flex; align-items: center; gap: 4px; padding: 1px 3px; border: 1px solid transparent; }
+.theme-sample .ts-row.selected { background: var(--selection); border-color: var(--selection-border); }
+.theme-sample .ts-thumb { width: 14px; height: 11px; background: #fff; border: 1px solid var(--border); }
+.theme-sample .ts-controls { display: flex; flex-direction: column; gap: 3px; padding: 4px; font-size: 11px; }
+.theme-sample .ts-controls input[type="range"] { width: 100%; height: 12px; margin: 0; accent-color: var(--accent); }
+.theme-sample .ts-controls input[type="checkbox"] { margin: 0; accent-color: var(--accent); }
+.theme-sample .ts-controls select {
+    font: inherit;
+    padding: 0 2px;
+    background: var(--base);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+}
+.theme-sample .ts-buttons { display: flex; gap: 4px; }
+.theme-sample .ts-buttons button {
+    flex: 1;
+    font: inherit;
+    padding: 1px 4px;
+    background: var(--button);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: min(var(--sample-radius, 0px), 4px);
+}
+.theme-sample .ts-buttons button.default { border-color: var(--accent); }
+.theme-sample.classic .ts-buttons button, .theme-sample.classic .ts-panel {
+    border-color: #ffffff #404040 #404040 #ffffff;
+    border-radius: 0;
+}
+.theme-sample .ts-status {
+    padding: 2px 8px;
+    font-size: 11px;
+    background: var(--statusbar);
+    border-top: 1px solid var(--border);
+}
+
+/* 1.3.0: el icono y el nombre de la barra de título en el centro o a la derecha. */
+:root.fake-title.title-center .caption-title { justify-content: center; }
+:root.fake-title.title-right .caption-title { justify-content: flex-end; }
+
+/* 1.3.0: mantener pulsada una imagen reciente muestra una X para quitarla de la lista. */
+.welcome-recent-item {
+    position: relative;
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+}
+.welcome-recent-remove {
+    display: none;
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    background: #d13438;
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    z-index: 1;
+}
+.kaint-welcome.removing-recents .welcome-recent-remove { display: block; }
+.kaint-welcome.removing-recents .welcome-recent img { animation: recent-wiggle 0.28s ease-in-out infinite alternate; }
+@keyframes recent-wiggle { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+:root.no-animations .kaint-welcome.removing-recents .welcome-recent img { animation: none; }
+/* Los diálogos abiertos desde la bienvenida, encima de ella (antes quedaban detrás). */
+body:has(#kaint-welcome) > .backdrop { z-index: 6000; }
+
+/* 1.3.0: la ventana del botón de suavizado (aparece y desaparece con cada clic). */
+.choice-window {
+    position: fixed;
+    z-index: 800;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    background: var(--window, #f0f0f0);
+    color: var(--text, #000);
+    border: 1px solid var(--border, #999);
+    border-radius: var(--radius, 4px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+.choice-window-title { font-weight: bold; padding: 2px 4px 4px; }
+.choice-window .tbutton { display: flex; align-items: center; gap: 6px; justify-content: flex-start; width: 100%; }
+.choice-window .tbutton.checked { background: var(--selection, rgba(0, 120, 215, 0.2)); outline: 1px solid var(--selection-border, #0078d7); }
+
+/* Abrir un archivo comprimido: la lista de imágenes */
+.archive-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 320px;
+    min-width: 360px;
+    overflow: auto;
+    padding: 4px;
+    border: 1px solid var(--border);
+    background: var(--base);
+}
+
+.archive-pick {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.save-all-archive input[type="text"] {
+    flex: 1;
+    min-width: 120px;
+}
+
+/* Opciones de guardado del BMP: la paleta (arrastrar para ordenar) y el índice 0 (transparente) */
+.save-palette-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+}
+
+.palette .cell.first {
+    position: relative;
+}
+
+.palette .cell.first::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 6px;
+    height: 6px;
+    background: repeating-conic-gradient(#999 0 25%, #fff 0 50%) 0 0 / 3px 3px;
+}
+
+.save-config .pushbutton.checked {
+    outline: 2px solid var(--accent);
+}
+
+/* Barras de búsqueda (complemento de la sección Kaint de Explorar complementos). */
+.popup-menu .menu-search {
+    padding: 3px 6px;
+}
+
+.popup-menu .menu-search input,
+.quick-search input,
+.settings-search {
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 160px;
+    padding: 3px 6px;
+    background: var(--base);
+    color: inherit;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    font: inherit;
+}
+
+.quick-search {
+    display: flex;
+    align-items: center;
+    width: 220px;
+    margin-right: 6px;
+}
+
+.quick-search[hidden] {
+    display: none;
+}
+
+:root.phone .quick-search {
+    width: 140px;
+}
+
+.settings-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+}
+
+.settings-left .sections {
+    flex: 1;
+}
+
+.catalog-buttons {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.plugin-list .feature-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.plugin-list .feature-row .feature-configure {
+    padding: 0 2px;
+}
+
+/* Capas 3D: la fila en rojo (más clara u oscura según el tema; elegida, como la selección pero
+   roja) y la barra de arriba del lienzo (girar, mover, tamaño, textura, luz, renderizar). */
+.list .row.layer-3d {
+    border-radius: 3px;
+}
+
+.list .row.layer-3d:not(.selected) {
+    background: color-mix(in srgb, var(--panel) 84%, #e03434);
+    border-color: color-mix(in srgb, var(--panel) 55%, #c03030);
+}
+
+.list .row.layer-3d:not(.selected):hover {
+    background: color-mix(in srgb, var(--hover) 78%, #e03434);
+}
+
+.list .row.layer-3d.selected {
+    background: color-mix(in srgb, var(--selection) 55%, #e04848);
+    border-color: color-mix(in srgb, var(--selection-border) 40%, #b02828);
+}
+
+.layer3d-bar {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    border: 1px solid color-mix(in srgb, var(--panel) 60%, #e03434);
+    border-radius: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    max-width: calc(100% - 16px);
+    flex-wrap: wrap;
+    padding: 2px 6px;
+}
+
+.layer3d-bar[hidden] {
+    display: none;
+}
+
+.layer3d-bar .layer3d-title {
+    color: #d03030;
+    margin-right: 4px;
+}
+
+.layer3d-bar .tbutton {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.layer3d-bar .tbutton.checked {
+    background: var(--selection);
+    border-color: var(--selection-border);
+}
+
+.layer3d-bar .sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 2px 4px;
+    background: color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.layer3d-bar .layer3d-render {
+    font-weight: bold;
+}
+
+.layer3d-row {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+}
+
+.layer3d-row > div {
+    min-width: 260px;
+}
+
+.layer3d-reset {
+    padding: 1px 3px;
+}
+
+.layer3d-restore {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
 }

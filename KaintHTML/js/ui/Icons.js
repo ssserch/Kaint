@@ -1152,6 +1152,7 @@ const drawn = {
     pan: [20, drawPan], "pan-grab": [20, drawPanGrab],
     magneticlasso: [20, drawMagneticLasso], objectselection: [20, drawObjectSelection], remove: [20, drawRemoveTool],
     patch: [20, drawPatchTool], healingbrush: [20, drawHealingBrush], spothealing: [20, drawSpotHealing],
+    blurtool: [20, drawBlurTool], sharpentool: [20, drawSharpenTool], dodgetool: [20, drawDodgeTool], burntool: [20, drawBurnTool],
     "toolbar-cut": [16, drawCut], "toolbar-copy": [16, drawCopy], "toolbar-paste": [16, drawPaste],
     "toolbar-crop": [16, drawCrop], "toolbar-deselect": [16, drawDeselect],
 };
@@ -1281,6 +1282,74 @@ function drawRemoveTool(ctx) {
     ctx.restore();
     sparkle(ctx, 15.2, 4.6, 3.4, rgb(233, 182, 100), rgb(173, 135, 74));
     sparkle(ctx, 4, 4.4, 1.8, rgb(233, 182, 100), rgb(173, 135, 74));
+    puzzleBadge(ctx);
+}
+
+// Desenfocar, Enfocar, Sobreexponer y Subexponer (las de retoque de PhotoCraft; PdnIcons.cpp).
+function drawBlurTool(ctx) {
+    // Una gota de agua con un brillo.
+    ctx.beginPath();
+    ctx.moveTo(10, 2.2);
+    ctx.bezierCurveTo(12.8, 6.6, 15.8, 9.6, 15.8, 12.6);
+    ctx.bezierCurveTo(15.8, 16, 13.2, 18.2, 10, 18.2);
+    ctx.bezierCurveTo(6.8, 18.2, 4.2, 16, 4.2, 12.6);
+    ctx.bezierCurveTo(4.2, 9.6, 7.2, 6.6, 10, 2.2);
+    ctx.closePath();
+    fillStroke(ctx, rgb(128, 178, 232), rgb(46, 96, 160), 0.9);
+    ctx.beginPath();
+    ctx.arc(9, 13, 2.6, Math.PI * 0.75, Math.PI * 1.1);
+    ctx.strokeStyle = rgb(236, 246, 255);
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    puzzleBadge(ctx);
+}
+
+function drawSharpenTool(ctx) {
+    // Un triángulo afilado con su arista clara.
+    ctx.beginPath();
+    ctx.moveTo(10, 1.8);
+    ctx.lineTo(16.6, 17.6);
+    ctx.lineTo(3.4, 17.6);
+    ctx.closePath();
+    fillStroke(ctx, rgb(172, 180, 196), rgb(78, 84, 98), 0.9);
+    ctx.beginPath();
+    ctx.moveTo(10, 3.4);
+    ctx.lineTo(6, 15.8);
+    ctx.strokeStyle = rgb(244, 246, 250);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    puzzleBadge(ctx);
+}
+
+function drawDodgeTool(ctx) {
+    // Una paleta redonda con mango.
+    ctx.beginPath();
+    ctx.moveTo(12.6, 10.6);
+    ctx.lineTo(17.4, 18);
+    ctx.strokeStyle = rgb(90, 90, 96);
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(8.8, 8, 6.2, 0, Math.PI * 2);
+    fillStroke(ctx, rgb(250, 222, 120), rgb(70, 70, 76), 0.9);
+    ctx.beginPath();
+    ctx.arc(7.4, 6.6, 2, 0, Math.PI * 2);
+    ctx.fillStyle = rgb(255, 246, 206);
+    ctx.fill();
+    puzzleBadge(ctx);
+}
+
+function drawBurnTool(ctx) {
+    // Un círculo medio oscuro (la mano que tapa la luz).
+    ctx.beginPath();
+    ctx.arc(10, 10, 7.6, 0, Math.PI * 2);
+    fillStroke(ctx, rgb(214, 160, 112), rgb(60, 48, 40), 0.9);
+    ctx.beginPath();
+    ctx.arc(10, 10, 7.6, Math.PI / 2, Math.PI * 1.5);
+    ctx.closePath();
+    fillStroke(ctx, rgb(110, 72, 44), rgb(60, 48, 40), 0.9);
     puzzleBadge(ctx);
 }
 
@@ -1504,6 +1573,7 @@ const pdnToolCursors = {
     paintbucket: "paintbucket", gradient: "cross", paintbrush: "cross", eraser: "eraser", pencil: "pencil",
     colorpicker: "colorpicker", clonestamp: "clonestamp", recolor: "recolor", text: "text", linecurve: "cross", shapes: "cross",
     magneticlasso: "cross", objectselection: "rectselect", remove: "cross", patch: "cross", healingbrush: "cross", spothealing: "cross",
+    blurtool: "cross", sharpentool: "cross", dodgetool: "cross", burntool: "cross",
 };
 
 export function pdnCursors() {
@@ -1575,7 +1645,7 @@ const cursorTips = {
     paintbrush: [2.4, 18.4], eraser: [3.1, 14.8], pencil: [2, 18], colorpicker: [2.2, 17.8], clonestamp: [10, 17.2],
     recolor: [6, 14], linecurve: [3.4, 16.4], shapes: [1.6, 2.8],
     magneticlasso: [2.2, 17.6], objectselection: [2.5, 2.5], remove: [3.8, 16.2], patch: [5.6, 5.6], healingbrush: [9.6, 9.6],
-    spothealing: [6.4, 13.6],
+    spothealing: [6.4, 13.6], blurtool: [10, 12], sharpentool: [10, 2], dodgetool: [8.8, 8], burntool: [10, 10],
 };
 const kCursor = 20;
 

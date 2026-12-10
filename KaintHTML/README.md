@@ -102,13 +102,16 @@ own history and suggest it to the host, who accepts it. The protocol is describe
   modes) and Grow, Shrink and Feather Selection; **View** > Pixels, Inches and Centimeters for the
   rulers and the status bar.
 - **Files** like Kaint's: opens PNG, JPEG, WebP, GIF (animated GIFs as one layer per frame), BMP,
-  AVIF, ICO, CUR, TGA, TIFF, DDS, QOI, PCX, SGI, Farbfeld, Netpbm (PPM, PGM, PBM), PAM and SVG images
-  (and HEIC, JPEG XL, OpenEXR, JPEG 2000, Radiance HDR, PFM, Sun Raster, GIMP, PlayStation TIM and
+  AVIF, ICO, CUR, TGA, TIFF, DDS, QOI, PCX, SGI, Farbfeld, Netpbm (PPM, PGM, PBM), PAM, Sun Raster,
+  X Window Dump, Alias PIX, GIMP brushes and patterns, KISS CEL, MacPaint, X11 cursors, animated
+  Windows cursors, DCX, PostScript and EPS (the image inside), C source, C header, HTML table and
+  SVG images (and HEIC, JPEG XL, OpenEXR, JPEG 2000, Radiance HDR, PFM, GIMP, PlayStation TIM and
   macOS icons with magick-wasm), **OpenRaster (.ora)**, **Paint.NET (.pdn)** and
   **Photoshop (.psd, and .psb large documents)** with their layers; saves **Paint.NET (.pdn)**,
   OpenRaster and **Photoshop (.psd and .psb)** with their layers, PNG, JPEG, WebP, DDS, TIFF, GIF
   (animated, with Kaint's advanced options: reverse, back and forth, faster or slower...), BMP, TGA,
-  ICO, CUR, QOI, PCX, SGI, Farbfeld, Netpbm (PPM) and PAM, plus AVIF when the browser
+  ICO, CUR, QOI, PCX, SGI, Farbfeld, Netpbm (PPM), PAM, the formats above from Sun Raster to DCX,
+  DICOM, PostScript, EPS, C source, C header and HTML table, plus AVIF when the browser
   can encode it. Animated GIFs open as layers or
   as separate images, and save from the layers or from the open images you pick. **File > GIF
   Editor** shows any image as a simple video-editor-style timeline (media library with the open
@@ -177,7 +180,7 @@ own history and suggest it to the host, who accepts it. The protocol is describe
   a Web Worker (Esc cancels them). Their algorithms are PhotoCraft's, by the ArtCraft Team and the
   PhotoCraft contributors (MIT, `licenses/PhotoCraft-LICENSE.txt`).
 - **Formats Kaint opens on its own**: JPEG XR (with jpegxr by Brion Vibber, on Microsoft's jxrlib)
-  and HEIC, JPEG XL, AVIF, OpenEXR, JPEG 2000, Radiance HDR, PFM, Sun Raster, GIMP (.xcf),
+  and HEIC, JPEG XL, AVIF, OpenEXR, JPEG 2000, Radiance HDR, PFM, GIMP (.xcf),
   PlayStation TIM and macOS icons where the browser can't (with magick-wasm by Dirk Lemstra),
   loaded only when such a file is opened.
 

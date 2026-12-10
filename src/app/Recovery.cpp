@@ -1,5 +1,6 @@
 #include "app/Recovery.h"
 
+#include "app/tools/TextTool.h"
 #include "core/Document.h"
 #include "core/Ora.h"
 
@@ -119,6 +120,7 @@ void save(const QList<Document*>& docs)
         if (doc->property("kaintRecoveryStamp").toString() == stamp && QFile::exists(base + QStringLiteral(".ora")))
             continue;
         doc->setProperty("kaintRecoveryStamp", stamp);
+        TextTool::storeTexts(doc);
         jobs.push_back({doc->snapshot(), base,
                         QJsonDocument(QJsonObject{{QStringLiteral("path"), doc->filePath()},
                                                   {QStringLiteral("name"), doc->displayName()}})

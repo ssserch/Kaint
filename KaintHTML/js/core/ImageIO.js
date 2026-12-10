@@ -3,10 +3,12 @@
 // src/core/Ora.cpp y Psd.cpp de Kaint.
 import { decodeJxr, decodeWithMagick } from "./ExternalCodecs.js";
 import { Document, Layer } from "./Document.js";
-import { context, createCanvas, OraNames } from "./Raster.js";
+import { context, createCanvas, drawBlended, OraNames } from "./Raster.js";
 import { unzip, zip } from "./Zip.js";
 import { clipFromJson, clipToJson } from "./Audio.js";
 import * as Codecs from "./Codecs.js";
+import * as More from "./MoreFormats.js";
+import * as Gimp from "./GimpFormats.js";
 import * as Motion from "./Motion.js";
 import { iccFromImage, isSrgb, readIcc } from "./ColorProfiles.js";
 import { canvasEncodes, defaultSaveOptions, encodeAnimation, encodeImage, prepare } from "./Encode.js";
@@ -35,7 +37,49 @@ export const SaveFormats = [
     { ext: "pcx", mime: "image/x-pcx", name: "PCX (Paintbrush)" },
     { ext: "sgi", mime: "image/sgi", name: "SGI (Silicon Graphics)", aliases: ["rgb", "rgba", "bw"] },
     { ext: "ff", mime: "image/x-farbfeld", name: "Farbfeld" },
+    { ext: "dpx", mime: "image/x-dpx", name: "DPX (cine digital)" },
+    { ext: "cin", mime: "image/x-cineon", name: "Cineon" },
+    { ext: "fits", mime: "image/fits", name: "FITS (astronomía)", aliases: ["fit", "fts"] },
+    { ext: "pfm", mime: "image/x-portable-floatmap", name: "PFM" },
+    { ext: "hdr", mime: "image/vnd.radiance", name: "Radiance HDR" },
+    { ext: "iff", mime: "image/x-ilbm", name: "Amiga IFF", aliases: ["ilbm", "lbm"] },
+    { ext: "pdf", mime: "application/pdf", name: "PDF" },
+    // Los de los complementos de GIMP (GimpFormats.js).
+    { ext: "ras", mime: "image/x-sun-raster", name: "Sun Raster", aliases: ["sun", "im1", "im8", "im24", "im32", "rs"] },
+    { ext: "xwd", mime: "image/x-xwindowdump", name: "X Window Dump" },
+    { ext: "pix", mime: "image/x-alias-pix", name: "Alias PIX", aliases: ["matte", "mask", "alpha", "als"] },
+    { ext: "gbr", mime: "image/x-gimp-gbr", name: "Pincel de GIMP" },
+    { ext: "pat", mime: "image/x-gimp-pat", name: "Patrón de GIMP" },
+    { ext: "cel", mime: "image/x-kiss-cel", name: "KISS CEL" },
+    { ext: "mac", mime: "image/x-macpaint", name: "MacPaint", aliases: ["pntg"] },
+    { ext: "xmc", mime: "image/x-xcursor", name: "Cursor de X11" },
+    { ext: "dcx", mime: "image/x-dcx", name: "DCX (PCX de varias páginas)" },
+    { ext: "ani", mime: "application/x-navi-animation", name: "Cursor animado de Windows" },
+    { ext: "dcm", mime: "application/dicom", name: "DICOM (imagen médica)" },
+    { ext: "ps", mime: "application/postscript", name: "PostScript" },
+    { ext: "eps", mime: "application/postscript", name: "PostScript encapsulado" },
+    { ext: "c", mime: "text/x-csrc", name: "Código fuente C" },
+    { ext: "h", mime: "text/x-chdr", name: "Cabecera C" },
+    { ext: "html", mime: "text/html", name: "Tabla HTML", aliases: ["htm"] },
 ];
+
+// Los de los complementos de GIMP que se abren (una imagen; varias, como capas).
+const GimpDecoders = {
+    ras: Gimp.decodeSunRaster, sun: Gimp.decodeSunRaster, im1: Gimp.decodeSunRaster, im8: Gimp.decodeSunRaster, im24: Gimp.decodeSunRaster,
+    im32: Gimp.decodeSunRaster, rs: Gimp.decodeSunRaster, xwd: Gimp.decodeXwd, pix: Gimp.decodeAliasPix, matte: Gimp.decodeAliasPix,
+    mask: Gimp.decodeAliasPix, alpha: Gimp.decodeAliasPix, als: Gimp.decodeAliasPix, gbr: Gimp.decodeGimpBrush, pat: Gimp.decodeGimpPattern,
+    cel: Gimp.decodeKissCel, mac: Gimp.decodeMacPaint, pntg: Gimp.decodeMacPaint, c: Gimp.decodeCSource, h: Gimp.decodeCHeader,
+    html: Gimp.decodeHtmlTable, htm: Gimp.decodeHtmlTable, ps: Gimp.decodePostScript, eps: Gimp.decodePostScript,
+    epsf: Gimp.decodePostScript, epsi: Gimp.decodePostScript,
+};
+const GimpMulti = { xmc: Gimp.decodeXCursor, ani: Gimp.decodeAni, dcx: Gimp.decodeDcx };
+
+// Los que lee Kaint (MoreFormats.js): DPX, Cineon, FITS, PFM, HDR, IFF y DICOM.
+const MoreDecoders = {
+    dpx: More.decodeDpx, cin: More.decodeCineon, fits: More.decodeFits, fit: More.decodeFits, fts: More.decodeFits,
+    pfm: More.decodePfm, hdr: More.decodeHdr, iff: More.decodeIff, ilbm: More.decodeIff, lbm: More.decodeIff,
+    dcm: More.decodeDicom, dicom: More.decodeDicom, dc3: More.decodeDicom,
+};
 
 // AVIF (y JPEG XL), si el navegador sabe codificarlos (Chrome, por ahora, no): se miran al cargar.
 const browserFormats = [
@@ -48,11 +92,16 @@ for (const f of browserFormats)
 // Lo que se puede abrir (además de lo que entienda el navegador). HEIC y JPEG XL, solo si el
 // navegador los entiende (Safari).
 export const OpenAccept = "image/*,.jxr,.wdp,.hdp,.wmp,.ora,.pdn,.psd,.psb,.tga,.tif,.tiff,.dds,.ico,.cur,.qoi,.ppm,.pgm,.pbm,.pnm,.pam,.pcx,.sgi,.rgb,.rgba,.bw,.ff," +
-    ".exif,.dib,.rle,.heic,.heif,.jxl,.svg,.svgz,.hdr,.exr,.jp2,.j2k,.jpf,.pfm,.ras,.sun,.xcf,.tim,.icns";
+    ".exif,.dib,.rle,.heic,.heif,.jxl,.svg,.svgz,.hdr,.exr,.jp2,.j2k,.jpf,.pfm,.ras,.sun,.xcf,.tim,.icns,.zip,.tar,.gz,.tgz," +
+    ".dpx,.cin,.fits,.fit,.fts,.iff,.ilbm,.lbm,.dcm,.dicom,.dc3,.im1,.im8,.im24,.im32,.rs,.xwd,.pix,.matte,.mask,.alpha,.als,.gbr,.pat,.cel," +
+    ".mac,.pntg,.xmc,.dcx,.ani,.ps,.eps,.epsf,.epsi,.c,.h,.html,.htm";
 export const OpenExtensions = [".jxr", ".wdp", ".hdp", ".wmp", ".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".exif", ".webp", ".gif", ".bmp", ".dib", ".rle", ".avif", ".heic",
                                ".heif", ".jxl", ".ico", ".cur", ".ora", ".pdn", ".psd", ".psb", ".tga", ".tif", ".tiff", ".dds", ".qoi", ".ppm", ".pgm",
                                ".pbm", ".pnm", ".pam", ".pcx", ".sgi", ".rgb", ".rgba", ".bw", ".ff", ".svg", ".svgz", ".hdr", ".exr", ".jp2", ".j2k",
-                               ".jpf", ".pfm", ".ras", ".sun", ".xcf", ".tim", ".icns"];
+                               ".jpf", ".pfm", ".ras", ".sun", ".xcf", ".tim", ".icns", ".dpx", ".cin", ".fits", ".fit", ".fts", ".iff",
+                               ".ilbm", ".lbm", ".dcm", ".dicom", ".dc3", ".im1", ".im8", ".im24", ".im32", ".rs", ".xwd", ".pix", ".matte",
+                               ".mask", ".alpha", ".als", ".gbr", ".pat", ".cel", ".mac", ".pntg", ".xmc", ".dcx", ".ani",
+                               ".ps", ".eps", ".epsf", ".epsi", ".c", ".h", ".html", ".htm"];
 
 // Los que abre ImageMagick (magick-wasm) cuando el navegador no puede.
 const MagickExtensions = ["hdr", "exr", "jp2", "j2k", "jpf", "pfm", "ras", "sun", "xcf", "tim", "icns"];
@@ -161,6 +210,48 @@ export async function openFile(file) {
     } else if (["jxr", "wdp", "hdp", "wmp"].includes(ext) || (head[0] === 0x49 && head[1] === 0x49 && head[2] === 0xbc)) {
         // JPEG XR (ExternalCodecs.js, se carga solo ahora).
         const image = await decodeJxr(new Uint8Array(await file.arrayBuffer()));
+        doc = documentFrom(image.width, image.height, name, [{ name: tr("Fondo"), data: image.data }]);
+    } else if (GimpMulti[ext]) {
+        // Cursor de X11, cursor animado y DCX: cada imagen, una capa (los fotogramas con su duración en
+        // el nombre, como un GIF; las páginas, «Página 1»..., la primera arriba), arriba a la izquierda.
+        const images = await GimpMulti[ext](new Uint8Array(await file.arrayBuffer()));
+        const width = Math.max(...images.map((i) => i.width)), height = Math.max(...images.map((i) => i.height));
+        const layers = images.map((img, i) => {
+            const data = new Uint8ClampedArray(width * height * 4);
+            for (let y = 0; y < img.height; ++y)
+                data.set(img.data.subarray(y * img.width * 4, (y + 1) * img.width * 4), y * width * 4);
+            return { name: images.length === 1 ? tr("Fondo") : ext === "dcx" ? tr("Página %1", i + 1) : Codecs.nameWithDelay(tr("Fotograma %1", i + 1), img.delay ?? 100), data };
+        });
+        if (ext === "dcx")
+            layers.reverse();
+        doc = documentFrom(width, height, name, layers);
+        doc.active = ext === "dcx" ? layers.length - 1 : 0;
+    } else if (GimpDecoders[ext]) {
+        // Los de los complementos de GIMP (GimpFormats.js); Sun Raster, si no puede, con ImageMagick.
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let image;
+        try {
+            image = GimpDecoders[ext](bytes);
+        } catch (e) {
+            if (!MagickExtensions.includes(ext))
+                throw e;
+            image = await decodeWithMagick(bytes, null);
+        }
+        doc = documentFrom(image.width, image.height, name, [{ name: tr("Fondo"), data: image.data }]);
+        if (image.dpi)
+            doc.dpi = image.dpi;
+    } else if (MoreDecoders[ext] || magic === "SDPX" || magic === "XPDS") {
+        // DPX, Cineon, FITS, PFM, HDR, IFF y DICOM: los lee Kaint (MoreFormats.js); HDR y PFM, si
+        // no puede, ImageMagick.
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let image;
+        try {
+            image = await (MoreDecoders[ext] || More.decodeDpx)(bytes);
+        } catch (e) {
+            if (!MagickExtensions.includes(ext))
+                throw e;
+            image = await decodeWithMagick(bytes, null);
+        }
         doc = documentFrom(image.width, image.height, name, [{ name: tr("Fondo"), data: image.data }]);
     } else if (["pcx", "sgi", "rgb", "rgba", "bw", "ff", "pam"].includes(ext) || magic === "farb" || magic.startsWith("P7")) {
         // PCX, SGI, Farbfeld y PAM: los lee Kaint (Codecs.js).
@@ -291,12 +382,23 @@ async function openOra(file) {
         layer.opacity = Math.round(parseFloat(node.getAttribute("opacity") ?? "1") * 255);
         layer.blend = blendFromOra[node.getAttribute("composite-op")] || "normal";
         layer.alphaLock = node.getAttribute("kaint-alpha-lock") === "true";
+        layer.editableTexts = node.getAttribute("kaint-texts") || "";
         layer.track = Math.max(0, Math.min(63, parseInt(node.getAttribute("kaint-gif-track") || "0", 10) || 0));
         layer.gap = Math.max(0, parseInt(node.getAttribute("kaint-gif-gap") || "0", 10) || 0);
         try {
             const motion = node.getAttribute("kaint-motion");
             if (motion)
                 layer.motion = JSON.parse(motion);
+        } catch {}
+        // Editor de GIF: el texto que dibuja la capa (para volver a escribirlo), como en Kaint.
+        try {
+            const t = JSON.parse(node.getAttribute("kaint-gif-text") || "null");
+            if (t && typeof t.text === "string") {
+                const c = String(t.color || "#ffffff");
+                layer.gifText = { text: t.text, family: String(t.family || ""), size: Math.max(4, Math.min(2000, Number(t.size) || 32)),
+                                  color: /^#[0-9a-f]{8}$/i.test(c) ? `#${c.slice(3)}` : /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff",
+                                  bold: t.bold !== false, outline: t.outline !== false };
+            }
         } catch {}
         doc.layers.push(layer);
     }
@@ -349,10 +451,10 @@ function trackFrames(doc, defaultDelay, withHidden) {
     for (let c = 0; c + 1 < times.length; c++) {
         const t = times[c], canvas = createCanvas(doc.width, doc.height), ctx = context(canvas);
         const shown = spans.filter((s) => t >= s.start && t < s.end);
-        for (const s of shown) {
-            ctx.globalAlpha = s.layer.opacity / 255;
-            ctx.drawImage(s.layer.motion && !Motion.isEmpty(s.layer.motion) ? Motion.render(s.layer.canvas, Motion.sample(s.layer.motion, t - s.start)) : s.layer.canvas, 0, 0);
-        }
+        // (Con la opacidad y el modo de fusión de cada clip.)
+        for (const s of shown)
+            drawBlended(ctx, s.layer.motion && !Motion.isEmpty(s.layer.motion) ? Motion.render(s.layer.canvas, Motion.sample(s.layer.motion, t - s.start)) : s.layer.canvas,
+                        s.layer.blend || "normal", s.layer.opacity);
         // Los que no cambian respecto al anterior se juntan (dura más).
         const key = shown.map((s) => `${s.layer.id}:${s.layer.motion && Motion.isAnimated(s.layer.motion) ? t - s.start : ""}`).join("|");
         if (frames.length && key === lastKey) {
@@ -417,6 +519,15 @@ export async function encode(doc, format, options = defaultSaveOptions(), frames
             return new Blob([format.ext === "cur" ? Codecs.icoToCur(ico) : ico], { type: format.mime });
         }
     }
+    // Cursores animados (cada capa, un fotograma, como en el GIF) y DCX (cada capa visible, una
+    // página, de arriba abajo).
+    if (["xmc", "ani", "dcx"].includes(format.ext) && doc.layers.length > 1) {
+        const pixels = (l) => ({ width: doc.width, height: doc.height, data: l.ctx.getImageData(0, 0, doc.width, doc.height).data });
+        const bytes = format.ext === "dcx" ? Gimp.encodeDcx(doc.layers.filter((l) => l.visible).reverse().map(pixels))
+                    : format.ext === "xmc" ? Gimp.encodeXCursor(animationFrames(doc, options.frameDelay, options.gifHiddenLayers))
+                    : await Gimp.encodeAni(animationFrames(doc, options.frameDelay, options.gifHiddenLayers));
+        return new Blob([bytes], { type: format.mime });
+    }
     let bytes;
     if (frames?.length)
         bytes = encodeAnimation(frames, options);
@@ -424,7 +535,7 @@ export async function encode(doc, format, options = defaultSaveOptions(), frames
         bytes = encodeAnimation(animationFrames(doc, options.frameDelay, options.gifHiddenLayers), options);
     else
         bytes = await encodeImage(prepare(flattenedImage(doc), format.ext, options), format.ext, options,
-                                  { dpi: doc.dpi, icc: embeddedProfile(doc), text: doc.pngText || null });
+                                  { dpi: doc.dpi, icc: embeddedProfile(doc), text: doc.pngText || null, name: baseName(doc.fileName || doc.name || "image") });
     return new Blob([bytes], { type: format.mime });
 }
 
@@ -470,7 +581,12 @@ async function encodePdnFile(doc) {
     return new Blob([bytes], { type: "application/octet-stream" });
 }
 
+// Antes de guardar un OpenRaster (también la copia de recuperación): la herramienta Texto pone en cada
+// capa sus textos editables (App.js lo conecta con TextTool.storeTexts).
+export const OraHooks = { beforeSave: null };
+
 async function encodeOra(doc) {
+    await OraHooks.beforeSave?.(doc);
     const enc = new TextEncoder();
     const bytes = async (blob) => new Uint8Array(await blob.arrayBuffer());
     const entries = [{ name: "mimetype", data: enc.encode("image/openraster") }];
@@ -485,7 +601,9 @@ async function encodeOra(doc) {
                (layer.alphaLock ? ` kaint-alpha-lock="true"` : "") +
                (layer.track > 0 ? ` kaint-gif-track="${layer.track}"` : "") +
                (layer.gap > 0 ? ` kaint-gif-gap="${layer.gap}"` : "") +
-               (layer.motion ? ` kaint-motion="${escape(JSON.stringify(layer.motion))}"` : "") + `/>\n`;
+               (layer.gifText ? ` kaint-gif-text="${escape(JSON.stringify(layer.gifText))}"` : "") +
+               (layer.motion ? ` kaint-motion="${escape(JSON.stringify(layer.motion))}"` : "") +
+               (layer.editableTexts ? ` kaint-texts="${escape(layer.editableTexts)}"` : "") + `/>\n`;
     }
     xml += " </stack>\n</image>\n";
     entries.push({ name: "stack.xml", data: enc.encode(xml) });

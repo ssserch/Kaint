@@ -807,6 +807,56 @@ ToolOptionsEditor::ToolOptionsEditor(ToolSettingsModel* model, QWidget* parent)
     m_spotType->onChosen = [update](int v) { update([v](ToolSettings& s) { s.spotType = v; }); };
     add(QStringLiteral("spotType"), Tool::OptSpotType, Brush, {label(tr("Tipo:")), m_spotType});
 
+    // Sobreexponer y Subexponer (PhotoCraft): rango, exposición y proteger tonos.
+    m_toneRange = new ChoiceButton(tr("Rango"), parent);
+    m_toneRange->addChoice(Icons::tool(QStringLiteral("burntool"), Icons::theme({"brightness-low"})), tr("Sombras"), 0,
+                           tr("Cambian sobre todo las zonas oscuras."));
+    m_toneRange->addChoice(Icons::tool(QStringLiteral("dodgetool"), Icons::theme({"brightness-high"})), tr("Medios tonos"), 1,
+                           tr("Cambian sobre todo los tonos intermedios; el negro y el blanco se quedan igual."));
+    m_toneRange->addChoice(Icons::tool(QStringLiteral("dodgetool"), Icons::theme({"brightness-high"})), tr("Iluminaciones"), 2,
+                           tr("Cambian sobre todo las zonas claras."));
+    m_toneRange->setShowText(true);
+    m_toneRange->onChosen = [update](int v) { update([v](ToolSettings& s) { s.toneRange = v; }); };
+    add(QStringLiteral("toneRange"), Tool::OptToneRange, Brush, {label(tr("Rango:")), m_toneRange});
+
+    m_exposure = new BarSlider(1, 100, QStringLiteral("%"), parent);
+    m_exposure->setToolTip(tr("Cuánto aclara u oscurece cada trazo"));
+    connect(m_exposure, &BarSlider::valueChanged, this, [update](int v) { update([v](ToolSettings& s) { s.exposure = v; }); });
+    add(QStringLiteral("exposure"), Tool::OptExposure, Brush,
+        {label(tr("Exposición:")), steppers(m_exposure, [this](int dir) { m_exposure->setValue(m_exposure->value() + dir); })});
+
+    auto toggle = [parent](const QString& text, const QString& tip, std::initializer_list<const char*> icons) {
+        auto* b = new QToolButton(parent);
+        b->setIcon(Icons::theme(icons));
+        b->setText(text);
+        b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        b->setToolTip(tip);
+        b->setCheckable(true);
+        b->setAutoRaise(true);
+        return b;
+    };
+    m_protectTones = toggle(tr("Proteger tonos"),
+                            tr("Se aclara u oscurece sin cambiar el tono ni la saturación de los colores"),
+                            {"color-management", "preferences-desktop-color"});
+    connect(m_protectTones, &QToolButton::toggled, this, [update](bool on) { update([on](ToolSettings& s) { s.protectTones = on; }); });
+    add(QStringLiteral("protectTones"), Tool::OptProtectTones, Brush, {m_protectTones});
+
+    // Desenfocar y Enfocar (PhotoCraft): intensidad y, en Enfocar, proteger detalles.
+    m_retouchStrength = new BarSlider(1, 100, QStringLiteral("%"), parent);
+    m_retouchStrength->setToolTip(tr("Cuánto desenfoca o enfoca cada trazo"));
+    connect(m_retouchStrength, &BarSlider::valueChanged, this,
+            [update](int v) { update([v](ToolSettings& s) { s.retouchStrength = v; }); });
+    add(QStringLiteral("retouchStrength"), Tool::OptRetouchStrength, Brush,
+        {label(tr("Intensidad:")), steppers(m_retouchStrength, [this](int dir) {
+             m_retouchStrength->setValue(m_retouchStrength->value() + dir);
+         })});
+
+    m_protectDetail = toggle(tr("Proteger detalles"),
+                             tr("Enfoca con suavidad: los bordes se marcan sin halos ni ruido"),
+                             {"view-preview", "zoom-in"});
+    connect(m_protectDetail, &QToolButton::toggled, this, [update](bool on) { update([on](ToolSettings& s) { s.protectDetail = on; }); });
+    add(QStringLiteral("protectDetail"), Tool::OptProtectDetail, Brush, {m_protectDetail});
+
     // Tomar de la capa o de la imagen (Quitar, Parche, los pinceles correctores, Selección de objetos).
     m_retouchSampling = new ChoiceButton(tr("Toma de muestras"), parent);
     m_retouchSampling->addChoice(Icons::theme({"sample-image", "image-x-generic"}), tr("Imagen"), 1);
@@ -900,6 +950,13 @@ ToolOptionsEditor::ToolOptionsEditor(ToolSettingsModel* model, QWidget* parent)
     sync();
 }
 
+void ToolOptionsEditor::setAntialiasPopup(int style)
+{
+    m_antialias->setPopupStyle(style == 1   ? ChoiceButton::PopupStyle::Menu
+                               : style == 2 ? ChoiceButton::PopupStyle::Toggle
+                                            : ChoiceButton::PopupStyle::Window);
+}
+
 void ToolOptionsEditor::sync()
 {
     const ToolSettings& s = m_model->tools();
@@ -990,6 +1047,14 @@ void ToolOptionsEditor::sync()
     m_patchSource->setCurrent(s.patchDestination ? 1 : 0);
     m_healAligned->setCurrent(s.healAligned ? 1 : 0);
     m_spotType->setCurrent(s.spotType);
+    m_toneRange->setCurrent(s.toneRange);
+    {
+        const QSignalBlocker b1(m_exposure), b2(m_protectTones), b3(m_retouchStrength), b4(m_protectDetail);
+        m_exposure->setValue(s.exposure);
+        m_protectTones->setChecked(s.protectTones);
+        m_retouchStrength->setValue(s.retouchStrength);
+        m_protectDetail->setChecked(s.protectDetail);
+    }
     if (!s.fontFamily.isEmpty() && m_font->currentFont().family() != s.fontFamily && !m_font->isEditingName()) {
         const QSignalBlocker b(m_font);
         m_font->setCurrentFont(QFont(s.fontFamily));
@@ -1037,6 +1102,10 @@ QStringList ToolOptionsBar::order(ToolId id)
     case ToolId::HealingBrush:
         return list("size hardness spacing | healAligned | retouchSampling | smoothing pressure aa blend selQuality");
     case ToolId::SpotHealing: return list("size hardness spacing | spotType | retouchSampling | smoothing pressure aa selQuality");
+    case ToolId::Blur: return list("size hardness spacing | retouchStrength | smoothing pressure aa selQuality");
+    case ToolId::Sharpen: return list("size hardness spacing | retouchStrength protectDetail | smoothing pressure aa selQuality");
+    case ToolId::Dodge:
+    case ToolId::Burn: return list("size hardness spacing | toneRange exposure protectTones | smoothing pressure aa selQuality");
     default: break;
     }
     return {};
@@ -1111,6 +1180,11 @@ ToolOptionsBar::ToolOptionsBar(ToolManager* manager, QWidget* parent)
     connect(AppState::instance(), &AppState::toolSettingsChanged, this, &ToolOptionsBar::updateDependent);
     if (manager->current())
         onToolChanged(manager->current());
+}
+
+void ToolOptionsBar::setAntialiasPopup(int style)
+{
+    m_editor->setAntialiasPopup(style);
 }
 
 void ToolOptionsBar::fitHeight()

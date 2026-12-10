@@ -3,6 +3,10 @@
 #include "app/Theme.h"
 
 #include <QActionGroup>
+#include <QFrame>
+#include <QLabel>
+#include <QScreen>
+#include <QVBoxLayout>
 #include <QCursor>
 #include <QMenu>
 #include <QMouseEvent>
@@ -360,6 +364,105 @@ ChoiceButton::ChoiceButton(const QString& toolTip, QWidget* parent)
         for (QWidget* w : m_menu->findChildren<QWidget*>(Qt::FindDirectChildrenOnly))
             w->update();
     });
+    // Con la ventana o al alternar (sin el menú en todo el botón), el clic llega aquí.
+    connect(this, &QToolButton::clicked, this, [this] {
+        if (m_style == PopupStyle::Window) {
+            toggleWindow();
+        } else if (m_style == PopupStyle::Toggle) {
+            QList<int> choices;
+            for (const Item& item : std::as_const(m_items))
+                if (!item.section)
+                    choices << item.data;
+            if (choices.isEmpty())
+                return;
+            const int i = choices.indexOf(m_current);
+            choose(choices[(i + 1) % choices.size()]);
+        }
+    });
+}
+
+void ChoiceButton::setPopupStyle(PopupStyle style)
+{
+    if (style == m_style)
+        return;
+    m_style = style;
+    if (m_window)
+        m_window->hide();
+    if (style == PopupStyle::Window) {
+        setMenu(nullptr);
+        setPopupMode(QToolButton::DelayedPopup);
+    } else {
+        setMenu(m_menu);
+        setPopupMode(style == PopupStyle::Toggle ? QToolButton::MenuButtonPopup : QToolButton::InstantPopup);
+    }
+}
+
+void ChoiceButton::hideEvent(QHideEvent* e)
+{
+    // Con otra herramienta (el botón se esconde), la ventana también.
+    if (m_window)
+        m_window->hide();
+    QToolButton::hideEvent(e);
+}
+
+void ChoiceButton::toggleWindow()
+{
+    if (m_window && m_window->isVisible()) {
+        m_window->hide();
+        return;
+    }
+    if (!m_window) {
+        m_window = new QFrame(this, Qt::Tool | Qt::FramelessWindowHint);
+        m_window->setFrameShape(QFrame::StyledPanel);
+        m_window->setFrameShadow(QFrame::Raised);
+        m_window->setAutoFillBackground(true);
+        auto* layout = new QVBoxLayout(m_window);
+        layout->setContentsMargins(6, 6, 6, 6);
+        layout->setSpacing(2);
+    }
+    // Las opciones de ahora (pueden cambiar), cada una con su icono y su nombre; la elegida, marcada.
+    auto* layout = static_cast<QVBoxLayout*>(m_window->layout());
+    while (QLayoutItem* old = layout->takeAt(0)) {
+        delete old->widget();
+        delete old;
+    }
+    auto* title = new QLabel(m_tip, m_window);
+    QFont bold = title->font();
+    bold.setBold(true);
+    title->setFont(bold);
+    layout->addWidget(title);
+    for (const Item& item : std::as_const(m_items)) {
+        if (item.section) {
+            layout->addWidget(new QLabel(item.text, m_window));
+            continue;
+        }
+        auto* b = new QToolButton(m_window);
+        b->setIcon(item.icon);
+        b->setText(item.text);
+        b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        b->setAutoRaise(true);
+        b->setCheckable(true);
+        b->setChecked(item.data == m_current);
+        b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        b->setProperty("choiceData", item.data);
+        connect(b, &QToolButton::clicked, this, [this, data = item.data] {
+            choose(data);
+            for (QToolButton* other : m_window->findChildren<QToolButton*>())
+                other->setChecked(other->property("choiceData").toInt() == data);
+        });
+        layout->addWidget(b);
+    }
+    m_window->adjustSize();
+    QPoint pos = mapToGlobal(QPoint(0, height()));
+    if (const QScreen* screen = this->screen()) {
+        const QRect area = screen->availableGeometry();
+        pos.setX(std::clamp(pos.x(), area.left(), std::max(area.left(), area.right() - m_window->width())));
+        if (pos.y() + m_window->height() > area.bottom())
+            pos.setY(mapToGlobal(QPoint(0, 0)).y() - m_window->height());
+    }
+    m_window->move(pos);
+    m_window->show();
+    m_window->raise();
 }
 
 void ChoiceButton::addChoice(const QIcon& icon, const QString& text, int data, const QString& description)
@@ -459,6 +562,9 @@ void ChoiceButton::setCurrent(int data)
 {
     m_current = data;
     refresh();
+    if (m_window)
+        for (QToolButton* b : m_window->findChildren<QToolButton*>())
+            b->setChecked(b->property("choiceData").toInt() == data);
 }
 
 void ChoiceButton::setShowText(bool on)

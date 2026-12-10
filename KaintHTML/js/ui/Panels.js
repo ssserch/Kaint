@@ -1,7 +1,8 @@
 // Ventanas flotantes (src/app/Workspace.cpp y panels/): Herramientas, Historial, Capas y Colores.
 // Se anclan a una esquina del área de trabajo, se arrastran por la cabecera, cambian de tamaño
 // por los bordes y se vuelven translúcidas sin el puntero encima.
-import { AppState, defaultPalette, parsePalette, rainbowPalette, samePalette, serializePalette, smallPalette } from "../AppState.js";
+import { AppState, defaultPalette, rainbowPalette, samePalette, smallPalette } from "../AppState.js";
+import { decodePalette, encodePalette, PaletteAccept, PaletteFormats } from "../core/PaletteFiles.js";
 import { hsvToRgb, hex, parseHex, rgbToHsv, thumbnail } from "../core/Raster.js";
 import { kRuler } from "./Canvas.js";
 import { el, promptText } from "./Dialogs.js";
@@ -395,7 +396,7 @@ export function toolsPanel(app) {
     const grid = el("div", { className: "tools-grid" });
     const buttons = new Map();
     for (const tool of app.tools.tools) {
-        const b = el("button", { className: "tbutton", title: `${tool.name} (${tool.letter})` }, [icon(tool.icon, 22)]);
+        const b = el("button", { className: "tbutton", title: tool.letter ? `${tool.name} (${tool.letter})` : tool.name }, [icon(tool.icon, 22)]);
         b.addEventListener("click", () => app.tools.select(tool.id));
         buttons.set(tool.id, b);
     }
@@ -426,6 +427,10 @@ export function toolsPanel(app) {
     const sync = () => buttons.forEach((b, id) => b.classList.toggle("checked", app.tools.current?.id === id));
     app.tools.addEventListener("changed", sync);
     sync();
+    // Con una capa 3D, las que no sirven para ella, en gris (la que estaba elegida se queda).
+    const blocked = () => buttons.forEach((b, id) => (b.disabled = app.tools.isBlocked(app.tools.find(id))));
+    app.tools.addEventListener("blocked", blocked);
+    blocked();
     // Lado de los botones (30 px; 24 con el aspecto de Paint.NET) y su separación.
     const gap = 1, cell = () => grid.firstElementChild?.offsetWidth || 30;
     let columns = 2;
@@ -545,10 +550,15 @@ export function historyPanel(app, filter = "image") {
                       [icon("collab", 16)]);
     collab.addEventListener("click", () => app.collab?.historyDialog());
     buttons.append(el("span", { style: { flex: "1" } }), collab);
-    const syncCollab = () => (collab.hidden = !app.collab?.active);
+    // Solo con la imagen de la sesión delante (antes seguía al pasar a otra imagen).
+    const syncCollab = () => {
+        const c = app.collab;
+        collab.hidden = !c?.active || !(!c.session?.doc || c.isSessionDocument(app.doc));
+    };
     // El controlador de la colaboración se crea después de los paneles.
     queueMicrotask(() => {
         app.collab?.addEventListener("changed", syncCollab);
+        app.addEventListener("document", syncCollab);
         syncCollab();
     });
     return el("div", { style: { display: "flex", flexDirection: "column", flex: "1", minHeight: "0" } }, [list, buttons]);
@@ -569,8 +579,12 @@ export function layersPanel(app, actionIds) {
             // La capa que se soltó: se desliza desde donde se soltó hasta su sitio (las demás ya están).
             before = glideFrom;
         } else if (doc && doc === lastDoc) {
-            for (const row of list.querySelectorAll(".row"))
-                before.set(row.dataset.key, row.offsetTop);
+            // Donde se ve cada fila, no solo su sitio: si aún se deslizaba (bajar la capa otra vez
+            // antes de que llegue), sigue desde ahí en vez de saltar.
+            for (const row of list.querySelectorAll(".row")) {
+                const shift = row.getAnimations().length ? new DOMMatrixReadOnly(getComputedStyle(row).transform).m42 || 0 : 0;
+                before.set(row.dataset.key, row.offsetTop + shift);
+            }
         }
         glideFrom = null;
         lastDoc = doc;
@@ -586,9 +600,13 @@ export function layersPanel(app, actionIds) {
             // Con la transparencia bloqueada, un candado junto a la casilla.
             const lock = layer.alphaLock ? el("span", { className: "alpha-lock", title: tr("Transparencia bloqueada") },
                                               [icon("object-locked", 16)]) : null;
-            const row = el("div", { className: "row" + (i === doc.active ? " selected" : ""), dataset: { key: String(layer.id) },
+            // Capa 3D: la fila en rojo y «(3D)» en negrita delante del nombre.
+            const name = layer.scene3d ? el("span", { className: "name" }, [el("b", { textContent: "(3D) " }), layer.name])
+                                       : el("span", { className: "name", textContent: layer.name });
+            const row = el("div", { className: "row" + (i === doc.active ? " selected" : "") + (layer.scene3d ? " layer-3d" : ""),
+                                    dataset: { key: String(layer.id) },
                                     title: tr("%1\nOpacidad: %2 · Fusión: %3", layer.name, layer.opacity, layer.blend) },
-                           [thumbBox, el("span", { className: "name", textContent: layer.name }), lock, check].filter(Boolean));
+                           [thumbBox, name, lock, check].filter(Boolean));
             row.layer = layer;
             row.index = i;
             row.addEventListener("dblclick", () => app.layerProperties());
@@ -1262,21 +1280,26 @@ export function colorsPanel(app) {
                 remember("palettes", { ...(remember("palettes") || {}), [name]: AppState.palette });
         }));
         entries.push(entry(tr("Abrir paleta desde archivo…"), "document-open", null, () => {
-            const input = el("input", { type: "file", accept: ".txt,text/plain" });
+            const input = el("input", { type: "file", accept: PaletteAccept });
             input.addEventListener("change", async () => {
                 const f = input.files?.[0];
-                const colors = f ? parsePalette(await f.text()) : [];
+                const colors = f ? decodePalette(new Uint8Array(await f.arrayBuffer()), f.name.split(".").pop()) : [];
                 if (!colors.length)
                     return;
-                remember("palettes", { ...(remember("palettes") || {}), [f.name.replace(/\.txt$/i, "")]: colors });
+                remember("palettes", { ...(remember("palettes") || {}), [f.name.replace(/\.[^.]+$/, "")]: colors });
                 AppState.setPalette(colors);
             });
             input.click();
         }));
         entries.push(entry(tr("Guardar la paleta en un archivo…"), "document-save", null, () => {
-            const a = el("a", { href: URL.createObjectURL(new Blob([serializePalette(AppState.palette)], { type: "text/plain" })), download: "Kaint.txt" });
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            // El formato, en otro menú en el mismo sitio.
+            setTimeout(() => popupMenu(PaletteFormats.map((f) => ({
+                text: `${f.name} (.${f.ext})`, icon: "document-save", run: () => {
+                    const a = el("a", { href: URL.createObjectURL(new Blob([encodePalette(AppState.palette, f.ext)], { type: f.mime })), download: `Kaint.${f.ext}` });
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                },
+            })), r.left, r.bottom), 0);
         }));
         entries.push("-");
         entries.push(entry(tr("Restablecer la paleta predeterminada"), "edit-reset", defaultPalette(), () => AppState.resetPalette()));

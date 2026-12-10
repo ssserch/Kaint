@@ -1,4 +1,5 @@
 #include "app/dialogs/ReduceColorsDialog.h"
+#include "app/widgets/PaletteGrid.h"
 
 #include "app/dialogs/DialogButtons.h"
 #include "core/Document.h"
@@ -21,86 +22,6 @@
 #include <algorithm>
 #include <functional>
 #include <tuple>
-
-// La paleta: los colores en filas de 16; un clic en uno lo cambia.
-class PaletteGrid : public QWidget {
-public:
-    explicit PaletteGrid(QWidget* parent)
-        : QWidget(parent)
-    {
-        setMouseTracking(true);
-        setMinimumSize(sizeHint());
-    }
-
-    std::function<void(int)> onClicked;
-
-    void setColors(const QList<QRgb>& colors)
-    {
-        m_colors = colors;
-        setMinimumSize(sizeHint());
-        updateGeometry();
-        update();
-    }
-
-    QSize sizeHint() const override
-    {
-        const int rows = std::max(1, int((m_colors.size() + kColumns - 1) / kColumns));
-        return QSize(kColumns * kCell + 1, rows * kCell + 1);
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter p(this);
-        for (int i = 0; i < m_colors.size(); ++i) {
-            const QRect r = cellRect(i);
-            p.fillRect(r, QColor(m_colors[i]));
-            p.setPen(i == m_hover ? palette().color(QPalette::Highlight) : palette().color(QPalette::Mid));
-            p.drawRect(r.adjusted(0, 0, -1, -1));
-        }
-    }
-
-    void mouseMoveEvent(QMouseEvent* e) override
-    {
-        const int i = cellAt(e->position().toPoint());
-        if (i != m_hover) {
-            m_hover = i;
-            update();
-        }
-        if (i >= 0)
-            setToolTip(QColor(m_colors[i]).name(QColor::HexRgb).toUpper());
-    }
-
-    void leaveEvent(QEvent*) override
-    {
-        m_hover = -1;
-        update();
-    }
-
-    void mouseReleaseEvent(QMouseEvent* e) override
-    {
-        const int i = cellAt(e->position().toPoint());
-        if (e->button() == Qt::LeftButton && i >= 0 && onClicked)
-            onClicked(i);
-    }
-
-private:
-    static constexpr int kColumns = 16;
-    static constexpr int kCell = 18;
-
-    QRect cellRect(int i) const { return QRect((i % kColumns) * kCell, (i / kColumns) * kCell, kCell + 1, kCell + 1); }
-
-    int cellAt(QPoint pos) const
-    {
-        for (int i = 0; i < m_colors.size(); ++i)
-            if (cellRect(i).adjusted(0, 0, -1, -1).contains(pos))
-                return i;
-        return -1;
-    }
-
-    QList<QRgb> m_colors;
-    int m_hover = -1;
-};
 
 ReduceColorsDialog::ReduceColorsDialog(Document* doc, LayerPtr layer, QWidget* parent)
     : QDialog(parent)
@@ -129,6 +50,14 @@ ReduceColorsDialog::ReduceColorsDialog(Document* doc, LayerPtr layer, QWidget* p
     m_count = new QLabel(this);
     m_grid = new PaletteGrid(this);
     m_grid->onClicked = [this](int i) { editColor(i); };
+    // Arrastrar un color sobre otro los intercambia (el orden de la paleta al guardar con paleta).
+    m_grid->onSwapped = [this](int a, int b) {
+        if (a >= 0 && b >= 0 && a < m_palette.size() && b < m_palette.size()) {
+            m_palette.swapItemsAt(a, b);
+            applyEdits();
+        }
+    };
+    m_grid->markFirst = true;
     auto* byLight = new QPushButton(tr("Ordenar por brillo"), this);
     auto* byHue = new QPushButton(tr("Ordenar por matiz"), this);
     connect(byLight, &QPushButton::clicked, this, [this] { sortPalette(false); });
@@ -138,8 +67,9 @@ ReduceColorsDialog::ReduceColorsDialog(Document* doc, LayerPtr layer, QWidget* p
     sortRow->addWidget(byLight);
     sortRow->addWidget(byHue);
 
-    auto* note = new QLabel(tr("Un clic en un color de la paleta lo cambia por otro. Al guardar como BMP, PNG o GIF de 8 "
-                               "bits o menos, se usan estos colores."),
+    auto* note = new QLabel(tr("Un clic en un color de la paleta lo cambia por otro; arrastra un color sobre otro para "
+                               "cambiarlos de sitio (el primero es el índice 0, el transparente de los tiles). Al guardar "
+                               "como BMP, PNG o GIF de 8 bits o menos, se usan estos colores en este orden."),
                             this);
     note->setWordWrap(true);
 
@@ -247,4 +177,12 @@ void ReduceColorsDialog::sortPalette(bool byHue)
         return ca.lightness() < cb.lightness();
     });
     applyEdits();
+}
+
+QList<QRgb> ReduceColorsDialog::paletteOrder() const
+{
+    QList<QRgb> order;
+    for (QRgb c : m_palette)
+        order << m_edits.value(c, c);
+    return order;
 }

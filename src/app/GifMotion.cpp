@@ -9,12 +9,16 @@
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QGridLayout>
+#include <QFontComboBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QLocale>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QScopedValueRollback>
+#include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -192,13 +196,15 @@ void KeyGraph::range(double* lo, double* hi) const
             }
         }
     }
-    if (m_dragging) {
-        a = std::min(a, m_dragLo);
-        b = std::max(b, m_dragHi);
-    }
     const double pad = std::max(1.0, (b - a) * 0.15);
     *lo = a - pad;
     *hi = b + pad;
+    // Mientras se arrastra, la escala del momento de pulsar (que ya lleva su margen: sumarle otro la
+    // ensanchaba y, solo con pulsar un punto, la gráfica se movía); solo crece si el valor se sale.
+    if (m_dragging) {
+        *lo = a < m_dragLo ? a - pad : m_dragLo;
+        *hi = b > m_dragHi ? b + pad : m_dragHi;
+    }
 }
 
 QPointF KeyGraph::pointFor(double t, double v, double lo, double hi) const
@@ -627,6 +633,37 @@ Inspector::Inspector(GifEditor* editor, QWidget* parent)
     QFont bold = m_title->font();
     bold.setBold(true);
     m_title->setFont(bold);
+    // Arriba de todo, solo con un texto elegido: lo que dice, su fuente y su tamaño.
+    m_textBox = new QWidget(this);
+    {
+        auto* grid = new QGridLayout(m_textBox);
+        grid->setContentsMargins(0, 0, 0, 6);
+        grid->setHorizontalSpacing(4);
+        grid->setVerticalSpacing(3);
+        auto* heading = new QLabel(GifEditor::tr("Texto"), m_textBox);
+        heading->setFont(bold);
+        grid->addWidget(heading, 0, 0, 1, 2);
+        m_text = new QLineEdit(m_textBox);
+        m_text->setToolTip(GifEditor::tr("Lo que dice el texto (Intro para aplicarlo; \\n parte la línea)"));
+        connect(m_text, &QLineEdit::editingFinished, this, &Inspector::textEdited);
+        grid->addWidget(m_text, 1, 0, 1, 2);
+        grid->addWidget(new QLabel(GifEditor::tr("Fuente:"), m_textBox), 2, 0);
+        m_font = new QFontComboBox(m_textBox);
+        m_font->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        connect(m_font, &QFontComboBox::currentFontChanged, this, &Inspector::textEdited);
+        grid->addWidget(m_font, 2, 1);
+        grid->addWidget(new QLabel(GifEditor::tr("Tamaño:"), m_textBox), 3, 0);
+        m_textSize = new QSpinBox(m_textBox);
+        m_textSize->setRange(4, 2000);
+        m_textSize->setSuffix(GifEditor::tr(" px"));
+        // (Solo al terminar de escribir o con las flechas: cada cambio es un paso del historial.)
+        m_textSize->setKeyboardTracking(false);
+        connect(m_textSize, &QSpinBox::valueChanged, this, &Inspector::textEdited);
+        grid->addWidget(m_textSize, 3, 1);
+        grid->setColumnStretch(1, 1);
+    }
+    m_textBox->hide();
+    root->addWidget(m_textBox);
     root->addWidget(m_title);
     // Como en Filmora: un punto clave con todos los valores (posición, escala, rotación y opacidad)
     // en el cabezal; si ya hay uno ahí, lo quita.
@@ -806,6 +843,14 @@ void Inspector::refresh()
     m_title->setText(has ? GifEditor::tr("Animación del fotograma %1").arg(frame + 1) : GifEditor::tr("Animación"));
     const Motion::Clip clip = m_editor->motion(frame);
     m_updating = true;
+    const GifText* text = m_editor->frameText(frame);
+    m_textBox->setVisible(text);
+    if (text) {
+        if (!m_text->hasFocus())
+            m_text->setText(text->text);
+        m_font->setCurrentFont(QFont(text->family.isEmpty() ? font().family() : text->family));
+        m_textSize->setValue(text->size);
+    }
     m_lock->setChecked(clip.lockScale);
     const int fps = m_fps->findData(clip.stepMs);
     m_fps->setCurrentIndex(fps >= 0 ? fps : std::max(0, m_fps->findData(50)));
@@ -815,6 +860,25 @@ void Inspector::refresh()
     m_updating = false;
     refreshValues();
     m_graph->update();
+}
+
+void Inspector::textEdited()
+{
+    // (El aviso de GIMP quita el foco del cuadro y vuelve a llamar aquí.)
+    static bool busy = false;
+    if (m_updating || busy)
+        return;
+    QScopedValueRollback guard(busy, true);
+    const int frame = m_editor->selectedFrame();
+    const GifText* current = m_editor->frameText(frame);
+    if (!current)
+        return;
+    GifText t = *current;
+    if (!m_text->text().trimmed().isEmpty())
+        t.text = m_text->text();
+    t.family = m_font->currentFont().family();
+    t.size = m_textSize->value();
+    m_editor->setFrameText(frame, t);
 }
 
 void Inspector::refreshValues()

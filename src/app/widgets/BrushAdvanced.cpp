@@ -18,6 +18,10 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 #include <QWidgetAction>
+#include <QApplication>
+#include <QCoreApplication>
+#include <QPointer>
+#include <QTimer>
 
 #include <cmath>
 
@@ -30,6 +34,27 @@ void updateTools(F f)
 }
 
 } // namespace
+
+// Elige la imagen de la textura del pincel (una copia en gris, como mucho de 1024 px, en la carpeta
+// de Kaint).
+static void chooseBrushTexture(QWidget* parent)
+{
+    const QString file = QFileDialog::getOpenFileName(parent, QCoreApplication::translate("AdvancedBrushPanel", "Textura del pincel"), QString(),
+                                                      QCoreApplication::translate("AdvancedBrushPanel", "Imágenes (*.png *.jpg *.jpeg *.bmp *.webp *.gif *.tga)"));
+    if (file.isEmpty())
+        return;
+    QImage image(file);
+    if (image.isNull())
+        return;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/brush-textures");
+    QDir().mkpath(dir);
+    const QString target = QDir(dir).filePath(QFileInfo(file).completeBaseName() + QStringLiteral(".png"));
+    if (image.width() > 1024 || image.height() > 1024)
+        image = image.scaled(1024, 1024, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    if (!image.convertToFormat(QImage::Format_Grayscale8).save(target, "PNG"))
+        return;
+    AppState::instance()->updateTools([target](ToolSettings& t) { t.brushTexture = target; });
+}
 
 AdvancedBrushPanel::AdvancedBrushPanel(QWidget* parent)
     : QWidget(parent)
@@ -121,21 +146,16 @@ AdvancedBrushPanel::AdvancedBrushPanel(QWidget* parent)
     chooseTexture->setToolTip(tr("Una imagen (papel, lienzo, ruido...): donde es oscura, el pincel pinta menos"));
     auto* clearTexture = new QPushButton(tr("Quitar"), this);
     connect(chooseTexture, &QPushButton::clicked, this, [this] {
-        const QString file = QFileDialog::getOpenFileName(this, tr("Textura del pincel"), QString(),
-                                                          tr("Imágenes (*.png *.jpg *.jpeg *.bmp *.webp *.gif *.tga)"));
-        if (file.isEmpty())
-            return;
-        QImage image(file);
-        if (image.isNull())
-            return;
-        const QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/brush-textures");
-        QDir().mkpath(dir);
-        const QString target = QDir(dir).filePath(QFileInfo(file).completeBaseName() + QStringLiteral(".png"));
-        if (image.width() > 1024 || image.height() > 1024)
-            image = image.scaled(1024, 1024, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-        if (!image.convertToFormat(QImage::Format_Grayscale8).save(target, "PNG"))
-            return;
-        updateTools([target](ToolSettings& t) { t.brushTexture = target; });
+        // El panel está dentro del menú de «Avanzado…»: el selector de archivos abierto desde el
+        // menú no llegaba a salir (al abrirse se cerraba el menú, que es su ventana). Primero se
+        // cierra el menú y luego se abre el selector sobre la ventana de Kaint.
+        QWidget* owner = window();
+        if (auto* menu = qobject_cast<QMenu*>(owner)) {
+            owner = menu->parentWidget() ? menu->parentWidget()->window() : nullptr;
+            menu->close();
+        }
+        QPointer<QWidget> guard(owner);
+        QTimer::singleShot(0, qApp, [guard] { chooseBrushTexture(guard); });
     });
     connect(clearTexture, &QPushButton::clicked, this, [] { updateTools([](ToolSettings& t) { t.brushTexture.clear(); }); });
     auto* textureRow = new QWidget(this);

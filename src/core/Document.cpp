@@ -1,4 +1,5 @@
 #include "core/Document.h"
+#include "core/Scene3D.h"
 
 #include <algorithm>
 
@@ -133,8 +134,13 @@ void Document::setLayerProps(int index, const LayerProps& props)
     Layer* l = layer(index);
     if (!l || l->props == props)
         return;
+    const bool redraw = props.scene3d && props.scene3d != l->props.scene3d;
     l->props = props;
+    if (redraw)
+        l->image = Scene3D::render(*props.scene3d, m_size);
     emit layersChanged();
+    if (redraw)
+        emit layerPixelsChanged(index);
     emit pixelsChanged(rect());
 }
 

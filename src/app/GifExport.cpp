@@ -1,4 +1,5 @@
 #include "app/GifExport.h"
+#include "app/dialogs/ProgressDialog.h"
 
 #include "app/VideoFrames.h"
 #include "core/Apng.h"
@@ -21,6 +22,9 @@
 #include <QPainter>
 #include <QProcess>
 #include <QProgressDialog>
+#include <chrono>
+#include <thread>
+#include <atomic>
 #include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
@@ -230,9 +234,9 @@ bool encodeWithFfmpeg(const QList<Gif::Frame>& frames, Format format, const QStr
         return false;
     }
     const int total = int(frames.size()) * repeat;
-    std::unique_ptr<QProgressDialog> progress;
+    std::unique_ptr<ProgressDialog> progress;
     if (progressParent) {
-        progress = std::make_unique<QProgressDialog>(QObject::tr("Exportando…"), QObject::tr("Cancelar"), 0, total, progressParent);
+        progress = std::make_unique<ProgressDialog>(QObject::tr("Exportando…"), QObject::tr("Cancelar"), 0, total, progressParent);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(400);
     }
@@ -297,9 +301,9 @@ int delayForFps(double fps)
 // Sin FFmpeg: con los códecs del sistema (Media Foundation, en Windows), con los mismos límites.
 bool decodeWithSystem(const QString& path, QList<QImage>* frames, int* delayMs, QWidget* progressParent, QString* error)
 {
-    std::unique_ptr<QProgressDialog> progress;
+    std::unique_ptr<ProgressDialog> progress;
     if (progressParent) {
-        progress = std::make_unique<QProgressDialog>(QObject::tr("Leyendo el vídeo…"), QObject::tr("Cancelar"), 0, 0, progressParent);
+        progress = std::make_unique<ProgressDialog>(QObject::tr("Leyendo el vídeo…"), QObject::tr("Cancelar"), 0, 0, progressParent);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(400);
         progress->setAutoClose(false);
@@ -384,9 +388,9 @@ bool decodeVideo(const QString& path, QList<QImage>* frames, int* delayMs, QWidg
         return false;
     }
     const int expected = duration > 0 ? int(std::ceil(duration * fps)) : 0;
-    std::unique_ptr<QProgressDialog> progress;
+    std::unique_ptr<ProgressDialog> progress;
     if (progressParent) {
-        progress = std::make_unique<QProgressDialog>(QObject::tr("Leyendo el vídeo…"), QObject::tr("Cancelar"), 0,
+        progress = std::make_unique<ProgressDialog>(QObject::tr("Leyendo el vídeo…"), QObject::tr("Cancelar"), 0,
                                                      std::max(1, expected), progressParent);
         progress->setWindowModality(Qt::WindowModal);
         progress->setMinimumDuration(400);
@@ -591,9 +595,34 @@ QString exportAnimation(QWidget* parent, Document* doc, Format format, const QSt
     if (video)
         options.audio = doc->audioClips();
     QString error;
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool ok = encode(frames, format, path, doc->gifLoops(), webpQuality->value(), options, parent, &error);
-    QApplication::restoreOverrideCursor();
+    bool ok = false;
+    if (video) {
+        // FFmpeg: su propia ventana de progreso (los fotogramas que lleva).
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        ok = encode(frames, format, path, doc->gifLoops(), webpQuality->value(), options, parent, &error);
+        QApplication::restoreOverrideCursor();
+    } else {
+        // PNG y WebP animados: en otro hilo, con la ventana de progreso del renderizado.
+        ProgressDialog progress(QObject::tr("Renderizando «%1»…").arg(QFileInfo(path).fileName()), QString(), 0, 0, parent);
+        progress.setWindowTitle(QApplication::applicationName());
+        progress.setWindowModality(Qt::WindowModal);
+        progress.setMinimumDuration(0);
+        progress.setCancelButton(nullptr);
+        progress.show();
+        auto done = std::make_shared<std::atomic_bool>(false);
+        const int loops = doc->gifLoops(), webp = webpQuality->value();
+        std::thread worker([&, done] {
+            QString e;
+            ok = encode(frames, format, path, loops, webp, options, nullptr, &e);
+            error = e;
+            done->store(true);
+        });
+        while (!done->load()) {
+            QApplication::processEvents(QEventLoop::AllEvents, 30);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        worker.join();
+    }
     if (!ok) {
         if (!error.isEmpty())
             QMessageBox::warning(parent, QObject::tr("Exportar"), error);

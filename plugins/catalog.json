@@ -12,6 +12,15 @@
       "files": []
     },
     {
+      "id": "kaint.search",
+      "name": "Search Bars",
+      "version": "1.0.0",
+      "author": "SSSerch",
+      "description": "Adds search bars: in the menu bar (searches every menu and option, also with Ctrl+K), at the top of the Adjustments and Effects menus (and, if you want, of the other menus) and in Settings. Choose where with its settings button. Also in Kaint.HTML.",
+      "feature": "search",
+      "files": []
+    },
+    {
       "id": "kaint.tiledpalettequant",
       "name": "Tiled Palette Quant",
       "version": "1.0.0",

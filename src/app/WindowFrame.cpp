@@ -1594,9 +1594,26 @@ Buttons effectiveButtons()
         return Buttons::Windows8;
     if (desktopStyle() == QLatin1String("cachyos"))
         return Buttons::CachyOS;
+    if (desktopStyle() == QLatin1String("macos"))
+        return Buttons::MacOS;
+    // Los de PhotoCraft y Rust: sin botones propios (los de Windows 11, finos).
+    if (desktopStyle() == QLatin1String("artcraft") || desktopStyle() == QLatin1String("rust"))
+        return Buttons::Windows11;
     if (!desktopStyle().isEmpty())
         return Buttons::Gnome;
     return g_autoFallback;
+}
+
+int g_titleAlignment = 0;
+
+void setTitleAlignment(int alignment)
+{
+    g_titleAlignment = std::clamp(alignment, 0, 2);
+}
+
+int titleAlignment()
+{
+    return g_titleAlignment;
 }
 
 void setButtonsOnLeft(bool on)
@@ -2234,12 +2251,23 @@ void CaptionTitle::paintEvent(QPaintEvent*)
     const QRect r = rect();
     // Con los botones a la izquierda, el icono y el título van después de ellos.
     const int x0 = (WindowFrame::buttonsOnLeft() ? WindowFrame::buttonsWidth(CaptionButtons::rowHeight(window()), false) : 0) + (classic ? 3 : 8);
-    Icons::app().paint(&p, QRect(x0, (r.height() - 16) / 2, 16, 16));
-    const QRect text = r.adjusted(x0 + 16 + (classic ? 4 : 8), 0, -4, 0);
+    const int gap = classic ? 4 : 8;
     QFont font = this->font();
     font.setBold(classic);
     p.setFont(font);
-    const QString title = p.fontMetrics().elidedText(window()->windowTitle(), Qt::ElideRight, std::max(0, text.width()));
+    // Configuración > Barra de título: el icono y el nombre a la izquierda, en el centro o a la
+    // derecha (del espacio de la barra que queda libre).
+    const int areaRight = r.width() - 4;
+    const int available = std::max(0, areaRight - x0 - 16 - gap);
+    const QString title = p.fontMetrics().elidedText(window()->windowTitle(), Qt::ElideRight, available);
+    const int block = 16 + gap + p.fontMetrics().horizontalAdvance(title);
+    int left = x0;
+    if (WindowFrame::titleAlignment() == 1)
+        left = std::max(x0, (r.width() - block) / 2);
+    else if (WindowFrame::titleAlignment() == 2)
+        left = std::max(x0, areaRight - block);
+    Icons::app().paint(&p, QRect(left, (r.height() - 16) / 2, 16, 16));
+    const QRect text = QRect(left + 16 + gap, r.top(), std::max(0, areaRight - left - 16 - gap), r.height());
     // Windows 7: sobre el cristal (lo pinta el marco), con el halo de Aero.
     if (WindowFrame::aeroTitle()) {
         WindowFrame::paintAeroTitleText(p, text, title, active);

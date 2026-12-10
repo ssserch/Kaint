@@ -126,6 +126,13 @@ const LinuxDesktops = {
                dark: ["#1fbf9f", "#2b2934", "#31363a", "#232129", "#eff0f1", "#3a3845", "#4a4757", "#1d1c24"], font: "Noto Sans", radius: 4 },
     elementary: { light: ["#3689e6", "#fafafa", "#f0f0f0", "#ffffff", "#333333", "#fafafa", "#c3c3c3", "#cfcfcf"],
                   dark: ["#3689e6", "#333333", "#2b2b2b", "#292929", "#fafafa", "#404040", "#4d4d4d", "#1f1f1f"], font: "Inter", radius: 4 },
+    // 1.3.0: macOS Sierra (con sus botones de colores), los de PhotoCraft (ArtCraft oscuro y Pro claro) y Rust.
+    macos: { light: ["#0a6fe0", "#ececec", "#e2e2e2", "#ffffff", "#262626", "#fdfdfd", "#c4c4c4", "#bdbdbd"],
+             dark: ["#0a84ff", "#323232", "#3a3a3a", "#1e1e1e", "#ececec", "#4a4a4a", "#545454", "#262626"], font: "SF Pro Text", radius: 5 },
+    artcraft: { light: ["#2f74e0", "#f0f1f3", "#e3e5e9", "#ffffff", "#23262b", "#fafafb", "#c9ccd2", "#c6c9ce"],
+                dark: ["#4b8ef7", "#22262c", "#2b3038", "#1a1d22", "#d7dbe0", "#353b44", "#3e4550", "#16181c"], font: "Inter", radius: 6 },
+    rust: { light: ["#d97757", "#262624", "#30302e", "#1f1e1d", "#f5f4ef", "#3a3936", "#4a4844", "#1a1918"],
+            dark: ["#d97757", "#262624", "#30302e", "#1f1e1d", "#f5f4ef", "#3a3936", "#4a4844", "#1a1918"], font: "Inter", radius: 8 },
 };
 
 function linuxColors(desktop, dark) {
@@ -138,7 +145,10 @@ function linuxColors(desktop, dark) {
 }
 
 // Los temas 11 a 22 (los mismos números que en Kaint): Windows 8, Windows 7 Basic y los de Linux.
-const LinuxSchemes = { 15: "yaru", 16: "yaru", 17: "adwaita", 18: "adwaita", 19: "mint", 20: "mint", 21: "elementary", 22: "elementary", 23: "cachyos" };
+const LinuxSchemes = { 15: "yaru", 16: "yaru", 17: "adwaita", 18: "adwaita", 19: "mint", 20: "mint", 21: "elementary", 22: "elementary", 23: "cachyos",
+                       24: "macos", 25: "macos", 26: "artcraft", 27: "artcraft", 28: "rust" };
+// Los oscuros de los temas 23 a 28 (en los de antes, los pares).
+const DarkSchemes = new Set([23, 25, 26, 28]);
 
 // Windows 7 Basic (13 y 14) no sale en la lista: es una opción de Windows 7 y de su oscuro. En la
 // lista se ve el tema del que es la variante.
@@ -152,7 +162,8 @@ export function themeChoices(tr) {
             [7, tr("Windows 7")], [10, tr("Windows 7 oscuro")],
             [11, tr("Windows 8")], [12, tr("Windows 8 oscuro")], [8, tr("Windows XP")], [4, tr("Windows 98")], [9, tr("Windows 98 ALT")],
             [15, "Ubuntu"], [16, tr("Ubuntu oscuro")], [17, "GNOME"], [18, tr("GNOME oscuro")], [19, "Linux Mint"], [20, tr("Linux Mint oscuro")],
-            [21, "elementary OS"], [22, tr("elementary OS oscuro")], [23, "CachyOS"], [5, tr("Personalizado")]];
+            [21, "elementary OS"], [22, tr("elementary OS oscuro")], [23, "CachyOS"], [24, "macOS Sierra"], [25, tr("macOS Sierra oscuro")],
+            [26, "ArtCraft"], [27, tr("ArtCraft Pro (claro)")], [28, "Rust"], [5, tr("Personalizado")]];
 }
 
 // De qué parte el tema personalizado: el modo de la hoja de estilo, los colores y el estilo de los
@@ -251,7 +262,7 @@ export function resolveScheme(scheme, systemDark) {
     if (scheme === 13 || scheme === 14)
         return { base: scheme === 14 ? "dark" : "light", colors: scheme === 14 ? Win7BasicDarkColors : Win7BasicColors, win7: true, basic: true };
     if (LinuxSchemes[scheme]) {
-        const dark = scheme % 2 === 0 || scheme === 23, desktop = LinuxSchemes[scheme];
+        const dark = scheme >= 23 ? DarkSchemes.has(scheme) : scheme % 2 === 0, desktop = LinuxSchemes[scheme];
         return { base: dark ? "dark" : "light", colors: linuxColors(desktop, dark), linux: desktop };
     }
     if (scheme === 4)
@@ -295,10 +306,15 @@ export function applyWindowButtons(root) {
     if (style === "win10")
         style = root.classList.contains("classic") ? "win98" : root.classList.contains("win7") ? "win7" : root.classList.contains("xp") ? "xp"
               : root.classList.contains("win8") ? "win8" : root.classList.contains("desk-cachyos") ? "cachyos"
+              : root.classList.contains("desk-macos") ? "macos"
+              : root.classList.contains("desk-artcraft") || root.classList.contains("desk-rust") ? "win11"
               : root.classList.contains("linux") ? "gnome" : style;
     for (const name of WindowButtons)
         root.classList.toggle(`btn-${name}`, name === style);
     root.classList.toggle("btn-left", !!Settings.get("titleButtonsLeft"));
+    const align = Number(Settings.get("titleAlignment")) || 0;
+    root.classList.toggle("title-center", align === 1);
+    root.classList.toggle("title-right", align === 2);
     // Windows 7: la X de las ventanas unida al borde de arriba, en un rectángulo o en un cuadrado.
     const close7 = Number(Settings.get("win7PanelClose") ?? 1);
     root.classList.toggle("btn-win7-hanging", style === "win7" && close7 === 0);

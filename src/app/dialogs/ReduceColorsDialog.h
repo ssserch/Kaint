@@ -23,6 +23,8 @@ public:
 
     // La capa con los colores reducidos (y los cambios de la paleta).
     QImage result() const { return m_result; }
+    // Los colores de la paleta en el orden elegido (con los cambios).
+    QList<QRgb> paletteOrder() const;
 
 private:
     void recompute();

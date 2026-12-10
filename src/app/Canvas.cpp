@@ -1,4 +1,6 @@
 #include "app/Canvas.h"
+#include "app/Layer3D.h"
+#include "app/tools/TextTool.h"
 
 #include <QSet>
 
@@ -700,8 +702,21 @@ void Canvas::refreshToolCursor()
     m_tool->mouseMove(ev);
 }
 
-void Canvas::applyCursor(const QCursor& cursor)
+bool Canvas::routes3D() const
 {
+    // Con una capa 3D delante, las herramientas que la pintarían (las que salen en gris) o cualquiera
+    // tras elegir Girar, Mover o Tamaño en su barra: arrastrar cambia el modelo.
+    return m_layer3d && m_tool && m_layer3d->active() && (m_layer3d->engaged() || !Layer3D::compatible(m_tool->id()));
+}
+
+bool Canvas::box3D() const
+{
+    return m_layer3d && m_tool && m_tool->id() == ToolId::MoveSelected && m_layer3d->active() && !m_layer3d->engaged();
+}
+
+void Canvas::applyCursor(const QCursor& requested)
+{
+    const QCursor cursor = !m_panning && !m_spaceDown && routes3D() ? QCursor(Qt::ArrowCursor) : requested;
     // Las herramientas vuelven a poner su cursor al mover el ratón: si es el animado que ya se ve,
     // sigue por su fotograma.
     QList<Icons::CursorFrame> frames = Icons::cursorFrames(cursor);
@@ -871,7 +886,11 @@ void Canvas::paintEvent(QPaintEvent* e)
 
     drawSelection(p);
 
-    if (m_tool) {
+    if (box3D()) {
+        p.save();
+        m_layer3d->paintBox(p, imageToViewTransform());
+        p.restore();
+    } else if (m_tool && !routes3D()) {
         p.save();
         m_tool->paintOverlay(p);
         p.restore();
@@ -1560,6 +1579,23 @@ void Canvas::mousePressEvent(QMouseEvent* e)
         }
         return;
     }
+    // Capa 3D: lo que pintaría gira el modelo (con Mayús lo mueve; con Ctrl, el tamaño). Las
+    // herramientas 2D no la cambian como imagen (para eso, «Renderizar como imagen»).
+    if (e->button() == Qt::LeftButton && routes3D()) {
+        m_drag3d = true;
+        m_drag3dButton = Qt::LeftButton;
+        m_layer3d->press(viewToImage(toLogical(e->position())), e->modifiers());
+        return;
+    }
+    if ((e->button() == Qt::LeftButton || e->button() == Qt::RightButton) && box3D()) {
+        const QPointF view = toLogical(e->position());
+        if (m_layer3d->boxPress(viewToImage(view), view, imageToViewTransform(), e->button() == Qt::RightButton)) {
+            m_drag3d = true;
+            m_drag3dButton = e->button();
+        }
+        update();
+        return;
+    }
     m_toolButton = e->button();
     m_lastToolPos = toLogical(e->position());
     m_lastButtons = e->buttons();
@@ -1595,9 +1631,30 @@ void Canvas::mouseMoveEvent(QMouseEvent* e)
         m_panLast = toLogical(e->position());
         return;
     }
+    if (m_drag3d) {
+        if (!(e->buttons() & m_drag3dButton)) {
+            m_drag3d = false;
+            if (m_layer3d)
+                m_layer3d->release();
+        } else if (m_layer3d) {
+            m_layer3d->move(img, e->modifiers());
+        }
+        if (box3D())
+            update();
+        return;
+    }
     // Se mueve sin el botón de la herramienta pulsado: se soltó y el aviso no llegó.
     if (m_toolButton != Qt::NoButton && !(e->buttons() & m_toolButton))
         releaseLostButton(e);
+    // Capa 3D con una herramienta que no le sirve: el cursor normal (lo que se arrastra gira el modelo).
+    if (m_toolButton == Qt::NoButton && routes3D()) {
+        applyCursor(QCursor(Qt::ArrowCursor));
+        return;
+    }
+    if (m_toolButton == Qt::NoButton && box3D()) {
+        applyCursor(m_layer3d->boxCursor(m_mouseView, imageToViewTransform()));
+        return;
+    }
     if (m_tool) {
         m_tool->mouseMove(makeEvent(e));
         if (m_tool->brushOutlineDiameter() > 0) {
@@ -1689,6 +1746,13 @@ void Canvas::releaseLostButton(QMouseEvent* e)
 
 void Canvas::mouseReleaseEvent(QMouseEvent* e)
 {
+    if (m_drag3d && e->button() == m_drag3dButton) {
+        m_drag3d = false;
+        if (m_layer3d)
+            m_layer3d->release();
+        update();
+        return;
+    }
     if (m_panning && (e->button() == Qt::MiddleButton || e->button() == Qt::LeftButton)) {
         m_panning = false;
         updateCursor();
@@ -1839,6 +1903,10 @@ void Canvas::keyPressEvent(QKeyEvent* e)
         return;
     if (m_tool && m_doc && m_tool->arrowKeysMovePointer() && nudgePointer(e))
         return;
+    if (box3D() && m_layer3d->boxKey(e)) {
+        update();
+        return;
+    }
     if (m_tool && m_doc && m_tool->keyPress(e))
         return;
     if ((e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) && m_doc && !m_doc->selection().isEmpty()) {

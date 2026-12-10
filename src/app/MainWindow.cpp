@@ -1,4 +1,8 @@
 #include "app/MainWindow.h"
+#include "app/dialogs/ProgressDialog.h"
+#include "app/dialogs/ThemeGalleryDialog.h"
+#include "app/Layer3D.h"
+#include "core/Scene3D.h"
 
 #include "app/Theme.h"
 
@@ -9,6 +13,9 @@
 #include "app/collab/CollabProtocol.h"
 #include "app/Icons.h"
 #include "app/MediaControls.h"
+#include "app/Updater.h"
+#include "app/tools/TextTool.h"
+#include "app/widgets/QuickSearch.h"
 #include "app/Recovery.h"
 #include "app/Shortcuts.h"
 #include "app/UserFonts.h"
@@ -44,6 +51,7 @@
 #include "core/Commands.h"
 #include "core/CustomShapes.h"
 #include "core/Document.h"
+#include "core/Archive.h"
 #include "core/ImageIO.h"
 #include "core/Ora.h"
 #include "core/Raster.h"
@@ -125,6 +133,10 @@
 #include <QToolButton>
 #include <QUndoGroup>
 #include <QUrl>
+#include <QUuid>
+#include <QDialogButtonBox>
+#include <QVBoxLayout>
+#include <QTemporaryDir>
 
 #include <atomic>
 #include <QtMath>
@@ -1801,6 +1813,22 @@ MainWindow::MainWindow()
         updateCentralView();
     });
     setCentralWidget(m_central);
+    // Solo la página que se ve cuenta para el tamaño mínimo de la ventana: QStackedWidget pide el
+    // mayor de todas y el editor de GIF (oculto) no dejaba estrechar la ventana del editor de imágenes.
+    {
+        auto onlyCurrent = [this] {
+            for (int i = 0; i < m_central->count(); ++i) {
+                QWidget* page = m_central->widget(i);
+                if (!page->property("kaintPagePolicy").isValid())
+                    page->setProperty("kaintPagePolicy", QVariant::fromValue(page->sizePolicy()));
+                page->setSizePolicy(page == m_central->currentWidget() ? page->property("kaintPagePolicy").value<QSizePolicy>()
+                                                                       : QSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored));
+            }
+            m_central->updateGeometry();
+        };
+        connect(m_central, &QStackedWidget::currentChanged, this, onlyCurrent);
+        onlyCurrent();
+    }
     // Linux con el estilo de Paint.NET: sin la barra de título del escritorio, con la de Windows 10.
     WindowFrame::decorate(this, false);
 
@@ -1871,6 +1899,8 @@ MainWindow::MainWindow()
     connect(m_undoGroup, &QUndoGroup::indexChanged, this, [this] { m_historyTimer.start(); });
     connect(m_undoGroup, &QUndoGroup::indexChanged, this, &MainWindow::syncLayerWithHistory);
     connect(m_undoGroup, &QUndoGroup::indexChanged, this, &MainWindow::syncToolWithHistory);
+    // Texto editable: el paso que convierte un texto en imagen lo dice en el historial.
+    connect(m_undoGroup, &QUndoGroup::indexChanged, this, [this] { TextTool::noteHistory(m_doc); });
     connect(AppState::instance(), &AppState::recentFilesChanged, this, &MainWindow::rebuildRecentMenu);
     m_discord = new DiscordPresence(this);
     m_presenceTimer.setInterval(2000);
@@ -1941,6 +1971,8 @@ MainWindow::~MainWindow()
         m_collab = nullptr;
     }
     // El lienzo deja de observar los documentos antes de destruirlos.
+    if (m_layer3d)
+        m_layer3d->setDocument(nullptr);
     m_canvas->setDocument(nullptr);
     m_canvas->setTool(nullptr);
 }
@@ -2528,6 +2560,24 @@ void MainWindow::createToolBars()
 
     m_options = new ToolOptionsBar(m_tools, this);
     addToolBar(m_options);
+    // Capas 3D: su barra (solo con una delante), en la misma fila que la de la herramienta (en otra
+    // fila, al aparecer bajaba el lienzo). Con una delante, las herramientas que la pintarían salen en
+    // gris.
+    m_layer3d = new Layer3D(this, [this](QUndoCommand* cmd, const QString& icon) { push(cmd, icon); });
+    addToolBar(m_layer3d->bar());
+    m_canvas->setLayer3D(m_layer3d);
+    connect(m_layer3d, &Layer3D::stateChanged, this, [this] {
+        QList<ToolId> blocked;
+        if (m_layer3d->active())
+            for (Tool* t : m_tools->tools())
+                if (!Layer3D::compatible(t->id()))
+                    blocked << t->id();
+        m_tools->setBlocked(blocked);
+        refreshHint();
+        m_canvas->updateCursor();
+        m_canvas->viewport()->update();
+    });
+    connect(m_tools, &ToolManager::toolChanged, m_layer3d, [this] { m_layer3d->setEngaged(false); });
     for (FontChooser* font : m_options->findChildren<FontChooser*>())
         connect(font, &FontChooser::chosen, m_canvas, qOverload<>(&QWidget::setFocus));
 }
@@ -2621,6 +2671,31 @@ void MainWindow::createTopRow()
     // vacía (se perdían los menús y la barra principal con el tema de KDE): se pule antes.
     ensurePolished();
     setMenuWidget(top);
+}
+
+void MainWindow::applySearchBars()
+{
+    // Barras de búsqueda: dónde hay barra, según su configuración.
+    if (!m_menuBar || !m_cornerLayout)
+        return;
+    const bool on = m_settings.kaintFeatures.contains(QStringLiteral("search"));
+    if (!m_quickSearch && on && m_settings.searchMenuBar) {
+        m_quickSearch = new QuickSearch(m_menuBar, m_cornerButtons);
+        m_cornerLayout->insertWidget(0, m_quickSearch);
+        m_cornerLayout->insertSpacing(1, 6);
+    }
+    if (m_quickSearch)
+        m_quickSearch->setVisible(on && m_settings.searchMenuBar);
+    for (QAction* top : m_menuBar->actions()) {
+        QMenu* menu = top->menu();
+        if (!menu)
+            continue;
+        const bool effects = menu == m_adjustmentsMenu || menu == m_effectsMenu;
+        if (on && (effects ? m_settings.searchEffects : m_settings.searchMenus))
+            MenuSearch::attach(menu);
+        else
+            MenuSearch::detach(menu);
+    }
 }
 
 void MainWindow::placeCaptionButtons()
@@ -3044,6 +3119,8 @@ void MainWindow::restoreSessionOrNew()
 
 void MainWindow::addDocument(Document* doc)
 {
+    // (Los textos editables que traiga el archivo: se vuelven a poder editar.)
+    TextTool::adoptTexts(doc);
     doc->setParent(this);
     m_docs.append(doc);
     m_undoGroup->addStack(doc->undoStack());
@@ -3096,6 +3173,8 @@ void MainWindow::setCurrentDocument(Document* doc, bool force)
     m_canvas->setDocument(doc);
     m_undoGroup->setActiveStack(doc ? doc->undoStack() : nullptr);
     m_layers->setDocument(doc);
+    if (m_layer3d)
+        m_layer3d->setDocument(doc);
     m_history->setDocument(doc);
     m_gifHistory->setDocument(doc);
     {
@@ -3424,6 +3503,18 @@ void MainWindow::refreshHint()
     auto setIcon = [this](const QIcon& icon) {
         m_hintIcon->setPixmap(icon.isNull() ? QPixmap() : icon.pixmap(QSize(16, 16), devicePixelRatioF()));
     };
+    // Capa 3D: lo que hace el puntero con ella (girar, mover o cambiar el tamaño del modelo).
+    if (t && m_layer3d && m_layer3d->active() && (m_layer3d->engaged() || !Layer3D::compatible(t->id()))) {
+        setIcon(m_layer3d->hintIcon());
+        m_hint->setText(m_layer3d->hint());
+        return;
+    }
+    if (t && m_layer3d && m_layer3d->active() && t->id() == ToolId::MoveSelected) {
+        setIcon(t->icon());
+        m_hint->setText(tr("Arrastra el modelo 3D para moverlo y los controles para cambiar su tamaño. Arrastra con el botón "
+                           "derecho del ratón, o justo fuera del borde, para girarlo."));
+        return;
+    }
     if (!m_doc || !t || !t->highlightSelection() || t->isBusy() || m_doc->selection().isEmpty()
         || m_toolHint != t->hint()) {
         setIcon(t ? t->icon() : QIcon());
@@ -3542,7 +3633,7 @@ void MainWindow::acquireFromScanner()
         choice = int(names.indexOf(picked));
     }
 
-    QProgressDialog progress(tr("Escaneando con «%1»...").arg(names[choice]), tr("Cancelar"), 0, 0, this);
+    ProgressDialog progress(tr("Escaneando con «%1»...").arg(names[choice]), tr("Cancelar"), 0, 0, this);
     progress.setWindowTitle(tr("Desde escáner"));
     progress.setWindowModality(Qt::WindowModal);
     progress.setMinimumDuration(0);
@@ -3580,6 +3671,10 @@ void MainWindow::openFiles(const QStringList& paths)
     for (const QString& path : paths) {
         if (PaintJs::isPackage(path))
             continue;
+        if (Archive::isArchive(path) && m_archiveTemp.isEmpty()) {
+            openArchive(path);
+            continue;
+        }
         const QString abs = QFileInfo(path).absoluteFilePath();
         bool alreadyOpen = false;
         for (Document* d : std::as_const(m_docs)) {
@@ -3614,6 +3709,17 @@ void MainWindow::openFiles(const QStringList& paths)
             doc->setUntitledName(QFileInfo(abs).completeBaseName());
             doc->setHistoryRootLabel(tr("Abrir imagen"));
             doc->undoStack()->clear();
+        } else if (Scene3D::isModelFile(abs)) {
+            // Un modelo 3D: una imagen nueva con el modelo en una capa 3D.
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            QStringList warnings;
+            doc = Layer3D::openModel(abs, &error, &warnings);
+            QApplication::restoreOverrideCursor();
+            if (doc && !warnings.isEmpty()) {
+                warnings.removeDuplicates();
+                QMessageBox::information(this, tr("Modelo 3D"),
+                                         tr("«%1» se abrió, pero:\n\n%2").arg(QFileInfo(abs).fileName(), warnings.mid(0, 8).join(QLatin1Char('\n'))));
+            }
         } else {
             QApplication::setOverrideCursor(Qt::WaitCursor);
             doc = ImageIO::load(abs, &error);
@@ -3730,9 +3836,124 @@ void MainWindow::openFiles(const QStringList& paths)
             if (!warning.isEmpty())
                 QMessageBox::information(this, tr("Abrir «%1»").arg(QFileInfo(abs).fileName()), warning);
         }
-        AppState::instance()->addRecentFile(abs, m_canvas->composite());
-        m_lastDir = QFileInfo(abs).absolutePath();
+        // (Las de un archivo comprimido no: se abrieron desde una carpeta temporal.)
+        if (m_archiveTemp.isEmpty()) {
+            AppState::instance()->addRecentFile(abs, m_canvas->composite());
+            m_lastDir = QFileInfo(abs).absolutePath();
+        }
     }
+}
+
+void MainWindow::openArchive(const QString& path)
+{
+    const QString abs = QFileInfo(path).absoluteFilePath();
+    QList<Archive::Entry> entries;
+    QString error;
+    if (!Archive::list(abs, &entries, &error)) {
+        QMessageBox::critical(this, tr("No se pudo abrir"), tr("No se pudo abrir «%1»:\n%2").arg(abs, error));
+        return;
+    }
+    // Solo las de formatos que Kaint sabe abrir.
+    QList<Archive::Entry> images;
+    for (const Archive::Entry& e : std::as_const(entries))
+        if (ImageIO::canOpen(e.name) && !Archive::isArchive(e.name))
+            images << e;
+    if (images.isEmpty()) {
+        QMessageBox::information(this, tr("Abrir «%1»").arg(QFileInfo(abs).fileName()),
+                                 tr("«%1» no tiene imágenes que Kaint pueda abrir.").arg(QFileInfo(abs).fileName()));
+        return;
+    }
+    // Antes de descomprimir nada: qué imágenes se abren.
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Abrir «%1»").arg(QFileInfo(abs).fileName()));
+    auto* layout = new QVBoxLayout(&dlg);
+    layout->addWidget(new QLabel(tr("Elige las imágenes que quieres abrir (%n compatible(s)):", nullptr, int(images.size())), &dlg));
+    auto* listWidget = new QListWidget(&dlg);
+    for (const Archive::Entry& e : std::as_const(images)) {
+        auto* item = new QListWidgetItem(QStringLiteral("%1  (%2)").arg(e.name, QLocale().formattedDataSize(e.size)), listWidget);
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(Qt::Checked);
+        item->setIcon(Icons::theme({"image-x-generic"}));
+    }
+    listWidget->setMinimumSize(420, 260);
+    layout->addWidget(listWidget, 1);
+    auto* pick = new QHBoxLayout;
+    auto* all = new QPushButton(tr("Todas"), &dlg);
+    auto* none = new QPushButton(tr("Ninguna"), &dlg);
+    connect(all, &QPushButton::clicked, &dlg, [listWidget] {
+        for (int i = 0; i < listWidget->count(); ++i)
+            listWidget->item(i)->setCheckState(Qt::Checked);
+    });
+    connect(none, &QPushButton::clicked, &dlg, [listWidget] {
+        for (int i = 0; i < listWidget->count(); ++i)
+            listWidget->item(i)->setCheckState(Qt::Unchecked);
+    });
+    pick->addWidget(all);
+    pick->addWidget(none);
+    pick->addStretch(1);
+    if (entries.size() > images.size())
+        pick->addWidget(new QLabel(tr("(%n archivo(s) de otros tipos no se abren)", nullptr, int(entries.size() - images.size())), &dlg));
+    layout->addLayout(pick);
+    auto* buttons = new QDialogButtonBox(&dlg);
+    QPushButton* ok = buttons->addButton(tr("Abrir"), QDialogButtonBox::AcceptRole);
+    buttons->addButton(tr("Cancelar"), QDialogButtonBox::RejectRole);
+    ok->setDefault(true);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    connect(listWidget, &QListWidget::itemChanged, &dlg, [listWidget, ok] {
+        bool any = false;
+        for (int i = 0; i < listWidget->count() && !any; ++i)
+            any = listWidget->item(i)->checkState() == Qt::Checked;
+        ok->setEnabled(any);
+    });
+    layout->addWidget(buttons);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    QStringList chosen;
+    for (int i = 0; i < listWidget->count(); ++i)
+        if (listWidget->item(i)->checkState() == Qt::Checked)
+            chosen << images[i].name;
+    if (chosen.isEmpty())
+        return;
+    QHash<QString, QByteArray> files;
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const bool extracted = Archive::extract(abs, chosen, &files, &error);
+    QApplication::restoreOverrideCursor();
+    if (!extracted) {
+        QMessageBox::critical(this, tr("No se pudo abrir"), tr("No se pudo abrir «%1»:\n%2").arg(abs, error));
+        return;
+    }
+    // Se descomprimen en una carpeta temporal, se abren como imágenes sin archivo y se borra.
+    const QString temp = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
+                             .filePath(QStringLiteral("kaint-archive-%1").arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+    QStringList paths;
+    for (int i = 0; i < chosen.size(); ++i) {
+        const QString& name = chosen[i];
+        // (Cada una en su carpeta numerada: dos con el mismo nombre en carpetas distintas no chocan.)
+        const QString dir = QDir(temp).filePath(QString::number(i));
+        QDir().mkpath(dir);
+        const QString file = QDir(dir).filePath(QFileInfo(name).fileName());
+        QFile out(file);
+        if (out.open(QIODevice::WriteOnly) && out.write(files.value(name)) >= 0) {
+            out.close();
+            paths << file;
+        }
+    }
+    const QList<Document*> before = m_docs;
+    m_archiveTemp = temp;
+    openFiles(paths);
+    m_archiveTemp.clear();
+    for (Document* d : std::as_const(m_docs)) {
+        if (before.contains(d) || !d->filePath().startsWith(temp))
+            continue;
+        d->setUntitledName(QFileInfo(d->filePath()).completeBaseName());
+        d->setFilePath(QString());
+        updateTab(d);
+    }
+    QDir(temp).removeRecursively();
+    updateTitle();
+    AppState::instance()->addRecentFile(abs, m_doc && !before.contains(m_doc) ? m_canvas->composite() : QImage());
+    m_lastDir = QFileInfo(abs).absolutePath();
 }
 
 QString MainWindow::screenPreview(const QStringList& files, const QString& output, int gifEditor, const QString& popup)
@@ -3740,7 +3961,8 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
     Document* first = nullptr;
     for (const QString& path : files) {
         QString error;
-        Document* doc = ImageIO::load(QFileInfo(path).absoluteFilePath(), &error);
+        const QString abs = QFileInfo(path).absoluteFilePath();
+        Document* doc = Scene3D::isModelFile(abs) ? Layer3D::openModel(abs, &error, nullptr) : ImageIO::load(abs, &error);
         if (!doc)
             return tr("No se pudo abrir «%1»: %2").arg(path, error);
         addDocument(doc);
@@ -3801,6 +4023,26 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         koishi.bubble = QStringLiteral("I'm making the sun!");
         m_canvas->setRemotePointers({satori, koishi});
     }
+    // Un modelo 3D encima de la imagen (para el README): «3d:modelo[@nombre]», girado un poco, con
+    // toda la luz ambiente y sin la direccional (se ven los colores de su textura tal cual), y su capa
+    // elegida.
+    if (popup.startsWith(QLatin1String("3d:")) && m_doc) {
+        const QStringList parts = popup.mid(3).split(QLatin1Char('@'));
+        if (!m_layer3d->importModel(m_doc, QFileInfo(parts.first()).absoluteFilePath(), this))
+            return tr("No se pudo abrir «%1».").arg(parts.first());
+        if (Layer* layer = m_doc->activeLayer(); layer && layer->props.scene3d) {
+            auto scene = std::make_shared<Scene3D::Scene>(*layer->props.scene3d);
+            scene->view.yaw = 38;
+            scene->view.pitch = -14;
+            scene->view.ambient = 1.0f;
+            scene->view.lightIntensity = 0.0f;
+            LayerProps props = layer->props;
+            props.scene3d = scene;
+            if (parts.size() > 1)
+                props.name = parts[1];
+            m_doc->setLayerProps(m_doc->activeIndex(), props);
+        }
+    }
     // Tiempo para que se pinte todo (miniaturas, ventanas, barra de opciones).
     QElapsedTimer wait;
     wait.start();
@@ -3839,6 +4081,26 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         dlg.show();
         wait.restart();
         while (wait.elapsed() < 400)
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+        shot = dlg.grab().toImage();
+    } else if (popup == QLatin1String("progress")) {
+        // La ventana de progreso de un efecto largo (con la barra de título propia de Kaint).
+        ProgressDialog dlg(tr("Aplicando «%1»…").arg(QStringLiteral("Tiled Palette Quant")), tr("Cancelar"), 0, 1000, this);
+        dlg.setWindowTitle(QStringLiteral("Tiled Palette Quant"));
+        dlg.setMinimumDuration(0);
+        dlg.setValue(420);
+        dlg.show();
+        wait.restart();
+        while (wait.elapsed() < 400)
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+        shot = dlg.window()->grab().toImage();
+    } else if (popup == QLatin1String("themes")) {
+        // La galería de temas (Configuración > Interfaz > Todos los temas), con sus miniaturas.
+        ThemeGalleryDialog dlg(m_settings.colorScheme, this);
+        dlg.resize(dlg.sizeHint().expandedTo(QSize(900, 640)));
+        dlg.show();
+        wait.restart();
+        while (wait.elapsed() < 600)
             QApplication::processEvents(QEventLoop::AllEvents, 20);
         shot = dlg.grab().toImage();
     } else if (popup.startsWith(QLatin1String("windows:"))) {
@@ -3953,7 +4215,7 @@ bool MainWindow::saveAs(Document* doc, const QString& suffix)
     return writeFile(doc, path);
 }
 
-bool MainWindow::runInBackground(const QString& label, const std::function<bool()>& work)
+bool MainWindow::runInBackground(const QString& label, const std::function<bool()>& work, std::shared_ptr<std::atomic<int>> progress)
 {
     // En otro hilo, atendiendo a la ventana mientras tanto (sin dejar tocar nada: una ventana de
     // progreso modal si tarda más de medio segundo).
@@ -3966,15 +4228,26 @@ bool MainWindow::runInBackground(const QString& label, const std::function<bool(
     QApplication::setOverrideCursor(Qt::WaitCursor);
     QElapsedTimer clock;
     clock.start();
-    std::unique_ptr<QProgressDialog> dialog;
+    std::unique_ptr<ProgressDialog> dialog;
     while (!done->load()) {
-        if (!dialog && clock.elapsed() > 500) {
-            dialog = std::make_unique<QProgressDialog>(label, QString(), 0, 0, this);
+        if (!dialog && (progress || clock.elapsed() > 500)) {
+            dialog = std::make_unique<ProgressDialog>(label, QString(), 0, progress ? 1000 : 0, this);
             dialog->setWindowTitle(QApplication::applicationName());
             dialog->setWindowModality(Qt::WindowModal);
             dialog->setMinimumDuration(0);
             dialog->setCancelButton(nullptr);
             dialog->show();
+        }
+        if (dialog && progress) {
+            const int value = progress->load();
+            if (value < 0 && dialog->maximum() != 0)
+                dialog->setRange(0, 0);
+            else if (value >= 0) {
+                if (dialog->maximum() == 0)
+                    dialog->setRange(0, 1000);
+                dialog->setValue(std::clamp(value, 0, 1000));
+                dialog->setLabelText(QStringLiteral("%1 (%2 %)").arg(label).arg(value / 10));
+            }
         }
         QApplication::processEvents(dialog ? QEventLoop::AllEvents : QEventLoop::ExcludeUserInputEvents, 30);
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -4156,6 +4429,49 @@ void MainWindow::saveAllAs()
         return;
     const QList<Document*> docs = m_docs;
     QStringList errors;
+    // Todas en un ZIP o un tar.gz: cada una se guarda en una carpeta temporal y se mete en el archivo
+    // (las imágenes no cambian de archivo ni quedan guardadas: el archivo comprimido es una copia).
+    if (dlg.archiveKind() != Archive::Kind::None) {
+        QTemporaryDir temp;
+        Archive::Files files;
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        for (const SaveAllDialog::Result& r : dlg.results()) {
+            Document* doc = docs.value(r.index);
+            if (!doc || !m_docs.contains(doc))
+                continue;
+            const QString name = QFileInfo(r.path).fileName();
+            const QString tempPath = QDir(temp.path()).filePath(name);
+            const QString suffix = QFileInfo(r.path).suffix().toLower();
+            ImageIO::SaveOptions options = m_saveOptions.value(suffix);
+            if (ImageIO::isAnimation(r.path) && !m_saveOptions.contains(suffix))
+                options.loops = doc->gifLoops();
+            QString error;
+            QFile file(tempPath);
+            TextTool::storeTexts(doc);
+            if (!temp.isValid() || !ImageIO::save(doc, tempPath, options, &error) || !file.open(QIODevice::ReadOnly)) {
+                errors << tr("«%1»: %2").arg(name, error.isEmpty() ? file.errorString() : error);
+                continue;
+            }
+            files.append({name, file.readAll()});
+        }
+        const QString archivePath = dlg.archivePath();
+        bool written = false;
+        if (!files.isEmpty()) {
+            const QByteArray bytes = Archive::write(dlg.archiveKind(), files);
+            QFile out(archivePath);
+            written = !bytes.isEmpty() && out.open(QIODevice::WriteOnly) && out.write(bytes) == bytes.size();
+            if (!written)
+                errors << tr("«%1»: %2").arg(QFileInfo(archivePath).fileName(), out.errorString());
+        }
+        QApplication::restoreOverrideCursor();
+        if (written) {
+            m_lastDir = QFileInfo(archivePath).absolutePath();
+            statusBar()->showMessage(tr("Se guardaron %n imagen(es) en «%1».", nullptr, int(files.size())).arg(QFileInfo(archivePath).fileName()), 6000);
+        }
+        if (!errors.isEmpty())
+            QMessageBox::critical(this, tr("No se pudo guardar"), tr("No se pudieron guardar:\n\n%1").arg(errors.join(QLatin1Char('\n'))));
+        return;
+    }
     QApplication::setOverrideCursor(Qt::WaitCursor);
     for (const SaveAllDialog::Result& r : dlg.results()) {
         Document* doc = docs.value(r.index);
@@ -4167,6 +4483,7 @@ void MainWindow::saveAllAs()
             options.loops = doc->gifLoops();
         QString error;
         // Los formatos sin capas guardan la imagen acoplada (sin tocar las capas del documento).
+        TextTool::storeTexts(doc);
         if (!ImageIO::save(doc, r.path, options, &error)) {
             errors << tr("«%1»: %2").arg(QFileInfo(r.path).fileName(), error);
             continue;
@@ -4291,6 +4608,7 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* e)
 bool MainWindow::writeFile(Document* doc, const QString& requestedPath)
 {
     finishTool();
+    TextTool::storeTexts(doc);
     QString path = requestedPath;
     if (!ImageIO::isLayered(path) && !ImageIO::isAnimation(path) && doc->layerCount() > 1) {
         // Como Paint.NET: el formato no admite capas, así que primero se acopla la imagen.
@@ -4326,6 +4644,10 @@ bool MainWindow::writeFile(Document* doc, const QString& requestedPath)
     ImageIO::SaveOptions options = m_saveOptions.value(suffix);
     if (ImageIO::isAnimation(path) && !m_saveOptions.contains(suffix))
         options.loops = doc->gifLoops();
+    // El orden de la paleta de Reducir colores (si no se eligió otro al guardar).
+    if (options.paletteOrder.isEmpty())
+        for (const QVariant& v : doc->property("kaintPaletteOrder").toList())
+            options.paletteOrder << QRgb(v.toUInt());
     // Fotogramas del GIF tal como quedaron en la configuración avanzada (omitidos, copias...).
     QList<Gif::Frame> edited;
     if (SaveConfigDialog::hasOptions(path)) {
@@ -4353,13 +4675,17 @@ bool MainWindow::writeFile(Document* doc, const QString& requestedPath)
         // Las animaciones (GIF, PNG y WebP animados) se codifican en otro hilo, con una ventana de
         // progreso: con muchos fotogramas tardaba y Windows marcaba Kaint como «No responde».
         std::shared_ptr<Document> copy = doc->snapshot();
-        ok = runInBackground(tr("Guardando «%1»…").arg(QFileInfo(path).fileName()), [copy, edited, path, options, &error] {
+        // La barra de progreso del renderizado: los fotogramas ya codificados.
+        auto progress = std::make_shared<std::atomic<int>>(-1);
+        ImageIO::SaveOptions withProgress = options;
+        withProgress.progress = [progress](int done, int total) { progress->store(total > 0 ? done * 1000 / total : -1); };
+        ok = runInBackground(tr("Renderizando «%1»…").arg(QFileInfo(path).fileName()), [copy, edited, path, withProgress, &error] {
             QString e;
-            const bool done = edited.isEmpty() ? ImageIO::save(copy.get(), path, options, &e)
-                                               : ImageIO::saveAnimation(edited, path, options, &e);
+            const bool done = edited.isEmpty() ? ImageIO::save(copy.get(), path, withProgress, &e)
+                                               : ImageIO::saveAnimation(edited, path, withProgress, &e);
             error = e;
             return done;
-        });
+        }, progress);
     } else {
         QApplication::setOverrideCursor(Qt::WaitCursor);
         ok = edited.isEmpty() ? ImageIO::save(doc, path, options, &error) : ImageIO::saveAnimation(edited, path, options, &error);
@@ -4552,6 +4878,12 @@ void MainWindow::handleDroppedImages(const QStringList& files, const QImage& ima
             return;
         }
         for (const QString& path : files) {
+            if (Scene3D::isModelFile(path)) {
+                // (El .mtl de un .obj soltado con él: lo lee el .obj.)
+                if (QFileInfo(path).suffix().compare(QLatin1String("mtl"), Qt::CaseInsensitive) != 0)
+                    m_layer3d->importModel(m_doc, path, this);
+                continue;
+            }
             QString error;
             QApplication::setOverrideCursor(Qt::WaitCursor);
             const QImage img = readLayerImage(path, &error);
@@ -5275,6 +5607,11 @@ void MainWindow::importLayer()
     const QString path = QFileDialog::getOpenFileName(this, tr("Importar desde archivo"), m_lastDir, ImageIO::openFilter());
     if (path.isEmpty())
         return;
+    // Un modelo 3D: en una capa 3D.
+    if (Scene3D::isModelFile(path)) {
+        m_layer3d->importModel(m_doc, path, this);
+        return;
+    }
     QString error;
     const QImage img = readLayerImage(path, &error);
     if (img.isNull()) {
@@ -5308,6 +5645,11 @@ void MainWindow::reduceColors()
         return;
     const QImage before = layer->image;
     layer->image = dlg.result();
+    // El orden de la paleta, para guardar con paleta (BMP, PNG o GIF de 8 bits o menos).
+    QVariantList order;
+    for (QRgb c : dlg.paletteOrder())
+        order << QVariant::fromValue(uint(c));
+    m_doc->setProperty("kaintPaletteOrder", order);
     m_doc->clearPreview();
     m_doc->notifyPixelsChanged(layer.get(), m_doc->rect());
     pushPixelPatch(m_doc, layer, before, m_doc->rect(), tr("Reducir colores"), QStringLiteral("color-mode-indexed"));
@@ -5473,6 +5815,13 @@ void MainWindow::runEffect(const Effect* effect, bool repeat)
 {
     if (!effect || !m_doc || !m_doc->activeLayer())
         return;
+    // Las capas 3D no se cambian como imagen (sus píxeles son el modelo dibujado).
+    if (Layer3D::isLayer3D(m_doc->activeLayer())) {
+        QMessageBox::information(this, tr("Capa 3D"),
+                                 tr("Los efectos y ajustes no se aplican a una capa 3D. Para usarlos, conviértela antes con "
+                                    "«Renderizar como imagen» (en la barra 3D de arriba)."));
+        return;
+    }
     finishTool();
     const LayerPtr layer = m_doc->activeLayerPtr();
     const EffectContext ctx = effectContext();
@@ -5600,6 +5949,10 @@ void MainWindow::showSettings(SettingsDialog::Page page, const QString& section)
     dlg.setDiscordStatus(m_discord->statusText());
     connect(m_discord, &DiscordPresence::statusChanged, &dlg, [this, &dlg] { dlg.setDiscordStatus(m_discord->statusText()); });
     connect(&dlg, &SettingsDialog::checkUpdatesRequested, this, [this] { checkForUpdates(true); });
+    connect(&dlg, &SettingsDialog::updateNowRequested, this, [this, &dlg](const QString& tag) {
+        dlg.accept();
+        QTimer::singleShot(0, this, [this, tag] { updateNow(tag); });
+    });
     connect(&dlg, &SettingsDialog::settingsChanged, this, [this](const AppSettings& s) {
         const QDateTime lastCheck = m_settings.lastUpdateCheck;
         const QString latest = m_settings.latestVersion;
@@ -5825,8 +6178,11 @@ void MainWindow::applySettings()
     m_canvas->setRulersVisible(m_settings.rulers);
     m_canvas->setOverscroll(m_settings.overscroll);
     m_canvas->setSmoothNavigation(m_settings.smoothNavigation);
-    if (m_media)
+    if (m_media) {
+        m_media->setOptions(m_settings.spotifyArt, m_settings.spotifyArtist, m_settings.spotifyButtons, m_settings.spotifyTextWidth);
         m_media->setEnabledFeature(m_settings.kaintFeatures.contains(QStringLiteral("spotify")));
+    }
+    applySearchBars();
     m_canvas->setAutoScroll(m_settings.autoScroll);
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !m_settings.systemFileDialogs);
     Icons::setSystemPointer(m_settings.systemPointer);
@@ -5885,7 +6241,11 @@ void MainWindow::applySettings()
     ToolPreferences preferences;
     preferences.hideBoxWhileDragging = m_settings.hideMoveBox;
     preferences.replacePixels = m_settings.replacePixels;
+    preferences.moveContentOnly = m_settings.moveContentOnly;
+    preferences.editableText = m_settings.editableText;
     AppState::instance()->setPreferences(preferences);
+    if (m_options)
+        m_options->setAntialiasPopup(m_settings.antialiasPopup);
     m_canvas->viewport()->update();
     FloatingPanel::setSnapping(m_settings.snapPanels);
     // Botones de la barra de título: el estilo y el lado cambian al momento.
@@ -5899,6 +6259,9 @@ void MainWindow::applySettings()
     WindowFrame::setRoundedCorners(m_settings.roundedWindows());
 #endif
     WindowFrame::setButtonsOnLeft(m_settings.titleButtonsLeft);
+    WindowFrame::setTitleAlignment(m_settings.titleAlignment);
+    if (m_captionTitle)
+        m_captionTitle->update();
     placeCaptionButtons();
     WindowFrame::refreshAll();
     // La fuente de la interfaz y (Linux) el color de la barra superior se ven al volver a aplicar
@@ -6112,7 +6475,10 @@ void MainWindow::checkForUpdates(bool interactive)
         QMessageBox box(QMessageBox::Information, tr("Actualizaciones"),
                         tr("Hay una versión nueva de Kaint: %1 (tienes la %2).").arg(latest, QStringLiteral(KAINT_VERSION)),
                         QMessageBox::NoButton, this);
-        QPushButton* open = box.addButton(tr("Ver la versión nueva"), QMessageBox::AcceptRole);
+        // «Actualizar ahora» (morado): descarga, compila o instala la versión nueva y reinicia Kaint.
+        QPushButton* updateButton = Updater::makeButton(&box);
+        box.addButton(updateButton, QMessageBox::AcceptRole);
+        QPushButton* open = box.addButton(tr("Ver la versión nueva"), QMessageBox::ActionRole);
         box.addButton(tr("Cerrar"), QMessageBox::RejectRole);
         auto* never = new QCheckBox(tr("No volver a recordar"), &box);
         never->setToolTip(tr("Se puede volver a activar en Configuración > Actualizaciones."));
@@ -6125,11 +6491,24 @@ void MainWindow::checkForUpdates(bool interactive)
         }
         if (box.clickedButton() == open)
             QDesktopServices::openUrl(QUrl(url.isEmpty() ? QStringLiteral(KAINT_REPOSITORY) : url));
+        else if (box.clickedButton() == updateButton)
+            updateNow(latest);
     });
+}
+
+void MainWindow::updateNow(const QString& tag)
+{
+    // Kaint se reinicia al terminar: antes, lo que haya sin guardar.
+    finishTool();
+    if (tag.isEmpty() || Updater::running() || !maybeSaveAll(m_docs, true))
+        return;
+    Updater::start(this, tag);
 }
 
 void MainWindow::startupChecks()
 {
+    // «Actualizado con éxito» (o que falló, con el registro) tras «Actualizar ahora».
+    QTimer::singleShot(800, this, [this] { Updater::reportPrevious(this); });
 #ifdef KAINT_UPDATE_CHECK
     if (m_settings.checkUpdates)
         QTimer::singleShot(3000, this, [this] { checkForUpdates(false); });

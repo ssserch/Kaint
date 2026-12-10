@@ -91,6 +91,8 @@ public:
     static bool groupApplies(const QString& key, const ToolSettings& s);
     // El botón Seleccionar sujeto (Selección de objetos): lo conecta la barra de herramientas.
     std::function<void()> onSelectSubject;
+    // Cómo se elige el suavizado (ToolOptionsBar::setAntialiasPopup).
+    void setAntialiasPopup(int style);
 
 private:
     void sync();
@@ -176,6 +178,11 @@ private:
     BarSlider* m_patchColor;
     ChoiceButton* m_healAligned;
     ChoiceButton* m_spotType;
+    ChoiceButton* m_toneRange;
+    BarSlider* m_exposure;
+    QToolButton* m_protectTones;
+    BarSlider* m_retouchStrength;
+    QToolButton* m_protectDetail;
 };
 
 // Segunda fila de la barra de herramientas: "Herramienta: [icono]" y las opciones que use la
@@ -188,6 +195,9 @@ public:
     // Orden de los grupos de una herramienta en la barra de Paint.NET 5 ("|" = separador).
     // Vacío: el orden de las secciones.
     static QStringList order(ToolId id);
+    // El botón de suavizado: 0 una ventana que aparece y desaparece con cada clic (lo de fábrica),
+    // 1 el menú desplegable, 2 un clic en el icono lo activa o desactiva (el menú, en la flecha).
+    void setAntialiasPopup(int style);
 
 private:
     void onToolChanged(Tool* tool);

@@ -1798,3 +1798,70 @@ void ObjectSelectionTool::paintOverlay(QPainter& p)
         p.restore();
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+
+RetouchBrushTool::RetouchBrushTool(ToolId id, QObject* parent)
+    : StrokeTool(parent)
+    , m_id(id)
+{
+}
+
+QString RetouchBrushTool::name() const
+{
+    switch (m_id) {
+    case ToolId::Blur: return tr("Desenfocar");
+    case ToolId::Sharpen: return tr("Enfocar");
+    case ToolId::Dodge: return tr("Sobreexponer");
+    default: return tr("Subexponer");
+    }
+}
+
+QString RetouchBrushTool::historyIcon() const
+{
+    switch (m_id) {
+    case ToolId::Blur: return QStringLiteral("blurtool");
+    case ToolId::Sharpen: return QStringLiteral("sharpentool");
+    case ToolId::Dodge: return QStringLiteral("dodgetool");
+    default: return QStringLiteral("burntool");
+    }
+}
+
+QIcon RetouchBrushTool::icon() const
+{
+    switch (m_id) {
+    case ToolId::Blur: return Icons::tool(QStringLiteral("blurtool"), Icons::theme({"blurfx", "draw-brush"}));
+    case ToolId::Sharpen: return Icons::tool(QStringLiteral("sharpentool"), Icons::theme({"sharpen", "draw-brush"}));
+    case ToolId::Dodge: return Icons::tool(QStringLiteral("dodgetool"), Icons::theme({"brightness-high", "draw-brush"}));
+    default: return Icons::tool(QStringLiteral("burntool"), Icons::theme({"brightness-low", "draw-brush"}));
+    }
+}
+
+QString RetouchBrushTool::hint() const
+{
+    switch (m_id) {
+    case ToolId::Blur: return tr("Pinta encima para desenfocar lo que hay debajo (otra pasada, más desenfoque).");
+    case ToolId::Sharpen: return tr("Pinta encima para enfocar lo que hay debajo: resalta los bordes.");
+    case ToolId::Dodge: return tr("Pinta encima para aclarar lo que hay debajo.");
+    default: return tr("Pinta encima para oscurecer lo que hay debajo.");
+    }
+}
+
+StrokeParams RetouchBrushTool::params(const ToolEvent&) const
+{
+    StrokeParams p = baseParams();
+    p.kind = m_id == ToolId::Blur      ? StrokeKind::Blur
+           : m_id == ToolId::Sharpen   ? StrokeKind::Sharpen
+           : m_id == ToolId::Dodge     ? StrokeKind::Dodge
+                                       : StrokeKind::Burn;
+    // Las opciones de PhotoCraft: rango, exposición y proteger tonos (Sobreexponer y Subexponer);
+    // intensidad y proteger detalles (Desenfocar y Enfocar). La presión y la dureza lo matizan.
+    const ToolSettings& s = AppState::instance()->tools();
+    p.color = QColor(0, 0, 0, 255);
+    p.toneRange = s.toneRange;
+    p.exposure = s.exposure / 100.0;
+    p.protectTones = s.protectTones;
+    p.retouchStrength = s.retouchStrength / 100.0;
+    p.protectDetail = s.protectDetail;
+    return p;
+}

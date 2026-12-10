@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QLocale>
 #include <QPainter>
+#include <QMouseEvent>
 #include <QScrollArea>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -23,6 +24,29 @@
 
 namespace {
 constexpr QSize kFitBox(340, 260);
+
+// La paleta de un BMP de 8 bits o menos, en el orden del archivo.
+QList<QRgb> bmpPalette(const QByteArray& data)
+{
+    QList<QRgb> colors;
+    if (data.size() < 54 || data[0] != 'B' || data[1] != 'M')
+        return colors;
+    auto u32 = [&](int at) { return quint32(uchar(data[at])) | quint32(uchar(data[at + 1])) << 8 | quint32(uchar(data[at + 2])) << 16
+                                    | quint32(uchar(data[at + 3])) << 24; };
+    const quint32 dib = u32(14);
+    const int bits = uchar(data[28]) | uchar(data[29]) << 8;
+    if (bits > 8 || dib < 40)
+        return colors;
+    quint32 count = u32(46);
+    if (count == 0 || count > (1u << bits))
+        count = 1u << bits;
+    const qsizetype at = 14 + dib;
+    for (quint32 i = 0; i < count && at + qsizetype(i) * 4 + 4 <= data.size(); ++i) {
+        const qsizetype p = at + qsizetype(i) * 4;
+        colors << qRgb(uchar(data[p + 2]), uchar(data[p + 1]), uchar(data[p]));
+    }
+    return colors;
+}
 }
 
 EncodedPreview::EncodedPreview(const QString& path, QWidget* parent)
@@ -31,6 +55,7 @@ EncodedPreview::EncodedPreview(const QString& path, QWidget* parent)
 {
     m_image = new QLabel(this);
     m_image->setAlignment(Qt::AlignCenter);
+    m_image->installEventFilter(this);
     auto* scroll = new QScrollArea(this);
     scroll->setWidget(m_image);
     scroll->setWidgetResizable(true);
@@ -145,6 +170,7 @@ void EncodedPreview::start()
                 frames << Gif::Frame{decoded, 100};
         }
         const qint64 bytes = data.size();
+        const QList<QRgb> palette = bmpPalette(data);
         QList<QImage> fits;
         for (const Gif::Frame& f : std::as_const(frames)) {
             const QSize box = f.image.size().scaled(kFitBox, Qt::KeepAspectRatio).boundedTo(f.image.size()).expandedTo(QSize(1, 1));
@@ -153,16 +179,16 @@ void EncodedPreview::start()
         // (A través de la aplicación: la vista previa puede haberse cerrado mientras tanto.)
         QMetaObject::invokeMethod(
             qApp,
-            [self, frames, fits, bytes, error, generation] {
+            [self, frames, fits, bytes, error, generation, palette] {
                 if (self)
-                    self->onEncoded(frames, fits, bytes, error, generation);
+                    self->onEncoded(frames, fits, bytes, error, generation, palette);
             },
             Qt::QueuedConnection);
     });
 }
 
 void EncodedPreview::onEncoded(const QList<Gif::Frame>& frames, const QList<QImage>& fits, qint64 bytes, const QString& error,
-                               int generation)
+                               int generation, const QList<QRgb>& palette)
 {
     if (generation != m_generation)
         return;
@@ -171,6 +197,7 @@ void EncodedPreview::onEncoded(const QList<Gif::Frame>& frames, const QList<QIma
         m_thread.join();
     m_frames = frames;
     m_fits = fits;
+    m_palette = palette;
     emit statusChanged(error.isEmpty() ? tr("Tamaño del archivo: %1").arg(QLocale().formattedDataSize(bytes))
                                        : tr("No se pudo codificar: %1").arg(error));
     m_index = std::clamp(m_index, 0, std::max(0, int(m_frames.size()) - 1));
@@ -178,8 +205,38 @@ void EncodedPreview::onEncoded(const QList<Gif::Frame>& frames, const QList<QIma
     if (m_frames.size() < 2)
         setPlaying(false);
     showFrame(m_index);
+    emit encoded();
     if (m_pending && !m_debounce.isActive())
         start();
+}
+
+void EncodedPreview::setPicking(bool on)
+{
+    m_picking = on;
+    m_image->setCursor(on ? Qt::CrossCursor : Qt::ArrowCursor);
+}
+
+bool EncodedPreview::eventFilter(QObject* watched, QEvent* e)
+{
+    // Cuentagotas: el píxel de lo guardado bajo el clic.
+    if (watched == m_image && m_picking && e->type() == QEvent::MouseButtonPress && m_index >= 0 && m_index < m_frames.size()) {
+        const auto* me = static_cast<QMouseEvent*>(e);
+        const QPixmap pm = m_image->pixmap();
+        const QImage& image = m_frames[m_index].image;
+        if (pm.isNull() || image.isNull())
+            return true;
+        const QSize shown = pm.deviceIndependentSize().toSize();
+        const QPoint origin((m_image->width() - shown.width()) / 2, (m_image->height() - shown.height()) / 2);
+        const QPoint at = me->position().toPoint() - origin;
+        if (at.x() < 0 || at.y() < 0 || at.x() >= shown.width() || at.y() >= shown.height())
+            return true;
+        const int x = std::clamp(at.x() * image.width() / std::max(1, shown.width()), 0, image.width() - 1);
+        const int y = std::clamp(at.y() * image.height() / std::max(1, shown.height()), 0, image.height() - 1);
+        if (onPick)
+            onPick(image.pixel(x, y));
+        return true;
+    }
+    return QWidget::eventFilter(watched, e);
 }
 
 void EncodedPreview::showFrame(int index)

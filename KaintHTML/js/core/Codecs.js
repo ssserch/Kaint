@@ -77,16 +77,26 @@ export function toIndexed8(image, { dither = 7, alphaThreshold = 128, transparen
     const values = { algorithm: Math.min(1, Math.max(0, algorithm)), colors: transparent || transparentSlot ? maxColors - 1 : maxColors,
                      dither: Math.min(8, Math.max(0, dither)), threshold: 128 };
     const out = quantize.render(new ImageData(work, width, height), values, { x: 0, y: 0, w: width, h: height }, {}).data;
-    const indices = new Uint8Array(n), palette = [], map = new Map();
+    // Cada color, su índice (una tabla hash pequeña: con imágenes grandes, Map era lento).
+    const indices = new Uint8Array(n), palette = [];
+    const keys = new Int32Array(1024).fill(-2), slots = new Uint8Array(1024);
+    let lastKey = -3, lastIndex = 0;
     for (let p = 0, i = 0; p < n; ++p, i += 4) {
         const key = out[i + 3] === 0 ? -1 : (out[i] << 16) | (out[i + 1] << 8) | out[i + 2];
-        let index = map.get(key);
-        if (index === undefined) {
-            index = palette.length;
-            map.set(key, index);
+        if (key === lastKey) {
+            indices[p] = lastIndex;
+            continue;
+        }
+        let h = (Math.imul(key, 0x9e3779b1) >>> 22) & 1023;
+        while (keys[h] !== -2 && keys[h] !== key)
+            h = (h + 1) & 1023;
+        if (keys[h] === -2) {
+            keys[h] = key;
+            slots[h] = Math.min(255, palette.length);
             palette.push(key === -1 ? [0, 0, 0, 0] : [out[i], out[i + 1], out[i + 2], 255]);
         }
-        indices[p] = Math.min(255, index);
+        lastKey = key;
+        lastIndex = indices[p] = slots[h];
     }
     if (transparentSlot && !transparent && palette.length < 256)
         palette.push([0, 0, 0, 0]);

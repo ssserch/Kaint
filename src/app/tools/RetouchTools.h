@@ -341,3 +341,34 @@ private:
     QPainterPath m_foundOutline;
     quint64 m_contentStamp = 0;
 };
+
+// ---------------------------------------------------------------------------------------------
+// Desenfocar, Enfocar, Sobreexponer y Subexponer (las de retoque de PhotoCraft): un pincel que
+// suaviza, realza, aclara u oscurece lo que hay debajo.
+
+class RetouchBrushTool : public StrokeTool {
+    Q_OBJECT
+public:
+    explicit RetouchBrushTool(ToolId id, QObject* parent = nullptr);
+    ToolId id() const override { return m_id; }
+    QString name() const override;
+    QIcon icon() const override;
+    QString hint() const override;
+    // (Sin tecla propia, como las otras de PhotoCraft.)
+    QKeySequence shortcut() const override { return {}; }
+    quint64 options() const override
+    {
+        const bool tone = m_id == ToolId::Dodge || m_id == ToolId::Burn;
+        return OptBrushSize | OptHardness | OptSpacing | OptSmoothing | OptAntialias | OptPressure | OptSelectionQuality
+             | (tone ? OptToneRange | OptExposure | OptProtectTones : OptRetouchStrength)
+             | (m_id == ToolId::Sharpen ? OptProtectDetail : 0);
+    }
+    bool isExtra() const override { return true; }
+
+protected:
+    StrokeParams params(const ToolEvent& e) const override;
+    QString historyIcon() const override;
+
+private:
+    ToolId m_id;
+};

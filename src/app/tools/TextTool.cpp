@@ -1,14 +1,24 @@
 #include "app/tools/TextTool.h"
+#include <vector>
+#include <algorithm>
+#include <QPushButton>
+#include <QMessageBox>
 
 #include "app/Animations.h"
 #include "app/AppState.h"
 #include "app/Canvas.h"
+#include "app/GifEditor.h"
 #include "app/Icons.h"
 #include "app/tools/EditableSteps.h"
 #include "app/tools/Handles.h"
 #include "app/tools/ShapeTools.h"
+#include "core/BlendMode.h"
 #include "core/Raster.h"
 #include "core/Zalgo.h"
+#include <QBuffer>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <QClipboard>
 #include <QFontMetricsF>
@@ -46,11 +56,22 @@ int wordLeft(const QString& s, int col)
     return col;
 }
 
+} // namespace
+
+namespace TextToolDetail {
+
 // Texto, posición y opciones con los que se escribió.
 struct TextState : ToolStepState {
     QPointF pos;
     QStringList lines;
 };
+
+} // namespace TextToolDetail
+
+namespace {
+
+using TextToolDetail::TextState;
+
 
 // Paso del texto ("Texto", "Editar texto"): es el paso en vivo mientras se escribe y, al
 // registrarlo, guarda el estado y la capa de antes para seguir editando al volver a él.
@@ -84,6 +105,367 @@ private:
 };
 
 } // namespace
+
+// Texto editable: lo que se recuerda de cada texto terminado.
+struct TextToolDetail::TextRecord {
+    std::weak_ptr<Layer> layer;
+    const QUndoStack* stack = nullptr;
+    // El paso del historial con el que quedó (si se deshace, el texto ya no está).
+    const QUndoCommand* step = nullptr;
+    QRect area;
+    // Lo que había debajo y cómo quedó el área justo al terminarlo.
+    QImage under;
+    QImage drawn;
+    std::shared_ptr<const TextState> state;
+    // Ya cambiado como imagen la última vez que se miró el historial (TextTool::noteHistory).
+    bool wasChanged = false;
+    // Abierto de un archivo: no tiene paso en el historial (vive mientras viva su capa).
+    bool loaded = false;
+};
+
+namespace {
+
+using TextToolDetail::TextRecord;
+
+std::vector<TextRecord>& textRecords()
+{
+    static std::vector<TextRecord> records;
+    return records;
+}
+
+bool alive(const TextRecord& r)
+{
+    if (r.loaded)
+        return !r.layer.expired() && r.stack;
+    if (r.layer.expired() || !r.stack || !r.step)
+        return false;
+    for (int i = 0; i < r.stack->index(); ++i)
+        if (r.stack->command(i) == r.step)
+            return true;
+    return false;
+}
+
+void pruneRecords()
+{
+    auto& list = textRecords();
+    list.erase(std::remove_if(list.begin(), list.end(), [](const TextRecord& r) { return !alive(r); }), list.end());
+}
+
+// Si el área ya no es como quedó el texto (se pintó encima, se estiró, un efecto...).
+bool changedAsImage(const TextRecord& r)
+{
+    const LayerPtr layer = r.layer.lock();
+    return !layer || layer->image.copy(r.area) != r.drawn;
+}
+
+} // namespace
+
+namespace {
+
+QJsonArray colorJson(const QColor& c)
+{
+    return {c.red(), c.green(), c.blue(), c.alpha()};
+}
+
+QColor jsonColor(const QJsonValue& v, const QColor& fallback)
+{
+    const QJsonArray a = v.toArray();
+    return a.size() == 4 ? QColor(std::clamp(a[0].toInt(), 0, 255), std::clamp(a[1].toInt(), 0, 255), std::clamp(a[2].toInt(), 0, 255),
+                                  std::clamp(a[3].toInt(), 0, 255))
+                         : fallback;
+}
+
+} // namespace
+
+// (El mismo JSON que la versión web: TextTool.js.)
+void TextTool::storeTexts(Document* doc)
+{
+    if (!doc)
+        return;
+    pruneRecords();
+    for (int i = 0; i < doc->layerCount(); ++i) {
+        const LayerPtr layer = doc->layerPtr(i);
+        if (!layer)
+            continue;
+        QJsonArray texts;
+        for (const TextRecord& r : textRecords()) {
+            if (r.layer.lock() != layer || r.stack != doc->undoStack() || !r.state)
+                continue;
+            const TextState& st = *r.state;
+            const ToolSettings& s = st.settings;
+            QByteArray png;
+            QBuffer buffer(&png);
+            buffer.open(QIODevice::WriteOnly);
+            r.under.save(&buffer, "PNG");
+            texts.append(QJsonObject{
+                {QStringLiteral("area"), QJsonArray{r.area.x(), r.area.y(), r.area.width(), r.area.height()}},
+                {QStringLiteral("pos"), QJsonArray{st.pos.x(), st.pos.y()}},
+                {QStringLiteral("text"), st.lines.join(QLatin1Char('\n'))},
+                {QStringLiteral("primary"), colorJson(st.primary)},
+                {QStringLiteral("secondary"), colorJson(st.secondary)},
+                {QStringLiteral("fontFamily"), s.fontFamily},
+                {QStringLiteral("fontSize"), s.fontSize},
+                {QStringLiteral("fontMetric"), s.fontMetric == FontMetric::Fixed96 ? QStringLiteral("fixed96") : QStringLiteral("points")},
+                {QStringLiteral("textRendering"), s.textRendering == TextRendering::SharpModern    ? QStringLiteral("sharpModern")
+                                                  : s.textRendering == TextRendering::SharpClassic ? QStringLiteral("sharpClassic")
+                                                                                                   : QStringLiteral("smooth")},
+                {QStringLiteral("bold"), s.bold},
+                {QStringLiteral("italic"), s.italic},
+                {QStringLiteral("underline"), s.underline},
+                {QStringLiteral("strikeout"), s.strikeout},
+                {QStringLiteral("zalgo"), s.zalgo},
+                {QStringLiteral("zalgoType"), s.zalgoType},
+                {QStringLiteral("textAlign"), s.textAlign == TextAlign::Center  ? QStringLiteral("center")
+                                              : s.textAlign == TextAlign::Right ? QStringLiteral("right")
+                                                                                : QStringLiteral("left")},
+                {QStringLiteral("antialias"), s.antialias},
+                {QStringLiteral("blend"), blendModeOraName(s.blend)},
+                {QStringLiteral("under"), QString::fromLatin1(png.toBase64())},
+                {QStringLiteral("changed"), changedAsImage(r)}});
+        }
+        layer->editableTexts = texts.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(texts).toJson(QJsonDocument::Compact));
+    }
+}
+
+void TextTool::adoptTexts(Document* doc)
+{
+    if (!doc)
+        return;
+    for (int i = 0; i < doc->layerCount(); ++i) {
+        const LayerPtr layer = doc->layerPtr(i);
+        if (!layer || layer->editableTexts.isEmpty())
+            continue;
+        const QJsonArray texts = QJsonDocument::fromJson(layer->editableTexts.toUtf8()).array();
+        layer->editableTexts.clear();
+        for (const QJsonValue& v : texts) {
+            const QJsonObject o = v.toObject();
+            const QJsonArray a = o.value(QLatin1String("area")).toArray();
+            const QRect area(a.at(0).toInt(), a.at(1).toInt(), a.at(2).toInt(), a.at(3).toInt());
+            QImage under;
+            under.loadFromData(QByteArray::fromBase64(o.value(QLatin1String("under")).toString().toLatin1()), "PNG");
+            if (area.isEmpty() || !layer->image.rect().contains(area) || under.size() != area.size())
+                continue;
+            auto st = std::make_shared<TextState>();
+            st->settings = AppState::instance()->tools();
+            ToolSettings& s = st->settings;
+            s.fontFamily = o.value(QLatin1String("fontFamily")).toString(s.fontFamily);
+            s.fontSize = std::clamp(o.value(QLatin1String("fontSize")).toDouble(s.fontSize), 1.0, 2000.0);
+            s.fontMetric = o.value(QLatin1String("fontMetric")).toString() == QLatin1String("fixed96") ? FontMetric::Fixed96 : FontMetric::Points;
+            const QString rendering = o.value(QLatin1String("textRendering")).toString();
+            s.textRendering = rendering == QLatin1String("sharpModern")    ? TextRendering::SharpModern
+                              : rendering == QLatin1String("sharpClassic") ? TextRendering::SharpClassic
+                                                                           : TextRendering::Smooth;
+            s.bold = o.value(QLatin1String("bold")).toBool();
+            s.italic = o.value(QLatin1String("italic")).toBool();
+            s.underline = o.value(QLatin1String("underline")).toBool();
+            s.strikeout = o.value(QLatin1String("strikeout")).toBool();
+            s.zalgo = o.value(QLatin1String("zalgo")).toBool();
+            s.zalgoType = o.value(QLatin1String("zalgoType")).toInt(1);
+            const QString align = o.value(QLatin1String("textAlign")).toString();
+            s.textAlign = align == QLatin1String("center") ? TextAlign::Center : align == QLatin1String("right") ? TextAlign::Right : TextAlign::Left;
+            s.antialias = o.value(QLatin1String("antialias")).toBool(true);
+            s.blend = blendModeFromOra(o.value(QLatin1String("blend")).toString());
+            st->primary = jsonColor(o.value(QLatin1String("primary")), Qt::black);
+            st->secondary = jsonColor(o.value(QLatin1String("secondary")), Qt::white);
+            const QJsonArray pos = o.value(QLatin1String("pos")).toArray();
+            st->pos = QPointF(pos.at(0).toDouble(), pos.at(1).toDouble());
+            st->lines = o.value(QLatin1String("text")).toString().split(QLatin1Char('\n'));
+            TextRecord r;
+            r.layer = layer;
+            r.stack = doc->undoStack();
+            r.area = area;
+            r.under = under.convertToFormat(kLayerFormat);
+            // (Si ya se había cambiado como imagen, sigue así: al volver a editarlo, el aviso.)
+            r.drawn = o.value(QLatin1String("changed")).toBool() ? QImage() : layer->image.copy(area);
+            r.state = st;
+            r.wasChanged = r.drawn.isNull();
+            r.loaded = true;
+            textRecords().push_back(std::move(r));
+        }
+    }
+}
+
+namespace {
+
+// Los textos del editor de GIF (la capa es el texto) ya cambiados como imagen la última vez que se
+// miró el historial.
+std::vector<std::pair<std::weak_ptr<Layer>, bool>>& gifTextStates()
+{
+    static std::vector<std::pair<std::weak_ptr<Layer>, bool>> list;
+    return list;
+}
+
+} // namespace
+
+bool TextTool::hasEditableText(Document* doc)
+{
+    if (!doc || !AppState::instance()->preferences().editableText || !doc->activeLayer())
+        return false;
+    pruneRecords();
+    const LayerPtr layer = doc->activeLayerPtr();
+    for (const TextRecord& r : textRecords())
+        if (r.stack == doc->undoStack() && r.layer.lock() == layer && !changedAsImage(r))
+            return true;
+    return layer->props.gifText && GifEditor::textIntact(layer.get(), doc->size());
+}
+
+void TextTool::noteHistory(Document* doc)
+{
+    // Como GIMP, sin aviso: si el último paso cambió como imagen un texto que estaba intacto, ese
+    // paso lo dice en el historial (con la herramienta Texto se puede volver a editar, con el aviso
+    // de que se perderá lo hecho como imagen).
+    if (!doc || !AppState::instance()->preferences().editableText)
+        return;
+    pruneRecords();
+    QUndoStack* stack = doc->undoStack();
+    bool converted = false;
+    for (TextRecord& r : textRecords()) {
+        if (r.stack != stack)
+            continue;
+        const bool now = changedAsImage(r);
+        converted = converted || (now && !r.wasChanged);
+        r.wasChanged = now;
+    }
+    // (Del editor de GIF, solo la capa activa: comprobarlo dibuja el texto.)
+    auto& gif = gifTextStates();
+    gif.erase(std::remove_if(gif.begin(), gif.end(), [](const auto& g) { return g.first.expired(); }), gif.end());
+    const LayerPtr active = doc->activeLayerPtr();
+    if (active && active->props.gifText) {
+        const bool now = !GifEditor::textIntact(active.get(), doc->size());
+        auto it = std::find_if(gif.begin(), gif.end(), [&active](const auto& g) { return g.first.lock() == active; });
+        if (it == gif.end())
+            gif.emplace_back(active, now);
+        else {
+            converted = converted || (now && !it->second);
+            it->second = now;
+        }
+    }
+    // Solo un paso nuevo (al rehacerlo ya lo lleva).
+    const int index = stack->index();
+    if (!converted || index == 0 || index != stack->count())
+        return;
+    auto* step = const_cast<QUndoCommand*>(stack->command(index - 1));
+    const QString mark = tr("texto convertido en imagen");
+    if (!step || step->text().contains(mark))
+        return;
+    const QString text = QStringLiteral("%1 (%2)").arg(step->text(), mark);
+    HistoryIcons::registerIcon(text, HistoryIcons::iconFor(step->text()));
+    step->setText(text);
+}
+
+bool TextTool::confirmTextReedit(QWidget* parent)
+{
+    QMessageBox ask(QMessageBox::Warning, tr("Editar el texto"), tr("Este texto se cambió como imagen."), QMessageBox::NoButton, parent);
+    ask.setInformativeText(tr("Si lo vuelves a editar como texto, perderá todo lo que le hiciste como imagen (por ejemplo, "
+                              "si lo estiraste): solo conservará el texto, su tamaño, su color y su posición."));
+    QPushButton* edit = ask.addButton(tr("Editar como texto"), QMessageBox::AcceptRole);
+    ask.addButton(QMessageBox::Cancel);
+    ask.exec();
+    return ask.clickedButton() == edit;
+}
+
+void TextTool::remember()
+{
+    // Al terminar un texto (con Texto editable): lo escrito, sus opciones, el área, lo que había
+    // debajo y cómo quedó.
+    if (!AppState::instance()->preferences().editableText || !m_edit.isActive() || m_lines.join(QString()).trimmed().isEmpty())
+        return;
+    Document* doc = m_edit.document();
+    const LayerPtr layer = m_edit.layer();
+    const QRect area = m_bounds.adjusted(-2, -2, 2, 2).toAlignedRect() & layer->image.rect();
+    if (area.isEmpty())
+        return;
+    TextRecord r;
+    r.layer = layer;
+    r.stack = doc->undoStack();
+    r.area = area;
+    r.under = m_edit.before().copy(area);
+    auto st = std::make_shared<TextState>();
+    st->settings = AppState::instance()->tools();
+    st->primary = AppState::instance()->primary();
+    st->secondary = AppState::instance()->secondary();
+    st->pos = m_pos;
+    st->lines = m_lines;
+    r.state = st;
+    m_pendingRecord = std::make_shared<TextRecord>(std::move(r));
+}
+
+bool TextTool::reopen(Document* doc, const QPointF& pos)
+{
+    pruneRecords();
+    auto& list = textRecords();
+    auto find = [&](const LayerPtr& layer) {
+        for (int i = int(list.size()) - 1; i >= 0; --i)
+            if (list[i].layer.lock() == layer && list[i].stack == doc->undoStack() && list[i].area.contains(pos.toPoint()))
+                return i;
+        return -1;
+    };
+    // El texto de la capa activa; si ahí no hay, el de la capa visible más alta que tenga uno (como
+    // GIMP: un clic en un texto lo edita y su capa pasa a ser la activa).
+    LayerPtr layer = doc->activeLayerPtr();
+    int found = find(layer);
+    for (int k = doc->layerCount() - 1; found < 0 && k >= 0; --k) {
+        const LayerPtr other = doc->layerPtr(k);
+        if (other && other != layer && other->props.visible && (found = find(other)) >= 0) {
+            layer = other;
+            doc->setActiveIndex(k);
+        }
+    }
+    for (int i = found; i >= 0; i = -1) {
+        const TextRecord r = list[i];
+        if (changedAsImage(r) && !confirmTextReedit(canvas()))
+            return true;
+        list.erase(list.begin() + i);
+        // Lo de debajo en el sitio del texto; el resto de la capa, como está ahora.
+        QImage base = layer->image.copy();
+        {
+            QPainter p(&base);
+            p.setCompositionMode(QPainter::CompositionMode_Source);
+            p.drawImage(r.area.topLeft(), r.under);
+        }
+        applyState(*r.state);
+        m_edit.resume(doc, layer, base, r.area);
+        m_pos = r.state->pos;
+        m_lines = r.state->lines.isEmpty() ? QStringList{QString()} : r.state->lines;
+        m_line = int(m_lines.size()) - 1;
+        m_col = int(m_lines[m_line].size());
+        m_preedit.clear();
+        m_dragging = false;
+        m_resumed = true;
+        m_caretOn = true;
+        m_blink.start();
+        setInputMethodEnabled(true);
+        render();
+        changed();
+        emit hintChanged(hint());
+        return true;
+    }
+    return false;
+}
+
+void TextTool::applyState(const TextToolDetail::TextState& st)
+{
+    m_restoring = true;
+    AppState::instance()->updateTools([&st](ToolSettings& s) {
+        const ToolSettings& o = st.settings;
+        s.fontFamily = o.fontFamily;
+        s.fontSize = o.fontSize;
+        s.bold = o.bold;
+        s.italic = o.italic;
+        s.underline = o.underline;
+        s.zalgo = o.zalgo;
+        s.zalgoType = o.zalgoType;
+        s.strikeout = o.strikeout;
+        s.textAlign = o.textAlign;
+        s.fontMetric = o.fontMetric;
+        s.textRendering = o.textRendering;
+        s.antialias = o.antialias;
+        s.blend = o.blend;
+    });
+    AppState::instance()->setPrimary(st.primary);
+    AppState::instance()->setSecondary(st.secondary);
+    m_restoring = false;
+}
 
 TextTool::TextTool(QObject* parent)
     : Tool(parent)
@@ -206,6 +588,8 @@ void TextTool::mousePress(const ToolEvent& e)
     if (e.button != Qt::LeftButton)
         return;
     finish();
+    if (AppState::instance()->preferences().editableText && reopen(doc, e.pos))
+        return;
     m_edit.begin(doc, doc->activeLayerPtr());
     m_resumed = false;
     m_pos = QPointF(std::round(e.pos.x()), std::round(e.pos.y()));
@@ -547,12 +931,23 @@ void TextTool::finish()
     } else {
         render();
         Document* doc = m_edit.document();
+        remember();
+        const LayerPtr layer = m_edit.layer();
         if (commitLive()) {
             const QString text = tr("Finalizar texto");
             HistoryIcons::registerIcon(text, QStringLiteral("text"));
             m_pushing = true;
             doc->undoStack()->push(new QUndoCommand(text));
             m_pushing = false;
+        }
+        // Texto editable: queda recordado con el último paso (si se deshace, se olvida).
+        if (m_pendingRecord) {
+            const QUndoStack* stack = doc->undoStack();
+            m_pendingRecord->step = stack->index() > 0 ? stack->command(stack->index() - 1) : nullptr;
+            m_pendingRecord->drawn = layer->image.copy(m_pendingRecord->area);
+            if (m_pendingRecord->step)
+                textRecords().push_back(*m_pendingRecord);
+            m_pendingRecord.reset();
         }
     }
     leave();
@@ -584,26 +979,7 @@ void TextTool::historyChanged()
     // Se vuelve a un texto: su fuente, opciones y colores (que pasan a ser los actuales), y el
     // cursor al final para seguir escribiendo.
     const TextState& st = step->state();
-    m_restoring = true;
-    AppState::instance()->updateTools([&st](ToolSettings& s) {
-        const ToolSettings& o = st.settings;
-        s.fontFamily = o.fontFamily;
-        s.fontSize = o.fontSize;
-        s.bold = o.bold;
-        s.italic = o.italic;
-        s.underline = o.underline;
-        s.zalgo = o.zalgo;
-        s.zalgoType = o.zalgoType;
-        s.strikeout = o.strikeout;
-        s.textAlign = o.textAlign;
-        s.fontMetric = o.fontMetric;
-        s.textRendering = o.textRendering;
-        s.antialias = o.antialias;
-        s.blend = o.blend;
-    });
-    AppState::instance()->setPrimary(st.primary);
-    AppState::instance()->setSecondary(st.secondary);
-    m_restoring = false;
+    applyState(st);
     m_edit.resume(doc, step->layer(), step->base(), step->area());
     m_pos = st.pos;
     m_lines = st.lines.isEmpty() ? QStringList{QString()} : st.lines;

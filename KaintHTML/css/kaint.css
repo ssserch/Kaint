@@ -6450,8 +6450,6 @@ html, body {
 /* La flecha de volver al editor de imágenes: solo en el teléfono (ahí, en vez del texto). */
 .gif-back-arrow {
     display: none;
-    font-size: 1.35em;
-    line-height: 1;
 }
 
 /* En el teléfono: la biblioteca, una tira debajo de la vista previa; las barras, de una sola fila
@@ -6519,7 +6517,7 @@ html, body {
 }
 
 :root.phone .gif-back-arrow {
-    display: inline;
+    display: inline-block;
 }
 
 :root.phone .gif-head .gif-back > .gif-label,

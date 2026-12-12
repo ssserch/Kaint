@@ -24,6 +24,7 @@
 #include <QTabletEvent>
 #include <QMenu>
 #include <QTimer>
+#include <QtMath>
 #include <QToolButton>
 #include <QUndoStack>
 
@@ -56,7 +57,14 @@ Canvas::Canvas(QWidget* parent)
     viewport()->setMouseTracking(true);
     viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
     viewport()->setAttribute(Qt::WA_TabletTracking);
-    viewport()->setAttribute(Qt::WA_AcceptTouchEvents, false);
+    // Pantallas táctiles: un dedo pinta, dos acercan, giran y mueven la imagen (handleTouch). Los
+    // paneles táctiles siguen llegando como ratón.
+    viewport()->setAttribute(Qt::WA_AcceptTouchEvents, true);
+    m_touchTimer.setSingleShot(true);
+    m_touchTimer.setInterval(90);
+    connect(&m_touchTimer, &QTimer::timeout, this, &Canvas::flushTouch);
+    m_flingTimer.setInterval(16);
+    connect(&m_flingTimer, &QTimer::timeout, this, &Canvas::flingStep);
     connect(Theme::notifier(), &Theme::Notifier::changed, viewport(), qOverload<>(&QWidget::update));
     // Fondo animado (GIF o vídeo): solo alrededor de la imagen, que no cambia.
     connect(Theme::notifier(), &Theme::Notifier::backgroundFrame, this, [this] {
@@ -1516,6 +1524,13 @@ bool Canvas::event(QEvent* e)
 bool Canvas::viewportEvent(QEvent* e)
 {
     switch (e->type()) {
+    case QEvent::TouchBegin:
+    case QEvent::TouchUpdate:
+    case QEvent::TouchEnd:
+    case QEvent::TouchCancel:
+        if (handleTouch(static_cast<QTouchEvent*>(e)))
+            return true;
+        break;
     case QEvent::TabletPress:
     case QEvent::TabletMove:
     case QEvent::TabletRelease: {
@@ -1555,9 +1570,220 @@ bool Canvas::viewportEvent(QEvent* e)
     return QAbstractScrollArea::viewportEvent(e);
 }
 
+bool Canvas::handleTouch(QTouchEvent* e)
+{
+    // Solo las pantallas (un panel táctil mueve el puntero: llega como ratón).
+    if (e->device() && e->device()->type() != QInputDevice::DeviceType::TouchScreen) {
+        e->ignore();
+        return false;
+    }
+    e->accept();
+    if (e->type() == QEvent::TouchBegin)
+        stopFling();
+    // (Desde la posición en la pantalla: la local no siempre viene rellena.)
+    const auto at = [this](const QEventPoint& p) { return viewport()->mapFromGlobal(p.globalPosition()); };
+    QList<const QEventPoint*> down;
+    for (const QEventPoint& p : e->points())
+        if (p.state() != QEventPoint::Released)
+            down << &p;
+    const QEventPoint& first = e->points().first();
+    if (e->type() == QEvent::TouchCancel) {
+        if (m_touchStroke)
+            abortTouchStroke(at(first), first.globalPosition());
+        m_touchPending = m_touchStroke = m_touchBlocked = false;
+        m_touchTimer.stop();
+        m_gesture.active = false;
+        return true;
+    }
+    if (m_gesture.active) {
+        if (down.size() >= 2) {
+            updateTouchGesture(at(*down[0]), at(*down[1]));
+        } else {
+            m_gesture.active = false;
+            m_touchBlocked = !down.isEmpty();
+            startFling();
+        }
+        return true;
+    }
+    if (down.size() >= 2) {
+        if (m_touchPending) {
+            m_touchPending = false;
+            m_touchTimer.stop();
+        } else if (m_touchStroke) {
+            abortTouchStroke(at(*down[0]), down[0]->globalPosition());
+        }
+        if (m_doc)
+            beginTouchGesture(at(*down[0]), at(*down[1]));
+        return true;
+    }
+    if (m_touchBlocked) {
+        if (down.isEmpty())
+            m_touchBlocked = false;
+        return true;
+    }
+    switch (e->type()) {
+    case QEvent::TouchBegin:
+        m_touchPending = true;
+        m_touchPress = at(first);
+        m_touchPressGlobal = first.globalPosition();
+        m_touchMoves.clear();
+        m_touchTimer.start();
+        break;
+    case QEvent::TouchUpdate:
+        if (m_touchPending)
+            m_touchMoves.append({at(first), first.globalPosition()});
+        else if (m_touchStroke)
+            sendTouchMouse(QEvent::MouseMove, at(first), first.globalPosition());
+        break;
+    case QEvent::TouchEnd:
+        // Un toque rápido: empieza y termina ahí mismo.
+        if (m_touchPending)
+            flushTouch();
+        if (m_touchStroke) {
+            m_touchStroke = false;
+            sendTouchMouse(QEvent::MouseButtonRelease, at(first), first.globalPosition());
+        }
+        break;
+    default:
+        break;
+    }
+    return true;
+}
+
+void Canvas::sendTouchMouse(QEvent::Type type, const QPointF& pos, const QPointF& global)
+{
+    const Qt::MouseButtons buttons = type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton;
+    QMouseEvent me(type, pos, global, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, buttons, Qt::NoModifier);
+    if (type == QEvent::MouseButtonPress)
+        mousePressEvent(&me);
+    else if (type == QEvent::MouseMove)
+        mouseMoveEvent(&me);
+    else
+        mouseReleaseEvent(&me);
+}
+
+void Canvas::flushTouch()
+{
+    if (!m_touchPending)
+        return;
+    m_touchPending = false;
+    m_touchTimer.stop();
+    m_touchStroke = true;
+    m_touchStrokeAge.start();
+    sendTouchMouse(QEvent::MouseButtonPress, m_touchPress, m_touchPressGlobal);
+    for (const auto& [pos, global] : std::as_const(m_touchMoves))
+        sendTouchMouse(QEvent::MouseMove, pos, global);
+    m_touchMoves.clear();
+}
+
+void Canvas::abortTouchStroke(const QPointF& pos, const QPointF& global)
+{
+    m_touchStroke = false;
+    QUndoStack* stack = m_doc ? m_doc->undoStack() : nullptr;
+    const int before = stack ? stack->index() : -1;
+    sendTouchMouse(QEvent::MouseButtonRelease, pos, global);
+    // Era el principio del gesto, no un trazo.
+    if (stack && m_touchStrokeAge.elapsed() < 400 && stack->index() == before + 1)
+        stack->undo();
+}
+
+void Canvas::beginTouchGesture(const QPointF& a, const QPointF& b)
+{
+    const QPointF mid = toLogical((a + b) / 2);
+    m_gesture.active = true;
+    m_gesture.rotating = false;
+    m_gesture.distance = std::max(1.0, QLineF(a, b).length());
+    m_gesture.angle = std::atan2(b.y() - a.y(), b.x() - a.x());
+    m_gesture.zoom = m_zoom;
+    m_gesture.rotation = m_rotation;
+    m_gesture.image = (mid - origin()) / scale();
+    stopFling();
+    m_gestureSamples.clear();
+    m_gestureClock.start();
+    m_fitPending = false;
+    m_zoomBeforeFit = 0;
+    m_autoScrollTimer.stop();
+}
+
+void Canvas::updateTouchGesture(const QPointF& a, const QPointF& b)
+{
+    if (!m_doc)
+        return;
+    TouchGesture& g = m_gesture;
+    qreal zoom = std::clamp(g.zoom * std::max(1.0, QLineF(a, b).length()) / g.distance, 0.01, 64.0);
+    // Cerca del 100 %, se queda en él.
+    if (std::abs(zoom - 1.0) < 0.04)
+        zoom = 1.0;
+    const qreal angle = std::atan2(b.y() - a.y(), b.x() - a.x());
+    qreal turn = std::atan2(std::sin(angle - g.angle), std::cos(angle - g.angle));
+    turn = qRadiansToDegrees(turn);
+    // Hasta girar un poco (8°) solo se pellizca: así acercar no tuerce la imagen sin querer.
+    if (!g.rotating && std::abs(turn) > 8.0) {
+        g.rotating = true;
+        g.angle = angle;
+        turn = 0;
+    }
+    if (g.rotating && m_touchRotate) {
+        qreal r = g.rotation + turn;
+        // Cerca de un cuarto de vuelta (también de la vista sin girar), se queda en él: al acercar con
+        // dos dedos, la imagen quedaba torcida unos grados sin querer.
+        const qreal quarter = std::round(r / 90.0) * 90.0;
+        if (std::abs(r - quarter) < 10.0)
+            r = quarter;
+        setViewRotation(r);
+    }
+    const bool changed = zoom != m_zoom;
+    m_zoom = zoom;
+    m_origin = toLogical((a + b) / 2) - g.image * scale();
+    clampOrigin();
+    updateScrollBars();
+    viewport()->update();
+    if (changed)
+        emit zoomChanged(m_zoom);
+    updateRulers();
+    const qint64 now = m_gestureClock.elapsed();
+    m_gestureSamples.append({now, toLogical((a + b) / 2)});
+    while (m_gestureSamples.size() > 2 && now - m_gestureSamples.first().first > 100)
+        m_gestureSamples.removeFirst();
+}
+
+void Canvas::startFling()
+{
+    const auto samples = std::exchange(m_gestureSamples, {});
+    if (samples.size() < 2 || !m_doc)
+        return;
+    const auto& [t0, p0] = samples.first();
+    const auto& [t1, p1] = samples.last();
+    const qint64 dt = t1 - t0;
+    if (dt <= 0 || m_gestureClock.elapsed() - t1 > 80)
+        return;
+    m_flingVelocity = (p1 - p0) / qreal(dt);
+    if (QLineF({}, m_flingVelocity).length() < 0.25)
+        return;
+    m_flingClock.start();
+    m_flingTimer.start();
+}
+
+void Canvas::flingStep()
+{
+    const qreal ms = std::min<qint64>(48, m_flingClock.restart());
+    const QPointF before = m_origin;
+    scrollByView(-m_flingVelocity * ms);
+    m_flingVelocity *= std::pow(0.996, ms);
+    // Se para al frenar o al llegar al límite.
+    if (QLineF({}, m_flingVelocity).length() < 0.03 || m_origin == before)
+        stopFling();
+}
+
+void Canvas::stopFling()
+{
+    m_flingTimer.stop();
+}
+
 void Canvas::mousePressEvent(QMouseEvent* e)
 {
     setFocus(Qt::MouseFocusReason);
+    stopFling();
     m_fitPending = false;
     if (!m_doc)
         return;
@@ -1776,6 +2002,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent* e)
 void Canvas::wheelEvent(QWheelEvent* e)
 {
     m_fitPending = false;
+    stopFling();
     // Con un botón pulsado (seleccionando, pintando...), lo que se hace sigue al puntero sobre la
     // imagen que se desplaza o se acerca debajo.
     if (m_toolButton != Qt::NoButton)

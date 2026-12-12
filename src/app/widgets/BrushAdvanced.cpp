@@ -17,12 +17,18 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include <QGuiApplication>
+#include <QScrollBar>
+#include <QScrollArea>
+#include <QScreen>
+#include <QFrame>
 #include <QWidgetAction>
 #include <QApplication>
 #include <QCoreApplication>
 #include <QPointer>
 #include <QTimer>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -149,10 +155,13 @@ AdvancedBrushPanel::AdvancedBrushPanel(QWidget* parent)
         // El panel está dentro del menú de «Avanzado…»: el selector de archivos abierto desde el
         // menú no llegaba a salir (al abrirse se cerraba el menú, que es su ventana). Primero se
         // cierra el menú y luego se abre el selector sobre la ventana de Kaint.
-        QWidget* owner = window();
+        QWidget* owner = QWidget::window();
         if (auto* menu = qobject_cast<QMenu*>(owner)) {
             owner = menu->parentWidget() ? menu->parentWidget()->window() : nullptr;
             menu->close();
+        } else if (owner && owner->windowType() == Qt::Tool && owner->parentWidget()) {
+            // En la ventana que se queda abierta: el selector, sobre la de Kaint (la ventana sigue).
+            owner = owner->parentWidget()->window();
         }
         QPointer<QWidget> guard(owner);
         QTimer::singleShot(0, qApp, [guard] { chooseBrushTexture(guard); });
@@ -239,6 +248,36 @@ void AdvancedBrushPanel::sync()
     m_syncing = false;
 }
 
+namespace {
+
+// El panel con desplazamiento: tan grande como pide, pero nunca más que la pantalla.
+class FitScroll : public QScrollArea {
+public:
+    explicit FitScroll(QWidget* parent)
+        : QScrollArea(parent)
+    {
+        setWidgetResizable(true);
+        setFrameShape(QFrame::NoFrame);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setWidget(new AdvancedBrushPanel(this));
+    }
+    QSize sizeHint() const override
+    {
+        QSize s = widget()->sizeHint() + QSize(2 * frameWidth(), 2 * frameWidth());
+        const QScreen* screen = this->screen() ? this->screen() : QGuiApplication::primaryScreen();
+        if (screen) {
+            const QRect area = screen->availableGeometry();
+            const int maxHeight = std::max(160, area.height() - 120);
+            if (s.height() > maxHeight)
+                s = QSize(s.width() + verticalScrollBar()->sizeHint().width(), maxHeight);
+            s.setWidth(std::min(s.width(), area.width() - 16));
+        }
+        return s;
+    }
+};
+
+} // namespace
+
 AdvancedBrushButton::AdvancedBrushButton(QWidget* parent)
     : QToolButton(parent)
 {
@@ -246,13 +285,100 @@ AdvancedBrushButton::AdvancedBrushButton(QWidget* parent)
     setIcon(Icons::theme({"configure", "preferences-system", "document-properties"}));
     setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     setAutoRaise(true);
-    setPopupMode(QToolButton::InstantPopup);
     setToolTip(tr("Opciones avanzadas del pincel: punta, presión, estabilizador, entrada y salida y variación al azar"));
-    auto* menu = new QMenu(this);
-    auto* action = new QWidgetAction(menu);
-    action->setDefaultWidget(new AdvancedBrushPanel(menu));
-    menu->addAction(action);
-    setMenu(menu);
+    connect(this, &QToolButton::clicked, this, [this] {
+        if (m_style == 0)
+            toggleWindow();
+    });
+    setPopupStyle(0);
+}
+
+void AdvancedBrushButton::setPopupStyle(int style)
+{
+    style = style == 0 ? 0 : 1;
+    if (style == m_style)
+        return;
+    m_style = style;
+    if (style == 0) {
+        setMenu(nullptr);
+        setPopupMode(QToolButton::DelayedPopup);
+        setCheckable(true);
+        setChecked(m_window && m_window->isVisible());
+        return;
+    }
+    if (m_window)
+        m_window->hide();
+    setChecked(false);
+    setCheckable(false);
+    if (!m_menu) {
+        m_menu = new QMenu(this);
+        auto* action = new QWidgetAction(m_menu);
+        action->setDefaultWidget(new FitScroll(m_menu));
+        m_menu->addAction(action);
+    }
+    setMenu(m_menu);
+    setPopupMode(QToolButton::InstantPopup);
+}
+
+QWidget* AdvancedBrushButton::popupWindow() const
+{
+    return m_window;
+}
+
+void AdvancedBrushButton::hideEvent(QHideEvent* e)
+{
+    // Con otra herramienta (el botón se esconde), la ventana también.
+    if (m_window)
+        m_window->hide();
+    setChecked(false);
+    QToolButton::hideEvent(e);
+}
+
+void AdvancedBrushButton::toggleWindow()
+{
+    if (m_window && m_window->isVisible()) {
+        m_window->hide();
+        setChecked(false);
+        return;
+    }
+    if (!m_window) {
+        m_window = new QFrame(this, Qt::Tool | Qt::FramelessWindowHint);
+        m_window->setObjectName(QStringLiteral("AdvancedBrushWindow"));
+        m_window->setFrameShape(QFrame::StyledPanel);
+        m_window->setFrameShadow(QFrame::Raised);
+        m_window->setAutoFillBackground(true);
+        auto* layout = new QVBoxLayout(m_window);
+        layout->setContentsMargins(6, 4, 4, 6);
+        layout->setSpacing(2);
+        auto* head = new QHBoxLayout;
+        auto* title = new QLabel(tr("Opciones avanzadas del pincel"), m_window);
+        QFont bold = title->font();
+        bold.setBold(true);
+        title->setFont(bold);
+        auto* close = new QToolButton(m_window);
+        close->setIcon(Icons::theme({"window-close", "dialog-close"}));
+        close->setAutoRaise(true);
+        close->setToolTip(tr("Cerrar"));
+        connect(close, &QToolButton::clicked, this, [this] {
+            m_window->hide();
+            setChecked(false);
+        });
+        head->addWidget(title, 1);
+        head->addWidget(close);
+        layout->addLayout(head);
+        layout->addWidget(new FitScroll(m_window), 1);
+    }
+    m_window->adjustSize();
+    QPoint pos = mapToGlobal(QPoint(0, height()));
+    if (const QScreen* screen = this->screen()) {
+        const QRect area = screen->availableGeometry();
+        pos.setX(std::clamp(pos.x(), area.left(), std::max(area.left(), area.right() - m_window->width())));
+        pos.setY(std::clamp(pos.y(), area.top(), std::max(area.top(), area.bottom() - m_window->height())));
+    }
+    m_window->move(pos);
+    m_window->show();
+    m_window->raise();
+    setChecked(true);
 }
 
 BrushSideSliders::BrushSideSliders(QWidget* parent)

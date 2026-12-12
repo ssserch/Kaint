@@ -10,7 +10,7 @@ import { tr } from "../i18n.js";
 import { el } from "./Dialogs.js";
 import { icon } from "./Icons.js";
 
-export const PanelIcons = { tools: "window-tools", history: "window-history", layers: "window-layers", colors: "window-colors" };
+export const PanelIcons = { tools: "handle-tools", history: "handle-history", layers: "handle-layers", colors: "handle-colors" };
 export const PanelScaleRange = { min: 50, max: 150 };
 
 // Un teléfono: pantalla táctil y pequeña (el lado corto, de móvil) o una vista del tamaño de la de

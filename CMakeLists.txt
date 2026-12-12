@@ -94,7 +94,8 @@ if(KAINT_P2P)
         kaint_fetch_archive(libjuice
             https://github.com/paullouisageneau/libjuice/archive/b89c792e3612faf2f12cf35bcc56857313a06be3.tar.gz "${_kaint_dc}/deps/libjuice")
         find_package(OpenSSL QUIET)
-        if(NOT OPENSSL_FOUND OR KAINT_P2P_MBEDTLS)
+        # (En Android, siempre con Mbed TLS: el NDK no trae OpenSSL.)
+        if(NOT OPENSSL_FOUND OR KAINT_P2P_MBEDTLS OR ANDROID)
             message(STATUS "Kaint: libdatachannel con Mbed TLS 3.6.4 (descargado)")
             set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
             set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
@@ -297,6 +298,10 @@ add_library(kaintui STATIC
     src/app/Icons.cpp
     src/app/Intro.cpp
     src/app/MainWindow.cpp
+    src/app/MobilePanels.cpp
+    src/app/MobileTopBar.cpp
+    src/app/AndroidHome.cpp
+    src/app/SmallScreen.cpp
     src/app/PdnIcons.cpp
     src/app/PngIcons.cpp
     src/app/Recovery.cpp
@@ -469,6 +474,56 @@ qt_add_resources(kaintui kaint_translation_sources PREFIX "/i18n" BASE translati
 
 qt_add_executable(kaint src/app/main.cpp)
 target_link_libraries(kaint PRIVATE kaintui)
+# Kaint.APK en C++ (beta; ./build.sh --apk --cpp): la aplicación de escritorio para Android, con
+# Qt para Android. El mismo identificador que Kaint.APK de JavaScript: se instala encima.
+if(ANDROID)
+    set(KAINT_ANDROID_VERSION_CODE "" CACHE STRING "versionCode de Android (por defecto, el de la versión)")
+    set(_kaint_code "${KAINT_ANDROID_VERSION_CODE}")
+    if(NOT _kaint_code)
+        math(EXPR _kaint_code "${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
+    endif()
+    set(_kaint_pkg "${CMAKE_BINARY_DIR}/android-package")
+    foreach(_kaint_pair "mdpi:64" "xhdpi:128" "xxxhdpi:256")
+        string(REPLACE ":" ";" _kaint_pair "${_kaint_pair}")
+        list(GET _kaint_pair 0 _kaint_density)
+        list(GET _kaint_pair 1 _kaint_size)
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/img/kaint-${_kaint_size}.png")
+            configure_file("${CMAKE_CURRENT_SOURCE_DIR}/img/kaint-${_kaint_size}.png"
+                           "${_kaint_pkg}/res/mipmap-${_kaint_density}/ic_launcher.png" COPYONLY)
+        endif()
+    endforeach()
+    set_target_properties(kaint PROPERTIES
+        QT_ANDROID_PACKAGE_NAME "io.github.ssserch.kaint"
+        QT_ANDROID_APP_NAME "Kaint"
+        QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
+        QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"
+        QT_ANDROID_VERSION_CODE "${_kaint_code}"
+        QT_ANDROID_MIN_SDK_VERSION 28
+        QT_ANDROID_TARGET_SDK_VERSION 36
+        QT_ANDROID_PACKAGE_SOURCE_DIR "${_kaint_pkg}")
+    target_compile_definitions(kaintui PUBLIC KAINT_ANDROID)
+    # La colaboración P2P se anuncia en trackers wss://: QSslSocket necesita OpenSSL, que Qt para
+    # Android no trae. Las bibliotecas compiladas para Android de KDAB (las que recomienda Qt), de una
+    # versión fija y comprobadas con su suma.
+    if(KAINT_DATACHANNEL)
+        set(_kaint_ossl_commit b71f1470962019bd89534a2919f5925f93bc5779)
+        set(_kaint_ossl_dir "${CMAKE_BINARY_DIR}/android-openssl")
+        set(_kaint_ossl_libs)
+        foreach(_kaint_ossl "libssl_3.so:01d2bd0baac626efd3309f35f99c4b826dd9b885a7e4d14d5b12b3603d3a407f"
+                            "libcrypto_3.so:1e6c12ae0c2dadfe9d178d7f80f0ab248a1877a234066098bf5594e5205e5740")
+            string(REPLACE ":" ";" _kaint_ossl "${_kaint_ossl}")
+            list(GET _kaint_ossl 0 _kaint_ossl_name)
+            list(GET _kaint_ossl 1 _kaint_ossl_hash)
+            if(NOT EXISTS "${_kaint_ossl_dir}/${_kaint_ossl_name}")
+                message(STATUS "Kaint: se descarga ${_kaint_ossl_name} para Android (KDAB android_openssl)")
+                file(DOWNLOAD "https://raw.githubusercontent.com/KDAB/android_openssl/${_kaint_ossl_commit}/ssl_3/arm64-v8a/${_kaint_ossl_name}"
+                     "${_kaint_ossl_dir}/${_kaint_ossl_name}" EXPECTED_HASH SHA256=${_kaint_ossl_hash} TLS_VERIFY ON)
+            endif()
+            list(APPEND _kaint_ossl_libs "${_kaint_ossl_dir}/${_kaint_ossl_name}")
+        endforeach()
+        set_property(TARGET kaint APPEND PROPERTY QT_ANDROID_EXTRA_LIBS ${_kaint_ossl_libs})
+    endif()
+endif()
 # Ejecutable de Windows
 if(WIN32)
     set_target_properties(kaint PROPERTIES WIN32_EXECUTABLE ON)

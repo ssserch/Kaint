@@ -1518,11 +1518,11 @@ export async function settingsDialog(app = null, startPage = "interface") {
             return [el("div", { className: "diagnostics" }, rows.flatMap(([k, v]) => [el("span", { textContent: k }), el("span", { textContent: v })])),
                     el("div", { className: "row-buttons" }, [copy])];
         }],
-        ["iconpacks", "document-open", tr("Paquetes de iconos"), () => iconPacksPage(() => show("iconpacks"))],
-        ["fonts", "text", tr("Fuentes"), () => fontsPage(() => show("fonts"))],
+        ["iconpacks", "settings-icon-packs", tr("Paquetes de iconos"), () => iconPacksPage(() => show("iconpacks"))],
+        ["fonts", "settings-fonts", tr("Fuentes"), () => fontsPage(() => show("fonts"))],
         ["shapes", "shapes", tr("Formas"), () => shapesPage(() => show("shapes"))],
         ["customize", "configure", tr("Personalización"), () => customizePage(app, () => show("customize"))],
-        ["keyboard", "configure", tr("Atajos de teclado"), () => shortcutsPage(app)],
+        ["keyboard", "settings-keyboard", tr("Atajos de teclado"), () => shortcutsPage(app)],
     ];
     // En el teléfono las secciones van solo con su icono y la elegida se nombra en la cabecera
     // («Configuración - Lienzo»).

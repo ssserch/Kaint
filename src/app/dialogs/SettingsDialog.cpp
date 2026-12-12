@@ -1,4 +1,5 @@
 #include "app/dialogs/SettingsDialog.h"
+#include "app/SmallScreen.h"
 
 #include "app/AppState.h"
 #include "app/Customization.h"
@@ -83,6 +84,7 @@
 #include <QRadioButton>
 #include <QScreen>
 #include <QScrollArea>
+#include <QGuiApplication>
 #include <QDropEvent>
 #include <QMimeData>
 #include <QScrollBar>
@@ -163,6 +165,9 @@ AppSettings AppSettings::load()
     a.systemPointer = get("systemPointer", a.systemPointer);
     a.layerDropLine = get("layerDropLine", a.layerDropLine);
     a.layerLockButton = get("layerLockButton", a.layerLockButton);
+    a.mobileMode = std::clamp(get("mobileMode", a.mobileMode), 0, 2);
+    a.mobilePanels = std::clamp(get("mobilePanels", a.mobilePanels), 0, 1);
+    a.mobileHideCovered = get("mobileHideCovered", a.mobileHideCovered);
     a.introAlways = get("introAlways", a.introAlways);
     a.introPath = s.value(QStringLiteral("introPath")).toString();
     a.historyJumpButtons = get("historyJumpButtons", a.historyJumpButtons);
@@ -304,6 +309,7 @@ AppSettings AppSettings::load()
     a.askOnceOnClose = get("askOnceOnClose", a.askOnceOnClose);
     a.gifOpenMode = std::clamp(get("gifOpenMode", a.gifOpenMode), 0, 4);
     a.tabletEraser = get("tabletEraser", a.tabletEraser);
+    a.touchRotate = get("touchRotate", a.touchRotate);
     a.historyLimitMB = std::max(0, get("historyLimitMB", a.historyLimitMB));
     a.checkUpdates = get("checkUpdates", a.checkUpdates);
     a.updatesBeta = get("updatesBeta", a.updatesBeta);
@@ -347,6 +353,9 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("systemPointer"), systemPointer);
     s.setValue(QStringLiteral("layerDropLine"), layerDropLine);
     s.setValue(QStringLiteral("layerLockButton"), layerLockButton);
+    s.setValue(QStringLiteral("mobileMode"), mobileMode);
+    s.setValue(QStringLiteral("mobilePanels"), mobilePanels);
+    s.setValue(QStringLiteral("mobileHideCovered"), mobileHideCovered);
     s.setValue(QStringLiteral("introAlways"), introAlways);
     s.setValue(QStringLiteral("introPath"), introPath);
     s.setValue(QStringLiteral("historyJumpButtons"), historyJumpButtons);
@@ -420,6 +429,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("askOnceOnClose"), askOnceOnClose);
     s.setValue(QStringLiteral("gifOpenMode"), gifOpenMode);
     s.setValue(QStringLiteral("tabletEraser"), tabletEraser);
+    s.setValue(QStringLiteral("touchRotate"), touchRotate);
     s.setValue(QStringLiteral("historyLimitMB"), historyLimitMB);
     s.setValue(QStringLiteral("checkUpdates"), checkUpdates);
     s.setValue(QStringLiteral("updatesBeta"), updatesBeta);
@@ -450,6 +460,16 @@ struct PageBox {
     QWidget* widget;
     QVBoxLayout* layout;
 };
+
+// En el teléfono, lo que no quepa a lo ancho de la página, en varias líneas (antes los textos se
+// cortaban por la derecha y había que desplazar la página de lado para leerlos).
+void compactPage(QWidget* page, const QWidget* dialog)
+{
+    const QScreen* screen = dialog->screen() ? dialog->screen() : QGuiApplication::primaryScreen();
+    const int width = screen ? screen->availableGeometry().width() : 360;
+    // Sin la columna de los iconos de las secciones, los márgenes y la barra de desplazamiento.
+    SmallScreen::wrapLongTexts(page, std::max(160, width - 52 - 64));
+}
 
 PageBox makePage(QWidget* parent)
 {
@@ -728,7 +748,7 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
     addLazyPage(tr("Rendimiento"), {"settings-performance", "speedometer", "preferences-system-performance", "cpu"},
                 [this] { return createPerformancePage(); });
     addPage(tr("Complementos"), {"settings-plugins", "preferences-plugin", "application-x-addon"}, createPluginsPage());
-    addPage(tr("Discord"), {"discord", "im-user-online", "user-online", "network-connect"}, createDiscordPage());
+    addPage(tr("Discord"), {"settings-discord", "discord", "im-user-online"}, createDiscordPage());
     addLazyPage(tr("Colaboración"), {"settings-collab", "collab"}, [this] { return createCollabPage(); });
     addLazyPage(tr("Actualizaciones"), {"settings-updates", "update-none", "system-software-update"}, [this] { return createUpdatesPage(); });
     addLazyPage(tr("Diagnósticos"), {"settings-diagnostics", "tools-report-bug", "dialog-information"},
@@ -736,17 +756,38 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
     // Como el grupo propio de paint.js: paquetes de iconos, fuentes, formas y atajos de teclado.
     addPage(tr("Paquetes de iconos"), {"settings-icon-packs", "preferences-desktop-icons", "folder-open"}, createIconPacksPage());
     addPage(tr("Fuentes"), {"settings-fonts", "preferences-desktop-font", "draw-text"}, createFontsPage());
-    addPage(tr("Formas"), {"settings-shapes", "draw-rectangle", "shapes"}, createShapesPage());
+    addPage(tr("Formas"), {"settings-shapes", "shapes", "draw-rectangle"}, createShapesPage());
     addPage(tr("Personalización"), {"settings-customize", "configure-toolbars", "preferences-desktop-theme-global", "configure"},
             createCustomizePage(tools));
     addLazyPage(tr("Atajos de teclado"), {"settings-keyboard", "preferences-desktop-keyboard-shortcut", "input-keyboard"},
                 [this] { return createKeyboardPage(); });
 
-    connect(m_sections, &QListWidget::currentRowChanged, this, [this](int row) {
+    // En el teléfono (pantalla estrecha), como en Kaint.APK de JavaScript: las secciones solo con su
+    // icono (su nombre, al dejar el dedo encima) y el de la elegida en el título: «Configuración -
+    // Lienzo». Así la página tiene casi todo el ancho.
+    const bool compact = SmallScreen::narrow(parent ? parent : this);
+    if (compact) {
+        for (int i = 0; i < m_pages->count(); ++i)
+            if (!m_lazyPages.contains(i))
+                compactPage(m_pages->widget(i), parent ? parent : this);
+        m_sections->setFixedWidth(52);
+        m_sections->setIconSize(QSize(26, 26));
+        m_sections->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        for (int row = 0; row < m_sections->count(); ++row) {
+            QListWidgetItem* item = m_sections->item(row);
+            item->setToolTip(item->text());
+            item->setText(QString());
+            item->setSizeHint(QSize(44, 40));
+            item->setTextAlignment(Qt::AlignCenter);
+        }
+    }
+    connect(m_sections, &QListWidget::currentRowChanged, this, [this, compact](int row) {
         if (row < 0)
             return;
         ensurePage(row);
         m_pages->setCurrentIndex(row);
+        if (compact)
+            setWindowTitle(tr("Configuración") + QStringLiteral(" - ") + m_sections->item(row)->toolTip());
     });
     m_sections->setCurrentRow(0);
 
@@ -784,18 +825,38 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
         auto* find = new QLineEdit(this);
         find->setPlaceholderText(tr("Buscar en la configuración…"));
         find->setClearButtonEnabled(true);
-        find->setFixedWidth(m_sections->width());
         connect(find, &QLineEdit::textChanged, this, &SettingsDialog::filterSections);
-        left->addWidget(find);
-        left->addWidget(m_sections, 1);
-        top->addLayout(left);
+        if (compact) {
+            // La búsqueda, a lo ancho encima de todo (la lista de secciones es muy estrecha).
+            top->addWidget(m_sections);
+            m_findAbove = find;
+        } else {
+            find->setFixedWidth(m_sections->width());
+            left->addWidget(find);
+            left->addWidget(m_sections, 1);
+            top->addLayout(left);
+        }
     } else {
         top->addWidget(m_sections);
     }
     top->addWidget(m_pages, 1);
     auto* layout = new QVBoxLayout(this);
+    if (m_findAbove)
+        layout->addWidget(m_findAbove);
     layout->addLayout(top, 1);
     layout->addWidget(box);
+    if (compact) {
+        // Los botones de abajo, uno encima de otro si no caben, y la ventana del tamaño de la pantalla.
+        layout->setContentsMargins(6, 6, 6, 6);
+        const QScreen* screen = parent ? parent->screen() : QGuiApplication::primaryScreen();
+        if (screen) {
+            const QSize room = screen->availableGeometry().size() - QSize(16, 16);
+            if (box->sizeHint().width() > room.width() - 12)
+                box->setOrientation(Qt::Vertical);
+            resize(room);
+            return;
+        }
+    }
     // Algo más alta que antes: en Complementos caben la lista y los detalles del elegido sin barras
     // de desplazamiento (sin pasarse de la pantalla).
     const QScreen* screen = parent ? parent->screen() : QGuiApplication::primaryScreen();
@@ -975,6 +1036,65 @@ QWidget* SettingsDialog::createInterfacePage()
         if (m_browsePluginsButton)
             m_browsePluginsButton->setVisible(on);
     });
+
+    // Modo móvil: el de Kaint.HTML en el teléfono (desactivado de fábrica).
+    {
+        page.layout->addWidget(sectionHeader(tr("Modo móvil"), page.widget));
+        page.layout->addWidget(wrapped(tr("Como Kaint.HTML en el teléfono: los botones se juntan (Archivo en el disquete; "
+                                          "las ventanas, Configuración y Ayuda en la rueda; las opciones de la herramienta "
+                                          "tras su botón), sin la tira de miniaturas, y las ventanas pueden esconderse en "
+                                          "las esquinas, con un asa para sacarlas."),
+                                       page.widget));
+        auto* modeRow = new QHBoxLayout;
+        auto* mode = new QComboBox(page.widget);
+        mode->addItem(tr("Desactivado"), 0);
+        mode->addItem(tr("Con la ventana estrecha"), 1);
+        mode->setItemData(1, tr("Cuando la ventana de Kaint es estrecha (menos de 760 píxeles de ancho)."), Qt::ToolTipRole);
+        mode->addItem(tr("Siempre"), 2);
+        mode->setCurrentIndex(std::clamp(m_settings.mobileMode, 0, 2));
+        modeRow->addWidget(new QLabel(tr("Modo móvil:"), page.widget));
+        modeRow->addWidget(mode);
+        modeRow->addStretch();
+        page.layout->addLayout(modeRow);
+        auto* panelsRow = new QHBoxLayout;
+        panelsRow->setContentsMargins(20, 0, 0, 0);
+        auto* panels = new QComboBox(page.widget);
+        panels->addItem(tr("Ocultarse en las esquinas"), 0);
+        panels->setItemData(0, tr("Cada ventana se esconde en su esquina con un asa; sale al pulsarla y se vuelve a esconder "
+                                  "al pulsar en la imagen."),
+                            Qt::ToolTipRole);
+        panels->addItem(tr("Ventanas"), 1);
+        panels->setItemData(1, tr("Las ventanas flotantes de siempre."), Qt::ToolTipRole);
+        panels->setCurrentIndex(std::clamp(m_settings.mobilePanels, 0, 1));
+        auto* panelsLabel = new QLabel(tr("Ventanas en el modo móvil:"), page.widget);
+        panelsRow->addWidget(panelsLabel);
+        panelsRow->addWidget(panels);
+        panelsRow->addStretch();
+        page.layout->addLayout(panelsRow);
+        QCheckBox* covered = check(tr("Al sacar una ventana, esconder las que tape"), &AppSettings::mobileHideCovered);
+        page.layout->removeWidget(covered);
+        auto* coveredRow = new QHBoxLayout;
+        coveredRow->setContentsMargins(20, 0, 0, 0);
+        coveredRow->addWidget(covered);
+        page.layout->addLayout(coveredRow);
+        auto sync = [mode, panels, panelsLabel, covered] {
+            const bool on = mode->currentIndex() > 0;
+            panels->setEnabled(on);
+            panelsLabel->setEnabled(on);
+            covered->setEnabled(on && panels->currentIndex() == 0);
+        };
+        sync();
+        connect(mode, &QComboBox::activated, this, [this, mode, sync](int i) {
+            m_settings.mobileMode = mode->itemData(i).toInt();
+            sync();
+            changed();
+        });
+        connect(panels, &QComboBox::activated, this, [this, panels, sync](int i) {
+            m_settings.mobilePanels = panels->itemData(i).toInt();
+            sync();
+            changed();
+        });
+    }
 
     mark(tr("Tema y aspecto"));
     // Temas: los cuatro primeros imitan Paint.NET; KDE usa el del escritorio. En Windows no hay
@@ -2182,7 +2302,11 @@ QWidget* SettingsDialog::createToolsPage(ToolManager* tools)
             m_settings.antialiasPopup = aa->itemData(i).toInt();
             changed();
         });
-        row->addWidget(new QLabel(tr("Botón de suavizado:"), page.widget));
+        // También «Avanzado…» (el pincel avanzado): con la ventana, sus opciones se quedan abiertas
+        // mientras se dibuja.
+        aa->setToolTip(tr("También para «Avanzado…» del pincel: con la ventana, sus opciones se quedan abiertas mientras "
+                          "dibujas, hasta que vuelvas a pulsar el botón."));
+        row->addWidget(new QLabel(tr("Suavizado y «Avanzado…»:"), page.widget));
         row->addWidget(aa);
         row->addStretch();
         page.layout->addLayout(row);
@@ -2314,6 +2438,23 @@ QWidget* SettingsDialog::createTabletPage()
         row->addStretch();
         page.layout->addLayout(row);
     }
+
+    auto* touchTitle = new QLabel(tr("Pantalla táctil"), page.widget);
+    QFont bold = touchTitle->font();
+    bold.setBold(true);
+    touchTitle->setFont(bold);
+    page.layout->addSpacing(8);
+    page.layout->addWidget(touchTitle);
+    auto* rotate = new QCheckBox(tr("Girar la imagen con dos dedos"), page.widget);
+    rotate->setChecked(m_settings.touchRotate);
+    connect(rotate, &QCheckBox::toggled, this, [this](bool on) {
+        m_settings.touchRotate = on;
+        changed();
+    });
+    page.layout->addWidget(rotate);
+    page.layout->addWidget(wrapped(tr("Un dedo pinta con la herramienta actual. Con dos se acerca o aleja (pellizcando), se "
+                                      "mueve la imagen y, al girarlos, gira (con imán a 0°, 90°, 180° y 270°)."),
+                                   page.widget));
     page.layout->addStretch();
     return page.widget;
 }
@@ -2673,6 +2814,8 @@ void SettingsDialog::ensurePage(int row)
         QWidget* placeholder = m_pages->widget(row);
         const bool current = m_pages->currentIndex() == row;
         QWidget* page = create();
+        if (SmallScreen::narrow(this))
+            compactPage(page, this);
         m_pages->insertWidget(row, page);
         m_pages->removeWidget(placeholder);
         placeholder->deleteLater();
@@ -2692,7 +2835,8 @@ void SettingsDialog::filterSections(const QString& query)
                 // Todo lo que se lee en la página: etiquetas, casillas, botones, grupos, listas y
                 // las descripciones emergentes.
                 ensurePage(row);
-                QStringList parts{m_sections->item(row)->text()};
+                // (En el teléfono, el nombre de la sección está en su descripción emergente.)
+                QStringList parts{m_sections->item(row)->text(), m_sections->item(row)->toolTip()};
                 for (QWidget* w : m_pages->widget(row)->findChildren<QWidget*>()) {
                     if (auto* l = qobject_cast<QLabel*>(w))
                         parts << QTextDocumentFragment::fromHtml(l->text()).toPlainText();
@@ -3203,6 +3347,48 @@ QWidget* SettingsDialog::createCustomizePage(ToolManager* tools)
     toolButtons->addWidget(resetTools);
     toolsRow->addLayout(toolButtons);
     page.layout->addLayout(toolsRow);
+    {
+        // Las ventanas Herramientas y Capas (todo desactivado de fábrica).
+        struct PanelOption {
+            QString text;
+            QString tip;
+            bool (Customization::*get)() const;
+            void (Customization::*set)(bool);
+        };
+        const QList<PanelOption> options{
+            {tr("Ordenar las herramientas arrastrándolas en su ventana"),
+             tr("La cabecera de la ventana Herramientas lleva un candado: ábrelo, arrastra cada herramienta a su sitio y "
+                "ciérralo para que no se muevan sin querer."),
+             &Customization::toolsDragOrder, &Customization::setToolsDragOrder},
+            {tr("Botón de maximizar en la ventana Herramientas"),
+             tr("Maximizada, ocupa todo el alto del área de trabajo con los iconos más grandes. También con doble clic en "
+                "la cabecera."),
+             &Customization::toolsMaximize, &Customization::setToolsMaximize},
+            {tr("Colores principal y secundario en la ventana Herramientas"),
+             tr("Debajo de las herramientas; un clic en uno lo elige con RGB, HSV o su valor hexadecimal."),
+             &Customization::toolsColors, &Customization::setToolsColors},
+            {tr("Botón de maximizar en la ventana Capas"),
+             tr("Maximizada, ocupa todo el alto del área de trabajo (con su ancho). También con doble clic en la cabecera."),
+             &Customization::layersMaximize, &Customization::setLayersMaximize},
+        };
+        QList<std::pair<QCheckBox*, bool (Customization::*)() const>> boxes;
+        for (const PanelOption& o : options) {
+            auto* box = new QCheckBox(o.text, page.widget);
+            box->setToolTip(o.tip);
+            box->setChecked((custom->*o.get)());
+            const auto set = o.set;
+            connect(box, &QCheckBox::toggled, this, [set](bool on) { (Customization::instance()->*set)(on); });
+            page.layout->addWidget(box);
+            boxes.append({box, o.get});
+        }
+        // También cambian desde el clic derecho de la ventana Herramientas.
+        connect(custom, &Customization::panelOptionsChanged, this, [boxes] {
+            for (const auto& [box, get] : boxes) {
+                const QSignalBlocker block(box);
+                box->setChecked((Customization::instance()->*get)());
+            }
+        });
+    }
     auto saveOrder = [this] {
         QList<int> order;
         for (int i = 0; i < m_toolOrder->count(); ++i)
@@ -4062,6 +4248,26 @@ QWidget* SettingsDialog::createDiscordPage()
         changed();
     });
     page.layout->addStretch();
+
+    // Abajo, la invitación al servidor de Kaint, con el botón azul de Discord.
+    auto* joinRow = new QHBoxLayout;
+    auto* joinText = new QLabel(tr("Únete a mi servidor de Discord"), page.widget);
+    QFont joinFont = joinText->font();
+    joinFont.setBold(true);
+    joinText->setFont(joinFont);
+    auto* join = new QPushButton(tr("Unirse"), page.widget);
+    join->setObjectName(QStringLiteral("DiscordJoin"));
+    join->setCursor(Qt::PointingHandCursor);
+    join->setStyleSheet(QStringLiteral(
+        "QPushButton#DiscordJoin { background: #5865f2; color: white; border: none; border-radius: 4px;"
+        " padding: 5px 16px; font-weight: bold; }"
+        "QPushButton#DiscordJoin:hover { background: #4752c4; }"
+        "QPushButton#DiscordJoin:pressed { background: #3c45a5; }"));
+    connect(join, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://discord.gg/MuErnarMzT"))); });
+    joinRow->addWidget(joinText);
+    joinRow->addWidget(join);
+    joinRow->addStretch();
+    page.layout->addLayout(joinRow);
     return page.widget;
 }
 

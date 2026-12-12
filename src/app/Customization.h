@@ -47,18 +47,43 @@ public:
     void setToolHidden(int id, bool hidden);
     bool hasToolChanges() const { return !m_toolOrder.isEmpty() || !m_hiddenTools.isEmpty(); }
     void resetTools();
+    // Mueve la herramienta 'id' delante de 'before' (-1: al final) entre las que se ven ('visible',
+    // en su orden); las ocultas conservan su sitio. Para ordenarlas arrastrándolas en su ventana.
+    void moveTool(const QList<int>& defaults, const QList<int>& visible, int id, int before);
+
+    // Ventanas Herramientas y Capas (todo desactivado de fábrica): ordenar las herramientas
+    // arrastrándolas en su ventana, con un candado en la cabecera que bloquea el orden (cerrado de
+    // fábrica); el botón de maximizar de Herramientas y el de Capas (a todo el alto del área de
+    // trabajo), y los colores principal y secundario debajo de las herramientas.
+    bool toolsDragOrder() const { return m_toolsDragOrder; }
+    void setToolsDragOrder(bool on);
+    bool toolsUnlocked() const { return m_toolsDragOrder && m_toolsUnlocked; }
+    void setToolsUnlocked(bool on);
+    bool toolsMaximize() const { return m_toolsMaximize; }
+    void setToolsMaximize(bool on);
+    bool layersMaximize() const { return m_layersMaximize; }
+    void setLayersMaximize(bool on);
+    bool toolsColors() const { return m_toolsColors; }
+    void setToolsColors(bool on);
 
 signals:
     void effectMenusChanged();
     void toolsChanged();
+    void panelOptionsChanged();
 
 private:
     Customization();
     void saveEffects() const;
     void saveTools() const;
+    void savePanelOption(const char* key, bool on);
 
     QHash<QString, QString> m_locations;
     QSet<QString> m_hidden;
     QList<int> m_toolOrder;
     QSet<int> m_hiddenTools;
+    bool m_toolsDragOrder = false;
+    bool m_toolsUnlocked = false;
+    bool m_toolsMaximize = false;
+    bool m_layersMaximize = false;
+    bool m_toolsColors = false;
 };

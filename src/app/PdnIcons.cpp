@@ -682,6 +682,35 @@ void drawCollab(QPainter& p)
     person(QPointF(5.8, 6.2), 2.9, QRectF(0.8, 10.2, 10, 5.3), QColor(58, 132, 216));
 }
 
+void drawDiscord(QPainter& p)
+{
+    // La página de Discord: el mando con ojos en blanco sobre su azul. Dibujado, para que se vea
+    // igual en Windows, Linux y macOS (en Linux salía el del tema del sistema y en Windows, otro).
+    aa(p);
+    const QColor blurple(0x58, 0x65, 0xf2);
+    p.setPen(Qt::NoPen);
+    p.setBrush(blurple);
+    p.drawRoundedRect(QRectF(0.5, 0.5, 15, 15), 3.6, 3.6);
+    QPainterPath body;
+    body.moveTo(4.4, 4.6);
+    body.cubicTo(5.6, 4.0, 6.6, 3.9, 6.9, 4.4);
+    body.lineTo(9.1, 4.4);
+    body.cubicTo(9.4, 3.9, 10.4, 4.0, 11.6, 4.6);
+    body.cubicTo(12.8, 6.4, 13.4, 8.6, 13.2, 11.0);
+    body.cubicTo(12.4, 11.7, 11.5, 12.1, 10.6, 12.3);
+    body.lineTo(10.0, 11.3);
+    body.cubicTo(8.7, 11.7, 7.3, 11.7, 6.0, 11.3);
+    body.lineTo(5.4, 12.3);
+    body.cubicTo(4.5, 12.1, 3.6, 11.7, 2.8, 11.0);
+    body.cubicTo(2.6, 8.6, 3.2, 6.4, 4.4, 4.6);
+    body.closeSubpath();
+    p.setBrush(Qt::white);
+    p.drawPath(body);
+    p.setBrush(blurple);
+    p.drawEllipse(QPointF(6.2, 8.4), 1.05, 1.2);
+    p.drawEllipse(QPointF(9.8, 8.4), 1.05, 1.2);
+}
+
 void drawLock(QPainter& p)
 {
     // Candado (bloquear la transparencia de la capa): el arco de metal y el cuerpo dorado con el
@@ -1328,6 +1357,7 @@ const QHash<QString, Entry>& table()
         {QStringLiteral("effect-pointillism"), {BS, drawPointillism, ""}},
         {QStringLiteral("effect-stainedglass"), {BS, drawStainedGlass, ""}},
         {QStringLiteral("settings-collab"), {BS, drawCollab, ""}},
+        {QStringLiteral("settings-discord"), {BS, drawDiscord, ""}},
         {QStringLiteral("corner-tools"), {TS, drawWinTools, ""}},
         {QStringLiteral("corner-history"), {TS, drawWinHistory, ""}},
         {QStringLiteral("corner-layers"), {TS, drawWinLayers, ""}},

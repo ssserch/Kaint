@@ -102,8 +102,9 @@ export function popupMenu(entries, x, y, { level = 0, onClose, minWidth, above =
             continue;
         }
         // Barra de búsqueda (complemento Barras de búsqueda): al escribir, el menú se vuelve a abrir
-        // con solo lo que coincide, también lo de sus submenús.
-        if (entry.search) {
+        // con solo lo que coincide, también lo de sus submenús. (Solo los objetos: en "-" el
+        // separador, 'search' es la función de las cadenas y salía una barra en cada separador.)
+        if (typeof entry === "object" && entry.search === true) {
             const input = Object.assign(document.createElement("input"), { type: "search", placeholder: entry.placeholder || "", value: entry.value || "" });
             menu.appendChild(Object.assign(document.createElement("div"), { className: "menu-search" })).appendChild(input);
             menu.searchInput = input;

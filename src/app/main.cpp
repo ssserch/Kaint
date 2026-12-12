@@ -2,6 +2,8 @@
 #include "app/AppState.h"
 #include "app/Icons.h"
 #include "app/Intro.h"
+#include "app/AndroidHome.h"
+#include "app/SmallScreen.h"
 #include "app/MainWindow.h"
 #include "app/Theme.h"
 #include "app/WindowFrame.h"
@@ -343,6 +345,22 @@ int main(int argc, char** argv)
             preset.setValue(QStringLiteral("settings/language"), language);
         else if (language == QLatin1String("pt_br") || language == QLatin1String("pt"))
             preset.setValue(QStringLiteral("settings/language"), QStringLiteral("pt_BR"));
+        // Cualquier otro valor, para las capturas: KAINT_PREVIEW_SETTINGS="grupo/clave=valor;..."
+        // (true y false, números o texto), p. ej. "settings/mobileMode=2;customize/toolsColors=true".
+        for (const QString& pair : qEnvironmentVariable("KAINT_PREVIEW_SETTINGS").split(QLatin1Char(';'), Qt::SkipEmptyParts)) {
+            const QString key = pair.section(QLatin1Char('='), 0, 0).trimmed();
+            const QString value = pair.section(QLatin1Char('='), 1).trimmed();
+            bool number = false;
+            const int n = value.toInt(&number);
+            if (key.isEmpty())
+                continue;
+            if (value == QLatin1String("true") || value == QLatin1String("false"))
+                preset.setValue(key, value == QLatin1String("true"));
+            else if (number)
+                preset.setValue(key, n);
+            else
+                preset.setValue(key, value);
+        }
     }
 
     // Antes de crear la aplicación: salvo con el tema de KDE, el escritorio no debe imponer
@@ -399,6 +417,8 @@ int main(int argc, char** argv)
     }
     QApplication::setWindowIcon(Icons::app());
     Animations::install();
+    // Pantallas pequeñas y táctiles: las ventanas caben en la pantalla y lo tocado no queda resaltado.
+    SmallScreen::install();
     QImageReader::setAllocationLimit(4096);
 
     // Idioma: los textos del código están en español; el inglés (el predeterminado) es una
@@ -527,8 +547,16 @@ int main(int argc, char** argv)
     WindowFrame::setAeroExtended(startup.win7ExtendedGlass);
     // Recreación de Windows 11 (estilo Paint.NET) y temas de Windows 7: esquinas redondeadas en
     // modo ventana.
+#ifdef KAINT_ANDROID
+    // En Android no hay decoración del sistema: sin el marco de Kaint, los diálogos (los de los
+    // efectos, Configuración...) salían sin título ni botón de cerrar y no se podían mover. La
+    // ventana principal no lo lleva (ocupa la pantalla).
+    WindowFrame::setRoundedCorners(false);
+    WindowFrame::setEnabled(scheme != Theme::Scheme::Kde);
+#else
     WindowFrame::setRoundedCorners(frame && startup.roundedWindows());
     WindowFrame::setEnabled(frame);
+#endif
 
     if (preview) {
         const QStringList size = parser.value(QStringLiteral("preview-size")).toLower().split(QLatin1Char('x'));
@@ -539,6 +567,9 @@ int main(int argc, char** argv)
         MainWindow window;
         window.resize(QSize(int(std::lround(pixels.width() / scale)), int(std::lround(pixels.height() / scale))));
         window.show();
+        // La pantalla de inicio de Kaint.APK en la captura (KAINT_PREVIEW_ANDROID_HOME=1).
+        if (qEnvironmentVariableIsSet("KAINT_PREVIEW_ANDROID_HOME"))
+            window.showAndroidHome(false);
         const QString gif = parser.value(QStringLiteral("preview-gif-editor")).toLower();
         const QString error = window.screenPreview(parser.positionalArguments(), parser.value(QStringLiteral("screenpreview")),
                                                    gif == QLatin1String("classic") ? 2
@@ -554,6 +585,28 @@ int main(int argc, char** argv)
 
     MainWindow window;
     window.show();
+    // Kaint.APK en C++: la pantalla de inicio de Android, sin intro ni bienvenida de escritorio (con
+    // KAINT_ANDROID_HOME=1, también en el escritorio, para probarla).
+#ifdef KAINT_ANDROID
+    const bool androidHome = true;
+#else
+    const bool androidHome = qEnvironmentVariableIsSet("KAINT_ANDROID_HOME");
+#endif
+    if (androidHome) {
+        if (AndroidHome::showAtStart())
+            window.showAndroidHome(false);
+        QStringList files = parser.positionalArguments();
+        afterFirstPaint(&window, [&window, files] {
+            PluginManager::instance()->scan();
+            if (files.isEmpty())
+                window.newDefaultDocument();
+            else
+                window.openFiles(files);
+            // El aviso de que esta versión (Kaint.App, en C++) está en beta, encima de todo.
+            QTimer::singleShot(450, &window, [&window] { AndroidHome::showBetaNotice(&window); });
+        });
+        return app.exec();
+    }
     // La intro (la primera vez o, si se pide, siempre); la bienvenida de la primera vez, después.
     auto introDone = std::make_shared<bool>(false);
     auto welcomePending = std::make_shared<bool>(false);

@@ -20,6 +20,9 @@ public:
     QSize minimumSize() const override;
     QSize sizeHint() const override { return minimumSize(); }
     void setGeometry(const QRect& rect) override;
+    // Cada línea con sus elementos centrados a lo alto (como en una barra de herramientas); si no,
+    // arriba.
+    void setCenterLines(bool on) { m_centerLines = on; }
 
 private:
     int doLayout(const QRect& rect, bool testOnly) const;
@@ -27,4 +30,5 @@ private:
     QList<QLayoutItem*> m_items;
     int m_hSpacing;
     int m_vSpacing;
+    bool m_centerLines = false;
 };

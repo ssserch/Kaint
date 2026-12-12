@@ -4,7 +4,7 @@
 #
 # Lo que aquí se compila es, sobre todo, lo que no se puede compilar en un PC con Windows x64 o
 # Linux x86_64 (Arch, Debian...): Windows arm64, Linux arm64 (AppImage, .deb, tar.gz y musl),
-# Alpine, FreeBSD y macOS. Los de arm64 van en los equipos arm64 de GitHub (nativos, sin emular).
+# Alpine, Gentoo, FreeBSD y macOS. Los de arm64 van en los equipos arm64 de GitHub (nativos, sin emular).
 #
 # - A mano: Actions > «Compilar Kaint» > Run workflow (eligiendo qué sistemas). También lo lanza
 #   build.bat (opción 19 del menú, macOS) con la herramienta gh.
@@ -20,6 +20,10 @@ on:
         default: true
       linux:
         description: "Linux (AppImage x86_64 y arm64, .deb x86_64 y arm64, tar.gz arm64, musl x86_64 y arm64)"
+        type: boolean
+        default: true
+      gentoo:
+        description: "Gentoo x86_64 (paquete binario .gpkg.tar; comprueba el ebuild)"
         type: boolean
         default: true
       macos:
@@ -308,6 +312,41 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # El paquete binario de Gentoo con el ebuild de packaging/gentoo: sobre todo, comprueba que el
+  # ebuild sigue compilando y pasando las pruebas. build.sh --gentoo lo crea en un contenedor de
+  # Gentoo (stage3 de escritorio) con los paquetes binarios oficiales de Gentoo, para no compilar Qt.
+  # El .gpkg.tar se instala en sistemas Gentoo con un perfil parecido (amd64, 23.0, de escritorio).
+  linux-gentoo:
+    name: Linux Gentoo x86_64 (.gpkg.tar)
+    if: github.event_name != 'workflow_dispatch' || inputs.gentoo
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+
+      # Los paquetes binarios de las dependencias (los oficiales y los que se compilaron) y su código.
+      # El árbol de Portage no: son más de 100 000 archivos y descargarlo de nuevo tarda poco.
+      - name: Caché de Portage
+        uses: actions/cache@v5
+        with:
+          path: |
+            build-gentoo-cache/binhost
+            build-gentoo-cache/binpkgs
+            build-gentoo-cache/distfiles
+          key: gentoo-${{ hashFiles('packaging/gentoo/**') }}-${{ github.run_id }}
+          restore-keys: gentoo-
+
+      - name: Crear el paquete
+        run: ./build.sh --gentoo --test -y
+
+      - name: Subir
+        uses: actions/upload-artifact@v6
+        with:
+          name: Kaint-linux-gentoo-x86_64
+          path: build-gentoo/kaint-*.gpkg.tar
+          if-no-files-found: error
+          retention-days: 30
+
   freebsd:
     name: FreeBSD x86_64
     if: github.event_name != 'workflow_dispatch' || inputs.freebsd
@@ -385,7 +424,7 @@ jobs:
   # revisa y se pulsa «Publish release» en GitHub. Si el borrador ya existe, se reemplazan los archivos.
   release:
     name: Borrador de release
-    needs: [windows, windows-arm64, linux-appimage, linux-deb, linux-tar-arm64, linux-alpine, freebsd, macos, web]
+    needs: [windows, windows-arm64, linux-appimage, linux-deb, linux-tar-arm64, linux-alpine, linux-gentoo, freebsd, macos, web]
     if: always() && github.event_name == 'workflow_dispatch' && inputs.draft_release
     runs-on: ubuntu-24.04
     permissions:

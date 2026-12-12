@@ -64,15 +64,17 @@ SaveConfigDialog::SaveConfigDialog(const QImage& flattened, const QString& path,
     }
     if (ImageIO::hasBitDepth(path)) {
         m_depth = new QComboBox(this);
+        const bool bmp = QFileInfo(path).suffix().compare(QLatin1String("bmp"), Qt::CaseInsensitive) == 0;
         m_depth->addItem(tr("Automática"), 0);
-        if (ImageIO::supportsAlpha(path))
+        // De más a menos bits. BMP: también 32 (con transparencia, como Paint.NET), 16 (sin
+        // transparencia) y con paleta de 16, 4 y 2 colores.
+        if (ImageIO::supportsAlpha(path) || bmp)
             m_depth->addItem(tr("32 bits"), 32);
-        // BMP: también 16 bits (sin transparencia) y con paleta de 16, 4 y 2 colores.
-        if (QFileInfo(path).suffix().compare(QLatin1String("bmp"), Qt::CaseInsensitive) == 0)
-            m_depth->addItem(tr("16 bits"), 16);
         m_depth->addItem(tr("24 bits"), 24);
+        if (bmp)
+            m_depth->addItem(tr("16 bits"), 16);
         m_depth->addItem(tr("8 bits"), 8);
-        if (QFileInfo(path).suffix().compare(QLatin1String("bmp"), Qt::CaseInsensitive) == 0) {
+        if (bmp) {
             m_depth->addItem(tr("4 bits (16 colores)"), 4);
             m_depth->addItem(tr("2 bits (4 colores)"), 2);
             m_depth->addItem(tr("1 bit (2 colores)"), 1);

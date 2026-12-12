@@ -2,6 +2,8 @@
 
 #include <QWidget>
 
+#include <utility>
+
 FlowLayout::FlowLayout(QWidget* parent, int hSpacing, int vSpacing)
     : QLayout(parent)
     , m_hSpacing(hSpacing)
@@ -48,21 +50,33 @@ int FlowLayout::doLayout(const QRect& rect, bool testOnly) const
     int x = area.x();
     int y = area.y();
     int lineHeight = 0;
+    // Los de la línea en curso (se colocan al cerrarla: centrados, hace falta su alto).
+    QList<std::pair<QLayoutItem*, QRect>> line;
+    const auto flush = [&] {
+        if (!testOnly)
+            for (auto& [item, r] : line) {
+                if (m_centerLines)
+                    r.moveTop(r.top() + (lineHeight - r.height()) / 2);
+                item->setGeometry(r);
+            }
+        line.clear();
+    };
     for (QLayoutItem* item : m_items) {
         if (item->widget() && item->widget()->isHidden())
             continue;
         const QSize hint = item->sizeHint();
         int nextX = x + hint.width() + m_hSpacing;
         if (nextX - m_hSpacing > area.right() + 1 && lineHeight > 0) {
+            flush();
             x = area.x();
             y += lineHeight + m_vSpacing;
             nextX = x + hint.width() + m_hSpacing;
             lineHeight = 0;
         }
-        if (!testOnly)
-            item->setGeometry(QRect(QPoint(x, y), hint));
+        line.append({item, QRect(QPoint(x, y), hint)});
         x = nextX;
         lineHeight = std::max(lineHeight, hint.height());
     }
+    flush();
     return y + lineHeight - rect.y() + m.bottom();
 }

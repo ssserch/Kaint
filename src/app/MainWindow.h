@@ -62,6 +62,8 @@ public:
     // Primer inicio: la bienvenida con lo básico de la configuración (tema, estilo, idioma y
     // Rich Presence); después ya no vuelve a salir.
     void showWelcome();
+    // Kaint.APK: la pantalla de inicio (Nueva, Abrir, Colaboración y las recientes) encima del editor.
+    void showAndroidHome(bool animate = true);
     // Copias de recuperación de las imágenes sin guardar (cada pocos minutos).
     void autosave();
     // Se cerró para reiniciar Kaint (tema KDE o idioma).
@@ -246,6 +248,14 @@ private:
     void handleDroppedImages(const QStringList& files, const QImage& image);
     // Con el estilo de Paint.NET, la barra principal tan ancha como la fila de menús.
     void alignMainToolBar();
+    // Modo móvil (Configuración > Interfaz de usuario; desactivado de fábrica), como Kaint.HTML en
+    // el teléfono: según la configuración y el ancho de la ventana.
+    void updateMobileMode();
+    void setMobileMode(bool on);
+    // La fila de arriba del modo móvil o la de siempre (la barra de menús y la principal).
+    void placeTopRow();
+    // En el modo móvil, sin la posición del cursor (también al volver del editor de GIF).
+    void applyMobileStatusBar();
     PresenceInfo presenceInfo() const;
     void updatePresence();
     void updateCollabActions();
@@ -262,6 +272,22 @@ private:
     QSet<Document*> m_gifDocs;
     QSet<Document*> m_classicDocs;
     bool m_optionsHiddenForGif = false;
+    // Modo móvil: si está puesto; las ventanas en las esquinas; la rueda con las ventanas,
+    // Configuración y Ayuda; el disquete con el menú Archivo; la papelera (borrar la selección); el
+    // botón de las opciones de la herramienta, y lo de la barra principal que se esconde.
+    bool m_mobile = false;
+    class MobilePanels* m_mobilePanels = nullptr;
+    class AndroidHome* m_androidHome = nullptr;
+    QToolButton* m_mobileMore = nullptr;
+    QAction* m_mobileFile = nullptr;
+    QAction* m_mobileErase = nullptr;
+    QAction* m_optionsToggle = nullptr;
+    // La fila de arriba del modo móvil (los menús y la barra en varias líneas, como en Kaint.HTML) y
+    // sus opciones de la herramienta: se crean la primera vez que se entra en el modo.
+    class MobileTopBar* m_mobileTop = nullptr;
+    class ToolOptionsFlow* m_mobileOptions = nullptr;
+    QList<QAction*> m_desktopBarActions;
+    QList<std::pair<FloatingPanel*, QAction*>> m_panelActions;
     CollabController* m_collab = nullptr;
     ToolManager* m_tools = nullptr;
     ToolOptionsBar* m_options = nullptr;

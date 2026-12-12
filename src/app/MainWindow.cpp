@@ -22,6 +22,9 @@
 #include "app/ToolOptionsBar.h"
 #include "app/WindowFrame.h"
 #include "app/Customization.h"
+#include "app/MobilePanels.h"
+#include "app/MobileTopBar.h"
+#include "app/AndroidHome.h"
 #include "app/Workspace.h"
 #include "app/DiscordPresence.h"
 #include "app/IconPacks.h"
@@ -1455,7 +1458,8 @@ protected:
     void paintEvent(QPaintEvent*) override
     {
         QPainter p(this);
-        const int split = m_menu ? m_menu->geometry().bottom() + 1 : height() / 2;
+        // (La fila de los menús del modo móvil va dentro de la suya.)
+        const int split = m_menu ? m_menu->mapTo(this, QPoint(0, m_menu->height())).y() : height() / 2;
         // Windows 7 con la barra de título simulada: su fila se deja sin pintar y se ve el cristal de
         // Aero del marco de la ventana, seguido como en Windows 7.
         const int top = m_caption && WindowFrame::aeroTitle() ? m_caption->geometry().bottom() + 1 : 0;
@@ -1830,7 +1834,15 @@ MainWindow::MainWindow()
         onlyCurrent();
     }
     // Linux con el estilo de Paint.NET: sin la barra de título del escritorio, con la de Windows 10.
+    // (En Android la ventana principal ocupa la pantalla: solo los diálogos llevan el marco.)
+#ifndef KAINT_ANDROID
     WindowFrame::decorate(this, false);
+#else
+    // Android hace la ventana tan ancha como pida lo de dentro: si algo no cabía (el editor de GIF
+    // con letra grande...), toda la ventana quedaba más ancha que la pantalla y se cortaba por la
+    // derecha, también los menús y la rueda. Sin ese mínimo, ocupa la pantalla.
+    layout()->setSizeConstraint(QLayout::SetNoConstraint);
+#endif
 
     createTopRow();
     createActions();
@@ -2518,9 +2530,48 @@ void MainWindow::createToolBars()
     main->setObjectName(QStringLiteral("MainToolBar"));
     main->setMovable(false);
     main->setIconSize(QSize(16, 16));
-    main->addActions({A["new"], A["open"], A["save"]});
+    // Nuevo, Abrir, Guardar, Imprimir y Reglas van con acciones propias que siguen a las del menú:
+    // en el modo móvil se esconden de la barra (no de los menús).
+    // (Hijas de la ventana, detrás de las del menú: quien busque una acción por su nombre encuentra
+    // antes la de verdad.)
+    auto mirror = [this](QAction* a) {
+        auto* b = new QAction(a->icon(), a->text(), this);
+        b->setCheckable(a->isCheckable());
+        // Las que se marcan (Reglas) siguen a la suya en los dos sentidos.
+        if (a->isCheckable())
+            QObject::connect(b, &QAction::toggled, a, [a](bool on) {
+                if (a->isChecked() != on)
+                    a->setChecked(on);
+            });
+        else
+            QObject::connect(b, &QAction::triggered, a, &QAction::trigger);
+        auto sync = [a, b] {
+            b->setIcon(a->icon());
+            b->setText(a->text());
+            b->setToolTip(a->toolTip());
+            b->setEnabled(a->isEnabled());
+            if (b->isCheckable())
+                b->setChecked(a->isChecked());
+        };
+        sync();
+        QObject::connect(a, &QAction::changed, b, sync);
+        return b;
+    };
+    // Modo móvil: el disquete con todo el menú Archivo (con las opciones de guardado), en lugar de
+    // Nuevo, Abrir, Guardar e Imprimir y del menú Archivo de la barra de menús.
+    m_mobileFile = new QAction(Icons::theme({"document-save"}), tr("Archivo"), main);
+    if (QAction* fileMenu = m_menuBar->actions().value(0))
+        m_mobileFile->setMenu(fileMenu->menu());
+    main->addAction(m_mobileFile);
+    if (auto* fileButton = qobject_cast<QToolButton*>(main->widgetForAction(m_mobileFile)))
+        fileButton->setPopupMode(QToolButton::InstantPopup);
+    m_mobileFile->setVisible(false);
+    QAction* newBar = mirror(A["new"]);
+    QAction* openBar = mirror(A["open"]);
+    QAction* saveBar = mirror(A["save"]);
+    main->addActions({newBar, openBar, saveBar});
     // Guardar lleva una flecha con las opciones de guardado (Guardar como, Guardar todos...).
-    if (auto* saveButton = qobject_cast<QToolButton*>(main->widgetForAction(A["save"]))) {
+    if (auto* saveButton = qobject_cast<QToolButton*>(main->widgetForAction(saveBar))) {
         auto* saveMenu = new QMenu(saveButton);
         saveMenu->addActions({A["save"], A["saveAs"]});
         saveMenu->addSeparator();
@@ -2528,8 +2579,9 @@ void MainWindow::createToolBars()
         saveButton->setMenu(saveMenu);
         saveButton->setPopupMode(QToolButton::MenuButtonPopup);
     }
-    main->addSeparator();
-    main->addAction(A["print"]);
+    QAction* printSeparator = main->addSeparator();
+    QAction* printBar = mirror(A["print"]);
+    main->addAction(printBar);
     main->addSeparator();
     // De Cortar a Anular la selección, la barra lleva iconos como los de Paint.NET 4 (los menús
     // siguen con los PNG): botones de acciones propias que hacen lo mismo que las del menú y se
@@ -2550,16 +2602,38 @@ void MainWindow::createToolBars()
                       barAction(A["paste"], "toolbar-paste")});
     main->addSeparator();
     main->addActions({barAction(A["crop"], "toolbar-crop"), barAction(A["deselect"], "toolbar-deselect")});
+    // Modo móvil: junto a Anular la selección, la papelera (borra la selección como Supr, que sin
+    // teclado no hay); ocupa el sitio de Reglas.
+    m_mobileErase = barAction(A["eraseSel"], "edit-delete");
+    main->addAction(m_mobileErase);
+    m_mobileErase->setVisible(false);
     main->addSeparator();
     main->addActions({A["undo"], A["redo"]});
     main->addSeparator();
-    main->addActions({A["pixelGrid"], A["rulers"]});
+    QAction* rulersBar = mirror(A["rulers"]);
+    main->addActions({A["pixelGrid"], rulersBar});
+    // Modo móvil: las opciones de la herramienta, plegadas tras este botón (con su icono).
+    m_optionsToggle = new QAction(tr("Opciones de la herramienta"), main);
+    m_optionsToggle->setCheckable(true);
+    m_optionsToggle->setVisible(false);
+    main->addAction(m_optionsToggle);
+    m_desktopBarActions = {newBar, openBar, saveBar, printSeparator, printBar, rulersBar};
     // Con muchas imágenes, la tira se acorta (con sus flechas); los menús y la barra, no.
     main->setSizePolicy(QSizePolicy::Fixed, main->sizePolicy().verticalPolicy());
     m_topLayout->addWidget(main, m_menuRow + 1, 0, Qt::AlignLeft | Qt::AlignTop);
 
     m_options = new ToolOptionsBar(m_tools, this);
     addToolBar(m_options);
+    connect(m_optionsToggle, &QAction::toggled, this, [this](bool on) {
+        if (!(m_doc && m_gifDocs.contains(m_doc)) && m_mobileOptions)
+            m_mobileOptions->setVisible(on && m_mobile);
+    });
+    const auto toolIcon = [this](Tool* tool) {
+        if (tool)
+            m_optionsToggle->setIcon(tool->icon());
+    };
+    toolIcon(m_tools->current());
+    connect(m_tools, &ToolManager::toolChanged, this, toolIcon);
     // Capas 3D: su barra (solo con una delante), en la misma fila que la de la herramienta (en otra
     // fila, al aparecer bajaba el lienzo). Con una delante, las herramientas que la pintarían salen en
     // gris.
@@ -2759,6 +2833,9 @@ void MainWindow::updateCaptionRow()
 void MainWindow::resizeEvent(QResizeEvent* e)
 {
     QMainWindow::resizeEvent(e);
+    // Modo móvil con la ventana estrecha: se pone o se quita al cruzar el ancho.
+    if (m_settings.mobileMode == 1)
+        updateMobileMode();
     // Windows maximiza y restaura (Aero Snap, arrastrar la barra de título) sin que Qt cambie el
     // estado de la ventana: se mira con su tamaño, ya colocada.
     if (m_captionButtons && CaptionButtons::rowHeight(this) != m_captionRow)
@@ -2806,6 +2883,9 @@ void MainWindow::createPanels()
     auto* toolsWidget = new ToolsPanel(m_tools);
     m_toolsPanel = m_workspace->addPanel(QStringLiteral("tools"), tr("Herramientas"), toolsWidget, Corner::TopLeft,
                                          QPoint(8, 8), QSize());
+    // El candado de ordenar las herramientas arrastrándolas, en su cabecera (Personalización).
+    m_toolsPanel->addTitleButton(toolsWidget->lockButton());
+    toolsWidget->onCustomize = [this] { showSettings(SettingsDialog::Page::Customize); };
 
     m_history = new HistoryPanel(m_undoGroup, m_act["undo"], m_act["redo"]);
     connect(m_history, &HistoryPanel::aboutToJump, this, &MainWindow::prepareHistoryJump);
@@ -2839,6 +2919,14 @@ void MainWindow::createPanels()
         m_colorsPanel->resize(m_colors->sizeForScale(scale) + (m_colorsPanel->size() - m_colors->size()));
         m_colorsPanel->reposition();
     });
+    // El botón de maximizar de Herramientas y el de Capas (Personalización; desactivados de fábrica).
+    const auto applyPanelOptions = [this] {
+        const Customization* custom = Customization::instance();
+        m_toolsPanel->setMaximizable(custom->toolsMaximize());
+        m_layersPanel->setMaximizable(custom->layersMaximize());
+    };
+    applyPanelOptions();
+    connect(Customization::instance(), &Customization::panelOptionsChanged, this, applyPanelOptions);
 
     // Botones de las ventanas en la esquina superior derecha, como Paint.NET.
     // Con el aspecto de Paint.NET, sus iconos (applyThemeLayout): el martillo, el reloj, las hojas y la
@@ -2858,13 +2946,19 @@ void MainWindow::createPanels()
         a->setCheckable(true);
         a->setChecked(!panel->isHidden());
         a->setToolTip(QStringLiteral("%1 (%2)").arg(name, QKeySequence(key).toString(QKeySequence::NativeText)));
-        connect(a, &QAction::toggled, panel, [panel](bool on) {
+        connect(a, &QAction::toggled, panel, [this, panel](bool on) {
+            // Modo móvil con las ventanas en las esquinas: la saca o la esconde.
+            if (m_mobilePanels && m_mobilePanels->isActive()) {
+                m_mobilePanels->setOpen(panel, on);
+                return;
+            }
             if (on)
                 panel->showAnimated();
             else
                 panel->hide();
         });
         connect(panel, &FloatingPanel::closed, a, [a] { a->setChecked(false); });
+        m_panelActions.append({panel, a});
         addAction(a);
         auto* b = new QToolButton(m_cornerButtons);
         b->setDefaultAction(a);
@@ -2908,6 +3002,49 @@ void MainWindow::createPanels()
         help->setDown(false);
     });
     m_cornerLayout->addWidget(help);
+
+    // Modo móvil: la rueda despliega todo lo de la esquina (las ventanas, Configuración y la Ayuda),
+    // que no cabe; ocupa el sitio de los botones de la esquina.
+    m_mobileMore = new QToolButton(m_cornerButtons->parentWidget());
+    m_mobileMore->setObjectName(QStringLiteral("MobileMore"));
+    m_mobileMore->setToolTip(tr("Ventanas, Configuración y Ayuda"));
+    m_mobileMore->setAutoRaise(true);
+    m_mobileMore->setPopupMode(QToolButton::InstantPopup);
+    m_mobileMore->setIconSize(QSize(16, 16));
+    auto* moreMenu = new QMenu(m_mobileMore);
+    // Kaint.APK: volver a la pantalla de inicio (como en la versión de JavaScript). Las imágenes
+    // abiertas siguen abiertas y pasan a las recientes. Se ve en cuanto existe la pantalla de inicio.
+    {
+        QAction* back = new QAction(Icons::theme({"go-home", "application-exit"}), tr("Volver al menú"), this);
+        back->setObjectName(QStringLiteral("backToMenu"));
+        back->setVisible(false);
+        connect(back, &QAction::triggered, this, [this] {
+            if (m_androidHome)
+                m_androidHome->rememberOpen();
+            showAndroidHome(true);
+        });
+        m_act[QStringLiteral("backToMenu")] = back;
+        moreMenu->addAction(back);
+        moreMenu->addSeparator();
+    }
+    for (const auto& [panel, action] : std::as_const(m_panelActions))
+        moreMenu->addAction(action);
+    moreMenu->addSeparator();
+    moreMenu->addAction(m_act["settings"]);
+    moreMenu->addSection(tr("Ayuda"));
+    moreMenu->addActions(helpMenu->actions());
+    m_mobileMore->setMenu(moreMenu);
+    m_mobileMore->hide();
+    m_topLayout->addWidget(m_mobileMore, m_menuRow, 4, Qt::AlignRight | Qt::AlignVCenter);
+    // Las ventanas escondidas en las esquinas (con sus asas); al elegir una herramienta, la de
+    // Herramientas se esconde.
+    m_mobilePanels = new MobilePanels(m_workspace, m_canvas->viewport(), this);
+    for (const auto& [panel, action] : std::as_const(m_panelActions))
+        m_mobilePanels->addPanel(panel, action);
+    connect(m_tools, &ToolManager::toolChanged, this, [this] {
+        if (m_mobilePanels->isActive())
+            m_mobilePanels->setOpen(m_toolsPanel, false);
+    });
 
     connect(m_layers, &LayersPanel::soloRequested, this, &MainWindow::soloLayer);
     connect(m_layers, &LayersPanel::moveRequested, this, &MainWindow::moveLayerTo);
@@ -4335,6 +4472,11 @@ void MainWindow::updateCentralView()
         a->setChecked(classic);
     }
     // Las opciones de las herramientas no sirven en el editor de GIF: se esconden mientras tanto.
+    if (gif && m_mobileOptions && m_mobileOptions->isVisible()) {
+        m_mobileOptions->hide();
+        const QSignalBlocker block(m_optionsToggle);
+        m_optionsToggle->setChecked(false);
+    }
     if (m_options) {
         if (gif && m_options->isVisible()) {
             m_options->hide();
@@ -4363,6 +4505,7 @@ void MainWindow::updateCentralView()
             if (w)
                 w->show();
         m_statusHiddenForGif.clear();
+        applyMobileStatusBar();
     }
     refreshHint();
     updateActions();
@@ -5977,6 +6120,44 @@ void MainWindow::showSettings(SettingsDialog::Page page, const QString& section)
         restartWith(dlg.settings());
 }
 
+void MainWindow::showAndroidHome(bool animate)
+{
+    if (!m_androidHome) {
+        AndroidHome::Hooks hooks;
+        hooks.newImage = [this] {
+            // El lienzo en blanco del arranque, si sigue sin tocar; si no, uno nuevo como el de siempre.
+            if (m_docs.size() == 1 && m_doc && !m_doc->isModified() && m_doc->filePath().isEmpty())
+                return;
+            newDefaultDocument();
+        };
+        hooks.importFiles = [this] { open(); };
+        hooks.openFile = [this](const QString& path) { openFiles({path}); };
+        hooks.collabActions = [this] {
+            return QList<QAction*>{m_act.value(QStringLiteral("collabHost")), m_act.value(QStringLiteral("collabJoin")), nullptr,
+                                   m_act.value(QStringLiteral("collabHostLan")), m_act.value(QStringLiteral("collabJoinLan")), nullptr,
+                                   m_act.value(QStringLiteral("collabSettingsP2P"))};
+        };
+        hooks.documents = [this] { return m_docs; };
+        m_androidHome = new AndroidHome(this, hooks);
+        if (QAction* back = m_act.value(QStringLiteral("backToMenu")))
+            back->setVisible(true);
+        // Atrás: primero esconde las ventanas que estén fuera; si no hay, vuelve a la pantalla de inicio.
+        m_androidHome->installBackKey([this] {
+            if (m_mobilePanels && m_mobilePanels->isActive() && m_mobilePanels->hasOpen()) {
+                m_mobilePanels->collapseAll();
+                return true;
+            }
+            return false;
+        });
+        // Al salir de la app (pasa a segundo plano), las imágenes abiertas van a las recientes.
+        connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationSuspended || state == Qt::ApplicationHidden)
+                m_androidHome->rememberOpen();
+        });
+    }
+    m_androidHome->present(animate);
+}
+
 void MainWindow::showWelcome()
 {
     finishTool();
@@ -6127,6 +6308,139 @@ void MainWindow::applyThemeLayout()
     QTimer::singleShot(0, this, &MainWindow::alignMainToolBar);
 }
 
+void MainWindow::updateMobileMode()
+{
+    if (!m_mobilePanels)
+        return;
+    // «Con la ventana estrecha»: con menos de 760 píxeles de ancho (la fila de arriba ya no cabe).
+    constexpr int kNarrow = 760;
+    const int mode = m_settings.mobileMode;
+    setMobileMode(mode == 2 || (mode == 1 && width() < kNarrow));
+    // El editor de GIF, compacto en el teléfono (o en una pantalla estrecha): si no, pedía unos 1200 px
+    // de ancho y se cortaba lo de la derecha.
+    if (m_gifEditor) {
+        const QScreen* s = screen();
+        m_gifEditor->setCompact(m_mobile || (s && s->availableGeometry().width() < kNarrow));
+    }
+    m_mobilePanels->setHideCovered(m_settings.mobileHideCovered);
+    m_mobilePanels->setActive(m_mobile && m_settings.mobilePanels == 0);
+}
+
+void MainWindow::applyMobileStatusBar()
+{
+    // Sin ratón, la posición del cursor no dice nada; la ayuda de la herramienta y el deslizador del
+    // zum no caben.
+    if (m_hint)
+        m_hint->setVisible(!m_mobile);
+    if (m_zoomSlider)
+        m_zoomSlider->setVisible(!m_mobile);
+    // Más estrecha (en el teléfono no cabía): el zum y el tamaño de la selección encogen.
+    if (m_zoomBox)
+        m_zoomBox->setMinimumWidth(m_mobile ? 64 : 90);
+    if (m_selLabel) {
+        m_selLabel->setMinimumWidth(m_mobile ? 0 : 70);
+        if (QWidget* item = m_selLabel->parentWidget(); item && item->layout())
+            item->layout()->setContentsMargins(m_mobile ? 2 : 6, 0, m_mobile ? 2 : 6, 0);
+    }
+    if (m_posLabel && m_posLabel->parentWidget() != statusBar() && m_mobile)
+        m_posLabel->parentWidget()->hide();
+    // El giro de la vista, solo con sus grados (con el icono, el tamaño de la imagen quedaba cortado).
+    if (m_rotationButton)
+        m_rotationButton->setToolButtonStyle(m_mobile ? Qt::ToolButtonTextOnly : Qt::ToolButtonTextBesideIcon);
+}
+
+void MainWindow::setMobileMode(bool on)
+{
+    if (on == m_mobile || !m_mobileMore)
+        return;
+    m_mobile = on;
+    const bool gif = m_doc && m_gifDocs.contains(m_doc);
+    if (on && !m_mobileTop) {
+        auto* top = static_cast<TopRow*>(m_topLayout->parentWidget());
+        m_mobileTop = new MobileTopBar(top);
+        m_mobileTop->setMenus(m_menuBar->actions());
+        if (auto* main = findChild<QToolBar*>(QStringLiteral("MainToolBar")))
+            m_mobileTop->setToolBar(main);
+        m_topLayout->removeWidget(m_mobileMore);
+        m_mobileTop->setCorner(m_mobileMore);
+        m_mobileOptions = new ToolOptionsFlow(m_tools, m_mobileTop);
+        m_mobileOptions->setAntialiasPopup(m_settings.antialiasPopup);
+        m_mobileOptions->hide();
+        m_mobileTop->setOptions(m_mobileOptions);
+        m_mobileTop->hide();
+        m_topLayout->addWidget(m_mobileTop, m_menuRow, 0, 2, 5);
+    }
+    // Arriba: Archivo en el disquete (sin el menú Archivo en la barra de menús), la papelera en
+    // lugar de Reglas, la rueda en lugar de los botones de la esquina y sin la tira de miniaturas.
+    for (QAction* a : std::as_const(m_desktopBarActions))
+        a->setVisible(!on);
+    m_mobileFile->setVisible(on);
+    m_mobileErase->setVisible(on);
+    m_optionsToggle->setVisible(on);
+    // En el teléfono la barra principal puede encogerse: lo que no quepa va a su menú «»» (antes la
+    // barra no encogía y el botón de las opciones de la herramienta, el último, quedaba fuera).
+    if (auto* main = findChild<QToolBar*>(QStringLiteral("MainToolBar")))
+        main->setSizePolicy(on ? QSizePolicy::Preferred : QSizePolicy::Fixed, main->sizePolicy().verticalPolicy());
+    // Y la barra de menús: lo que no quepa, en su «»» (con tamaño fijo, en un teléfono de 360 px la
+    // ventana quedaba más ancha que la pantalla y todo se cortaba por la derecha).
+    m_menuBar->setSizePolicy(on ? QSizePolicy::Preferred : QSizePolicy::Fixed, m_menuBar->sizePolicy().verticalPolicy());
+    if (QAction* file = m_menuBar->actions().value(0))
+        file->setVisible(!on);
+    m_cornerButtons->setVisible(!on);
+    m_mobileMore->setIcon(m_act["settings"]->icon());
+    m_mobileMore->setVisible(on);
+    if (m_tabs)
+        m_tabs->setVisible(!on);
+    // Abajo.
+    applyMobileStatusBar();
+    if (!on && m_posLabel && m_posLabel->parentWidget() != statusBar()) {
+        if (gif)
+            m_statusHiddenForGif << m_posLabel->parentWidget();
+        else
+            m_posLabel->parentWidget()->show();
+    }
+    // Las opciones de la herramienta, plegadas tras su botón (el editor de GIF ya las esconde).
+    {
+        const QSignalBlocker block(m_optionsToggle);
+        m_optionsToggle->setChecked(false);
+    }
+    if (m_mobileOptions)
+        m_mobileOptions->hide();
+    if (gif)
+        m_optionsHiddenForGif = !on;
+    else
+        m_options->setVisible(!on);
+    placeTopRow();
+    QTimer::singleShot(0, this, &MainWindow::alignMainToolBar);
+}
+
+void MainWindow::placeTopRow()
+{
+    if (!m_mobileTop)
+        return;
+    auto* top = static_cast<TopRow*>(m_topLayout->parentWidget());
+    m_menuBar->setVisible(!m_mobile);
+    if (auto* main = findChild<QToolBar*>(QStringLiteral("MainToolBar")))
+        main->setVisible(!m_mobile);
+    m_mobileTop->setVisible(m_mobile);
+    top->setMenuBar(m_mobile ? m_mobileTop->menuRow() : static_cast<QWidget*>(m_menuBar));
+    // La flecha de la lista de imágenes: en el modo móvil, a la derecha de los botones (como en
+    // Kaint.HTML); si no, al final de la tira.
+    m_topLayout->removeWidget(m_listButton);
+    if (m_mobile) {
+        m_mobileTop->setListButton(m_listButton);
+    } else {
+        if (QLayout* inMobile = m_mobileTop->layout())
+            inMobile->removeWidget(m_listButton);
+        if (m_settings.stripFullHeight)
+            m_topLayout->addWidget(m_listButton, 0, 2, m_tabsColumnRows, 1);
+        else
+            m_topLayout->addWidget(m_listButton, m_menuRow, 2, 2, 1);
+    }
+    m_listButton->show();
+    top->update();
+}
+
 void MainWindow::alignMainToolBar()
 {
     // Paint.NET: la barra principal mide lo mismo que la fila de menús, con su último botón (la
@@ -6184,12 +6498,19 @@ void MainWindow::applySettings()
     }
     applySearchBars();
     m_canvas->setAutoScroll(m_settings.autoScroll);
+    m_canvas->setTouchRotate(m_settings.touchRotate);
+#ifdef KAINT_ANDROID
+    // En Android solo el selector del sistema llega a los archivos del teléfono.
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, false);
+#else
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !m_settings.systemFileDialogs);
+#endif
     Icons::setSystemPointer(m_settings.systemPointer);
     Icons::setCursorStyle(Icons::CursorStyle(m_settings.cursorStyle));
     Theme::setUnderlineShortcuts(m_settings.menuMnemonics);
     m_layers->setDropLineMode(m_settings.layerDropLine);
     m_layers->setLockButtonVisible(m_settings.layerLockButton);
+    updateMobileMode();
     m_history->setJumpButtonsVisible(m_settings.historyJumpButtons);
     m_gifHistory->setJumpButtonsVisible(m_settings.historyJumpButtons);
     EffectMenu::showPluginIcons() = m_settings.pluginMenuIcons;
@@ -6204,6 +6525,7 @@ void MainWindow::applySettings()
             m_topLayout->addWidget(m_listButton, 0, 2, m_tabsColumnRows, 1);
         else
             m_topLayout->addWidget(m_listButton, m_menuRow, 2, 2, 1);
+        placeTopRow();
     }
     // El sistema de complementos de Paint.NET (.NET, OpenD2D o Wine): al cambiar, se revisan otra vez.
     // (Se compara con el aplicado antes: «Probar», en Configuración, ya cambia el de PdnBridge.)
@@ -6246,6 +6568,8 @@ void MainWindow::applySettings()
     AppState::instance()->setPreferences(preferences);
     if (m_options)
         m_options->setAntialiasPopup(m_settings.antialiasPopup);
+        if (m_mobileOptions)
+            m_mobileOptions->setAntialiasPopup(m_settings.antialiasPopup);
     m_canvas->viewport()->update();
     FloatingPanel::setSnapping(m_settings.snapPanels);
     // Botones de la barra de título: el estilo y el lado cambian al momento.

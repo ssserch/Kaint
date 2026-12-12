@@ -50,6 +50,14 @@
         <source>Opciones avanzadas del pincel: punta, presión, estabilizador, entrada y salida y variación al azar</source>
         <translation>Opções avançadas do pincel: ponta, pressão, estabilizador, entrada e saída e variação aleatória</translation>
     </message>
+    <message>
+        <source>Opciones avanzadas del pincel</source>
+        <translation>Opções avançadas do pincel</translation>
+    </message>
+    <message>
+        <source>Cerrar</source>
+        <translation>Fechar</translation>
+    </message>
 </context>
 <context>
     <name>AdvancedBrushPanel</name>
@@ -244,6 +252,93 @@
     <message>
         <source>Restablecer</source>
         <translation>Redefinir</translation>
+    </message>
+</context>
+<context>
+    <name>AndroidHome</name>
+    <message>
+        <source>Esta versión de Kaint para Android está en BETA: puede que le falten cosas o que tenga errores.</source>
+        <translation>Esta versão do Kaint para Android está em BETA: podem faltar coisas ou ela pode ter erros.</translation>
+    </message>
+    <message>
+        <source>A diferencia del Kaint.APK normal (hecho en JavaScript, a partir de Kaint.HTML), esta versión está escrita en C++: es el mismo Kaint del escritorio, más fluido. Su posible nombre nuevo es «Kaint.App».</source>
+        <translation>Diferente do Kaint.APK normal (feito em JavaScript, a partir do Kaint.HTML), esta versão é escrita em C++: é o mesmo Kaint do computador, mais fluido. Seu possível novo nome é «Kaint.App».</translation>
+    </message>
+    <message>
+        <source>No mostrar otra vez</source>
+        <translation>Não mostrar novamente</translation>
+    </message>
+    <message>
+        <source>Entendido</source>
+        <translation>Entendi</translation>
+    </message>
+    <message>
+        <source>Configurar esta pantalla</source>
+        <translation>Configurar esta tela</translation>
+    </message>
+    <message>
+        <source>Nueva</source>
+        <translation>Nova</translation>
+    </message>
+    <message>
+        <source>Abrir</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Colaboración</source>
+        <translation>Colaboração</translation>
+    </message>
+    <message>
+        <source>Recientes</source>
+        <translation>Recentes</translation>
+    </message>
+    <message>
+        <source>Volver</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>Todavía no hay imágenes recientes.</source>
+        <translation>Ainda não há imagens recentes.</translation>
+    </message>
+    <message>
+        <source>Importar del dispositivo…</source>
+        <translation>Importar do dispositivo…</translation>
+    </message>
+    <message>
+        <source>Quitar de las imágenes recientes</source>
+        <translation>Remover das imagens recentes</translation>
+    </message>
+    <message>
+        <source>Imágenes recientes</source>
+        <translation>Imagens recentes</translation>
+    </message>
+    <message>
+        <source>¿Quitar «%1» de las imágenes recientes?</source>
+        <translation>Remover “%1” das imagens recentes?</translation>
+    </message>
+    <message>
+        <source>Quitar</source>
+        <translation>Remover</translation>
+    </message>
+    <message>
+        <source>Cancelar</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>No volver a preguntar</source>
+        <translation>Não perguntar novamente</translation>
+    </message>
+    <message>
+        <source>Mostrar las imágenes recientes</source>
+        <translation>Mostrar as imagens recentes</translation>
+    </message>
+    <message>
+        <source>Fondo con la última imagen editada</source>
+        <translation>Fundo com a última imagem editada</translation>
+    </message>
+    <message>
+        <source>Mostrar esta pantalla al abrir Kaint</source>
+        <translation>Mostrar esta tela ao abrir o Kaint</translation>
     </message>
 </context>
 <context>
@@ -1671,6 +1766,14 @@ Ctrl: somente matiz · Alt: somente saturação · Shift: divisões de 15°</tra
         <source>Cerrar</source>
         <translation>Fechar</translation>
     </message>
+    <message>
+        <source>Maximizar</source>
+        <translation>Maximizar</translation>
+    </message>
+    <message>
+        <source>Restaurar</source>
+        <translation>Restaurar</translation>
+    </message>
 </context>
 <context>
     <name>GifClassicEditor</name>
@@ -2307,12 +2410,24 @@ Ctrl: somente matiz · Alt: somente saturação · Shift: divisões de 15°</tra
         <translation>Muda para o editor de GIF clássico: os quadros um por um, em cartões.</translation>
     </message>
     <message>
+        <source>Medios e historial</source>
+        <translation>Mídia e histórico</translation>
+    </message>
+    <message>
+        <source>Animación del fotograma elegido (puntos clave, escala, posición...)</source>
+        <translation>Animação do quadro escolhido (quadros-chave, escala, posição...)</translation>
+    </message>
+    <message>
         <source>Lienzo...</source>
         <translation>Tela...</translation>
     </message>
     <message>
         <source>Cambia el tamaño del lienzo de la animación (el de todos los fotogramas).</source>
         <translation>Muda o tamanho da tela da animação (a de todos os quadros).</translation>
+    </message>
+    <message>
+        <source>Más</source>
+        <translation>Mais</translation>
     </message>
     <message>
         <source>Las imágenes abiertas en Kaint y las imágenes, GIF, vídeos y audios que importes. Arrástralos a la línea de tiempo (o haz doble clic: las imágenes van al final de la pista elegida y los audios, al cabezal).</source>
@@ -2381,6 +2496,10 @@ Ctrl: somente matiz · Alt: somente saturação · Shift: divisões de 15°</tra
     <message>
         <source>Zum de la línea de tiempo (también con Ctrl y la rueda)</source>
         <translation>Zoom da linha do tempo (também com Ctrl e a roda do mouse)</translation>
+    </message>
+    <message>
+        <source>Cerrar</source>
+        <translation>Fechar</translation>
     </message>
     <message>
         <source>Historial</source>
@@ -4149,8 +4268,24 @@ Opacidade: %2 · Mesclagem: %3</translation>
         <translation>%1 (de %2)</translation>
     </message>
     <message>
+        <source>Archivo</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <source>Opciones de la herramienta</source>
+        <translation>Opções da ferramenta</translation>
+    </message>
+    <message>
         <source>Grupo %1</source>
         <translation>Grupo %1</translation>
+    </message>
+    <message>
+        <source>Ventanas, Configuración y Ayuda</source>
+        <translation>Janelas, Configurações e Ajuda</translation>
+    </message>
+    <message>
+        <source>Volver al menú</source>
+        <translation>Voltar ao menu</translation>
     </message>
     <message>
         <source>Giro de la vista (Alt + rueda). Clic: vista sin girar</source>
@@ -6119,6 +6254,10 @@ Clique esquerdo: espaço ativo · clique direito: espaço inativo</translation>
     <message>
         <source>Leyendo el vídeo…</source>
         <translation>Lendo o vídeo…</translation>
+    </message>
+    <message>
+        <source>Este FFmpeg no tiene ningún códec de vídeo para WebM (VP9, VP8 o AV1: libvpx, libaom o SVT-AV1). Instala un FFmpeg con libvpx o exporta como MP4.</source>
+        <translation>Este FFmpeg não tem nenhum codec de vídeo para WebM (VP9, VP8 ou AV1: libvpx, libaom ou SVT-AV1). Instale um FFmpeg com libvpx ou exporte como MP4.</translation>
     </message>
     <message>
         <source>FFmpeg no pudo leer el vídeo: %1</source>
@@ -8488,6 +8627,10 @@ Clique esquerdo: espaço ativo · clique direito: espaço inativo</translation>
     <message>
         <source>Todos los archivos (*)</source>
         <translation>Todos os arquivos (*)</translation>
+    </message>
+    <message>
+        <source>No se pudo leer el PDF (puede que tenga contraseña).</source>
+        <translation>Não foi possível ler o PDF (talvez tenha senha).</translation>
     </message>
     <message>
         <source>El PDF tiene contraseña.</source>
@@ -11554,6 +11697,14 @@ Deseja substituí-los?</translation>
         <translation>Ferramenta padrão:</translation>
     </message>
     <message>
+        <source>También para «Avanzado…» del pincel: con la ventana, sus opciones se quedan abiertas mientras dibujas, hasta que vuelvas a pulsar el botón.</source>
+        <translation>Também para «Avançado…» do pincel: com a janela, as opções ficam abertas enquanto você desenha, até tocar no botão de novo.</translation>
+    </message>
+    <message>
+        <source>Suavizado y «Avanzado…»:</source>
+        <translation>Suavização e «Avançado…»:</translation>
+    </message>
+    <message>
         <source>Mover y pegar</source>
         <translation>Mover e colar</translation>
     </message>
@@ -12197,6 +12348,54 @@ Restaurar todas as configurações?</translation>
         <translation>Pesquisar nas configurações…</translation>
     </message>
     <message>
+        <source>Modo móvil</source>
+        <translation>Modo celular</translation>
+    </message>
+    <message>
+        <source>Como Kaint.HTML en el teléfono: los botones se juntan (Archivo en el disquete; las ventanas, Configuración y Ayuda en la rueda; las opciones de la herramienta tras su botón), sin la tira de miniaturas, y las ventanas pueden esconderse en las esquinas, con un asa para sacarlas.</source>
+        <translation>Como o Kaint.HTML no celular: os botões se juntam (Arquivo no disquete; as janelas, Configurações e Ajuda na engrenagem; as opções da ferramenta atrás do seu botão), sem a faixa de miniaturas, e as janelas podem se esconder nos cantos, com uma alça para trazê-las.</translation>
+    </message>
+    <message>
+        <source>Con la ventana estrecha</source>
+        <translation>Com a janela estreita</translation>
+    </message>
+    <message>
+        <source>Cuando la ventana de Kaint es estrecha (menos de 760 píxeles de ancho).</source>
+        <translation>Quando a janela do Kaint é estreita (menos de 760 pixels de largura).</translation>
+    </message>
+    <message>
+        <source>Siempre</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Modo móvil:</source>
+        <translation>Modo celular:</translation>
+    </message>
+    <message>
+        <source>Ocultarse en las esquinas</source>
+        <translation>Esconder nos cantos</translation>
+    </message>
+    <message>
+        <source>Cada ventana se esconde en su esquina con un asa; sale al pulsarla y se vuelve a esconder al pulsar en la imagen.</source>
+        <translation>Cada janela se esconde no seu canto com uma alça; ela sai ao tocá-la e volta a se esconder ao tocar na imagem.</translation>
+    </message>
+    <message>
+        <source>Ventanas</source>
+        <translation>Janelas</translation>
+    </message>
+    <message>
+        <source>Las ventanas flotantes de siempre.</source>
+        <translation>As janelas flutuantes de sempre.</translation>
+    </message>
+    <message>
+        <source>Ventanas en el modo móvil:</source>
+        <translation>Janelas no modo celular:</translation>
+    </message>
+    <message>
+        <source>Al sacar una ventana, esconder las que tape</source>
+        <translation>Ao trazer uma janela, esconder as que ela cobrir</translation>
+    </message>
+    <message>
         <source>macOS Sierra</source>
         <translation>macOS Sierra</translation>
     </message>
@@ -12269,10 +12468,6 @@ Restaurar todas as configurações?</translation>
         <translation>Um clique liga ou desliga (o menu, na seta)</translation>
     </message>
     <message>
-        <source>Botón de suavizado:</source>
-        <translation>Botão de suavização:</translation>
-    </message>
-    <message>
         <source>Sin selección, Mover píxeles toma solo lo que tiene píxeles</source>
         <translation>Sem seleção, Mover pixels pega só o que tem pixels</translation>
     </message>
@@ -12287,6 +12482,18 @@ Restaurar todas as configurações?</translation>
     <message>
         <source>Como en GIMP: Kaint recuerda el texto, su fuente, su tamaño, su color y su posición. Si lo cambias como imagen (otra herramienta o un efecto), antes te avisa; al volver a editarlo como texto, se pierde lo hecho como imagen.</source>
         <translation>O Kaint lembra o texto, sua fonte, seu tamanho, sua cor e sua posição. Se você o mudar como imagem (outra ferramenta ou um efeito), ele avisa antes; ao editá-lo de novo como texto, perde-se o que foi feito como imagem.</translation>
+    </message>
+    <message>
+        <source>Pantalla táctil</source>
+        <translation>Tela sensível ao toque</translation>
+    </message>
+    <message>
+        <source>Girar la imagen con dos dedos</source>
+        <translation>Girar a imagem com dois dedos</translation>
+    </message>
+    <message>
+        <source>Un dedo pinta con la herramienta actual. Con dos se acerca o aleja (pellizcando), se mueve la imagen y, al girarlos, gira (con imán a 0°, 90°, 180° y 270°).</source>
+        <translation>Um dedo pinta com a ferramenta atual. Com dois a imagem se aproxima ou se afasta (fazendo pinça), se move e, ao girá-los, gira (com ímã em 0°, 90°, 180° e 270°).</translation>
     </message>
     <message>
         <source>Kaint</source>
@@ -12515,6 +12722,38 @@ Incluído no Kaint (seção Kaint de Explorar complementos). Desativa-se em Expl
         <translation>Todas as ferramentas, na ordem do Paint.NET</translation>
     </message>
     <message>
+        <source>Ordenar las herramientas arrastrándolas en su ventana</source>
+        <translation>Ordenar as ferramentas arrastando-as na sua janela</translation>
+    </message>
+    <message>
+        <source>La cabecera de la ventana Herramientas lleva un candado: ábrelo, arrastra cada herramienta a su sitio y ciérralo para que no se muevan sin querer.</source>
+        <translation>O título da janela Ferramentas ganha um cadeado: abra-o, arraste cada ferramenta para o seu lugar e feche-o para que não se movam sem querer.</translation>
+    </message>
+    <message>
+        <source>Botón de maximizar en la ventana Herramientas</source>
+        <translation>Botão de maximizar na janela Ferramentas</translation>
+    </message>
+    <message>
+        <source>Maximizada, ocupa todo el alto del área de trabajo con los iconos más grandes. También con doble clic en la cabecera.</source>
+        <translation>Maximizada, ocupa toda a altura da área de trabalho com os ícones maiores. Também com clique duplo no título.</translation>
+    </message>
+    <message>
+        <source>Colores principal y secundario en la ventana Herramientas</source>
+        <translation>Cores primária e secundária na janela Ferramentas</translation>
+    </message>
+    <message>
+        <source>Debajo de las herramientas; un clic en uno lo elige con RGB, HSV o su valor hexadecimal.</source>
+        <translation>Abaixo das ferramentas; um clique em uma delas a escolhe com RGB, HSV ou o seu valor hexadecimal.</translation>
+    </message>
+    <message>
+        <source>Botón de maximizar en la ventana Capas</source>
+        <translation>Botão de maximizar na janela Camadas</translation>
+    </message>
+    <message>
+        <source>Maximizada, ocupa todo el alto del área de trabajo (con su ancho). También con doble clic en la cabecera.</source>
+        <translation>Maximizada, ocupa toda a altura da área de trabalho (com a sua largura). Também com clique duplo no título.</translation>
+    </message>
+    <message>
         <source>  (antes en %1)</source>
         <translation>  (anteriormente em %1)</translation>
     </message>
@@ -12629,6 +12868,14 @@ Incluído no Kaint (seção Kaint de Explorar complementos). Desativa-se em Expl
     <message>
         <source>Solo con sesiones P2P. Aceptar en Discord no deja entrar de frente: si la sesión tiene contraseña, Kaint la pide, y si apruebas a mano, el invitado espera a que lo aceptes.</source>
         <translation>Somente para sessões P2P. Aceitar pelo Discord não permite a entrada automaticamente: se a sessão tiver senha, o Kaint solicitará a senha; se você aprovar os convidados manualmente, eles aguardarão sua aprovação.</translation>
+    </message>
+    <message>
+        <source>Únete a mi servidor de Discord</source>
+        <translation>Entre no meu servidor do Discord</translation>
+    </message>
+    <message>
+        <source>Unirse</source>
+        <translation>Entrar</translation>
     </message>
     <message>
         <source>Estado: %1</source>
@@ -15215,6 +15462,49 @@ Incluído no Kaint (seção Kaint de Explorar complementos). Desativa-se em Expl
     <message>
         <source>Zalgo: marcas apiladas encima y debajo de cada letra (la flecha elige el tipo)</source>
         <translation>Zalgo: marcas empilhadas acima e abaixo de cada letra (a seta escolhe o tipo)</translation>
+    </message>
+</context>
+<context>
+    <name>ToolsPanel</name>
+    <message>
+        <source>Bloquear el orden de las herramientas</source>
+        <translation>Bloquear a ordem das ferramentas</translation>
+    </message>
+    <message>
+        <source>Desbloquear para ordenar las herramientas arrastrándolas</source>
+        <translation>Desbloquear para ordenar as ferramentas arrastando-as</translation>
+    </message>
+    <message>
+        <source>Colores principal y secundario: haz clic en uno para elegirlo (RGB, HSV o hexadecimal); la flecha los intercambia.</source>
+        <translation>Cores primária e secundária: clique em uma para escolhê-la (RGB, HSV ou hexadecimal); a seta as troca.</translation>
+    </message>
+    <message>
+        <source>Color secundario</source>
+        <translation>Cor secundária</translation>
+    </message>
+    <message>
+        <source>Color principal</source>
+        <translation>Cor primária</translation>
+    </message>
+    <message>
+        <source>Ordenar arrastrando</source>
+        <translation>Ordenar arrastando</translation>
+    </message>
+    <message>
+        <source>Abre el candado de la cabecera: arrastra una herramienta a otro sitio de la ventana.</source>
+        <translation>Abre o cadeado do título: arraste uma ferramenta para outro lugar da janela.</translation>
+    </message>
+    <message>
+        <source>Maximizar</source>
+        <translation>Maximizar</translation>
+    </message>
+    <message>
+        <source>Colores principal y secundario</source>
+        <translation>Cores primária e secundária</translation>
+    </message>
+    <message>
+        <source>Personalizar la ventana Herramientas…</source>
+        <translation>Personalizar a janela Ferramentas…</translation>
     </message>
 </context>
 <context>

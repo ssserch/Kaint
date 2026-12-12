@@ -1,11 +1,13 @@
 #include "app/panels/HistoryPanel.h"
 
 #include "app/Icons.h"
+#include "app/SmallScreen.h"
 #include "app/Theme.h"
 #include "core/Commands.h"
 #include "core/Document.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QPainter>
@@ -16,6 +18,8 @@
 #include <QUndoStack>
 #include <QUndoView>
 #include <QVBoxLayout>
+
+#include <utility>
 
 namespace {
 
@@ -106,6 +110,9 @@ HistoryPanel::HistoryPanel(QUndoGroup* group, QAction* undo, QAction* redo, QWid
     m_view->setItemDelegate(new HistoryDelegate(group, m_view));
     m_view->setFrameShape(QFrame::NoFrame);
     m_view->setUniformItemSizes(true);
+    // Los nombres largos se acortan con «…» (antes salía una barra de desplazamiento horizontal).
+    m_view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_view->setTextElideMode(Qt::ElideRight);
     m_view->viewport()->installEventFilter(this);
 
     // Franja de botones de abajo (con el aspecto de Paint.NET, de otro color y con una línea).
@@ -222,6 +229,45 @@ void HistoryPanel::setDocument(Document* doc)
 
 bool HistoryPanel::eventFilter(QObject* obj, QEvent* e)
 {
+    // Con el dedo: un toque elige el paso al levantar el dedo y arrastrar desplaza la lista. Antes el
+    // paso se elegía al tocar, y arrastrar para desplazar saltaba de paso en paso o no hacía nada.
+    if (obj == m_view->viewport() && SmallScreen::kinetic()) {
+        switch (e->type()) {
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonDblClick: {
+            auto* me = static_cast<QMouseEvent*>(e);
+            if (me->button() != Qt::LeftButton)
+                break;
+            m_tapPos = me->position().toPoint();
+            const QModelIndex index = m_view->indexAt(m_tapPos);
+            m_tapRow = index.isValid() ? index.row() : -1;
+            return true;
+        }
+        case QEvent::MouseMove:
+            if (static_cast<QMouseEvent*>(e)->buttons() & Qt::LeftButton)
+                return true;
+            break;
+        case QEvent::MouseButtonRelease: {
+            auto* me = static_cast<QMouseEvent*>(e);
+            if (me->button() != Qt::LeftButton)
+                break;
+            const int row = std::exchange(m_tapRow, -1);
+            const QPoint pos = me->position().toPoint();
+            QUndoStack* stack = m_group->activeStack();
+            const QModelIndex index = m_view->indexAt(pos);
+            if (!stack || row < 0 || !index.isValid() || index.row() != row
+                || (pos - m_tapPos).manhattanLength() > 2 * QApplication::startDragDistance())
+                return true;
+            emit aboutToJump();
+            // Como con el ratón: tocar el paso actual lo deshace.
+            stack->setIndex(row == stack->index() && row > 0 ? row - 1 : row);
+            return true;
+        }
+        default:
+            break;
+        }
+        return QWidget::eventFilter(obj, e);
+    }
     if (obj == m_view->viewport() && e->type() == QEvent::MouseButtonPress) {
         emit aboutToJump();
         auto* me = static_cast<QMouseEvent*>(e);

@@ -791,7 +791,7 @@ void PdnBridge::stop()
     if (m_shmFd >= 0) {
         ::close(m_shmFd);
         m_shmFd = -1;
-#ifdef Q_OS_LINUX
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
         shm_unlink(QFile::encodeName(m_shmPath.mid(int(qstrlen("/dev/shm")))).constData());
 #else
         ::unlink(QFile::encodeName(m_shmPath).constData());
@@ -848,8 +848,8 @@ bool PdnBridge::mapShared(size_t needed, QString* error)
         m_shm = nullptr;
     }
     if (m_shmFd < 0) {
-#ifdef Q_OS_LINUX
-        // En Linux, /dev/shm: el proceso auxiliar abre el mismo archivo por su ruta.
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+        // En Linux, /dev/shm (Android no tiene shm_open: allí, como en macOS): el proceso auxiliar abre el mismo archivo por su ruta.
         static std::atomic_int counter{0};
         const QString name = QStringLiteral("/kaint-pdn-%1-%2").arg(getpid()).arg(++counter);
         m_shmFd = shm_open(QFile::encodeName(name).constData(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);

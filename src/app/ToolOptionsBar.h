@@ -227,6 +227,45 @@ private:
     QList<QPair<Tool*, QAction*>> m_toolActions;
 };
 
+// Modo móvil: las opciones de la herramienta activa, como las de la barra, pero en las líneas que
+// hagan falta (como Kaint.HTML en el teléfono): en una barra, lo que no cabía se cortaba por la
+// derecha. Cada etiqueta va con su control (no se separan al pasar a otra línea).
+class ToolOptionsFlow : public QWidget {
+    Q_OBJECT
+public:
+    explicit ToolOptionsFlow(ToolManager* manager, QWidget* parent = nullptr);
+    void setAntialiasPopup(int style);
+
+private:
+    void onToolChanged(Tool* tool);
+    void updateDependent();
+
+    ToolManager* m_manager;
+    ToolOptionsEditor* m_editor;
+    class FlowLayout* m_flow;
+    QWidget* m_toolBox;
+    QToolButton* m_toolButton;
+    struct Part {
+        QWidget* widget;
+        quint64 mask;
+    };
+    struct Unit {
+        QWidget* box;
+        QList<Part> parts;
+    };
+    struct FlowGroup {
+        QString key;
+        QWidget* separator;
+        QList<Unit> units;
+        bool shown = false;
+        bool separatorWanted = false;
+    };
+    QList<FlowGroup> m_groups;
+    QWidget* m_finishSeparator;
+    QWidget* m_finish;
+    QList<QPair<Tool*, QAction*>> m_toolActions;
+};
+
 // Todas las opciones, por secciones (Configuración > Herramientas).
 class ToolOptionsPanel : public QWidget {
     Q_OBJECT

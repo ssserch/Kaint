@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QAbstractButton>
 #include <QFrame>
 #include <QPointer>
 #include <QVariant>
@@ -19,6 +20,29 @@ public:
     // se estropee si cambian los iconos o la fuente; tamaño del contenido para una guardada.
     virtual QVariant layoutState() const = 0;
     virtual QSize sizeForLayout(const QVariant& state) const = 0;
+    // Maximizada (a todo el alto del área de trabajo): el tamaño del contenido para ese alto (no
+    // válido: el ancho de antes) y el aviso de que se maximizó o se restauró.
+    virtual QSize maximizedSize(int height) const
+    {
+        Q_UNUSED(height);
+        return {};
+    }
+    virtual void setMaximized(bool on) { Q_UNUSED(on); }
+};
+
+// Botón pequeño de la cabecera de las ventanas flotantes, dibujado con el color del título:
+// maximizar (marcado: restaurar) o el candado (marcado: abierto).
+class PanelTitleButton : public QAbstractButton {
+public:
+    enum class Glyph { Maximize, Lock };
+    explicit PanelTitleButton(Glyph glyph, QWidget* parent = nullptr);
+    QSize sizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent* e) override;
+
+private:
+    Glyph m_glyph;
 };
 
 // Panel flotante dentro del área de trabajo (Herramientas, Historial, Capas, Colores).
@@ -34,10 +58,28 @@ public:
 
     QString id() const { return m_id; }
     QString title() const { return m_fullTitle; }
+    QWidget* content() const { return m_content; }
     void setAnchor(Corner corner, QPoint offset);
     void reposition();
     void setResizable(bool on) { m_resizable = on; }
     bool isResizable() const { return m_resizable; }
+    // Botón de maximizar (Configuración > Personalización): maximizada, la ventana ocupa todo el
+    // alto del área de trabajo, pegada a su lado; no se arrastra ni cambia de tamaño hasta
+    // restaurarla (con el botón o con doble clic en la cabecera).
+    void setMaximizable(bool on);
+    bool isMaximizable() const { return m_maximizable; }
+    void setMaximized(bool on);
+    bool isMaximized() const { return m_maximized; }
+    // Otro botón en la cabecera, delante de los de maximizar y cerrar (el candado de Herramientas).
+    void addTitleButton(QAbstractButton* button);
+    // Modo móvil: acoplada en su esquina. Quien la acopla la coloca (setGeometry) y la muestra o la
+    // esconde; no se arrastra ni cambia de tamaño. Al soltarla vuelve a donde estaba, con su
+    // tamaño y visibilidad (y es lo que se guarda mientras tanto).
+    void setDocked(bool on);
+    bool isDocked() const { return m_docked; }
+    // La esquina de la ventana (acoplada, la que tenía antes).
+    Corner corner() const { return m_docked ? m_dockSaved.corner : m_corner; }
+    QRect workArea() const { return area(); }
 
     void saveState() const;
     void restoreState(Corner defaultCorner, QPoint defaultOffset, QSize defaultSize);
@@ -71,6 +113,7 @@ public:
 
 signals:
     void closed();
+    void maximizedChanged(bool maximized);
 
 protected:
     bool eventFilter(QObject* obj, QEvent* e) override;
@@ -108,6 +151,18 @@ private:
     void updateTitleText();
     qreal restingOpacity() const;
     void fadeOpacity(qreal from, qreal to);
+    // Maximizada: el alto del área (y el ancho que pida el contenido) y su sitio.
+    void applyMaximizedGeometry();
+    // La ventana como estaba (al maximizarla o acoplarla) y cómo volver a ella.
+    struct Placement {
+        Corner corner = TopLeft;
+        QPoint offset;
+        QSize size;
+        QVariant layout;
+        bool visible = true;
+    };
+    Placement currentPlacement() const;
+    void restorePlacement(const Placement& placement);
 
     QString m_id;
     QString m_fullTitle;
@@ -130,6 +185,16 @@ private:
     bool m_translucent = false;
     bool m_overImage = false;
     QPointer<class QVariantAnimation> m_fade;
+    bool m_maximizable = false;
+    bool m_maximized = false;
+    // Guardada maximizada: se maximiza en cuanto tenga el botón.
+    bool m_wantMaximized = false;
+    bool m_applyingMaximized = false;
+    PanelTitleButton* m_maximize = nullptr;
+    Placement m_restore;
+    bool m_docked = false;
+    bool m_dockWasMaximized = false;
+    Placement m_dockSaved;
 };
 
 // Contenedor: el lienzo ocupa todo y los paneles flotan encima.

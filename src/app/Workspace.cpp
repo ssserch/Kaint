@@ -279,6 +279,76 @@ private:
 
 } // namespace
 
+PanelTitleButton::PanelTitleButton(Glyph glyph, QWidget* parent)
+    : QAbstractButton(parent)
+    , m_glyph(glyph)
+{
+    setAttribute(Qt::WA_Hover);
+    setFocusPolicy(Qt::NoFocus);
+    setCursor(Qt::ArrowCursor);
+}
+
+QSize PanelTitleButton::sizeHint() const
+{
+    const int side = std::max(14, fontMetrics().height());
+    return {side, side};
+}
+
+void PanelTitleButton::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing);
+    const bool kde = Theme::current() == Theme::Scheme::Kde;
+    const QColor fg = kde ? palette().color(QPalette::HighlightedText) : Theme::active().panelTitleText;
+    if (underMouse() || isDown()) {
+        QColor hot = fg;
+        hot.setAlpha(isDown() ? 70 : 40);
+        p.setPen(Qt::NoPen);
+        p.setBrush(hot);
+        p.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 2, 2);
+    }
+    const qreal g = std::round(std::min(width(), height()) * 0.56);
+    QRectF box(0, 0, g, g);
+    box.moveCenter(QRectF(rect()).center());
+    box = QRectF(std::round(box.left()) + 0.5, std::round(box.top()) + 0.5, g - 1, g - 1);
+    p.setBrush(Qt::NoBrush);
+    if (m_glyph == Glyph::Maximize) {
+        p.setPen(QPen(fg, 1));
+        if (!isChecked()) {
+            // Maximizar: un recuadro con el borde de arriba más grueso, como el de Windows.
+            p.drawRect(box);
+            p.drawLine(box.topLeft() + QPointF(0, 1), box.topRight() + QPointF(0, 1));
+        } else {
+            // Restaurar: dos recuadros, uno detrás del otro.
+            const qreal d = std::round(g * 0.3);
+            const QRectF front = box.adjusted(0, d, -d, 0);
+            const QRectF back = box.adjusted(d, 0, 0, -d);
+            p.drawRect(front);
+            p.drawPolyline(QPolygonF({QPointF(back.left(), front.top()), back.topLeft(), back.topRight(), back.bottomRight(),
+                                      QPointF(front.right(), back.bottom())}));
+        }
+        return;
+    }
+    // Candado: cerrado o (marcado) abierto, con el arco levantado.
+    const bool open = isChecked();
+    const QRectF body(box.left(), box.top() + g * 0.45, box.width(), box.height() - g * 0.45);
+    p.setPen(Qt::NoPen);
+    p.setBrush(fg);
+    p.drawRoundedRect(body, 1, 1);
+    const qreal arcW = g * 0.62;
+    const qreal lift = open ? g * 0.18 : 0;
+    const qreal left = body.center().x() - arcW / 2;
+    const qreal top = box.top() - lift;
+    QPainterPath shackle;
+    shackle.moveTo(left, body.top());
+    shackle.lineTo(left, top + arcW / 2);
+    shackle.arcTo(QRectF(left, top, arcW, arcW), 180, -180);
+    shackle.lineTo(left + arcW, open ? top + arcW / 2 + g * 0.08 : body.top());
+    p.setPen(QPen(fg, std::max(1.2, g * 0.14)));
+    p.setBrush(Qt::NoBrush);
+    p.drawPath(shackle);
+}
+
 FloatingPanel::FloatingPanel(const QString& id, const QString& title, QWidget* content, QWidget* parent)
     : QFrame(parent, Qt::SubWindow)
     , m_id(id)
@@ -461,7 +531,7 @@ void FloatingPanel::applyChrome()
     event(&relayout);
     const int inset = titleInset();
     m_titleBar->setGeometry(inset, inset, width() - 2 * inset, m_titleBar->sizeHint().height());
-    if (fit) {
+    if (fit && !m_maximized && !m_docked) {
         // Si lo que pide la distribución guardada es lo mismo que ya mide el contenido (salvo el
         // redondeo de la escala de Colores), se queda exactamente igual: si no, cada vez que se
         // aplicaba un ajuste (los cursores, por ejemplo) la ventana cambiaba un poco de tamaño.
@@ -472,6 +542,10 @@ void FloatingPanel::applyChrome()
         if (content.isValid() && content + chromeSize() != size())
             resize(content + chromeSize());
     }
+    if (m_maximize)
+        m_maximize->updateGeometry();
+    if (m_maximized)
+        reposition();
     update();
 }
 
@@ -630,7 +704,10 @@ void FloatingPanel::paintFrame(QPainter& p, bool luna)
     across.setColorAt(0.5, QColor(0, 0, 0, 26));
     across.setColorAt(1, QColor(255, 255, 255, 51));
     p.fillPath(shape, across);
-    QLinearGradient shine(r.topLeft(), r.bottomLeft());
+    // El brillo (7.css) a lo largo de al menos 320 px: en las ventanas bajas y anchas (Herramientas en
+    // una fila) caía sobre la cabecera, una franja blanca que se cortaba de golpe; así queda por
+    // debajo de la cabecera, como en las ventanas altas.
+    QLinearGradient shine(r.topLeft(), QPointF(r.left(), r.top() + std::max<qreal>(r.height(), 320)));
     shine.setColorAt(0, Qt::transparent);
     shine.setColorAt(0.2, Qt::transparent);
     shine.setColorAt(0.4, QColor(255, 255, 255, 179));
@@ -740,8 +817,12 @@ QRect FloatingPanel::area() const
 
 void FloatingPanel::reposition()
 {
-    if (!parentWidget())
+    if (!parentWidget() || m_docked)
         return;
+    if (m_maximized && !m_applyingMaximized) {
+        applyMaximizedGeometry();
+        return;
+    }
     const QRect a = area();
     QPoint pos;
     switch (m_corner) {
@@ -769,7 +850,7 @@ void FloatingPanel::updateAnchorFromGeometry()
 
 Qt::Edges FloatingPanel::edgesAt(const QPoint& pos) const
 {
-    if (!m_resizable)
+    if (!m_resizable || m_maximized || m_docked)
         return {};
     const int b = grip();
     const int corner = 3 * b;
@@ -849,6 +930,17 @@ QRect FloatingPanel::constrained(const QRect& proposed, Qt::Edges edges) const
         g.setTop(g.bottom() - size.height() + 1);
     else
         g.setHeight(size.height());
+    // Con menos columnas, la ventana crece a lo alto: que no se salga del área.
+    if (parentWidget()) {
+        if (g.bottom() > area.bottom())
+            g.moveBottom(area.bottom());
+        if (g.top() < area.top())
+            g.moveTop(area.top());
+        if (g.right() > area.right())
+            g.moveRight(area.right());
+        if (g.left() < area.left())
+            g.moveLeft(area.left());
+    }
     return g;
 }
 
@@ -939,6 +1031,17 @@ bool FloatingPanel::eventFilter(QObject* obj, QEvent* e)
     case QEvent::MouseButtonDblClick: {
         if (me->button() != Qt::LeftButton)
             break;
+        // Doble clic en la cabecera: maximizar o restaurar (si tiene el botón).
+        if (e->type() == QEvent::MouseButtonDblClick && m_maximizable && !m_docked) {
+            m_dragging = false;
+            setMaximized(!m_maximized);
+            return true;
+        }
+        // Maximizada o acoplada, no se mueve.
+        if (m_maximized || m_docked) {
+            raise();
+            return true;
+        }
         const QPoint local = mapFromGlobal(me->globalPosition().toPoint());
         if (const Qt::Edges edges = edgesAt(local)) {
             m_resizeEdges = edges;
@@ -1002,17 +1105,157 @@ void FloatingPanel::resizeEvent(QResizeEvent* e)
         workspace->updatePanelsOverImage();
 }
 
+FloatingPanel::Placement FloatingPanel::currentPlacement() const
+{
+    Placement p;
+    p.corner = m_corner;
+    p.offset = m_offset;
+    p.size = size();
+    if (const auto* fit = dynamic_cast<const PanelContent*>(m_content))
+        p.layout = fit->layoutState();
+    p.visible = !isHidden();
+    return p;
+}
+
+void FloatingPanel::restorePlacement(const Placement& placement)
+{
+    m_corner = placement.corner;
+    m_offset = placement.offset;
+    QSize size = placement.size;
+    if (const auto* fit = dynamic_cast<const PanelContent*>(m_content)) {
+        const QSize content = fit->sizeForLayout(placement.layout);
+        if (content.isValid())
+            size = content + chromeSize();
+    }
+    if (size.isValid())
+        resize(size.expandedTo(minimumSizeHint()));
+    reposition();
+}
+
 void FloatingPanel::saveState() const
 {
+    // Maximizada o acoplada, lo que se guarda es cómo estaba antes (y si estaba maximizada).
+    Placement p = m_docked ? m_dockSaved : m_maximized ? m_restore : currentPlacement();
+    if (!m_docked)
+        p.visible = !isHidden();
     QSettings s;
     s.beginGroup(QStringLiteral("panels/") + m_id);
-    s.setValue(QStringLiteral("corner"), int(m_corner));
-    s.setValue(QStringLiteral("offset"), m_offset);
-    s.setValue(QStringLiteral("size"), size());
-    if (const auto* fit = dynamic_cast<const PanelContent*>(m_content))
-        s.setValue(QStringLiteral("layout"), fit->layoutState());
-    s.setValue(QStringLiteral("visible"), !isHidden());
+    s.setValue(QStringLiteral("corner"), int(p.corner));
+    s.setValue(QStringLiteral("offset"), p.offset);
+    s.setValue(QStringLiteral("size"), p.size);
+    if (dynamic_cast<const PanelContent*>(m_content))
+        s.setValue(QStringLiteral("layout"), p.layout);
+    s.setValue(QStringLiteral("visible"), p.visible);
+    s.setValue(QStringLiteral("maximized"), m_docked ? m_dockWasMaximized : m_maximized);
     s.endGroup();
+}
+
+void FloatingPanel::setMaximizable(bool on)
+{
+    m_maximizable = on;
+    if (on && !m_maximize) {
+        m_maximize = new PanelTitleButton(PanelTitleButton::Glyph::Maximize, m_titleBar);
+        m_maximize->setCheckable(true);
+        m_maximize->setToolTip(tr("Maximizar"));
+        auto* titleLayout = static_cast<QBoxLayout*>(m_titleBar->layout());
+        titleLayout->insertWidget(titleLayout->indexOf(m_close), m_maximize, 0, Qt::AlignVCenter);
+        connect(m_maximize, &QAbstractButton::clicked, this, [this] { setMaximized(!m_maximized); });
+    }
+    if (m_maximize)
+        m_maximize->setVisible(on && !m_docked);
+    if (!on && m_maximized)
+        setMaximized(false);
+    else if (on && m_wantMaximized && !m_docked)
+        setMaximized(true);
+    m_wantMaximized = false;
+}
+
+void FloatingPanel::setMaximized(bool on)
+{
+    if (on == m_maximized || (on && (!m_maximizable || m_docked)))
+        return;
+    auto* fit = dynamic_cast<PanelContent*>(m_content);
+    if (on) {
+        m_restore = currentPlacement();
+        m_maximized = true;
+        if (fit)
+            fit->setMaximized(true);
+        // Del lado en que está, arriba.
+        const bool right = m_corner == TopRight || m_corner == BottomRight;
+        m_corner = right ? TopRight : TopLeft;
+        m_offset = QPoint(m_offset.x(), 8);
+        applyMaximizedGeometry();
+    } else {
+        m_maximized = false;
+        if (fit)
+            fit->setMaximized(false);
+        restorePlacement(m_restore);
+    }
+    if (m_maximize) {
+        const QSignalBlocker block(m_maximize);
+        m_maximize->setChecked(m_maximized);
+        m_maximize->setToolTip(m_maximized ? tr("Restaurar") : tr("Maximizar"));
+    }
+    raise();
+    emit maximizedChanged(m_maximized);
+    saveState();
+}
+
+void FloatingPanel::applyMaximizedGeometry()
+{
+    if (!parentWidget() || m_applyingMaximized)
+        return;
+    m_applyingMaximized = true;
+    const QRect a = area();
+    constexpr int kInset = 8;
+    const int h = std::max(minimumSizeHint().height(), a.height() - 2 * kInset);
+    // El ancho de antes de maximizarla (no el de ahora: al abrir Kaint el área todavía es pequeña y
+    // la ventana se quedaba estrecha).
+    int w = m_restore.size.isValid() ? m_restore.size.width() : width();
+    if (const auto* fit = dynamic_cast<const PanelContent*>(m_content)) {
+        const QSize content = fit->maximizedSize(h - chromeSize().height());
+        if (content.isValid())
+            w = content.width() + chromeSize().width();
+    }
+    m_offset.setY(kInset);
+    resize(std::min(w, std::max(1, a.width())), h);
+    reposition();
+    m_applyingMaximized = false;
+}
+
+void FloatingPanel::addTitleButton(QAbstractButton* button)
+{
+    auto* titleLayout = static_cast<QBoxLayout*>(m_titleBar->layout());
+    // (Cambiar de padre la esconde: conserva si se veía.)
+    const bool hidden = button->isHidden();
+    button->setParent(m_titleBar);
+    button->setFocusPolicy(Qt::NoFocus);
+    const int before = m_maximize ? titleLayout->indexOf(m_maximize) : titleLayout->indexOf(m_close);
+    titleLayout->insertWidget(before, button, 0, Qt::AlignVCenter);
+    button->setHidden(hidden);
+}
+
+void FloatingPanel::setDocked(bool on)
+{
+    if (on == m_docked)
+        return;
+    if (on) {
+        m_dockWasMaximized = m_maximized;
+        if (m_maximized)
+            setMaximized(false);
+        m_dockSaved = currentPlacement();
+        m_docked = true;
+        if (m_maximize)
+            m_maximize->hide();
+        return;
+    }
+    m_docked = false;
+    restorePlacement(m_dockSaved);
+    setVisible(m_dockSaved.visible);
+    if (m_maximize)
+        m_maximize->setVisible(m_maximizable);
+    if (m_dockWasMaximized && m_maximizable)
+        setMaximized(true);
 }
 
 void FloatingPanel::restoreState(Corner defaultCorner, QPoint defaultOffset, QSize defaultSize)
@@ -1034,6 +1277,7 @@ void FloatingPanel::restoreState(Corner defaultCorner, QPoint defaultOffset, QSi
     m_corner = Corner(s.value(QStringLiteral("corner"), int(defaultCorner)).toInt());
     m_offset = s.value(QStringLiteral("offset"), defaultOffset).toPoint();
     setVisible(s.value(QStringLiteral("visible"), true).toBool());
+    m_wantMaximized = s.value(QStringLiteral("maximized"), false).toBool();
     s.endGroup();
     fitToContent();
     reposition();
@@ -1041,6 +1285,9 @@ void FloatingPanel::restoreState(Corner defaultCorner, QPoint defaultOffset, QSi
 
 void FloatingPanel::resetToDefault()
 {
+    if (m_docked)
+        return;
+    setMaximized(false);
     resize((m_defaultSize.isValid() ? m_defaultSize : sizeHint()).expandedTo(minimumSizeHint()));
     fitToContent();
     m_corner = m_defaultCorner;
@@ -1241,6 +1488,11 @@ void Workspace::resizeEvent(QResizeEvent* e)
 {
     QWidget::resizeEvent(e);
     m_canvas->setGeometry(rect());
-    for (FloatingPanel* p : m_panels)
+    const int areaHeight = panelArea().height();
+    for (FloatingPanel* p : m_panels) {
+        // Más alta que el área (la ventana de Kaint se hizo más baja): se recoloca en más columnas.
+        if (!p->isMaximized() && !p->isDocked() && p->height() > areaHeight)
+            p->fitToContent();
         p->reposition();
+    }
 }

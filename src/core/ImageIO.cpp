@@ -30,8 +30,16 @@
 #include <QPainter>
 #ifdef KAINT_HAVE_QTPDF
 #include <QPdfDocument>
+#elif defined(Q_OS_ANDROID)
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
+#if defined(KAINT_HAVE_QTPDF) || defined(Q_OS_ANDROID)
+#define KAINT_OPENS_PDF
 #endif
 #include <QSaveFile>
+#include <QDir>
+#include <QTemporaryFile>
 
 #include <cmath>
 
@@ -129,7 +137,7 @@ const FormatInfo kOpenFormats[] = {
     {"c", QT_TRANSLATE_NOOP("QObject", "Código fuente C"), "*.c"},
     {"h", QT_TRANSLATE_NOOP("QObject", "Cabecera C"), "*.h"},
     {"html", QT_TRANSLATE_NOOP("QObject", "Tabla HTML"), "*.html *.htm"},
-#ifdef KAINT_HAVE_QTPDF
+#ifdef KAINT_OPENS_PDF
     {"pdf", QT_TRANSLATE_NOOP("QObject", "PDF (cada página en una capa)"), "*.pdf"},
 #endif
     // Con los complementos de imagen de Qt (qt6-imageformats o kimageformats), si están.
@@ -717,10 +725,106 @@ QImage decode(const QByteArray& data, const QString& path)
 
 namespace {
 
+// El tamaño en píxeles de una página de 'points' (1/72 de pulgada) a 'dpi', con 40 megapíxeles como mucho.
+QSize pdfPagePixels(QSizeF points, double dpi)
+{
+    QSizeF size = points * dpi / 72.0;
+    const double area = size.width() * size.height();
+    if (area > 40e6)
+        size *= std::sqrt(40e6 / area);
+    return size.toSize().expandedTo(QSize(1, 1));
+}
+
+#if !defined(KAINT_HAVE_QTPDF) && defined(Q_OS_ANDROID)
+// Android (Kaint.APK en C++): no hay Qt PDF; las páginas las dibuja el PdfRenderer del sistema.
+QList<QImage> androidPdfPages(const QString& path, double dpi, int maxPages, QString* error)
+{
+    QList<QImage> images;
+    auto fail = [error](const QString& message) {
+        if (error)
+            *error = message;
+        return QList<QImage>();
+    };
+    // PdfRenderer quiere un archivo: lo que da el selector (content://) se copia antes.
+    QString local = path;
+    QTemporaryFile copy(QDir::tempPath() + QStringLiteral("/kaint-pdf-XXXXXX.pdf"));
+    if (path.startsWith(QLatin1String("content:"))) {
+        QFile in(path);
+        if (!in.open(QIODevice::ReadOnly) || !copy.open())
+            return fail(QObject::tr("No se pudo leer el PDF."));
+        while (!in.atEnd())
+            copy.write(in.read(1 << 20));
+        copy.flush();
+        local = copy.fileName();
+    }
+    QJniEnvironment env;
+    QJniObject file("java/io/File", "(Ljava/lang/String;)V", QJniObject::fromString(local).object<jstring>());
+    QJniObject descriptor = QJniObject::callStaticObjectMethod("android/os/ParcelFileDescriptor", "open",
+                                                               "(Ljava/io/File;I)Landroid/os/ParcelFileDescriptor;",
+                                                               file.object(), jint(0x10000000) /* MODE_READ_ONLY */);
+    if (env.checkAndClearExceptions() || !descriptor.isValid())
+        return fail(QObject::tr("No se pudo leer el PDF."));
+    QJniObject renderer("android/graphics/pdf/PdfRenderer", "(Landroid/os/ParcelFileDescriptor;)V", descriptor.object());
+    // (Con contraseña lanza SecurityException.)
+    if (env.checkAndClearExceptions() || !renderer.isValid()) {
+        descriptor.callMethod<void>("close");
+        env.checkAndClearExceptions();
+        return fail(QObject::tr("No se pudo leer el PDF (puede que tenga contraseña)."));
+    }
+    const QJniObject config = QJniObject::getStaticObjectField("android/graphics/Bitmap$Config", "ARGB_8888",
+                                                               "Landroid/graphics/Bitmap$Config;");
+    const int pages = std::min(int(renderer.callMethod<jint>("getPageCount")), maxPages);
+    for (int i = 0; i < pages; ++i) {
+        QJniObject page = renderer.callObjectMethod("openPage", "(I)Landroid/graphics/pdf/PdfRenderer$Page;", jint(i));
+        if (env.checkAndClearExceptions() || !page.isValid())
+            break;
+        const QSize px = pdfPagePixels(QSizeF(page.callMethod<jint>("getWidth"), page.callMethod<jint>("getHeight")), dpi);
+        QJniObject bitmap = QJniObject::callStaticObjectMethod("android/graphics/Bitmap", "createBitmap",
+                                                               "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;",
+                                                               jint(px.width()), jint(px.height()), config.object());
+        if (env.checkAndClearExceptions() || !bitmap.isValid()) {
+            page.callMethod<void>("close");
+            break;
+        }
+        bitmap.callMethod<void>("eraseColor", "(I)V", jint(0xFFFFFFFF));
+        page.callMethod<void>("render", "(Landroid/graphics/Bitmap;Landroid/graphics/Rect;Landroid/graphics/Matrix;I)V",
+                              bitmap.object(), jobject(nullptr), jobject(nullptr), jint(1) /* RENDER_MODE_FOR_DISPLAY */);
+        page.callMethod<void>("close");
+        // Los píxeles, de unas filas cada vez (ARGB en enteros: lo mismo que QImage::Format_ARGB32).
+        QImage image(px, QImage::Format_ARGB32);
+        const int rows = std::max(1, (1 << 20) / px.width());
+        jintArray buffer = env->NewIntArray(jsize(px.width()) * rows);
+        for (int y = 0; buffer && y < px.height(); y += rows) {
+            const int n = std::min(rows, px.height() - y);
+            bitmap.callMethod<void>("getPixels", "([IIIIIII)V", buffer, jint(0), jint(px.width()), jint(0), jint(y),
+                                    jint(px.width()), jint(n));
+            for (int r = 0; r < n; ++r)
+                env->GetIntArrayRegion(buffer, jsize(r) * px.width(), px.width(), reinterpret_cast<jint*>(image.scanLine(y + r)));
+        }
+        if (buffer)
+            env->DeleteLocalRef(buffer);
+        bitmap.callMethod<void>("recycle");
+        if (env.checkAndClearExceptions())
+            break;
+        images << image;
+    }
+    renderer.callMethod<void>("close");
+    descriptor.callMethod<void>("close");
+    env.checkAndClearExceptions();
+    if (images.isEmpty())
+        return fail(QObject::tr("No se pudo leer el PDF."));
+    return images;
+}
+#endif
+
 // PDF: cada página en una capa, a 150 ppp (como mucho 64 páginas y 40 megapíxeles cada una), sobre
 // blanco; la primera, arriba y la única visible.
 Document* loadPdf(const QString& path, QString* error)
 {
+#ifdef KAINT_OPENS_PDF
+    constexpr double kDpi = 150;
+    QList<QImage> images;
+    QSize canvas;
 #ifdef KAINT_HAVE_QTPDF
     QPdfDocument pdf;
     if (pdf.load(path) != QPdfDocument::Error::None || pdf.pageCount() <= 0) {
@@ -730,16 +834,9 @@ Document* loadPdf(const QString& path, QString* error)
                          : QObject::tr("No se pudo leer el PDF.");
         return nullptr;
     }
-    constexpr double kDpi = 150;
     const int pages = std::min(pdf.pageCount(), 64);
-    QList<QImage> images;
-    QSize canvas;
     for (int i = 0; i < pages; ++i) {
-        QSizeF size = pdf.pagePointSize(i) * kDpi / 72.0;
-        const double area = size.width() * size.height();
-        if (area > 40e6)
-            size *= std::sqrt(40e6 / area);
-        const QSize px = size.toSize().expandedTo(QSize(1, 1));
+        const QSize px = pdfPagePixels(pdf.pagePointSize(i), kDpi);
         QImage page(px, QImage::Format_ARGB32_Premultiplied);
         page.fill(Qt::white);
         {
@@ -749,6 +846,13 @@ Document* loadPdf(const QString& path, QString* error)
         images << page;
         canvas = canvas.expandedTo(px);
     }
+#else
+    images = androidPdfPages(path, kDpi, 64, error);
+    if (images.isEmpty())
+        return nullptr;
+    for (const QImage& page : std::as_const(images))
+        canvas = canvas.expandedTo(page.size());
+#endif
     QList<LayerPtr> layers;
     for (int i = int(images.size()) - 1; i >= 0; --i) {
         auto layer = std::make_shared<Layer>(QObject::tr("Página %1").arg(i + 1), canvas);
@@ -1055,7 +1159,8 @@ QImage prepare(const QImage& flattened, const QString& path, const SaveOptions& 
     int depth = hasBitDepth(path) ? options.bitDepth : 32;
     if (depth == 0)
         depth = automaticBitDepth(flattened);
-    if (!supportsAlpha(path) && depth == 32)
+    // (BMP de 32 bits, con transparencia, solo si se pide; el automático sigue siendo de 24.)
+    if (!supportsAlpha(path) && depth == 32 && !(suffix == QLatin1String("bmp") && options.bitDepth == 32))
         depth = 24;
 
     if (depth == 8)

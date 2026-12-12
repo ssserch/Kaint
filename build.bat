@@ -61,6 +61,8 @@ set "DO_ARM64=0"
 set "DO_FFMPEG=1"
 set "DO_WEB=0"
 set "DO_APK="
+rem Kaint.APK: js (con Kaint.HTML) o cpp (Kaint de escritorio con Qt para Android, beta).
+set "APK_ENGINE="
 set "USE_CCACHE=1"
 set "WSL_ARGS="
 set "EXTRA_CMAKE="
@@ -95,6 +97,8 @@ if /i "%~1"=="--arm64"     (set "DO_ARM64=1" & shift & goto args)
 if /i "%~1"=="--web"       (set "DO_WEB=1" & shift & goto args)
 if /i "%~1"=="--apk"       (set "DO_APK=apk" & shift & goto args)
 if /i "%~1"=="--aab"       (set "DO_APK=aab" & shift & goto args)
+if /i "%~1"=="--js"        (set "APK_ENGINE=js" & shift & goto args)
+if /i "%~1"=="--cpp"       (set "APK_ENGINE=cpp" & shift & goto args)
 if /i "%~1"=="--no-ccache" (set "USE_CCACHE=0" & shift & goto args)
 if /i "%~1"=="--no-ffmpeg" (set "DO_FFMPEG=0" & shift & goto args)
 if /i "%~1"=="-r"          (set "DO_RUN=1" & shift & goto args)
@@ -462,8 +466,30 @@ rem La versión móvil y la web no se compilan: no tienen variante de depuració
 if "%MENU_ARGS%"=="--apk" set "MENU_DEBUG="
 if "%MENU_ARGS%"=="--aab" set "MENU_DEBUG="
 if "%MENU_ARGS%"=="--web" set "MENU_DEBUG="
+rem Kaint.APK: primero, con qué se hace.
+if "%MENU_ARGS%"=="--apk" (call :ask_engine || exit /b 1)
+if "%MENU_ARGS%"=="--aab" (call :ask_engine || exit /b 1)
+if defined APK_ENGINE set "MENU_ARGS=%MENU_ARGS% --%APK_ENGINE%"
 set "MENU_ARGS=%MENU_ARGS%%MENU_DEBUG%"
 exit /b 0
+
+rem Kaint.APK en JavaScript (Kaint.HTML) o en C++ (Kaint de escritorio, beta): deja js o cpp en APK_ENGINE.
+:ask_engine
+echo.
+echo ¿Cómo compilar Kaint.APK?
+echo (1) JavaScript (el de siempre: depende de Kaint.HTML)
+echo (2) C++ (el nuevo: Kaint de escritorio para Android) (beta)
+echo.
+set "ENGINE_TRIES=0"
+:ask_engine_loop
+set "ENGINE_CHOICE="
+set /p "ENGINE_CHOICE=> "
+if "%ENGINE_CHOICE%"=="1" (set "APK_ENGINE=js" & exit /b 0)
+if "%ENGINE_CHOICE%"=="2" (set "APK_ENGINE=cpp" & exit /b 0)
+set /a "ENGINE_TRIES+=1"
+if !ENGINE_TRIES! geq 5 exit /b 1
+echo Elige 1 o 2.
+goto ask_engine_loop
 
 rem --- Versión web (.zip de KaintHTML) -----------------------------------------
 :web
@@ -483,6 +509,28 @@ rem PowerShell del final de este archivo (JDK, SDK de Android y Gradle de Window
 rem descargan, comprobados con su suma). Las opciones pasan por variables de entorno.
 :apk
 set "STEP=crear la versión móvil"
+if not defined APK_ENGINE (
+    if "%ASSUME_YES%"=="1" (set "APK_ENGINE=js") else (call :ask_engine || exit /b 1)
+)
+set "KAINT_APK_ENGINE=%APK_ENGINE%"
+rem En C++ hacen falta el Qt de Windows (sus herramientas: moc, rcc, lrelease...), CMake, Ninja y
+rem aqtinstall, los mismos que para compilar Kaint para Windows.
+if /i "%APK_ENGINE%"=="cpp" (
+    call :find_tools
+    if errorlevel 1 (
+        call :download_tools || exit /b 1
+        call :find_tools || exit /b 1
+    )
+    if not exist "%TOOLCHAIN%\aqt.exe" (
+        echo Descargando aqtinstall...
+        curl -L --fail -o "%TOOLCHAIN%\aqt.exe" "%AQT_URL%" || exit /b 1
+    )
+    set "KAINT_QT_HOST=!QT_DIR!"
+    set "KAINT_CMAKE_BIN=!CMAKE_BIN!"
+    set "KAINT_NINJA_DIR=!NINJA_DIR!"
+    set "KAINT_AQT=%TOOLCHAIN%\aqt.exe"
+    set "KAINT_JOBS=%JOBS%"
+)
 set "KAINT_APK_KIND=%DO_APK%"
 set "KAINT_ROOT=%CD%"
 set "KAINT_TOOLCHAIN=%TOOLCHAIN%"
@@ -774,6 +822,9 @@ echo       --arm64          compila para Windows arm64 (con Visual Studio y Qt p
 echo       --web            crea el .zip de la versión web (Kaint.HTML) en build-web\
 echo       --apk            crea la versión móvil (Android, build-apk\Kaint-VERSIÓN.apk)
 echo       --aab            crea el App Bundle para Google Play (build-aab\Kaint-VERSIÓN.aab)
+echo       --js             (con --apk o --aab) a partir de Kaint.HTML, en JavaScript (el de siempre)
+echo       --cpp            (con --apk o --aab) a partir de Kaint de escritorio, en C++ con Qt para Android
+echo                        (beta): Kaint-VERSIÓN-cpp.apk o .aab. Sin --js ni --cpp, se pregunta
 echo       --kainthtml RUTA (con --apk o --aab) otra carpeta de KaintHTML (por defecto, la de aquí)
 echo       --keystore RUTA  (con --apk o --aab) la llave (.jks o .keystore) con la que firmar
 echo       --alias NOMBRE   (con --apk o --aab) el usuario (alias) de esa llave
@@ -806,6 +857,7 @@ rem No es batch: cmd nunca llega aquí (todo lo de arriba acaba antes con exit /
 $ErrorActionPreference = 'Continue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $kind = $env:KAINT_APK_KIND
+$engine = if ($env:KAINT_APK_ENGINE -eq 'cpp') { 'cpp' } else { 'js' }
 $root = $env:KAINT_ROOT
 $version = $env:KAINT_VERSION
 $yes = $env:KAINT_ASSUME_YES -eq '1'
@@ -872,19 +924,25 @@ function Size([string]$file) {
 
 New-Item -ItemType Directory -Force -Path $cache | Out-Null
 $what = if ($kind -eq 'aab') { 'App Bundle para Google Play' } else { 'APK' }
-Write-Host "Kaint.APK: la versión web de Kaint como aplicación de Android ($what)."
+if ($engine -eq 'cpp') {
+    Write-Host "Kaint.APK en C++ (beta): Kaint de escritorio como aplicación de Android ($what)."
+} else {
+    Write-Host "Kaint.APK: la versión web de Kaint como aplicación de Android ($what)."
+}
 
 # --- La carpeta de KaintHTML -------------------------------------------------------------------
 $html = $env:KAINT_HTML
-if (-not $html) {
+if ($engine -eq 'cpp') {
+    # (En C++ no se usa.)
+} elseif (-not $html) {
     $html = Join-Path $root 'KaintHTML'
     if (-not $yes) {
         $reply = Ask "Carpeta de KaintHTML (Intro: $html)"
         if ($reply) { $html = $reply }
     }
 }
-$html = FullPath $html
-if (-not (Test-Path -LiteralPath (Join-Path $html 'index.html')) -or -not (Test-Path -LiteralPath (Join-Path $html 'js\main.js'))) {
+if ($engine -ne 'cpp') { $html = FullPath $html }
+if ($engine -ne 'cpp' -and -not (Test-Path -LiteralPath (Join-Path $html 'index.html')) -or -not (Test-Path -LiteralPath (Join-Path $html 'js\main.js'))) {
     Die "«$html» no es la carpeta de KaintHTML (falta index.html o js\main.js)"
 }
 
@@ -989,6 +1047,98 @@ if ($missing.Count -gt 0) {
     }
     & $sdkmanager "--sdk_root=$sdk" @missing
     if ($LASTEXITCODE -ne 0) { Die 'no se pudo instalar lo que falta del SDK de Android' }
+}
+
+# --- Kaint.APK en C++ (beta) -------------------------------------------------------------------
+# Kaint de escritorio con Qt para Android: el de Android de la misma versión que el Qt de Windows
+# (sus herramientas), el NDK con el que se compiló y CMake y Ninja de la carpeta de herramientas.
+if ($engine -eq 'cpp') {
+    $qtHost = $env:KAINT_QT_HOST
+    $qtVersion = $null
+    $versionFile = Join-Path $qtHost 'lib\cmake\Qt6\Qt6ConfigVersion.cmake'
+    if ((Test-Path -LiteralPath $versionFile) -and ((Get-Content -Raw -LiteralPath $versionFile) -match 'PACKAGE_VERSION "([0-9.]+)"')) {
+        $qtVersion = $Matches[1]
+    }
+    if (-not $qtVersion) { Die "no se pudo leer la versión del Qt de $qtHost" }
+    Write-Host "Qt:     $qtHost ($qtVersion)"
+    $qtRoot = $env:KAINT_TOOLCHAIN
+    $qtAndroid = Join-Path $qtRoot "$qtVersion\android_arm64_v8a"
+    if (-not (Test-Path -LiteralPath "$qtAndroid\bin\qt-cmake.bat")) {
+        if (-not (Confirm "¿Descargar Qt $qtVersion para Android (arm64, unos 600 MB)?")) { Die 'sin Qt para Android no se puede compilar' }
+        & $env:KAINT_AQT install-qt all_os android $qtVersion android_arm64_v8a -m qtimageformats --outputdir $qtRoot
+        if ($LASTEXITCODE -ne 0) { Die "no se pudo descargar Qt $qtVersion para Android" }
+    }
+    # El NDK con el que se compiló ese Qt (por la versión de su clang).
+    $core = Get-ChildItem -Path "$qtAndroid\lib\libQt6Core_*.so" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $core) { Die "el Qt de Android de $qtAndroid está incompleto (falta libQt6Core)" }
+    $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($core.FullName))
+    $clang = if ($text -match 'Clang (\d+)\.') { [int]$Matches[1] } else { 0 }
+    $ndkVersion = if ($clang -eq 17) { '26.1.10909125' } elseif ($clang -eq 18) { '27.2.12479018' } elseif ($clang -eq 19) { '28.2.13676358' } elseif ($clang -ge 20) { '29.0.14206865' } else { '27.2.12479018' }
+    $ndk = Join-Path $sdk "ndk\$ndkVersion"
+    if (-not (Test-Path -LiteralPath "$ndk\source.properties")) {
+        Write-Host "Instalando del SDK de Android: ndk;$ndkVersion"
+        & $sdkmanager "--sdk_root=$sdk" "ndk;$ndkVersion"
+        if ($LASTEXITCODE -ne 0) { Die "no se pudo instalar el NDK $ndkVersion" }
+    }
+    Write-Host "NDK:    $ndk"
+
+    # La llave: la propia se crea la primera vez; cualquiera se comprueba antes de compilar.
+    $keytool = "$javaHome\bin\keytool.exe"
+    if ($ownKey -and -not (Test-Path -LiteralPath $keystore)) {
+        Write-Host "Creando la llave de este equipo para firmar el APK ($keystore)"
+        New-Item -ItemType Directory -Force -Path $keyDir | Out-Null
+        & $keytool -genkeypair -keystore $keystore -alias $alias -keyalg RSA -keysize 4096 -validity 10000 `
+            -storepass $storePassword -keypass $keyPassword -dname 'CN=Kaint, O=Kaint' *> $null
+        if ($LASTEXITCODE -ne 0) { Die 'no se pudo crear la llave del APK' }
+    }
+    $env:KAINT_CHECK_PASSWORD = $storePassword
+    & $keytool -list -keystore $keystore -alias $alias -storepass:env KAINT_CHECK_PASSWORD *> $null
+    $checked = $LASTEXITCODE -eq 0
+    Remove-Item Env:\KAINT_CHECK_PASSWORD
+    if (-not $checked) { Die "no se pudo abrir la llave «$keystore» con ese usuario (alias) y contraseña" }
+
+    # Configurar y compilar (el paquete se firma con las variables de entorno de Qt).
+    $numbers = @([regex]::Matches($version, '\d+') | ForEach-Object { [int]$_.Value }) + @(0, 0, 0)
+    $code = $numbers[0] * 10000 + $numbers[1] * 100 + $numbers[2]
+    $out = Join-Path $root "build-$kind"
+    $build = Join-Path $out 'cpp-build'
+    New-Item -ItemType Directory -Force -Path $out | Out-Null
+    $env:PATH = "$($env:KAINT_CMAKE_BIN);$($env:KAINT_NINJA_DIR);$env:PATH"
+    $env:ANDROID_HOME = $sdk
+    $target = if ($kind -eq 'aab') { 'aab' } else { 'apk' }
+    $sign = if ($kind -eq 'aab') { '-DQT_ANDROID_SIGN_AAB=ON' } else { '-DQT_ANDROID_SIGN_APK=ON' }
+    & "$qtAndroid\bin\qt-cmake.bat" -S $root -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DQT_HOST_PATH=$qtHost" `
+        "-DANDROID_SDK_ROOT=$sdk" "-DANDROID_NDK_ROOT=$ndk" -DQT_ANDROID_ABIS=arm64-v8a "-DKAINT_ANDROID_VERSION_CODE=$code" `
+        -DBUILD_TESTING=OFF -DKAINT_P2P=ON -DKAINT_PDN_BRIDGE=OFF -DKAINT_PDN5_HOST=OFF -DKAINT_OPEND2D=OFF `
+        -DKAINT_MODERN_CODECS=OFF -DKAINT_PDF=OFF -DKAINT_UPDATE_CHECK=OFF -DKAINT_INSTALL_WEB=OFF $sign
+    if ($LASTEXITCODE -ne 0) { Die 'no se pudo configurar Kaint para Android' }
+    $env:QT_ANDROID_KEYSTORE_PATH = $keystore
+    $env:QT_ANDROID_KEYSTORE_ALIAS = $alias
+    $env:QT_ANDROID_KEYSTORE_STORE_PASS = $storePassword
+    $env:QT_ANDROID_KEYSTORE_KEY_PASS = $keyPassword
+    Write-Host "Compilando ($target)..."
+    $buildArgs = @('--build', $build, '--target', $target)
+    if ($env:KAINT_JOBS) { $buildArgs += @('-j', $env:KAINT_JOBS) }
+    $started = Get-Date
+    & cmake.exe @buildArgs
+    if ($LASTEXITCODE -ne 0) { Die 'no se pudo compilar Kaint para Android' }
+    $pattern = if ($kind -eq 'aab') { '*.aab' } else { '*-signed.apk' }
+    $result = Get-ChildItem -Path $build -Recurse -File -Filter $pattern -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match 'outputs[\\/](bundle|apk)[\\/]release' -and $_.LastWriteTime -ge $started } |
+              Select-Object -First 1
+    if (-not $result) { Die "terminó de compilar, pero no está el $kind firmado en $build" }
+    $final = if ($kind -eq 'aab') { "$out\Kaint-$version-cpp.aab" } else { "$out\Kaint-$version-cpp.apk" }
+    Copy-Item -Force -LiteralPath $result.FullName -Destination $final
+    Write-Host ''
+    Write-Host -NoNewline 'Versión móvil en C++ (beta): ' -ForegroundColor Green
+    Write-Host "$final ($(Size $final))"
+    if ($kind -eq 'aab') {
+        Write-Host '  Súbelo a Google Play Console (Versiones > Crear una versión).'
+    } else {
+        Write-Host "  Para instalarla con el teléfono conectado (depuración USB): adb install -r `"$final`""
+        Write-Host '  Se instala encima de Kaint.APK de JavaScript (es la misma aplicación, firmada con la misma llave).'
+    }
+    exit 0
 }
 
 # --- Gradle ------------------------------------------------------------------------------------

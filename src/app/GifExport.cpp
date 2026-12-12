@@ -17,6 +17,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QHash>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPainter>
@@ -39,6 +40,51 @@
 namespace GifExport {
 
 namespace {
+
+// Los codificadores de este FFmpeg (ffmpeg -encoders), leídos una vez. Vacío si no se pudo saber
+// (entonces se prueba con los de siempre).
+const QStringList& ffmpegEncoders(const QString& ffmpeg)
+{
+    static QHash<QString, QStringList> known;
+    auto it = known.find(ffmpeg);
+    if (it == known.end()) {
+        QStringList names;
+        QProcess process;
+        process.start(ffmpeg, {QStringLiteral("-hide_banner"), QStringLiteral("-encoders")});
+        if (process.waitForFinished(10000)) {
+            // Cada uno: « V....D libx264   libx264 H.264 ...» (seis letras y su nombre).
+            for (const QString& line : QString::fromUtf8(process.readAllStandardOutput()).split(QLatin1Char('\n'))) {
+                const QStringList parts = line.simplified().split(QLatin1Char(' '));
+                if (parts.size() >= 2 && parts[0].size() == 6)
+                    names << parts[1];
+            }
+        }
+        it = known.insert(ffmpeg, names);
+    }
+    return *it;
+}
+
+bool hasEncoder(const QString& ffmpeg, const QString& name)
+{
+    const QStringList& all = ffmpegEncoders(ffmpeg);
+    return all.isEmpty() || all.contains(name);
+}
+
+// El códec de vídeo del WebM que tiene este FFmpeg: VP9 y, si no, VP8 (los dos con transparencia) o
+// AV1. Vacío si no tiene ninguno (algunas distribuciones compilan FFmpeg sin libvpx).
+QString webmCodec(const QString& ffmpeg)
+{
+    for (const char* name : {"libvpx-vp9", "libvpx", "libaom-av1", "libsvtav1"})
+        if (hasEncoder(ffmpeg, QLatin1String(name)))
+            return QLatin1String(name);
+    return {};
+}
+
+QString noWebmCodecText()
+{
+    return QObject::tr("Este FFmpeg no tiene ningún códec de vídeo para WebM (VP9, VP8 o AV1: libvpx, libaom o SVT-AV1). "
+                       "Instala un FFmpeg con libvpx o exporta como MP4.");
+}
 
 bool writeFile(const QString& path, const QByteArray& data, QString* error)
 {
@@ -99,13 +145,23 @@ bool encodeWithFfmpeg(const QList<Gif::Frame>& frames, Format format, const QStr
                                  "paquete «ffmpeg») o pon ffmpeg junto a Kaint y vuelve a intentarlo.");
         return false;
     }
+    // Los códecs que tenga este FFmpeg: el WebM sin VP9 ni VP8 (con AV1) pierde la transparencia.
+    QString webm;
+    if (format == Format::WebM) {
+        webm = webmCodec(ffmpeg);
+        if (webm.isEmpty()) {
+            if (error)
+                *error = noWebmCodecText();
+            return false;
+        }
+    }
     QTemporaryDir dir;
     if (!dir.isValid()) {
         if (error)
             *error = QObject::tr("No se pudo crear una carpeta temporal.");
         return false;
     }
-    const bool alpha = format != Format::Mp4;
+    const bool alpha = format != Format::Mp4 && !(format == Format::WebM && !webm.startsWith(QLatin1String("libvpx")));
     QString list = QStringLiteral("ffconcat version 1.0\n");
     for (int i = 0; i < frames.size(); ++i) {
         const QString name = QStringLiteral("f%1.png").arg(i, 5, 10, QLatin1Char('0'));
@@ -196,22 +252,48 @@ bool encodeWithFfmpeg(const QList<Gif::Frame>& frames, Format format, const QStr
              << QStringLiteral("-map") << QStringLiteral("[aout]");
         if (format == Format::Mp4)
             args << QStringLiteral("-c:a") << QStringLiteral("aac") << QStringLiteral("-b:a") << QStringLiteral("192k");
-        else
+        else if (hasEncoder(ffmpeg, QStringLiteral("libopus")))
             args << QStringLiteral("-c:a") << QStringLiteral("libopus") << QStringLiteral("-b:a") << QStringLiteral("160k");
+        else if (hasEncoder(ffmpeg, QStringLiteral("libvorbis")))
+            args << QStringLiteral("-c:a") << QStringLiteral("libvorbis") << QStringLiteral("-q:a") << QStringLiteral("5");
+        else
+            args << QStringLiteral("-c:a") << QStringLiteral("opus") << QStringLiteral("-strict") << QStringLiteral("-2")
+                 << QStringLiteral("-b:a") << QStringLiteral("160k");
     }
     args << QStringLiteral("-fps_mode") << QStringLiteral("vfr");
     switch (format) {
     case Format::Mp4:
         // H.264 en 4:2:0 necesita medidas pares.
-        args << QStringLiteral("-vf") << QStringLiteral("pad=ceil(iw/2)*2:ceil(ih/2)*2:color=%1").arg(o.background.name())
-             << QStringLiteral("-c:v") << QStringLiteral("libx264") << QStringLiteral("-pix_fmt") << QStringLiteral("yuv420p")
-             << QStringLiteral("-crf") << QString::number(crf[0][q]) << QStringLiteral("-preset") << QStringLiteral("medium")
-             << QStringLiteral("-movflags") << QStringLiteral("+faststart");
+        args << QStringLiteral("-vf") << QStringLiteral("pad=ceil(iw/2)*2:ceil(ih/2)*2:color=%1").arg(o.background.name());
+        // H.264 con x264 o, si este FFmpeg no lo tiene, MPEG-4 (lo trae siempre).
+        if (hasEncoder(ffmpeg, QStringLiteral("libx264")))
+            args << QStringLiteral("-c:v") << QStringLiteral("libx264") << QStringLiteral("-pix_fmt") << QStringLiteral("yuv420p")
+                 << QStringLiteral("-crf") << QString::number(crf[0][q]) << QStringLiteral("-preset") << QStringLiteral("medium");
+        else
+            args << QStringLiteral("-c:v") << QStringLiteral("mpeg4") << QStringLiteral("-pix_fmt") << QStringLiteral("yuv420p")
+                 << QStringLiteral("-q:v") << QString::number(q == 0 ? 2 : q == 1 ? 4 : 7);
+        args << QStringLiteral("-movflags") << QStringLiteral("+faststart");
         break;
     case Format::WebM:
-        args << QStringLiteral("-c:v") << QStringLiteral("libvpx-vp9") << QStringLiteral("-pix_fmt") << QStringLiteral("yuva420p")
-             << QStringLiteral("-b:v") << QStringLiteral("0") << QStringLiteral("-crf") << QString::number(crf[1][q])
-             << QStringLiteral("-row-mt") << QStringLiteral("1");
+        args << QStringLiteral("-c:v") << webm;
+        if (webm == QLatin1String("libvpx-vp9")) {
+            args << QStringLiteral("-pix_fmt") << QStringLiteral("yuva420p") << QStringLiteral("-b:v") << QStringLiteral("0")
+                 << QStringLiteral("-crf") << QString::number(crf[1][q]) << QStringLiteral("-row-mt") << QStringLiteral("1");
+        } else if (webm == QLatin1String("libvpx")) {
+            // VP8: su crf va de 4 a 63 y necesita un máximo de bits por segundo.
+            args << QStringLiteral("-pix_fmt") << QStringLiteral("yuva420p") << QStringLiteral("-b:v") << QStringLiteral("8M")
+                 << QStringLiteral("-crf") << QString::number(q == 0 ? 8 : q == 1 ? 14 : 22) << QStringLiteral("-auto-alt-ref")
+                 << QStringLiteral("0");
+        } else {
+            // AV1 (sin transparencia: lo transparente va sobre el fondo, con medidas pares).
+            args << QStringLiteral("-vf") << QStringLiteral("pad=ceil(iw/2)*2:ceil(ih/2)*2:color=%1").arg(o.background.name())
+                 << QStringLiteral("-pix_fmt") << QStringLiteral("yuv420p") << QStringLiteral("-crf") << QString::number(crf[1][q]);
+            if (webm == QLatin1String("libaom-av1"))
+                args << QStringLiteral("-b:v") << QStringLiteral("0") << QStringLiteral("-cpu-used") << QStringLiteral("6")
+                     << QStringLiteral("-row-mt") << QStringLiteral("1");
+            else
+                args << QStringLiteral("-preset") << QStringLiteral("8");
+        }
         break;
     case Format::WebP:
         args << QStringLiteral("-c:v") << QStringLiteral("libwebp_anim") << QStringLiteral("-loop") << QString::number(std::max(0, loops));
@@ -430,6 +512,14 @@ bool decodeVideo(const QString& path, QList<QImage>* frames, int* delayMs, QWidg
     return true;
 }
 
+bool canEncode(Format format)
+{
+    if (format != Format::Mp4 && format != Format::WebM)
+        return true;
+    const QString ffmpeg = ffmpegPath();
+    return !ffmpeg.isEmpty() && (format != Format::WebM || !webmCodec(ffmpeg).isEmpty());
+}
+
 QString ffmpegPath()
 {
     const QString name = QStringLiteral("ffmpeg");
@@ -501,6 +591,10 @@ QString exportAnimation(QWidget* parent, Document* doc, Format format, const QSt
         QMessageBox::warning(parent, QObject::tr("Exportar"),
                              QObject::tr("Para exportar vídeo hace falta FFmpeg (https://ffmpeg.org). Instálalo (en Linux, el paquete "
                                          "«ffmpeg») o pon ffmpeg junto a Kaint y vuelve a intentarlo."));
+        return {};
+    }
+    if (!canEncode(format)) {
+        QMessageBox::warning(parent, QObject::tr("Exportar"), noWebmCodecText());
         return {};
     }
     int total = 0;

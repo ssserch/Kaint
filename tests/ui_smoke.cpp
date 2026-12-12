@@ -2,6 +2,9 @@
 // varias herramientas como lo haría el ratón, comprueba el resultado y guarda capturas para
 // revisarlas a mano.
 
+#include "app/AndroidHome.h"
+#include "app/SmallScreen.h"
+#include "app/widgets/BrushAdvanced.h"
 #include "app/Animations.h"
 #include "app/AppState.h"
 #include "app/Canvas.h"
@@ -17,6 +20,8 @@
 #include "app/Theme.h"
 #include "app/ToolOptionsBar.h"
 #include "app/WindowFrame.h"
+#include "app/Customization.h"
+#include "app/MobilePanels.h"
 #include "app/Workspace.h"
 #include "app/collab/CollabController.h"
 #include "app/collab/CollabDialogs.h"
@@ -83,10 +88,16 @@
 #include <QMenuBar>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPointingDevice>
 #include <QPrinter>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QScrollBar>
+#include <QTabWidget>
+#include <QScrollArea>
+#include <QContextMenuEvent>
+#include <QDialogButtonBox>
+#include <QSplitter>
 #include <QSettings>
 #include <QSlider>
 #include <QStatusBar>
@@ -124,6 +135,15 @@ static void settle()
         QApplication::processEvents();
 }
 
+// Deja pasar ms milisegundos atendiendo los eventos (animaciones, temporizadores).
+static void waitMs(int ms)
+{
+    QElapsedTimer t;
+    t.start();
+    while (t.elapsed() < ms)
+        QApplication::processEvents(QEventLoop::AllEvents, 5);
+}
+
 static void drag(Canvas* c, const QList<QPointF>& pts, Qt::MouseButton button = Qt::LeftButton,
                  Qt::KeyboardModifiers mods = Qt::NoModifier)
 {
@@ -156,9 +176,13 @@ static void typeText(Canvas* c, const QString& text)
 
 static QAction* findAction(QWidget* w, const QString& text)
 {
-    for (QAction* a : w->findChildren<QAction*>())
+    for (QAction* a : w->findChildren<QAction*>()) {
+        // El menú «⋮» del editor de GIF en pantallas estrechas repite Lienzo… y Clásico.
+        if (a->parent() && a->parent()->parent() && a->parent()->parent()->objectName() == QLatin1String("gifHeadMore"))
+            continue;
         if (a->text().remove(QLatin1Char('&')) == text)
             return a;
+    }
     return nullptr;
 }
 
@@ -783,6 +807,96 @@ int main(int argc, char** argv)
         return 1;
     Document* doc = canvas->document();
     AppState* state = AppState::instance();
+    // Pantallas táctiles: dos dedos que se separan al doble acercan al doble, sin pintar nada (el
+    // primer dedo espera un momento por si llega el segundo); con uno solo se pinta.
+    {
+        QWidget* vp = canvas->viewport();
+        QPointingDevice touch(QStringLiteral("Prueba táctil"), 4242, QInputDevice::DeviceType::TouchScreen,
+                              QPointingDevice::PointerType::Finger, QInputDevice::Capability::Position, 10, 0);
+        auto send = [&](QEvent::Type type, const QList<std::pair<QPointF, QEventPoint::State>>& fingers) {
+            QList<QEventPoint> points;
+            int id = 1;
+            for (const auto& [p, st] : fingers)
+                points << QEventPoint(id++, st, p, vp->mapToGlobal(p));
+            QTouchEvent ev(type, &touch, Qt::NoModifier, points);
+            QApplication::sendEvent(vp, &ev);
+        };
+        canvas->setZoom(1.0);
+        settle();
+        const QPointF c = QRectF(vp->rect()).center();
+        const int steps = doc->undoStack()->count();
+        send(QEvent::TouchBegin, {{c - QPointF(40, 0), QEventPoint::Pressed}});
+        send(QEvent::TouchUpdate, {{c - QPointF(40, 0), QEventPoint::Stationary}, {c + QPointF(40, 0), QEventPoint::Pressed}});
+        send(QEvent::TouchUpdate, {{c - QPointF(80, 0), QEventPoint::Updated}, {c + QPointF(80, 0), QEventPoint::Updated}});
+        send(QEvent::TouchEnd, {{c - QPointF(80, 0), QEventPoint::Released}, {c + QPointF(80, 0), QEventPoint::Released}});
+        settle();
+        CHECK(std::abs(canvas->zoom() - 2.0) < 0.01 && canvas->viewRotation() == 0);
+        CHECK(doc->undoStack()->count() == steps);
+        if (std::abs(canvas->zoom() - 2.0) >= 0.01)
+            std::fprintf(stderr, "  zum táctil: %.3f\n", canvas->zoom());
+        auto wait = [](int ms) {
+            QElapsedTimer t;
+            t.start();
+            while (t.elapsed() < ms)
+                QApplication::processEvents(QEventLoop::AllEvents, 5);
+        };
+        // Inercia: al soltar dos dedos que se movían deprisa, la imagen sigue moviéndose un poco.
+        {
+            QScrollBar* bar = canvas->horizontalScrollBar();
+            const int startH = bar->value(), startV = canvas->verticalScrollBar()->value();
+            send(QEvent::TouchBegin, {{c - QPointF(40, 0), QEventPoint::Pressed}});
+            send(QEvent::TouchUpdate, {{c - QPointF(40, 0), QEventPoint::Stationary}, {c + QPointF(40, 0), QEventPoint::Pressed}});
+            for (int i = 1; i <= 4; ++i) {
+                wait(10);
+                const QPointF d(-12.0 * i, 0);
+                send(QEvent::TouchUpdate, {{c - QPointF(40, 0) + d, QEventPoint::Updated}, {c + QPointF(40, 0) + d, QEventPoint::Updated}});
+            }
+            const QPointF d(-48, 0);
+            send(QEvent::TouchEnd, {{c - QPointF(40, 0) + d, QEventPoint::Released}, {c + QPointF(40, 0) + d, QEventPoint::Released}});
+            const int released = bar->value();
+            wait(150);
+            CHECK(bar->value() > released);
+            if (bar->value() <= released)
+                std::fprintf(stderr, "  inercia: %d -> %d (máximo %d)\n", released, bar->value(), bar->maximum());
+            // Tocar la para (el toque puede dejar un punto: se deshace).
+            const int tapIndex = doc->undoStack()->index();
+            send(QEvent::TouchBegin, {{c, QEventPoint::Pressed}});
+            send(QEvent::TouchEnd, {{c, QEventPoint::Released}});
+            const int stopped = bar->value();
+            wait(60);
+            CHECK(bar->value() == stopped);
+            if (doc->undoStack()->index() > tapIndex)
+                doc->undoStack()->setIndex(tapIndex);
+            // La vista vuelve a donde estaba (las pruebas de después miran las reglas).
+            bar->setValue(startH);
+            canvas->verticalScrollBar()->setValue(startV);
+        }
+        // Sin "Girar la imagen con dos dedos", girarlos no gira la imagen.
+        canvas->setTouchRotate(false);
+        send(QEvent::TouchBegin, {{c - QPointF(60, 0), QEventPoint::Pressed}});
+        send(QEvent::TouchUpdate, {{c - QPointF(60, 0), QEventPoint::Stationary}, {c + QPointF(60, 0), QEventPoint::Pressed}});
+        send(QEvent::TouchUpdate, {{c - QPointF(42, 42), QEventPoint::Updated}, {c + QPointF(42, 42), QEventPoint::Updated}});
+        send(QEvent::TouchEnd, {{c - QPointF(42, 42), QEventPoint::Released}, {c + QPointF(42, 42), QEventPoint::Released}});
+        settle();
+        CHECK(canvas->viewRotation() == 0);
+        canvas->setTouchRotate(true);
+        canvas->setZoom(1.0);
+        settle();
+        // Un dedo pinta: tras la espera, el trazo sigue al dedo y queda un paso que deshacer.
+        state->setPrimary(QColor(20, 30, 220));
+        tools->select(ToolId::Paintbrush);
+        const int before = doc->undoStack()->index();
+        send(QEvent::TouchBegin, {{c, QEventPoint::Pressed}});
+        wait(140);
+        for (int i = 1; i <= 5; ++i)
+            send(QEvent::TouchUpdate, {{c + QPointF(8.0 * i, 4.0 * i), QEventPoint::Updated}});
+        send(QEvent::TouchEnd, {{c + QPointF(40, 20), QEventPoint::Released}});
+        settle();
+        CHECK(doc->undoStack()->index() == before + 1);
+        if (doc->undoStack()->index() == before + 1)
+            doc->undoStack()->undo();
+        settle();
+    }
     // Sin haber usado ningún efecto, Efectos no muestra "Repetir".
     if (QAction* repeat = findAction(&w, QStringLiteral("Repetir el último efecto")))
         CHECK(!repeat->isVisible());
@@ -1429,6 +1543,17 @@ int main(int argc, char** argv)
             edgeDrag(toolsPanel, right, right - QPoint(40, 0));
             CHECK(grid->columns() == 1);
             CHECK(toolsPanel->height() > h2);
+            // Con una columna en una ventana baja, Herramientas no se sale del área: pasa a más
+            // columnas.
+            if (auto* ws = w.findChild<Workspace*>()) {
+                w.resize(1500, 480);
+                settle();
+                const QRect area = ws->panelArea();
+                CHECK(toolsPanel->y() >= area.top() && toolsPanel->geometry().bottom() <= area.bottom());
+                CHECK(grid->columns() >= 2);
+                w.resize(1500, 950);
+                settle();
+            }
             right = QPoint(toolsPanel->width() - 2, toolsPanel->height() / 2);
             edgeDrag(toolsPanel, right, right + QPoint(120, 0));
             CHECK(grid->columns() >= 3);
@@ -1671,14 +1796,19 @@ int main(int argc, char** argv)
         // selección, con iconos como los de Paint.NET 4: botones propios que hacen lo mismo que
         // las acciones del menú y se activan y desactivan con ellas.
         if (auto* mainBar = w.findChild<QToolBar*>(QStringLiteral("MainToolBar"))) {
-            QAction* save = findAction(&w, QStringLiteral("Guardar"));
-            CHECK(save && mainBar->actions().contains(save));
             auto named = [](const QList<QAction*>& list, const QString& text) -> QAction* {
                 for (QAction* a : list)
                     if (a->text().remove(QLatin1Char('&')) == text)
                         return a;
                 return nullptr;
             };
+            // Guardar: una acción propia de la barra (el modo móvil la esconde) con el mismo icono que
+            // la del menú, que sigue a la del menú.
+            QAction* save = findAction(&w, QStringLiteral("Guardar"));
+            QAction* saveBar = named(mainBar->actions(), QStringLiteral("Guardar"));
+            CHECK(save && saveBar && !mainBar->actions().contains(save)
+                  && saveBar->icon().pixmap(QSize(16, 16)).toImage() == save->icon().pixmap(QSize(16, 16)).toImage()
+                  && saveBar->isEnabled() == save->isEnabled());
             const QList<QAction*> menuActions = w.findChildren<QAction*>(Qt::FindDirectChildrenOnly);
             for (const QString& text : {QStringLiteral("Cortar"), QStringLiteral("Copiar"), QStringLiteral("Pegar"),
                                         QStringLiteral("Recortar según la selección"), QStringLiteral("Anular la selección")}) {
@@ -1855,6 +1985,239 @@ int main(int argc, char** argv)
             settle();
             CHECK(toolsWindow && toolsWindow->pos() == withRulers - QPoint(Ruler::kThickness, Ruler::kThickness));
         }
+    }
+
+    // Ventanas Herramientas y Capas (Personalización; todo desactivado de fábrica): maximizarlas a
+    // todo el alto del área de trabajo, los colores debajo de las herramientas y ordenarlas.
+    {
+        auto* workspace = w.findChild<Workspace*>();
+        FloatingPanel* tools = nullptr;
+        FloatingPanel* layers = nullptr;
+        for (FloatingPanel* p : workspace ? workspace->panels() : QList<FloatingPanel*>()) {
+            if (p->id() == QLatin1String("tools"))
+                tools = p;
+            if (p->id() == QLatin1String("layers"))
+                layers = p;
+        }
+        Customization* custom = Customization::instance();
+        CHECK(tools && layers && !tools->isMaximizable() && !layers->isMaximizable() && !custom->toolsColors()
+              && !custom->toolsUnlocked());
+        if (tools && layers) {
+            tools->show();
+            layers->show();
+            settle();
+            const QSize toolsBefore = tools->size(), layersBefore = layers->size();
+            custom->setToolsMaximize(true);
+            custom->setLayersMaximize(true);
+            CHECK(tools->isMaximizable() && layers->isMaximizable());
+            tools->setMaximized(true);
+            layers->setMaximized(true);
+            settle();
+            const int fullHeight = workspace->panelArea().height() - 16;
+            CHECK(tools->isMaximized() && tools->height() == fullHeight && layers->height() == fullHeight);
+            CHECK(tools->width() >= toolsBefore.width() && layers->width() == layersBefore.width());
+            tools->setMaximized(false);
+            layers->setMaximized(false);
+            settle();
+            CHECK(tools->size() == toolsBefore && layers->size() == layersBefore);
+            custom->setToolsColors(true);
+            settle();
+            auto* swatches = tools->findChild<ColorSwatches*>();
+            CHECK(swatches && swatches->isVisible() && tools->height() > toolsBefore.height());
+            custom->setToolsColors(false);
+            custom->setToolsMaximize(false);
+            custom->setLayersMaximize(false);
+            settle();
+            CHECK(!tools->isMaximizable() && tools->size() == toolsBefore);
+        }
+        // Soltar una herramienta delante de otra: las que se ven cambian de sitio entre ellas.
+        if (auto* manager = w.findChild<ToolManager*>()) {
+            QList<int> defaults;
+            for (Tool* t : manager->tools())
+                defaults << int(t->id());
+            const QList<int> visible = defaults.mid(0, 4);
+            custom->moveTool(defaults, visible, visible.value(2), visible.value(0));
+            CHECK(custom->toolOrder(defaults).mid(0, 4)
+                  == QList<int>({visible.value(2), visible.value(0), visible.value(1), visible.value(3)}));
+            custom->resetTools();
+        }
+    }
+
+    // Modo móvil (desactivado de fábrica) con las ventanas ocultas en las esquinas: salen por su
+    // lado, se esconden juntas y, al salir del modo, vuelven a donde estaban.
+    if (auto* mobile = w.findChild<MobilePanels*>()) {
+        auto* workspace = w.findChild<Workspace*>();
+        FloatingPanel* tools = nullptr;
+        FloatingPanel* layers = nullptr;
+        for (FloatingPanel* p : workspace ? workspace->panels() : QList<FloatingPanel*>()) {
+            if (p->id() == QLatin1String("tools"))
+                tools = p;
+            if (p->id() == QLatin1String("layers"))
+                layers = p;
+        }
+        CHECK(!mobile->isActive() && tools && layers);
+        if (tools && layers) {
+            tools->show();
+            settle();
+            const QRect toolsBefore = tools->geometry();
+            const bool layersShown = layers->isVisible();
+            mobile->setActive(true);
+            settle();
+            CHECK(tools->isDocked() && !tools->isVisible() && !layers->isVisible());
+            const QRect area = workspace->panelArea();
+            mobile->setOpen(tools, true);
+            mobile->setOpen(layers, true);
+            settle();
+            // Salen deslizándose desde su borde.
+            CHECK(tools->isVisible() && (!Animations::enabled() || tools->x() < area.left()));
+            waitMs(320);
+            CHECK(tools->isVisible() && tools->x() == area.left());
+            CHECK(layers->isVisible() && layers->geometry().right() == area.right());
+            mobile->collapseAll();
+            settle();
+            waitMs(320);
+            CHECK(!tools->isVisible() && !layers->isVisible());
+            mobile->setActive(false);
+            settle();
+            CHECK(!tools->isDocked() && tools->isVisible() && tools->geometry() == toolsBefore
+                  && layers->isVisible() == layersShown);
+        }
+    }
+
+    // Kaint.APK en C++: las recientes guardan una copia con sus capas y su miniatura (solo si cambió),
+    // y la pantalla de inicio tapa el editor; Atrás vuelve a ella.
+    {
+        QTemporaryDir data;
+        const QByteArray oldData = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toLocal8Bit());
+        Document* current = canvas->document();
+        AndroidRecents::remember(current);
+        const QList<AndroidRecents::Entry> recents = AndroidRecents::list();
+        CHECK(recents.size() == 1 && QFileInfo::exists(recents.value(0).file) && QFileInfo::exists(recents.value(0).thumb));
+        AndroidRecents::remember(current);
+        CHECK(AndroidRecents::list().size() == 1 && AndroidRecents::list().value(0).time == recents.value(0).time);
+        w.showAndroidHome(false);
+        waitMs(700);
+        auto* home = w.findChild<AndroidHome*>();
+        CHECK(home && home->isVisible() && home->geometry() == w.rect());
+        if (home) {
+            if (!outDir.isEmpty())
+                home->grab().save(outDir + QStringLiteral("/android-home.png"));
+            QAbstractButton* openButton = nullptr;
+            for (QAbstractButton* b : home->findChildren<QAbstractButton*>())
+                if (b->text() == QStringLiteral("Abrir"))
+                    openButton = b;
+            CHECK(openButton);
+            if (openButton) {
+                openButton->click();
+                settle();
+                CHECK(home->findChild<QAbstractButton*>(QStringLiteral("HomeImport")));
+                if (!outDir.isEmpty()) {
+                    waitMs(700);
+                    home->grab().save(outDir + QStringLiteral("/android-home-open.png"));
+                }
+            }
+            home->leave();
+            waitMs(500);
+            CHECK(!home->isVisible());
+            QKeyEvent press(QEvent::KeyPress, Qt::Key_Back, Qt::NoModifier);
+            QKeyEvent release(QEvent::KeyRelease, Qt::Key_Back, Qt::NoModifier);
+            QApplication::sendEvent(canvas, &press);
+            QApplication::sendEvent(canvas, &release);
+            settle();
+            CHECK(home->isVisible());
+            waitMs(1100);
+            // Mantener pulsada una reciente (aquí, su menú contextual): aparecen las papeleras.
+            QAbstractButton* tile = nullptr;
+            for (QAbstractButton* b : home->findChildren<QAbstractButton*>())
+                if (b->objectName() == QLatin1String("HomeRecent") && b->text() == recents.value(0).name && b->isVisible())
+                    tile = b;
+            CHECK(tile);
+            if (tile) {
+                QContextMenuEvent menu(QContextMenuEvent::Mouse, tile->rect().center(), tile->mapToGlobal(tile->rect().center()));
+                QApplication::sendEvent(tile, &menu);
+                waitMs(450);
+                const QList<QAbstractButton*> bins = home->findChildren<QAbstractButton*>(QStringLiteral("HomeRemove"));
+                CHECK(!bins.isEmpty() && bins.first()->isVisible());
+                if (!outDir.isEmpty())
+                    home->grab().save(outDir + QStringLiteral("/android-home-remove.png"));
+            }
+            home->leave();
+            waitMs(500);
+            // El engranaje del modo móvil: «Volver al menú».
+            QAction* back = w.findChild<QAction*>(QStringLiteral("backToMenu"));
+            CHECK(back && back->isVisible());
+            if (back) {
+                back->trigger();
+                settle();
+                CHECK(home->isVisible());
+                home->leave();
+                waitMs(500);
+            }
+        }
+        // El aviso de la beta (Kaint.App): con «No mostrar otra vez» no vuelve a salir.
+        {
+            QSettings().remove(QStringLiteral("android/betaNoticeHidden"));
+            QPointer<QWidget> notice = AndroidHome::showBetaNotice(&w);
+            CHECK(notice && notice->isVisible() && notice->geometry() == w.rect());
+            waitMs(400);
+            if (notice) {
+                if (!outDir.isEmpty())
+                    w.grab().save(outDir + QStringLiteral("/beta-notice.png"));
+                auto* noAgain = notice->findChild<QCheckBox*>(QStringLiteral("BetaNoAgain"));
+                auto* ok = notice->findChild<QPushButton*>(QStringLiteral("BetaOk"));
+                CHECK(noAgain && ok);
+                if (noAgain && ok) {
+                    noAgain->setChecked(true);
+                    ok->click();
+                    waitMs(400);
+                }
+            }
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            CHECK(!notice && QSettings().value(QStringLiteral("android/betaNoticeHidden")).toBool());
+            CHECK(!AndroidHome::showBetaNotice(&w));
+            QSettings().remove(QStringLiteral("android/betaNoticeHidden"));
+        }
+        // «Avanzado…» del pincel con la ventana: se queda abierta (y cabe en la pantalla) hasta otro clic.
+        {
+            AdvancedBrushButton advanced;
+            advanced.setPopupStyle(0);
+            advanced.show();
+            advanced.click();
+            settle();
+            QWidget* popup = advanced.popupWindow();
+            const QRect area = advanced.screen()->availableGeometry();
+            CHECK(popup && popup->isVisible() && popup->height() <= area.height() && advanced.isChecked());
+            advanced.click();
+            settle();
+            CHECK(popup && !popup->isVisible() && !advanced.isChecked());
+        }
+        // Una ventana más grande que la pantalla se encoge hasta caber y lo de dentro se desplaza (los
+        // botones, fuera).
+        {
+            SmallScreen::install();
+            QDialog big(&w);
+            auto* layout = new QVBoxLayout(&big);
+            auto* huge = new QWidget(&big);
+            huge->setMinimumSize(2400, 2400);
+            layout->addWidget(huge);
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok, &big);
+            layout->addWidget(buttons);
+            big.show();
+            settle();
+            waitMs(50);
+            const QRect area = big.screen()->availableGeometry();
+            CHECK(big.width() <= area.width() && big.height() <= area.height());
+            auto* scroll = big.findChild<QScrollArea*>();
+            CHECK(scroll && huge->parentWidget() && scroll->isAncestorOf(huge) && !scroll->isAncestorOf(buttons) && buttons->isVisible());
+            big.close();
+        }
+        AndroidRecents::forget(recents.value(0).key);
+        CHECK(AndroidRecents::list().isEmpty());
+        if (oldData.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", oldData);
     }
 
     // Ventanas al estilo de Windows 10 (como paint.js) y con el borde que se elija: el contenido
@@ -2804,8 +3167,9 @@ int main(int argc, char** argv)
         auto* font = w.findChild<FontChooser*>();
         CHECK(font && font->sizePolicy().horizontalPolicy() == QSizePolicy::Fixed);
         if (font) {
+            // (Su ancho es el de 24 caracteres de la letra de la interfaz: con la de cada sistema.)
             const int width = font->sizeHint().width();
-            CHECK(width >= 150);
+            CHECK(width >= font->fontMetrics().averageCharWidth() * 20);
             font->setCurrentIndex(font->count() - 1);
             CHECK(font->sizeHint().width() == width);
         }
@@ -3773,6 +4137,26 @@ int main(int argc, char** argv)
             gifAction->trigger();
             settle();
             CHECK(gif->isVisible() && gifAction->isChecked() && gif->document() == current);
+            // En el teléfono (compacto): cabe en 412 px y la biblioteca sale en la hoja de abajo.
+            {
+                gif->setCompact(true);
+                settle();
+                CHECK(gif->isCompact() && gif->minimumSizeHint().width() <= 412);
+                QToolButton* media = nullptr;
+                for (QToolButton* b : gif->findChildren<QToolButton*>())
+                    if (b->toolTip() == QStringLiteral("Medios e historial"))
+                        media = b;
+                auto* tabs = gif->findChild<QTabWidget*>();
+                CHECK(media && media->isVisible() && tabs && !tabs->isVisible());
+                if (media && tabs) {
+                    media->click();
+                    waitMs(300);
+                    CHECK(tabs->isVisible() && tabs->parentWidget() && tabs->parentWidget()->objectName() == QStringLiteral("GifSheet"));
+                }
+                gif->setCompact(false);
+                settle();
+                CHECK(!gif->isCompact() && tabs && tabs->isVisible() && qobject_cast<QSplitter*>(tabs->parentWidget()));
+            }
             CHECK(gif->frameCount() == layersBefore);
             gif->setFrameDelay(0, 250);
             CHECK(gif->frameDelay(0) == 250 && current->layer(0)->props.name.contains(QStringLiteral("(250ms)")));
@@ -3982,6 +4366,13 @@ int main(int argc, char** argv)
         options.scale = 2;
         QString error;
         for (GifExport::Format format : {GifExport::Format::Mp4, GifExport::Format::WebM}) {
+            // (Un FFmpeg sin códec para WebM, como el de Gentoo sin libvpx, lo dice en vez de fallar.)
+            if (!GifExport::canEncode(format)) {
+                QString why;
+                CHECK(!GifExport::encode(frames, format, dir.filePath(QStringLiteral("no.webm")), 0, 90, options, nullptr, &why)
+                      && !why.isEmpty());
+                continue;
+            }
             const QString path = dir.filePath(QStringLiteral("salida.") + GifExport::extension(format));
             const bool ok = GifExport::encode(frames, format, path, 0, 90, options, nullptr, &error);
             if (!ok)

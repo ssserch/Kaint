@@ -33,6 +33,9 @@ struct VideoOptions {
 
 // El ejecutable de FFmpeg (junto a Kaint o en el PATH), o vacío.
 QString ffmpegPath();
+// Si se puede exportar en ese formato aquí: el MP4 y el WebM necesitan FFmpeg, y el WebM además un
+// códec para él (VP9, VP8 o AV1; algunas distribuciones compilan FFmpeg sin libvpx).
+bool canEncode(Format format);
 QString extension(Format format);
 QString filter(Format format);
 

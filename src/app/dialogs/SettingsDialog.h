@@ -72,6 +72,18 @@ struct AppSettings {
     bool layerDropLine = false;
     // El candado (bloquear la transparencia) entre los botones de Capas; si no, en su clic derecho.
     bool layerLockButton = false;
+    // Modo móvil, el de Kaint.HTML en el teléfono: 0 desactivado (de fábrica), 1 con la ventana
+    // estrecha, 2 siempre. Archivo va en el disquete, las ventanas, Configuración y Ayuda en la rueda,
+    // las opciones de la herramienta tras su botón, sin la tira de miniaturas; y las ventanas se
+    // esconden en las esquinas con un asa (mobilePanels 0) o siguen como siempre (1).
+#ifdef KAINT_ANDROID
+    int mobileMode = 2;
+#else
+    int mobileMode = 0;
+#endif
+    int mobilePanels = 0;
+    // Al sacar una ventana de su esquina, esconder las que tape.
+    bool mobileHideCovered = true;
     // La intro al abrir Kaint siempre (si no, solo la primera vez); se salta manteniendo Intro.
     bool introAlways = false;
     // Un vídeo propio para la intro (con introAlways); vacío, el de Kaint.
@@ -154,7 +166,7 @@ struct AppSettings {
     // La ventana principal y los diálogos con la barra de título y el marco de Kaint (con los
     // botones de titleButtons) o con los del sistema: los de Windows o, en Linux, los del escritorio
     // (en KDE, los de Plasma). Por defecto, en Linux sí y en Windows no.
-#ifdef Q_OS_WIN
+#if defined(Q_OS_WIN) || defined(KAINT_ANDROID)
     bool customFrame = false;
 #else
     bool customFrame = true;
@@ -184,7 +196,12 @@ struct AppSettings {
     // (Icons::CursorStyle).
     int cursorStyle = 1;
     // Se mostró la bienvenida del primer inicio.
+#ifdef KAINT_ANDROID
+    // En Kaint.APK, la pantalla de inicio de Android hace de bienvenida.
+    bool welcomed = true;
+#else
     bool welcomed = false;
+#endif
     // Subrayar siempre las letras de acceso de los menús (si no, solo con Alt).
     bool menuMnemonics = false;
     int colorScheme = 0;
@@ -223,15 +240,26 @@ struct AppSettings {
     // fotograma, 4 elegir los fotogramas.
     int gifOpenMode = 0;
     bool tabletEraser = true;
+    // Pantalla táctil: girar la imagen con dos dedos.
+    bool touchRotate = true;
     int historyLimitMB = 4096;
+#ifdef KAINT_ANDROID
+    // Las versiones nuevas llegan por la tienda o con otro APK.
+    bool checkUpdates = false;
+#else
     bool checkUpdates = true;
+#endif
     bool updatesBeta = false;
     // Avisar con una ventana cuando la búsqueda automática encuentra una versión nueva (se quita
     // con "No volver a recordar" en el propio aviso).
     bool updateReminder = true;
     QDateTime lastUpdateCheck;
     QString latestVersion;
+#ifdef KAINT_ANDROID
+    bool discordEnabled = false;
+#else
     bool discordEnabled = true;
+#endif
     bool discordShowFile = true;
     bool discordShowLayer = true;
     bool discordShowFileInfo = true;
@@ -346,6 +374,8 @@ private:
     AppSettings m_settings;
     QListWidget* m_sections;
     QStackedWidget* m_pages;
+    // En el teléfono, la búsqueda va encima de todo (no junto a la lista de secciones).
+    class QLineEdit* m_findAbove = nullptr;
     QTreeWidget* m_pluginList = nullptr;
     QPlainTextEdit* m_pluginDetails = nullptr;
     QCheckBox* m_showIncompatible = nullptr;

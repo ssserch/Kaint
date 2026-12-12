@@ -15,6 +15,7 @@
 #include <QFileInfo>
 #include <QFileSystemWatcher>
 #include <QFontDatabase>
+#include <QFontInfo>
 #include <QHash>
 #include <QElapsedTimer>
 #include <QIcon>
@@ -46,6 +47,11 @@
 #include <cmath>
 #include <memory>
 #include <vector>
+
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#include <QCoreApplication>
+#endif
 
 #ifdef Q_OS_WIN
 #include <QAbstractNativeEventFilter>
@@ -234,8 +240,45 @@ int windowsScheme()
     return -1;
 }
 
+// Lo que dice Qt (en Android, el modo oscuro del sistema; también en macOS): 1 oscuro, 0 claro, -1 no
+// se sabe. En Android, si Qt no lo sabe, el modo noche de la configuración de la app.
+int qtScheme()
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+    if (const QStyleHints* hints = QGuiApplication::styleHints()) {
+        if (hints->colorScheme() == Qt::ColorScheme::Dark)
+            return 1;
+        if (hints->colorScheme() == Qt::ColorScheme::Light)
+            return 0;
+    }
+#endif
+#ifdef Q_OS_ANDROID
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    if (context.isValid()) {
+        const QJniObject resources = context.callObjectMethod("getResources", "()Landroid/content/res/Resources;");
+        const QJniObject config = resources.isValid()
+                                      ? resources.callObjectMethod("getConfiguration", "()Landroid/content/res/Configuration;")
+                                      : QJniObject();
+        if (config.isValid()) {
+            // Configuration.UI_MODE_NIGHT_MASK (0x30): UI_MODE_NIGHT_YES (0x20) o UI_MODE_NIGHT_NO (0x10).
+            const int night = config.getField<jint>("uiMode") & 0x30;
+            if (night == 0x20)
+                return 1;
+            if (night == 0x10)
+                return 0;
+        }
+    }
+#endif
+    return -1;
+}
+
 int readSystemScheme()
 {
+#ifdef Q_OS_ANDROID
+    // En Android, el modo oscuro del sistema (antes «Usar el tema del sistema» salía siempre claro:
+    // solo se miraban Windows, Plasma, el portal y GTK).
+    return qtScheme();
+#endif
     // En Windows manda el registro; en Plasma, kdeglobals (cambia al aplicar el esquema); si no,
     // el portal de freedesktop y la configuración de GTK.
     int scheme = windowsScheme();
@@ -248,6 +291,9 @@ int readSystemScheme()
         scheme = kdeScheme();
     if (scheme < 0)
         scheme = gtkScheme();
+    // Y si no, lo que diga Qt (macOS y otros sistemas).
+    if (scheme < 0)
+        scheme = qtScheme();
     return scheme;
 }
 
@@ -461,7 +507,13 @@ QFont desktopFont()
         if (!description.isEmpty() && font.fromString(description))
             return font;
     }
-    return QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+    QFont font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
+    // Android da la letra en píxeles: pointSizeF() vale entonces -1 y lo que se hace más pequeño o
+    // más grande a partir de él (el reloj del editor de GIF, los textos pequeños...) salía con
+    // tamaños sin sentido. Se pasa a puntos (el mismo tamaño).
+    if (font.pointSizeF() <= 0 && font.pixelSize() > 0)
+        font.setPointSizeF(QFontInfo(font).pointSizeF());
+    return font;
 }
 
 // Tema de KDE descrito con la paleta del sistema (para lo que Kaint pinta por su cuenta).
@@ -2998,7 +3050,15 @@ void Notifier::systemSettingChanged()
 
 Notifier* notifier()
 {
-    static Notifier* instance = new Notifier(QCoreApplication::instance());
+    static Notifier* instance = [] {
+        auto* n = new Notifier(QCoreApplication::instance());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
+        // Al cambiar el modo oscuro del sistema (en Android, desde los ajustes rápidos), al momento.
+        if (auto* app = qobject_cast<QGuiApplication*>(QCoreApplication::instance()))
+            QObject::connect(app->styleHints(), &QStyleHints::colorSchemeChanged, n, &Notifier::systemSettingChanged);
+#endif
+        return n;
+    }();
     return instance;
 }
 

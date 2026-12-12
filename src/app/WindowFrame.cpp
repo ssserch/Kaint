@@ -8,6 +8,7 @@
 #include <QLinearGradient>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QScreen>
 #include <QPainterPath>
 #include <QPainterPathStroker>
 #include <QRadialGradient>
@@ -882,6 +883,19 @@ public:
                 m_window->update(QRect(0, 0, m_window->width(), titleRect().bottom() + 2));
             break;
         case QEvent::MouseMove:
+            if (m_moving) {
+                // Sin el gestor de ventanas (Android): la ventana sigue al dedo, sin salirse de la
+                // pantalla (la barra de título siempre a la vista).
+                const QPoint global = static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
+                QPoint to = global - m_moveOffset;
+                if (const QScreen* screen = m_window->screen()) {
+                    const QRect area = screen->availableGeometry();
+                    to.setX(std::clamp(to.x(), area.left() - m_window->width() + 60, area.right() - 60));
+                    to.setY(std::clamp(to.y(), area.top(), area.bottom() - titleRect().bottom()));
+                }
+                m_window->move(to);
+                return true;
+            }
             setHover(closeRect().contains(static_cast<QMouseEvent*>(event)->position().toPoint()));
             break;
         case QEvent::Leave:
@@ -892,6 +906,10 @@ public:
             return mousePress(static_cast<QMouseEvent*>(event));
         case QEvent::MouseButtonRelease: {
             auto* me = static_cast<QMouseEvent*>(event);
+            if (me->button() == Qt::LeftButton && m_moving) {
+                m_moving = false;
+                return true;
+            }
             if (me->button() == Qt::LeftButton && m_pressed) {
                 m_pressed = false;
                 m_window->update(closeRect());
@@ -1132,7 +1150,10 @@ private:
         across.setColorAt(0.5, QColor(0, 0, 0, 26));
         across.setColorAt(1, QColor(255, 255, 255, 51));
         p.fillPath(shape, across);
-        QLinearGradient shine(r.topLeft(), r.bottomLeft());
+        // El brillo (7.css) a lo largo de al menos 320 px: en las ventanas bajas y anchas (Herramientas en
+        // una fila) caía sobre la cabecera, una franja blanca que se cortaba de golpe; así queda por
+        // debajo de la cabecera, como en las ventanas altas.
+        QLinearGradient shine(r.topLeft(), QPointF(r.left(), r.top() + std::max<qreal>(r.height(), 320)));
         shine.setColorAt(0, Qt::transparent);
         shine.setColorAt(0.2, Qt::transparent);
         shine.setColorAt(0.4, QColor(255, 255, 255, 179));
@@ -1159,6 +1180,12 @@ private:
     // esquinas algo más largas. 'pos', en coordenadas de la ventana.
     Qt::Edges edgesAt(const QPoint& pos) const
     {
+#ifdef KAINT_ANDROID
+        // Con el dedo no se cambia el tamaño desde el borde (Android no sabe hacerlo y un toque cerca
+        // del borde se quedaba sin hacer nada).
+        Q_UNUSED(pos);
+        return {};
+#endif
         if (!resizable() || m_window->isMaximized())
             return {};
         // Encima de los botones de la ventana no se cambia el tamaño (en Windows, un clic en su parte
@@ -1265,7 +1292,11 @@ private:
             return true;
         }
         if (titleRect().contains(pos) && m_window->windowHandle()) {
-            m_window->windowHandle()->startSystemMove();
+            // Donde el sistema no sabe mover ventanas (Android), se mueve a mano.
+            if (!m_window->windowHandle()->startSystemMove()) {
+                m_moving = true;
+                m_moveOffset = e->globalPosition().toPoint() - m_window->pos();
+            }
             return true;
         }
         return false;
@@ -1452,6 +1483,9 @@ private:
     bool m_hover = false;
     bool m_pressed = false;
     bool m_cursorSet = false;
+    // Moviéndola a mano (sin startSystemMove) y dónde se agarró.
+    bool m_moving = false;
+    QPoint m_moveOffset;
     bool m_masked = false;
 #ifdef KAINT_HAVE_KWINDOWSHADOW
     KWindowShadow* m_shadow = nullptr;

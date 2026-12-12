@@ -23,11 +23,27 @@ private:
     QList<std::function<void()>> m_syncers;
 };
 
-// El botón «Avanzado…» de la barra de opciones: abre el panel en un menú.
+// El botón «Avanzado…» de la barra de opciones. Como el botón de suavizado (Configuración >
+// Herramientas): 0 una ventana que se queda abierta mientras se dibuja (aparece y desaparece con
+// cada clic; lo de fábrica), 1 y 2 un menú, que se cierra al volver al lienzo. Lo de dentro se
+// desplaza si no cabe en la pantalla (en el teléfono se cortaba).
 class AdvancedBrushButton : public QToolButton {
     Q_OBJECT
 public:
     explicit AdvancedBrushButton(QWidget* parent = nullptr);
+    void setPopupStyle(int style);
+    // La ventana del estilo 0, si está creada.
+    QWidget* popupWindow() const;
+
+protected:
+    void hideEvent(QHideEvent* e) override;
+
+private:
+    void toggleWindow();
+
+    class QMenu* m_menu = nullptr;
+    class QFrame* m_window = nullptr;
+    int m_style = -1;
 };
 
 // Dos deslizadores verticales (tamaño y opacidad del pincel) sobre el borde izquierdo del lienzo,

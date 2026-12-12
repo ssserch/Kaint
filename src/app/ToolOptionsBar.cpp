@@ -955,6 +955,11 @@ void ToolOptionsEditor::setAntialiasPopup(int style)
     m_antialias->setPopupStyle(style == 1   ? ChoiceButton::PopupStyle::Menu
                                : style == 2 ? ChoiceButton::PopupStyle::Toggle
                                             : ChoiceButton::PopupStyle::Window);
+    // «Avanzado…» del pincel, igual: con la ventana se queda abierto mientras se dibuja (antes era
+    // siempre un menú, que se cerraba al volver al lienzo aunque se eligiera la ventana).
+    if (m_parent)
+        for (AdvancedBrushButton* b : m_parent->findChildren<AdvancedBrushButton*>())
+            b->setPopupStyle(style);
 }
 
 void ToolOptionsEditor::sync()
@@ -1269,6 +1274,191 @@ void ToolOptionsBar::updateDependent()
 }
 
 // ---------------------------------------------------------------------------
+
+namespace {
+
+// Una raya entre grupos, como los separadores de la barra.
+QWidget* flowSeparator(QWidget* parent)
+{
+    auto* line = new QFrame(parent);
+    line->setFrameShape(QFrame::VLine);
+    line->setFrameShadow(QFrame::Sunken);
+    line->setFixedSize(6, 18);
+    return line;
+}
+
+} // namespace
+
+ToolOptionsFlow::ToolOptionsFlow(ToolManager* manager, QWidget* parent)
+    : QWidget(parent)
+    , m_manager(manager)
+{
+    setObjectName(QStringLiteral("ToolOptionsFlow"));
+    m_flow = new FlowLayout(this, 2, 2);
+    m_flow->setCenterLines(true);
+    m_flow->setContentsMargins(2, 2, 2, 3);
+
+    // «Herramienta:» con el selector de herramienta (los textos son los de la barra).
+    m_toolBox = new QWidget(this);
+    auto* toolLayout = new QHBoxLayout(m_toolBox);
+    toolLayout->setContentsMargins(0, 0, 0, 0);
+    toolLayout->setSpacing(0);
+    auto* toolLabel = new QLabel(ToolOptionsBar::tr("Herramienta:"), m_toolBox);
+    toolLabel->setContentsMargins(4, 0, 2, 0);
+    toolLayout->addWidget(toolLabel);
+    m_toolButton = new QToolButton(m_toolBox);
+    m_toolButton->setPopupMode(QToolButton::InstantPopup);
+    m_toolButton->setAutoRaise(true);
+    m_toolButton->setIconSize(QSize(16, 16));
+    auto* menu = new QMenu(m_toolButton);
+    for (Tool* t : manager->tools()) {
+        QAction* a = menu->addAction(t->icon(), t->name());
+        a->setVisible(manager->isAvailable(t));
+        connect(a, &QAction::triggered, this, [manager, t] { manager->select(t->id()); });
+        m_toolActions.append({t, a});
+    }
+    connect(manager, &ToolManager::availabilityChanged, this, [this, manager] {
+        for (const auto& [t, a] : std::as_const(m_toolActions))
+            a->setVisible(manager->isAvailable(t));
+    });
+    m_toolButton->setMenu(menu);
+    toolLayout->addWidget(m_toolButton);
+
+    m_editor = new ToolOptionsEditor(new AppToolSettings(this), this);
+    m_editor->onSelectSubject = [manager] {
+        if (auto* t = qobject_cast<ObjectSelectionTool*>(manager->tool(ToolId::ObjectSelection)))
+            t->selectSubject();
+    };
+    for (const ToolOptionsEditor::Group& g : m_editor->groups()) {
+        FlowGroup fg;
+        fg.key = g.key;
+        fg.separator = flowSeparator(this);
+        // Cada etiqueta, en una caja con el control que la sigue.
+        const ToolOptionsEditor::Item* pending = nullptr;
+        for (const ToolOptionsEditor::Item& item : g.items) {
+            if (qobject_cast<QLabel*>(item.widget) && !pending) {
+                pending = &item;
+                continue;
+            }
+            Unit unit;
+            if (pending) {
+                unit.box = new QWidget(this);
+                auto* box = new QHBoxLayout(unit.box);
+                box->setContentsMargins(0, 0, 0, 0);
+                box->setSpacing(2);
+                pending->widget->setParent(unit.box);
+                item.widget->setParent(unit.box);
+                box->addWidget(pending->widget);
+                box->addWidget(item.widget);
+                unit.parts = {{pending->widget, pending->mask}, {item.widget, item.mask}};
+                pending = nullptr;
+            } else {
+                unit.box = item.widget;
+                unit.parts = {{item.widget, item.mask}};
+            }
+            fg.units.append(unit);
+        }
+        if (pending)
+            fg.units.append({pending->widget, {{pending->widget, pending->mask}}});
+        m_groups.append(fg);
+    }
+
+    auto* finish = new QToolButton(this);
+    finish->setIcon(Icons::theme({"dialog-ok-apply", "dialog-ok"}));
+    finish->setText(ToolOptionsBar::tr("Acabado"));
+    finish->setToolTip(ToolOptionsBar::tr("Aplicar lo que se está editando (Intro)"));
+    finish->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    finish->setAutoRaise(true);
+    connect(finish, &QToolButton::clicked, this, [this] {
+        if (m_manager->current())
+            m_manager->current()->finish();
+    });
+    m_finishSeparator = flowSeparator(this);
+    m_finish = finish;
+
+    connect(manager, &ToolManager::toolChanged, this, &ToolOptionsFlow::onToolChanged);
+    connect(AppState::instance(), &AppState::toolSettingsChanged, this, &ToolOptionsFlow::updateDependent);
+    if (manager->current())
+        onToolChanged(manager->current());
+}
+
+void ToolOptionsFlow::setAntialiasPopup(int style)
+{
+    m_editor->setAntialiasPopup(style);
+}
+
+void ToolOptionsFlow::onToolChanged(Tool* tool)
+{
+    m_toolButton->setIcon(tool->icon());
+    m_toolButton->setToolTip(tool->name());
+    const quint64 opts = tool->options();
+    // En el orden de la barra (ToolOptionsBar::onToolChanged): los grupos se vuelven a poner en el
+    // diseño en ese orden; los que no van, escondidos.
+    QStringList tokens = ToolOptionsBar::order(tool->id());
+    for (const FlowGroup& g : std::as_const(m_groups))
+        if (!tokens.contains(g.key))
+            tokens << QStringLiteral("|") << g.key;
+    while (QLayoutItem* item = m_flow->takeAt(0))
+        delete item;
+    m_flow->addWidget(m_toolBox);
+    for (FlowGroup& g : m_groups) {
+        g.shown = false;
+        g.separator->hide();
+        for (const Unit& u : std::as_const(g.units))
+            u.box->hide();
+    }
+    bool pendingSeparator = true;
+    for (const QString& token : std::as_const(tokens)) {
+        if (token == QLatin1String("|")) {
+            pendingSeparator = true;
+            continue;
+        }
+        auto it = std::find_if(m_groups.begin(), m_groups.end(), [&](const FlowGroup& g) { return g.key == token; });
+        if (it == m_groups.end() || it->shown)
+            continue;
+        bool any = false;
+        for (const Unit& u : std::as_const(it->units))
+            for (const Part& part : u.parts)
+                any = any || (opts & part.mask);
+        if (!any)
+            continue;
+        it->shown = true;
+        it->separatorWanted = pendingSeparator;
+        pendingSeparator = false;
+        m_flow->addWidget(it->separator);
+        for (const Unit& u : std::as_const(it->units))
+            m_flow->addWidget(u.box);
+    }
+    m_flow->addWidget(m_finishSeparator);
+    m_flow->addWidget(m_finish);
+    m_finishSeparator->setVisible(opts & Tool::OptFinish);
+    m_finish->setVisible(opts & Tool::OptFinish);
+    updateDependent();
+}
+
+void ToolOptionsFlow::updateDependent()
+{
+    const ToolSettings& s = AppState::instance()->tools();
+    const quint64 opts = m_manager->current() ? m_manager->current()->options() : 0;
+    for (const FlowGroup& g : std::as_const(m_groups)) {
+        if (!g.shown)
+            continue;
+        const bool applies = ToolOptionsEditor::groupApplies(g.key, s);
+        for (const Unit& u : std::as_const(g.units)) {
+            bool any = false;
+            for (const Part& part : u.parts) {
+                const bool on = applies && (opts & part.mask);
+                if (part.widget != u.box)
+                    part.widget->setVisible(on);
+                any = any || on;
+            }
+            u.box->setVisible(any);
+        }
+        g.separator->setVisible(applies && g.separatorWanted);
+    }
+    m_flow->invalidate();
+    updateGeometry();
+}
 
 ToolOptionsPanel::ToolOptionsPanel(ToolSettingsModel* model, QWidget* parent)
     : QWidget(parent)

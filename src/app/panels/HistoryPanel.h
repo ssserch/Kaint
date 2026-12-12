@@ -38,4 +38,8 @@ private:
     // Ir al principio y al final.
     QList<QWidget*> m_jumps;
     QWidget* m_strip = nullptr;
+    // Con el dedo (desplazamiento cinético): dónde se tocó y en qué paso; se elige al levantarlo sin
+    // haberlo arrastrado.
+    QPoint m_tapPos;
+    int m_tapRow = -1;
 };

@@ -1,19 +1,35 @@
 #include "app/panels/ToolsPanel.h"
 
+#include "app/AppState.h"
 #include "app/Customization.h"
 #include "app/tools/ToolManager.h"
+#include "app/widgets/ColorWidgets.h"
 
+#include <QApplication>
 #include <QButtonGroup>
+#include <QColorDialog>
+#include <QContextMenuEvent>
 #include <QCursor>
+#include <QDrag>
 #include <QEvent>
 #include <QGuiApplication>
+#include <QMenu>
+#include <QMimeData>
+#include <QMouseEvent>
+#include <QPainter>
 #include <QStyle>
 #include <QTimer>
 #include <QToolButton>
 
+#include <cmath>
+
 namespace {
 constexpr int kMargin = 2;
 constexpr int kSpacing = 1;
+// Los colores debajo de las herramientas: los cuadros de Colores, con un hueco encima.
+constexpr int kSwatch = 56;
+constexpr int kColorsGap = 4;
+const QString kToolMime = QStringLiteral("application/x-kaint-tool");
 }
 
 ToolsPanel::ToolsPanel(ToolManager* manager, QWidget* parent)
@@ -24,12 +40,14 @@ ToolsPanel::ToolsPanel(ToolManager* manager, QWidget* parent)
     for (Tool* t : manager->tools()) {
         auto* b = new QToolButton(this);
         b->setIcon(t->icon());
-        b->setIconSize(QSize(22, 22));
+        b->setIconSize(QSize(m_iconSide, m_iconSide));
         b->setCheckable(true);
         b->setAutoRaise(true);
         b->setToolTip(QStringLiteral("%1 (%2)").arg(t->name(), t->shortcut().toString(QKeySequence::NativeText)));
         if (t->icon().isNull())
             b->setText(t->name().left(2));
+        // Para ordenarlas arrastrándolas (con el candado abierto).
+        b->installEventFilter(this);
         m_group->addButton(b, int(t->id()));
         m_all.append(b);
     }
@@ -41,6 +59,14 @@ ToolsPanel::ToolsPanel(ToolManager* manager, QWidget* parent)
     connect(manager, &ToolManager::availabilityChanged, this, relayout);
     connect(Customization::instance(), &Customization::toolsChanged, this, relayout);
 
+    // El candado de la cabecera: abierto, las herramientas se ordenan arrastrándolas.
+    m_lock = new PanelTitleButton(PanelTitleButton::Glyph::Lock, this);
+    m_lock->setCheckable(true);
+    m_lock->hide();
+    connect(m_lock, &QAbstractButton::toggled, this, [](bool on) { Customization::instance()->setToolsUnlocked(on); });
+    connect(Customization::instance(), &Customization::panelOptionsChanged, this, &ToolsPanel::applyPanelOptions);
+    applyPanelOptions();
+
     // Con una capa 3D delante, las que no le sirven, en gris.
     connect(manager, &ToolManager::blockedChanged, this, [this] {
         for (Tool* t : m_manager->tools())
@@ -51,6 +77,11 @@ ToolsPanel::ToolsPanel(ToolManager* manager, QWidget* parent)
     connect(manager, &ToolManager::toolChanged, this, &ToolsPanel::onToolChanged);
     if (manager->current())
         onToolChanged(manager->current());
+}
+
+QAbstractButton* ToolsPanel::lockButton() const
+{
+    return m_lock;
 }
 
 void ToolsPanel::applyCustomization()
@@ -77,12 +108,63 @@ void ToolsPanel::applyCustomization()
     }
 }
 
+void ToolsPanel::applyPanelOptions()
+{
+    const Customization* custom = Customization::instance();
+    m_lock->setVisible(custom->toolsDragOrder());
+    m_unlocked = custom->toolsUnlocked();
+    {
+        const QSignalBlocker block(m_lock);
+        m_lock->setChecked(m_unlocked);
+    }
+    m_lock->setToolTip(m_unlocked ? tr("Bloquear el orden de las herramientas")
+                                  : tr("Desbloquear para ordenar las herramientas arrastrándolas"));
+    setAcceptDrops(m_unlocked);
+    const bool colors = custom->toolsColors();
+    if (colors && !m_swatches) {
+        m_swatches = new ColorSwatches(this);
+        m_swatches->hide();
+        m_swatches->setToolTip(tr("Colores principal y secundario: haz clic en uno para elegirlo (RGB, HSV o "
+                                  "hexadecimal); la flecha los intercambia."));
+        AppState* app = AppState::instance();
+        const auto sync = [this, app] {
+            m_swatches->setColors(app->primary(), app->secondary());
+            m_swatches->setEditingSecondary(app->secondaryActive());
+        };
+        sync();
+        connect(app, &AppState::colorsChanged, m_swatches, sync);
+        connect(app, &AppState::activeSlotChanged, m_swatches, sync);
+        const auto edit = [this](bool secondary) {
+            AppState::instance()->setSecondaryActive(secondary);
+            // Al volver al bucle de eventos: el clic que lo abre ya terminó.
+            QTimer::singleShot(0, this, [this, secondary] {
+                AppState* app = AppState::instance();
+                const QColor c = QColorDialog::getColor(secondary ? app->secondary() : app->primary(), window(),
+                                                        secondary ? tr("Color secundario") : tr("Color principal"),
+                                                        QColorDialog::ShowAlphaChannel);
+                if (c.isValid())
+                    secondary ? app->setSecondary(c) : app->setPrimary(c);
+            });
+        };
+        connect(m_swatches, &ColorSwatches::primaryClicked, this, [edit] { edit(false); });
+        connect(m_swatches, &ColorSwatches::secondaryClicked, this, [edit] { edit(true); });
+        connect(m_swatches, &ColorSwatches::swapClicked, app, &AppState::swapColors);
+        connect(m_swatches, &ColorSwatches::resetClicked, app, &AppState::resetColors);
+    }
+    if (colors != m_showColors)
+        refit([this, colors] { m_showColors = colors; });
+    update();
+}
+
 void ToolsPanel::setIconSize(int side)
 {
     // Conserva las columnas: el tamaño de los botones ya puede haber cambiado con el tema.
     refit([this, side] {
+        m_iconSide = side;
         for (QToolButton* b : std::as_const(m_all))
             b->setIconSize(QSize(side, side));
+        m_baseCell = QSize();
+        cell();
     });
 }
 
@@ -92,6 +174,14 @@ void ToolsPanel::refit(const std::function<void()>& change)
     // está colocado y su tamaño no es el de la ventana, y la cuenta salía con filas de más). Sin
     // ventana, las últimas colocadas.
     auto* panel = qobject_cast<FloatingPanel*>(parentWidget());
+    // Maximizada: la ventana vuelve a tomar el alto del área con lo nuevo.
+    if (panel && panel->isMaximized()) {
+        change();
+        updateGeometry();
+        panel->reposition();
+        layoutButtons();
+        return;
+    }
     const int columns = panel ? columnsFor(panel->contentSize().width()) : m_columns;
     change();
     updateGeometry();
@@ -104,10 +194,19 @@ void ToolsPanel::refit(const std::function<void()>& change)
 
 QSize ToolsPanel::cell() const
 {
+    // Maximizada, los iconos crecen: las cuentas siguen con la celda de siempre.
+    if (m_maximized && m_baseCell.isValid())
+        return m_baseCell;
     QSize s(1, 1);
     for (const QToolButton* b : m_all)
         s = s.expandedTo(b->sizeHint());
+    m_baseCell = s;
     return s;
+}
+
+int ToolsPanel::colorsHeight() const
+{
+    return m_showColors ? kColorsGap + kSwatch : 0;
 }
 
 QSize ToolsPanel::sizeFor(int columns) const
@@ -116,15 +215,33 @@ QSize ToolsPanel::sizeFor(int columns) const
     columns = std::clamp(columns, 1, n);
     const int rows = (n + columns - 1) / columns;
     const QSize c = cell();
-    return QSize(2 * kMargin + columns * c.width() + (columns - 1) * kSpacing,
-                 2 * kMargin + rows * c.height() + (rows - 1) * kSpacing);
+    QSize s(2 * kMargin + columns * c.width() + (columns - 1) * kSpacing,
+            2 * kMargin + rows * c.height() + (rows - 1) * kSpacing + colorsHeight());
+    if (m_showColors)
+        s.setWidth(std::max(s.width(), kSwatch + 2 * kMargin));
+    return s;
+}
+
+int ToolsPanel::minColumns() const
+{
+    const int n = std::max<int>(1, int(m_buttons.size()));
+    const auto* panel = qobject_cast<const FloatingPanel*>(parentWidget());
+    if (!panel || !panel->parentWidget())
+        return 1;
+    const int chrome = panel->height() - panel->contentSize().height();
+    const int avail = panel->workArea().height() - chrome - colorsHeight() - 2 * kMargin;
+    // Sin colocar todavía (al abrir Kaint el área mide casi nada): sin límite.
+    if (!panel->parentWidget()->isVisible() || avail < 4 * cell().height())
+        return 1;
+    const int rows = std::clamp((avail + kSpacing) / (cell().height() + kSpacing), 1, n);
+    return std::clamp((n + rows - 1) / rows, 1, n);
 }
 
 int ToolsPanel::columnsFor(int width) const
 {
     const int n = std::max<int>(1, int(m_buttons.size()));
     const int c = cell().width() + kSpacing;
-    return std::clamp((width - 2 * kMargin + kSpacing) / c, 1, n);
+    return std::clamp((width - 2 * kMargin + kSpacing) / c, std::min(n, minColumns()), n);
 }
 
 QSize ToolsPanel::sizeHint() const
@@ -135,7 +252,8 @@ QSize ToolsPanel::sizeHint() const
 QSize ToolsPanel::minimumSizeHint() const
 {
     const QSize c = cell();
-    return QSize(2 * kMargin + c.width(), 2 * kMargin + c.height());
+    return QSize(std::max(2 * kMargin + c.width(), m_showColors ? kSwatch + 2 * kMargin : 0),
+                 2 * kMargin + c.height() + colorsHeight());
 }
 
 QSize ToolsPanel::fitSize(QSize proposed, Qt::Orientations changed) const
@@ -143,8 +261,8 @@ QSize ToolsPanel::fitSize(QSize proposed, Qt::Orientations changed) const
     const int n = std::max<int>(1, int(m_buttons.size()));
     if (changed == Qt::Vertical) {
         const int ch = cell().height() + kSpacing;
-        const int rows = std::clamp((proposed.height() - 2 * kMargin + kSpacing) / ch, 1, n);
-        return sizeFor((n + rows - 1) / rows);
+        const int rows = std::clamp((proposed.height() - colorsHeight() - 2 * kMargin + kSpacing) / ch, 1, n);
+        return sizeFor(std::max((n + rows - 1) / rows, minColumns()));
     }
     return sizeFor(columnsFor(proposed.width()));
 }
@@ -156,25 +274,251 @@ QSize ToolsPanel::sizeForLayout(const QVariant& state) const
     return ok && columns > 0 ? sizeFor(columns) : QSize();
 }
 
+ToolsPanel::MaxLayout ToolsPanel::maxLayout(int height) const
+{
+    // Al menos dos columnas (más si no caben todas a lo alto); las filas se reparten el alto y los
+    // iconos crecen con ellas (hasta casi el doble).
+    MaxLayout l;
+    const QSize base = cell();
+    const int n = std::max<int>(1, int(m_buttons.size()));
+    const int avail = std::max(base.height(), height - colorsHeight() - 2 * kMargin);
+    const int fitRows = std::max(1, (avail + kSpacing) / (base.height() + kSpacing));
+    l.columns = std::clamp(std::max(2, (n + fitRows - 1) / fitRows), 1, n);
+    l.rows = (n + l.columns - 1) / l.columns;
+    const int ch = std::max(base.height(), (avail - (l.rows - 1) * kSpacing) / l.rows);
+    const double scale = std::clamp(double(ch) / base.height(), 1.0, 1.8);
+    l.cell = QSize(int(std::lround(base.width() * scale)), ch);
+    l.icon = int(std::lround(m_iconSide * scale));
+    return l;
+}
+
+QSize ToolsPanel::maximizedSize(int height) const
+{
+    const MaxLayout l = maxLayout(height);
+    int w = 2 * kMargin + l.columns * l.cell.width() + (l.columns - 1) * kSpacing;
+    if (m_showColors)
+        w = std::max(w, kSwatch + 2 * kMargin);
+    return QSize(w, height);
+}
+
+void ToolsPanel::setMaximized(bool on)
+{
+    if (on == m_maximized)
+        return;
+    if (on)
+        cell();
+    m_maximized = on;
+    if (!on)
+        for (QToolButton* b : std::as_const(m_all))
+            b->setIconSize(QSize(m_iconSide, m_iconSide));
+    updateGeometry();
+    layoutButtons();
+}
+
 void ToolsPanel::layoutButtons()
 {
+    int cols = 1;
+    QSize c;
+    if (m_maximized) {
+        const MaxLayout l = maxLayout(height());
+        cols = l.columns;
+        c = l.cell;
+        for (QToolButton* b : std::as_const(m_all))
+            if (b->iconSize().width() != l.icon)
+                b->setIconSize(QSize(l.icon, l.icon));
+    } else {
+        cols = columns();
+        m_columns = cols;
+        c = cell();
+    }
+    // La rejilla centrada (con los colores debajo, la ventana puede ser más ancha que ella).
+    const int gridWidth = 2 * kMargin + cols * c.width() + (cols - 1) * kSpacing;
+    const int x0 = std::max(0, (width() - gridWidth) / 2);
+    m_layoutColumns = cols;
+    m_layoutCell = c;
+    m_layoutX = x0;
     // Como en Paint.NET, el último botón (Formas) ocupa lo que quede de su fila.
-    const int cols = columns();
-    m_columns = cols;
-    const QSize c = cell();
     for (int i = 0; i < m_buttons.size(); ++i) {
         const int row = i / cols;
         const int col = i % cols;
         const int span = i == m_buttons.size() - 1 ? cols - col : 1;
-        m_buttons[i]->setGeometry(kMargin + col * (c.width() + kSpacing), kMargin + row * (c.height() + kSpacing),
+        m_buttons[i]->setGeometry(x0 + kMargin + col * (c.width() + kSpacing), kMargin + row * (c.height() + kSpacing),
                                   span * c.width() + (span - 1) * kSpacing, c.height());
     }
+    if (m_swatches) {
+        m_swatches->setVisible(m_showColors);
+        if (m_showColors)
+            m_swatches->setGeometry((width() - kSwatch) / 2, height() - kMargin - kSwatch, kSwatch, kSwatch);
+    }
+    update();
 }
 
 void ToolsPanel::resizeEvent(QResizeEvent* e)
 {
     QWidget::resizeEvent(e);
     layoutButtons();
+}
+
+void ToolsPanel::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    const QColor highlight = palette().color(QPalette::Highlight);
+    // Con el candado abierto, un recuadro de puntos alrededor de las herramientas.
+    if (m_unlocked) {
+        p.setPen(QPen(highlight, 1, Qt::DashLine));
+        p.drawRect(QRectF(0.5, 0.5, width() - 1, height() - colorsHeight() - 1));
+    }
+    // Dónde quedará la herramienta que se arrastra.
+    if (m_dropIndex >= 0 && !m_buttons.isEmpty()) {
+        const bool end = m_dropIndex >= m_buttons.size();
+        const QRect g = m_buttons[end ? m_buttons.size() - 1 : m_dropIndex]->geometry();
+        p.fillRect(QRect(end ? g.right() - 1 : g.left() - 2, g.top(), 3, g.height()), highlight);
+    }
+}
+
+void ToolsPanel::contextMenuEvent(QContextMenuEvent* e)
+{
+    Customization* custom = Customization::instance();
+    auto* panel = qobject_cast<FloatingPanel*>(parentWidget());
+    QMenu menu(this);
+    QAction* order = menu.addAction(tr("Ordenar arrastrando"));
+    order->setCheckable(true);
+    order->setChecked(custom->toolsUnlocked());
+    order->setToolTip(tr("Abre el candado de la cabecera: arrastra una herramienta a otro sitio de la ventana."));
+    QAction* maximize = nullptr;
+    if (panel && panel->isMaximizable()) {
+        maximize = menu.addAction(tr("Maximizar"));
+        maximize->setCheckable(true);
+        maximize->setChecked(panel->isMaximized());
+    }
+    QAction* colors = menu.addAction(tr("Colores principal y secundario"));
+    colors->setCheckable(true);
+    colors->setChecked(custom->toolsColors());
+    menu.addSeparator();
+    QAction* customize = menu.addAction(tr("Personalizar la ventana Herramientas…"));
+    customize->setEnabled(bool(onCustomize));
+    QAction* chosen = menu.exec(e->globalPos());
+    if (!chosen)
+        return;
+    if (chosen == order) {
+        if (order->isChecked())
+            custom->setToolsDragOrder(true);
+        custom->setToolsUnlocked(order->isChecked());
+    } else if (chosen == maximize && panel) {
+        panel->setMaximized(maximize->isChecked());
+    } else if (chosen == colors) {
+        custom->setToolsColors(colors->isChecked());
+    } else if (chosen == customize && onCustomize) {
+        onCustomize();
+    }
+}
+
+bool ToolsPanel::eventFilter(QObject* watched, QEvent* e)
+{
+    auto* b = qobject_cast<QToolButton*>(watched);
+    if (!b || !m_unlocked)
+        return QWidget::eventFilter(watched, e);
+    switch (e->type()) {
+    case QEvent::MouseButtonPress: {
+        auto* me = static_cast<QMouseEvent*>(e);
+        if (me->button() == Qt::LeftButton) {
+            m_pressed = b;
+            m_pressPos = me->globalPosition().toPoint();
+        }
+        break;
+    }
+    case QEvent::MouseMove: {
+        auto* me = static_cast<QMouseEvent*>(e);
+        if (m_pressed == b && (me->buttons() & Qt::LeftButton)
+            && (me->globalPosition().toPoint() - m_pressPos).manhattanLength() >= QApplication::startDragDistance()) {
+            startDrag(b);
+            return true;
+        }
+        break;
+    }
+    case QEvent::MouseButtonRelease:
+        m_pressed = nullptr;
+        break;
+    default:
+        break;
+    }
+    return QWidget::eventFilter(watched, e);
+}
+
+void ToolsPanel::startDrag(QToolButton* button)
+{
+    m_pressed = nullptr;
+    button->setDown(false);
+    auto* mime = new QMimeData;
+    mime->setData(kToolMime, QByteArray::number(m_group->id(button)));
+    auto* drag = new QDrag(this);
+    drag->setMimeData(mime);
+    drag->setPixmap(button->grab());
+    drag->setHotSpot(button->rect().center());
+    drag->exec(Qt::MoveAction);
+    m_dropIndex = -1;
+    update();
+    refreshHover();
+}
+
+int ToolsPanel::dropIndexAt(const QPoint& pos) const
+{
+    const int n = int(m_buttons.size());
+    if (n == 0 || m_layoutColumns < 1 || !m_layoutCell.isValid())
+        return 0;
+    const int cols = m_layoutColumns;
+    const int row = std::clamp((pos.y() - kMargin) / (m_layoutCell.height() + kSpacing), 0, (n - 1) / cols);
+    const double colF = double(pos.x() - m_layoutX - kMargin) / (m_layoutCell.width() + kSpacing);
+    const int col = std::clamp(int(std::lround(colF)), 0, cols);
+    return std::clamp(row * cols + col, 0, n);
+}
+
+void ToolsPanel::dragEnterEvent(QDragEnterEvent* e)
+{
+    if (m_unlocked && e->source() == this && e->mimeData()->hasFormat(kToolMime))
+        e->acceptProposedAction();
+    else
+        e->ignore();
+}
+
+void ToolsPanel::dragMoveEvent(QDragMoveEvent* e)
+{
+    if (!m_unlocked || e->source() != this) {
+        e->ignore();
+        return;
+    }
+    const int at = dropIndexAt(e->position().toPoint());
+    if (at != m_dropIndex) {
+        m_dropIndex = at;
+        update();
+    }
+    e->acceptProposedAction();
+}
+
+void ToolsPanel::dragLeaveEvent(QDragLeaveEvent* e)
+{
+    QWidget::dragLeaveEvent(e);
+    m_dropIndex = -1;
+    update();
+}
+
+void ToolsPanel::dropEvent(QDropEvent* e)
+{
+    if (!m_unlocked || e->source() != this) {
+        e->ignore();
+        return;
+    }
+    const int id = e->mimeData()->data(kToolMime).toInt();
+    const int at = dropIndexAt(e->position().toPoint());
+    m_dropIndex = -1;
+    e->acceptProposedAction();
+    QList<int> defaults, visible;
+    for (Tool* t : m_manager->tools())
+        defaults << int(t->id());
+    for (QToolButton* b : std::as_const(m_buttons))
+        visible << m_group->id(b);
+    Customization::instance()->moveTool(defaults, visible, id, at < visible.size() ? visible[at] : -1);
+    update();
 }
 
 void ToolsPanel::onToolChanged(Tool* tool)

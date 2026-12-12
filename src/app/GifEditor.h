@@ -99,6 +99,13 @@ public:
 
     void setDocument(Document* doc);
     Document* document() const { return m_doc; }
+    // Para el teléfono (el modo móvil o una pantalla estrecha), como en Kaint.APK de JavaScript: la
+    // cabecera y la barra de la línea de tiempo solo con iconos, el reproductor más corto y la
+    // biblioteca (con el historial) y la animación del fotograma en una hoja que sube desde abajo,
+    // con sus botones en la cabecera. Antes el editor pedía unos 1200 px de ancho y en el teléfono
+    // se cortaba lo de la derecha (Efectos, la animación...).
+    void setCompact(bool on);
+    bool isCompact() const { return m_compact; }
     // Las imágenes abiertas en Kaint, para la biblioteca.
     void setOpenDocuments(const QList<Document*>& docs);
     void stop();
@@ -277,9 +284,15 @@ protected:
     void showEvent(QShowEvent* e) override;
     void hideEvent(QHideEvent* e) override;
     void changeEvent(QEvent* e) override;
+    void resizeEvent(QResizeEvent* e) override;
 
 private:
     void buildUi();
+    // La hoja de abajo del modo compacto con 'page' (la biblioteca o la animación); nullptr la cierra.
+    void showSheet(QWidget* page);
+    void fitTimelineBar();
+    void fitTimelineBarHeight();
+    void placeSheet();
     void rebuildMedia();
     void updateState();
     void updateTimeLabel();
@@ -348,6 +361,26 @@ private:
     class QSplitter* m_topSplit = nullptr;
     class QSplitter* m_verticalSplit = nullptr;
     QList<QWidget*> m_frameButtons;
+    // Modo compacto (setCompact).
+    bool m_compact = false;
+    QList<class QAbstractButton*> m_headButtons;
+    QList<QToolButton*> m_barTextButtons;
+    QList<QWidget*> m_compactHidden;
+    QWidget* m_headIcon = nullptr;
+    class QHBoxLayout* m_headLayout = nullptr;
+    class QPushButton* m_backButton = nullptr;
+    QToolButton* m_headMore = nullptr;
+    QList<QToolButton*> m_transportButtons;
+    class QToolBar* m_timelineBar = nullptr;
+    QScrollArea* m_timelineBarScroll = nullptr;
+    QToolButton* m_exportButton = nullptr;
+    QToolButton* m_mediaToggle = nullptr;
+    QToolButton* m_inspectorToggle = nullptr;
+    class QFrame* m_sheet = nullptr;
+    QLabel* m_sheetTitle = nullptr;
+    class QVBoxLayout* m_sheetLayout = nullptr;
+    QWidget* m_sheetPage = nullptr;
+    QPointer<class QVariantAnimation> m_sheetSlide;
 
     QTimer m_ticker;
     QElapsedTimer m_clock;

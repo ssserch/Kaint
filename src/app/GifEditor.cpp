@@ -1,4 +1,5 @@
 #include "app/GifEditor.h"
+#include "app/Animations.h"
 
 #include "app/GifExport.h"
 #include "app/GifMotion.h"
@@ -48,6 +49,7 @@
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QScroller>
 #include <QKeyEvent>
 #include <QSettings>
 #include <QSlider>
@@ -59,6 +61,7 @@
 #include <QToolButton>
 #include <QUndoStack>
 #include <QVBoxLayout>
+#include <QVariantAnimation>
 
 #include <algorithm>
 #include <cmath>
@@ -2706,8 +2709,40 @@ void GifEditor::buildUi()
     connect(&m_sizeTimer, &QTimer::timeout, this, &GifEditor::estimateSize);
     auto* icon = new QLabel(this);
     icon->setPixmap(Icons::theme({"video-x-generic", "image-gif", "media-playback-start"}).pixmap(20, 20));
+    m_headIcon = icon;
+    // El nombre no obliga a la cabecera a ser tan ancha como él (en el teléfono se corta).
+    m_title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_title->setMinimumWidth(40);
+    // Modo compacto: la biblioteca y la animación, en la hoja de abajo (botones solo con su icono).
+    auto sheetToggle = [this](std::initializer_list<const char*> icons, const QString& tip) {
+        auto* b = new QToolButton(this);
+        b->setIcon(Icons::theme(icons));
+        b->setIconSize(QSize(20, 20));
+        b->setMinimumSize(34, 30);
+        b->setToolTip(tip);
+        b->setAutoRaise(true);
+        b->setCheckable(true);
+        b->hide();
+        return b;
+    };
+    m_mediaToggle = sheetToggle({"folder-pictures", "image-x-generic"}, tr("Medios e historial"));
+    connect(m_mediaToggle, &QToolButton::clicked, this, [this](bool on) { showSheet(on ? m_leftTabs : nullptr); });
+    m_inspectorToggle = sheetToggle({}, tr("Animación del fotograma elegido (puntos clave, escala, posición...)"));
+    {
+        QPixmap pm(QSize(20, 20) * devicePixelRatioF());
+        pm.setDevicePixelRatio(devicePixelRatioF());
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        paintDiamond(p, QPointF(10, 10), 7, true, true, palette());
+        p.end();
+        m_inspectorToggle->setIcon(QIcon(pm));
+    }
+    connect(m_inspectorToggle, &QToolButton::clicked, this, [this](bool on) { showSheet(on ? m_rightStack : nullptr); });
+    head->addWidget(m_mediaToggle);
     head->addWidget(icon);
     head->addWidget(m_title, 1);
+    head->addWidget(m_inspectorToggle);
     head->addWidget(m_sizeMeter);
     head->addSpacing(6);
     // El lienzo de la animación: más grande o más pequeño (lo nuevo, transparente en todos los
@@ -2722,6 +2757,42 @@ void GifEditor::buildUi()
     head->addWidget(back);
     head->addWidget(exportButton);
     root->addWidget(headBox);
+    m_headButtons = {canvasSize, classic, back};
+    for (QAbstractButton* b : std::as_const(m_headButtons))
+        b->setProperty("fullText", b->text());
+    m_exportButton = exportButton;
+    m_headLayout = head;
+    m_backButton = back;
+    // En el teléfono, Lienzo y Clásico van en este menú (como en Kaint.APK de JavaScript, la cabecera
+    // solo lleva volver, el nombre, la animación y exportar).
+    m_headMore = new QToolButton(this);
+    {
+        QPixmap pm(QSize(20, 20) * devicePixelRatioF());
+        pm.setDevicePixelRatio(devicePixelRatioF());
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(palette().color(QPalette::ButtonText));
+        for (int i = 0; i < 3; ++i)
+            p.drawEllipse(QPointF(10, 4.5 + i * 5.5), 1.9, 1.9);
+        p.end();
+        m_headMore->setIcon(QIcon(pm));
+    }
+    m_headMore->setIconSize(QSize(20, 20));
+    m_headMore->setMinimumSize(32, 30);
+    m_headMore->setAutoRaise(true);
+    m_headMore->setPopupMode(QToolButton::InstantPopup);
+    m_headMore->setToolTip(tr("Más"));
+    m_headMore->setObjectName(QStringLiteral("gifHeadMore"));
+    {
+        auto* more = new QMenu(m_headMore);
+        more->addAction(canvasSize->icon(), canvasSize->property("fullText").toString(), this, &GifEditor::canvasSizeRequested);
+        more->addAction(classic->icon(), classic->property("fullText").toString(), this, &GifEditor::classicRequested);
+        m_headMore->setMenu(more);
+    }
+    m_headMore->hide();
+    head->addWidget(m_headMore);
 
     // Los paneles se agrandan o achican con las asas entre ellos (se recuerda cómo se dejan).
     auto* vertical = new QSplitter(Qt::Vertical, this);
@@ -2817,17 +2888,20 @@ void GifEditor::buildUi()
     m_timeLabel->setFont(mono);
     transport->addWidget(m_timeLabel);
     transport->addStretch(1);
-    transport->addWidget(button({"media-skip-backward"}, tr("Primer fotograma (Inicio)"), [this] { seek(0); }));
+    QToolButton* first = button({"media-skip-backward"}, tr("Primer fotograma (Inicio)"), [this] { seek(0); });
+    transport->addWidget(first);
     transport->addWidget(button({"media-seek-backward"}, tr("Fotograma anterior (←)"), [this] { step(-1); }));
     m_play = button({"media-playback-start"}, tr("Reproducir o pausar (Espacio)"), [this] { togglePlay(); }, 32);
     transport->addWidget(m_play);
-    transport->addWidget(button({"media-playback-stop"}, tr("Detener"), [this] { stop(); seek(0); }));
+    QToolButton* stopButton = button({"media-playback-stop"}, tr("Detener"), [this] { stop(); seek(0); });
+    transport->addWidget(stopButton);
     transport->addWidget(button({"media-seek-forward"}, tr("Fotograma siguiente (→)"), [this] { step(1); }));
-    transport->addWidget(button({"media-skip-forward"}, tr("Último fotograma (Fin)"), [this] {
+    QToolButton* last = button({"media-skip-forward"}, tr("Último fotograma (Fin)"), [this] {
         const QList<int> frames = framesOfTrack(activeTrack());
         if (!frames.isEmpty())
             seek(frameStart(frames.last()));
-    }));
+    });
+    transport->addWidget(last);
     transport->addStretch(1);
     m_loop = new QCheckBox(tr("Repetir"), player);
     m_loop->setChecked(true);
@@ -2839,6 +2913,13 @@ void GifEditor::buildUi()
     m_speed->setToolTip(tr("Velocidad de la vista previa (no cambia el GIF)"));
     transport->addWidget(m_loop);
     transport->addWidget(m_speed);
+    // En el teléfono no caben: el primer y el último fotograma y la velocidad de la vista previa.
+    m_compactHidden = {first, last, stopButton, m_speed};
+    for (QToolButton* b : transportBox->findChildren<QToolButton*>())
+        m_transportButtons << b;
+    for (QToolButton* b : player->findChildren<QToolButton*>())
+        if (!m_transportButtons.contains(b))
+            m_transportButtons << b;
     playerLayout->addWidget(m_preview, 1);
     playerLayout->addWidget(transportBox);
 
@@ -2897,6 +2978,8 @@ void GifEditor::buildUi()
         connect(b, &QToolButton::clicked, this, fn);
         if (frame)
             m_frameButtons << b;
+        if (!text.isEmpty())
+            m_barTextButtons << b;
         return b;
     };
     auto separator = [bar] { bar->addSeparator(); };
@@ -3004,9 +3087,26 @@ void GifEditor::buildUi()
     m_zoom->setFixedWidth(160);
     m_zoom->setToolTip(tr("Zum de la línea de tiempo (también con Ctrl y la rueda)"));
     bar->addWidget(m_zoom);
-    timelineLayout->addWidget(bar);
+    // La barra va en una tira que, si no cabe, se desliza a lo largo (en el teléfono, con el dedo, como
+    // en Kaint.APK de JavaScript). El menú «»» de QToolBar no servía: dejaba en blanco los botones
+    // que no cabían (Efectos, Audio...).
+    m_timelineBar = bar;
+    m_timelineBarScroll = new QScrollArea(timelineBox);
+    m_timelineBarScroll->setObjectName(QStringLiteral("gifTimelineBarScroll"));
+    m_timelineBarScroll->setFrameShape(QFrame::NoFrame);
+    m_timelineBarScroll->setWidgetResizable(true);
+    m_timelineBarScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_timelineBarScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_timelineBarScroll->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_timelineBarScroll->setStyleSheet(QStringLiteral("QScrollArea#gifTimelineBarScroll, QScrollArea#gifTimelineBarScroll > QWidget > QWidget"
+                                                      " { background: transparent; }"));
+    m_timelineBarScroll->setWidget(bar);
+    timelineLayout->addWidget(m_timelineBarScroll);
+    fitTimelineBar();
 
     m_timelineScroll = new QScrollArea(timelineBox);
+    // Los clips se arrastran: sin el desplazamiento con el dedo de las demás listas (SmallScreen).
+    m_timelineScroll->setProperty("kaintNoKinetic", true);
     m_timelineScroll->setWidgetResizable(false);
     m_timelineScroll->setFrameShape(QFrame::NoFrame);
     m_timelineScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -3040,8 +3140,187 @@ void GifEditor::buildUi()
     connect(vertical, &QSplitter::splitterMoved, this,
             [vertical] { QSettings().setValue(QStringLiteral("gifEditor/timelineSplit"), vertical->saveState()); });
 
+    // La hoja del modo compacto: sube desde abajo y tapa la línea de tiempo (como en Kaint.APK de
+    // JavaScript); arriba, su nombre y la X.
+    m_sheet = new QFrame(this);
+    m_sheet->setObjectName(QStringLiteral("GifSheet"));
+    m_sheet->setProperty("gifPanel", true);
+    m_sheet->setFrameShape(QFrame::StyledPanel);
+    m_sheet->setAutoFillBackground(true);
+    m_sheetLayout = new QVBoxLayout(m_sheet);
+    m_sheetLayout->setContentsMargins(8, 4, 8, 8);
+    m_sheetLayout->setSpacing(4);
+    auto* sheetHead = new QHBoxLayout;
+    m_sheetTitle = new QLabel(m_sheet);
+    QFont sheetFont = m_sheetTitle->font();
+    sheetFont.setBold(true);
+    m_sheetTitle->setFont(sheetFont);
+    auto* sheetClose = new QToolButton(m_sheet);
+    sheetClose->setIcon(Icons::theme({"window-close", "dialog-close"}));
+    sheetClose->setIconSize(QSize(20, 20));
+    sheetClose->setMinimumSize(36, 32);
+    sheetClose->setAutoRaise(true);
+    sheetClose->setToolTip(tr("Cerrar"));
+    connect(sheetClose, &QToolButton::clicked, this, [this] { showSheet(nullptr); });
+    sheetHead->addWidget(m_sheetTitle, 1);
+    sheetHead->addWidget(sheetClose);
+    m_sheetLayout->addLayout(sheetHead);
+    m_sheet->hide();
+
     setFocusPolicy(Qt::StrongFocus);
     updateState();
+}
+
+void GifEditor::fitTimelineBar()
+{
+    // Tan ancha como todos sus botones (lo que no quepa se desliza) y tan alta como ellos.
+    m_timelineBar->setMinimumWidth(0);
+    if (QLayout* l = m_timelineBar->layout())
+        l->invalidate();
+    m_timelineBar->setMinimumWidth(m_timelineBar->sizeHint().width());
+    // Su barra de desplazamiento debajo si no cabe (en el teléfono, además, se arrastra con el dedo).
+    m_timelineBarScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    fitTimelineBarHeight();
+}
+
+void GifEditor::fitTimelineBarHeight()
+{
+    const bool overflow = m_timelineBarScroll->width() < m_timelineBar->minimumWidth();
+    m_timelineBarScroll->setFixedHeight(m_timelineBar->sizeHint().height()
+                                        + (overflow ? m_timelineBarScroll->horizontalScrollBar()->sizeHint().height() : 0));
+}
+
+void GifEditor::setCompact(bool on)
+{
+    if (on == m_compact || !m_topSplit)
+        return;
+    m_compact = on;
+    showSheet(nullptr);
+    if (auto* root = qobject_cast<QBoxLayout*>(layout()))
+        root->setContentsMargins(on ? 4 : 8, on ? 2 : 4, on ? 4 : 8, on ? 4 : 8);
+    for (QAbstractButton* b : std::as_const(m_headButtons))
+        b->setText(on ? QString() : b->property("fullText").toString());
+    m_exportButton->setToolButtonStyle(on ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
+    for (QToolButton* b : std::as_const(m_barTextButtons))
+        b->setToolButtonStyle(on ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
+    fitTimelineBar();
+    // Con el dedo, la tira de botones se desliza arrastrándola.
+    if (on)
+        QScroller::grabGesture(m_timelineBarScroll->viewport(), QScroller::LeftMouseButtonGesture);
+    else
+        QScroller::ungrabGesture(m_timelineBarScroll->viewport());
+    for (QWidget* w : std::as_const(m_compactHidden))
+        w->setVisible(!on);
+    m_headIcon->setVisible(!on);
+    m_sizeMeter->setVisible(!on);
+    // Cabecera: volver a la izquierda (como en las apps del móvil); Lienzo y Clásico, en «⋮».
+    m_headButtons.value(0)->setVisible(!on);
+    m_headButtons.value(1)->setVisible(!on);
+    m_headMore->setVisible(on);
+    m_headLayout->removeWidget(m_backButton);
+    if (on)
+        m_headLayout->insertWidget(0, m_backButton);
+    else
+        m_headLayout->insertWidget(m_headLayout->indexOf(m_exportButton), m_backButton);
+    m_backButton->setIcon(on ? Icons::theme({"go-previous", "draw-arrow-back", "arrow-left"})
+                             : Icons::theme({"draw-brush", "applications-graphics"}));
+    // El reproductor, más pequeño.
+    for (QToolButton* b : std::as_const(m_transportButtons)) {
+        const bool play = b == m_play;
+        b->setIconSize(on ? QSize(play ? 26 : 20, play ? 26 : 20) : QSize(play ? 32 : 24, play ? 32 : 24));
+    }
+    m_mediaToggle->setVisible(on);
+    m_inspectorToggle->setVisible(on);
+    m_loop->setText(on ? QString() : tr("Repetir"));
+    m_loop->setToolTip(on ? tr("Repetir") : QString());
+    QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    mono.setPointSizeF(on ? font().pointSizeF() * 0.8 : std::max(mono.pointSizeF(), font().pointSizeF()));
+    m_timeLabel->setFont(mono);
+    if (on) {
+        // La biblioteca y la animación salen del reproductor y esperan en la hoja (escondidas).
+        for (QWidget* page : {static_cast<QWidget*>(m_leftTabs), static_cast<QWidget*>(m_rightStack)}) {
+            page->hide();
+            page->setParent(m_sheet);
+            m_sheetLayout->addWidget(page, 1);
+            page->hide();
+        }
+    } else {
+        // De vuelta a los lados del reproductor, como se dejaron.
+        m_topSplit->insertWidget(0, m_leftTabs);
+        m_topSplit->addWidget(m_rightStack);
+        m_leftTabs->show();
+        m_rightStack->show();
+        m_topSplit->restoreState(QSettings().value(QStringLiteral("gifEditor/panels")).toByteArray());
+    }
+    updateTimeLabel();
+    updateGeometry();
+}
+
+void GifEditor::showSheet(QWidget* page)
+{
+    if (!m_sheet)
+        return;
+    if (!m_compact)
+        page = nullptr;
+    m_mediaToggle->setChecked(page && page == m_leftTabs);
+    m_inspectorToggle->setChecked(page && page == m_rightStack);
+    if (m_sheetSlide)
+        m_sheetSlide->stop();
+    if (!page) {
+        if (m_sheet->isHidden())
+            return;
+        // Baja y se esconde.
+        const int from = m_sheet->y();
+        m_sheetSlide = Animations::run(m_sheet, 0, 1, 160, QEasingCurve::InCubic, [this, from](qreal t) {
+            m_sheet->move(0, int(from + (height() - from) * t));
+        }, [this] {
+            m_sheet->hide();
+            if (m_sheetPage)
+                m_sheetPage->hide();
+            m_sheetPage = nullptr;
+        });
+        if (!m_sheetSlide) {
+            m_sheet->hide();
+            if (m_sheetPage)
+                m_sheetPage->hide();
+            m_sheetPage = nullptr;
+        }
+        return;
+    }
+    if (m_sheetPage && m_sheetPage != page)
+        m_sheetPage->hide();
+    m_sheetPage = page;
+    page->show();
+    m_sheetTitle->setText(page == m_leftTabs ? tr("Medios e historial") : tr("Animación"));
+    const bool wasHidden = m_sheet->isHidden();
+    placeSheet();
+    m_sheet->show();
+    m_sheet->raise();
+    if (wasHidden) {
+        const int target = m_sheet->y();
+        m_sheet->move(0, height());
+        m_sheetSlide = Animations::run(m_sheet, 0, 1, 200, QEasingCurve::OutCubic, [this, target](qreal t) {
+            m_sheet->move(0, int(height() + (target - height()) * t));
+        });
+        if (!m_sheetSlide)
+            m_sheet->move(0, target);
+    }
+}
+
+void GifEditor::placeSheet()
+{
+    // Del 40 % de la altura hacia abajo (con lo justo para que quepa lo de dentro).
+    const int h = std::clamp(int(height() * 0.6), std::min(height(), 220), height());
+    m_sheet->setGeometry(0, height() - h, width(), h);
+}
+
+void GifEditor::resizeEvent(QResizeEvent* e)
+{
+    QWidget::resizeEvent(e);
+    if (m_timelineBarScroll)
+        fitTimelineBarHeight();
+    if (m_sheet && m_sheet->isVisible() && !(m_sheetSlide && m_sheetSlide->state() == QAbstractAnimation::Running))
+        placeSheet();
 }
 
 void GifEditor::setCheckerBrightness(int brightness)
@@ -3908,7 +4187,7 @@ void GifEditor::updateTimeLabel()
 {
     const int index = shownFrame();
     QString text = QStringLiteral("%1 / %2").arg(timeText(m_time), timeText(timelineEnd()));
-    if (index >= 0)
+    if (index >= 0 && !m_compact)
         text += QStringLiteral("   ") + tr("Fotograma %1 de %2").arg(index + 1).arg(frameCount());
     m_timeLabel->setText(text);
 }

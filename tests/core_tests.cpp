@@ -405,6 +405,19 @@ static void testBmpDepths()
             CHECK(left.red() > 150 && left.blue() < 100 && right.blue() > 150 && right.red() < 100);
         }
     }
+    // 32 bits conserva la transparencia (como el BMP de 32 bits de Paint.NET).
+    {
+        QImage clear = img.copy();
+        clear.setPixel(0, 0, qRgba(0, 0, 0, 0));
+        ImageIO::SaveOptions options;
+        options.bitDepth = 32;
+        std::unique_ptr<Document> doc(Document::createFromImage(clear, QStringLiteral("Fondo")));
+        const QString path = dir.filePath(QStringLiteral("alpha32.bmp"));
+        QString error;
+        CHECK(ImageIO::save(doc.get(), path, options, &error));
+        const QImage back = ImageIO::readImage(path, &error);
+        CHECK(!back.isNull() && qAlpha(back.pixel(0, 0)) == 0 && qAlpha(back.pixel(5, 5)) == 255);
+    }
 }
 
 // GIF animado sin fondo (editor de GIF): lo transparente sigue transparente en cada fotograma, lo

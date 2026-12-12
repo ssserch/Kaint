@@ -46,6 +46,65 @@ Customization::Customization()
         m_toolOrder << v.toInt();
     for (const QVariant& v : s.value(QStringLiteral("hiddenTools")).toList())
         m_hiddenTools.insert(v.toInt());
+    m_toolsDragOrder = s.value(QStringLiteral("toolsDragOrder"), false).toBool();
+    m_toolsUnlocked = s.value(QStringLiteral("toolsUnlocked"), false).toBool();
+    m_toolsMaximize = s.value(QStringLiteral("toolsMaximize"), false).toBool();
+    m_layersMaximize = s.value(QStringLiteral("layersMaximize"), false).toBool();
+    m_toolsColors = s.value(QStringLiteral("toolsColors"), false).toBool();
+}
+
+void Customization::savePanelOption(const char* key, bool on)
+{
+    QSettings s;
+    s.beginGroup(QStringLiteral("customize"));
+    s.setValue(QLatin1String(key), on);
+    emit panelOptionsChanged();
+}
+
+void Customization::setToolsDragOrder(bool on)
+{
+    if (m_toolsDragOrder == on)
+        return;
+    m_toolsDragOrder = on;
+    // Sin la opción, el candado vuelve a quedar cerrado.
+    if (!on && m_toolsUnlocked) {
+        m_toolsUnlocked = false;
+        QSettings s;
+        s.setValue(QStringLiteral("customize/toolsUnlocked"), false);
+    }
+    savePanelOption("toolsDragOrder", on);
+}
+
+void Customization::setToolsUnlocked(bool on)
+{
+    if (m_toolsUnlocked == on)
+        return;
+    m_toolsUnlocked = on;
+    savePanelOption("toolsUnlocked", on);
+}
+
+void Customization::setToolsMaximize(bool on)
+{
+    if (m_toolsMaximize == on)
+        return;
+    m_toolsMaximize = on;
+    savePanelOption("toolsMaximize", on);
+}
+
+void Customization::setLayersMaximize(bool on)
+{
+    if (m_layersMaximize == on)
+        return;
+    m_layersMaximize = on;
+    savePanelOption("layersMaximize", on);
+}
+
+void Customization::setToolsColors(bool on)
+{
+    if (m_toolsColors == on)
+        return;
+    m_toolsColors = on;
+    savePanelOption("toolsColors", on);
 }
 
 QString Customization::submenuKey(const QString& displayName)
@@ -171,6 +230,23 @@ void Customization::setToolOrder(const QList<int>& order)
     m_toolOrder = order;
     saveTools();
     emit toolsChanged();
+}
+
+void Customization::moveTool(const QList<int>& defaults, const QList<int>& visible, int id, int before)
+{
+    if (!visible.contains(id) || id == before)
+        return;
+    QList<int> shown = visible;
+    shown.removeOne(id);
+    const int at = before < 0 ? -1 : int(shown.indexOf(before));
+    shown.insert(at < 0 ? shown.size() : at, id);
+    // Las que se ven toman, por orden, los sitios que ya ocupaban entre todas.
+    QList<int> order = toolOrder(defaults);
+    int next = 0;
+    for (int& slot : order)
+        if (visible.contains(slot))
+            slot = shown.value(next++, slot);
+    setToolOrder(order);
 }
 
 void Customization::setToolHidden(int id, bool hidden)

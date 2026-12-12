@@ -16,6 +16,7 @@ DO_RUN=0
 DO_TEST=0
 DO_DEB=0
 DO_PKG=0
+DO_GENTOO=0
 DO_FLATPAK=0
 DO_APPIMAGE=0
 DO_TAR=0
@@ -30,6 +31,8 @@ DO_ARM64=0
 APPIMAGE_COMPAT=1
 DO_WINDOWS=0
 DO_APK=""
+# Kaint.APK: js (con Kaint.HTML, el de siempre) o cpp (Kaint de escritorio con Qt para Android, beta).
+MOBILE_ENGINE=""
 ASSUME_YES=0
 KAINTHTML=""
 OPEND2D=""
@@ -83,6 +86,7 @@ if [[ "$OS_NAME" == linux && -f /etc/os-release ]]; then
     OS_LABEL="Linux ($(. /etc/os-release && echo "${PRETTY_NAME:-$NAME}"))"
 fi
 is_musl() { ldd --version 2>&1 | grep -qi musl; }
+is_gentoo() { [[ -f /etc/gentoo-release ]] && command -v emerge >/dev/null 2>&1 && command -v ebuild >/dev/null 2>&1; }
 container_tool() { command -v podman 2>/dev/null || command -v docker 2>/dev/null || true; }
 
 # --- Menú (sin opciones) ----------------------------------------------------
@@ -101,7 +105,7 @@ EOF
 
 # Formatos: etiqueta, opciones de build.sh y si este sistema los crea bien (1) o no (0).
 menu_formats() {
-    local linux=0 deb=0 pkg=0 flatpak=0 x64=0 arm=0 freebsd=0 macos=0 avx2=0 musl=0 ctr=0 win=0 winarm=0 apk=0
+    local linux=0 deb=0 pkg=0 gentoo=0 flatpak=0 x64=0 arm=0 freebsd=0 macos=0 avx2=0 musl=0 ctr=0 win=0 winarm=0 apk=0
     [[ "$OS_NAME" == windows ]] && win=1
     [[ "$OS_NAME" == windows && "${PROCESSOR_ARCHITECTURE:-}" == ARM64 ]] && winarm=1
     [[ "$OS_NAME" == linux ]] && linux=1
@@ -112,6 +116,8 @@ menu_formats() {
     [[ -n "$(container_tool)" ]] && ctr=1
     (( linux )) && command -v dpkg-deb >/dev/null 2>&1 && deb=1
     (( linux )) && command -v makepkg >/dev/null 2>&1 && pkg=1
+    # El de Gentoo: en Gentoo o, en otro Linux, en un contenedor de Gentoo.
+    (( linux )) && { is_gentoo || (( ctr )); } && gentoo=1
     (( linux )) && { command -v flatpak-builder >/dev/null 2>&1 || command -v flatpak >/dev/null 2>&1; } && flatpak=1
     (( x64 )) && grep -qw avx2 /proc/cpuinfo 2>/dev/null && avx2=1
     (( linux )) && { is_musl || (( ctr )); } && musl=1
@@ -122,6 +128,7 @@ menu_formats() {
         "Instalar en este equipo (~/.local)|--install|$(( linux || freebsd || macos ))"
         "Paquete .deb (Debian/Ubuntu)|--deb|$deb"
         "Paquete de Arch (.pkg.tar.zst)|--pkg|$pkg"
+        "Paquete de Gentoo (.gpkg.tar)|--gentoo|$gentoo"
         "Flatpak|--flatpak|$flatpak"
         "AppImage $HOST_ARCH|--appimage|$(( linux && (x64 || arm) ))"
         "AppImage x86_64 AVX2|--appimage --avx2|$(( linux && avx2 ))"
@@ -141,6 +148,26 @@ menu_formats() {
         "Versión móvil (Android, .apk)|--apk|$apk"
         "Versión móvil para Google Play (.aab)|--aab|$apk"
     )
+}
+
+# Kaint.APK en JavaScript (Kaint.HTML) o en C++ (Kaint de escritorio, beta): deja js o cpp en
+# MOBILE_ENGINE.
+ask_mobile_engine() {
+    echo
+    echo "¿Cómo compilar Kaint.APK?"
+    echo "(1) JavaScript (el de siempre: depende de Kaint.HTML)"
+    echo "(2) C++ (el nuevo: Kaint de escritorio para Android) ${c_yellow}(beta)${c_reset}"
+    echo
+    local engine tries=0
+    while :; do
+        read -r -p "> " engine || exit 0
+        case "$engine" in
+            1) MOBILE_ENGINE=js; return ;;
+            2) MOBILE_ENGINE=cpp; return ;;
+        esac
+        (( ++tries >= 5 )) && exit 0
+        echo "Elige 1 o 2."
+    done
 }
 
 run_menu() {
@@ -190,8 +217,13 @@ run_menu() {
         echo "${c_red}Elige un número del 0 al ${#FORMATS[@]}.${c_reset}"
     done
     IFS='|' read -r label flags ok <<< "${FORMATS[choice-1]}"
+    # Kaint.APK: primero, con qué se hace.
+    if [[ "$flags" == --apk || "$flags" == --aab ]]; then
+        ask_mobile_engine
+        flags+=" --$MOBILE_ENGINE"
+    fi
     # La versión móvil y la web no se compilan: no tienen variante de depuración.
-    [[ "$flags" == --apk || "$flags" == --aab || "$flags" == --web ]] && debug=()
+    [[ "$flags" == --apk* || "$flags" == --aab* || "$flags" == --web ]] && debug=()
     if (( ! ok )); then
         echo "${c_yellow}«$label» no se crea bien en $OS_LABEL: puede fallar o salir incompleto.${c_reset}"
         read -r -p "¿Seguir de todos modos? [s/N] " answer
@@ -221,6 +253,10 @@ Uso: $0 [opciones]
   -r, --run            ejecuta Kaint al terminar
       --deb            crea el paquete .deb en build-deb/ (necesita dpkg)
       --pkg            crea el paquete de Arch en build-pkg/ (necesita makepkg)
+      --gentoo         crea el paquete binario de Gentoo (.gpkg.tar) en build-gentoo/ con el ebuild de
+                       packaging/gentoo y el código de esta carpeta (emerge instala lo que falte; con
+                       --install, también Kaint). Fuera de Gentoo, en un contenedor de Gentoo (podman o
+                       docker) con los paquetes binarios oficiales de Gentoo
       --flatpak        crea e instala el Flatpak con el código de esta carpeta (necesita flatpak-builder)
       --appimage       crea el AppImage en build-appimage/ (descarga linuxdeploy). Con una glibc más nueva
                        que la 2.35, se compila en un contenedor de Ubuntu 22.04 (con podman o docker,
@@ -240,6 +276,10 @@ Uso: $0 [opciones]
       --web            crea el .zip de la versión web (Kaint.HTML) en build-web/
       --apk            crea la versión móvil (Android) en build-apk/Kaint-VERSIÓN.apk
       --aab            crea el App Bundle para Google Play en build-aab/Kaint-VERSIÓN.aab
+      --js             (con --apk o --aab) a partir de Kaint.HTML, en JavaScript (el de siempre)
+      --cpp            (con --apk o --aab) a partir de Kaint de escritorio, en C++ con Qt para Android
+                       (beta): Kaint-VERSIÓN-cpp.apk o .aab. Sin --js ni --cpp, en una terminal se
+                       pregunta (sin terminal: --js)
       --kainthtml RUTA (con --apk o --aab) otra carpeta de KaintHTML (por defecto, la de aquí)
       --keystore RUTA  (con --apk o --aab) la llave (.jks o .keystore) con la que firmar
       --alias NOMBRE   (con --apk o --aab) el usuario (alias) de esa llave
@@ -270,6 +310,7 @@ while [[ $# -gt 0 ]]; do
         -r|--run)     DO_RUN=1 ;;
         --deb)        DO_DEB=1; BUILD_TYPE=Release; BUILD_DIR=build-deb; PREFIX=/usr ;;
         --pkg)        DO_PKG=1 ;;
+        --gentoo)     DO_GENTOO=1 ;;
         --flatpak)    DO_FLATPAK=1 ;;
         --appimage)   DO_APPIMAGE=1; BUILD_TYPE=Release; BUILD_DIR=build-appimage; PREFIX=/usr ;;
         --tar)        DO_TAR=1; BUILD_TYPE=Release; BUILD_DIR=build-tar; PREFIX=/usr ;;
@@ -284,6 +325,8 @@ while [[ $# -gt 0 ]]; do
         --web)        DO_WEB=1 ;;
         --apk)        DO_APK=apk ;;
         --aab)        DO_APK=aab ;;
+        --js)         MOBILE_ENGINE=js ;;
+        --cpp)        MOBILE_ENGINE=cpp ;;
         -y|--yes)     ASSUME_YES=1 ;;
         --kainthtml)  KAINTHTML="${2:?falta la carpeta de --kainthtml}"; shift ;;
         --opend2d)    OPEND2D="${2:?falta la versión de --opend2d (latest, main, una etiqueta, local u off)}"; shift ;;
@@ -427,8 +470,49 @@ sha_check() {
     fi
 }
 
-build_mobile() {
-    local kind=$DO_APK out="$PWD/build-$DO_APK"
+# La llave con la que se firma: la de Google Play (App Bundle, o la que se dé) o una propia de este
+# equipo (APK). Deja KEYSTORE, KEY_ALIAS, STORE_PASSWORD y KEY_PASSWORD.
+prepare_android_key() {
+    STEP="preparar la llave"
+    STORE_PASSWORD=${KAINT_STORE_PASSWORD:-}
+    KEY_PASSWORD=${KAINT_KEY_PASSWORD:-}
+    if [[ $kind == aab || -n $KEYSTORE ]]; then
+        [[ -n $KEYSTORE ]] || KEYSTORE=$(ask "Ubicación de la llave (.jks o .keystore): ")
+        KEYSTORE=$(expand_path "$KEYSTORE")
+        [[ -f $KEYSTORE ]] || die "no existe la llave «$KEYSTORE»"
+        [[ -n $KEY_ALIAS ]] || KEY_ALIAS=$(ask "Usuario (alias) de la llave: ")
+        [[ -n $KEY_ALIAS ]] || die "falta el usuario (alias) de la llave"
+        [[ -n $STORE_PASSWORD ]] || STORE_PASSWORD=$(ask_secret "Contraseña de la llave: ")
+        [[ -n $KEY_PASSWORD ]] || KEY_PASSWORD=$(ask_secret "Contraseña del usuario (Intro: la misma): ")
+        KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}
+    else
+        # Para instalar encima una versión nueva hay que firmarla con la misma llave: se conserva.
+        KEYSTORE="$ANDROID_KEY_DIR/kaint-apk.jks"
+        KEY_ALIAS=kaint
+        STORE_PASSWORD=kaint-apk
+        KEY_PASSWORD=kaint-apk
+    fi
+}
+
+# La llave propia del APK se crea la primera vez; cualquier llave se comprueba antes de compilar.
+check_android_key() {
+    STEP="comprobar la llave"
+    if [[ $KEYSTORE == "$ANDROID_KEY_DIR/kaint-apk.jks" && ! -f $KEYSTORE ]]; then
+        echo "Creando la llave de este equipo para firmar el APK ($KEYSTORE)"
+        mkdir -p "$ANDROID_KEY_DIR"
+        "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias "$KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -dname "CN=Kaint, O=Kaint" >/dev/null
+    fi
+    KAINT_CHECK_PASSWORD=$STORE_PASSWORD "$JAVA_HOME/bin/keytool" -list -keystore "$KEYSTORE" -alias "$KEY_ALIAS" \
+        -storepass:env KAINT_CHECK_PASSWORD >/dev/null 2>&1 \
+        || die "no se pudo abrir la llave «$KEYSTORE» con ese usuario (alias) y contraseña"
+}
+
+# El SDK de Android (en $ANDROID_HOME o ~/Android/Sdk): sus herramientas se descargan si faltan y se
+# instalan la plataforma, las build-tools y lo que se pida además (el NDK). Deja la carpeta en SDK_DIR.
+setup_android_sdk() {
+    STEP="preparar el SDK de Android"
+    local cmdline_os cmdline_sha1
     case "$OS_NAME" in
         linux) cmdline_os=linux; cmdline_sha1=e025545c62a8e64c7559119566a569fb1dec5f60 ;;
         macos)
@@ -441,55 +525,6 @@ build_mobile() {
     esac
     local cmdline_url="https://dl.google.com/android/repository/commandlinetools-${cmdline_os}-${ANDROID_CMDLINE_BUILD}_latest.zip"
 
-    echo "${c_bold}Kaint.APK${c_reset}: la versión web de Kaint como aplicación de Android ($( [[ $kind == apk ]] && echo "APK" || echo "App Bundle para Google Play" ))."
-
-    # La carpeta de KaintHTML (la de este repositorio, salvo que se pida otra).
-    STEP="buscar KaintHTML"
-    if [[ -z $KAINTHTML ]]; then
-        local default="$PWD/KaintHTML" reply=""
-        if [[ -t 0 ]] && (( ! ASSUME_YES )); then
-            reply=$(ask "Carpeta de KaintHTML (Intro: $default): ")
-        fi
-        KAINTHTML=${reply:-$default}
-    fi
-    KAINTHTML=$(expand_path "$KAINTHTML")
-    [[ -f $KAINTHTML/index.html && -f $KAINTHTML/js/main.js ]] \
-        || die "«$KAINTHTML» no es la carpeta de KaintHTML (falta index.html o js/main.js)"
-
-    # La llave: la de Google Play (App Bundle, o la que se dé) o una propia de este equipo (APK).
-    STEP="preparar la llave"
-    local store_password=${KAINT_STORE_PASSWORD:-} key_password=${KAINT_KEY_PASSWORD:-}
-    if [[ $kind == aab || -n $KEYSTORE ]]; then
-        [[ -n $KEYSTORE ]] || KEYSTORE=$(ask "Ubicación de la llave (.jks o .keystore): ")
-        KEYSTORE=$(expand_path "$KEYSTORE")
-        [[ -f $KEYSTORE ]] || die "no existe la llave «$KEYSTORE»"
-        [[ -n $KEY_ALIAS ]] || KEY_ALIAS=$(ask "Usuario (alias) de la llave: ")
-        [[ -n $KEY_ALIAS ]] || die "falta el usuario (alias) de la llave"
-        [[ -n $store_password ]] || store_password=$(ask_secret "Contraseña de la llave: ")
-        [[ -n $key_password ]] || key_password=$(ask_secret "Contraseña del usuario (Intro: la misma): ")
-        key_password=${key_password:-$store_password}
-    else
-        # Para instalar encima una versión nueva hay que firmarla con la misma llave: se conserva.
-        KEYSTORE="$ANDROID_KEY_DIR/kaint-apk.jks"
-        KEY_ALIAS=kaint
-        store_password=kaint-apk
-        key_password=kaint-apk
-    fi
-
-    # Java, unzip y curl.
-    STEP="buscar Java"
-    local java_home
-    java_home=$(find_java) || die "hace falta un JDK del 17 al 25 (mejor el 21).
-  Arch Linux:     sudo pacman -S jdk21-openjdk
-  Debian/Ubuntu:  sudo apt install openjdk-21-jdk   (u openjdk-17-jdk)
-  macOS:          brew install openjdk@21"
-    export JAVA_HOME=$java_home
-    echo "Java:   $JAVA_HOME ($(java_major "$JAVA_HOME/bin/java"))"
-    command -v unzip >/dev/null || die "hace falta unzip"
-    command -v curl >/dev/null || die "hace falta curl"
-
-    # SDK de Android.
-    STEP="preparar el SDK de Android"
     local sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
     if [[ -z $sdk ]]; then
         [[ "$OS_NAME" == macos ]] && sdk="$HOME/Library/Android/sdk" || sdk="$HOME/Android/Sdk"
@@ -514,7 +549,7 @@ build_mobile() {
         rm -rf "$tmp"
     fi
     local missing=() pkg
-    for pkg in "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS"; do
+    for pkg in "$ANDROID_PLATFORM" "$ANDROID_BUILD_TOOLS" "$@"; do
         [[ -d "$sdk/${pkg//;//}" ]] || missing+=("$pkg")
     done
     if (( ${#missing[@]} )); then
@@ -525,6 +560,44 @@ build_mobile() {
         fi
         "$sdkmanager" --sdk_root="$sdk" "${missing[@]}"
     fi
+
+    SDK_DIR=$sdk
+}
+
+build_mobile() {
+    local kind=$DO_APK out="$PWD/build-$DO_APK"
+
+    echo "${c_bold}Kaint.APK${c_reset}: la versión web de Kaint como aplicación de Android ($( [[ $kind == apk ]] && echo "APK" || echo "App Bundle para Google Play" ))."
+
+    # La carpeta de KaintHTML (la de este repositorio, salvo que se pida otra).
+    STEP="buscar KaintHTML"
+    if [[ -z $KAINTHTML ]]; then
+        local default="$PWD/KaintHTML" reply=""
+        if [[ -t 0 ]] && (( ! ASSUME_YES )); then
+            reply=$(ask "Carpeta de KaintHTML (Intro: $default): ")
+        fi
+        KAINTHTML=${reply:-$default}
+    fi
+    KAINTHTML=$(expand_path "$KAINTHTML")
+    [[ -f $KAINTHTML/index.html && -f $KAINTHTML/js/main.js ]] \
+        || die "«$KAINTHTML» no es la carpeta de KaintHTML (falta index.html o js/main.js)"
+
+    prepare_android_key
+
+    # Java, unzip y curl.
+    STEP="buscar Java"
+    local java_home
+    java_home=$(find_java) || die "hace falta un JDK del 17 al 25 (mejor el 21).
+  Arch Linux:     sudo pacman -S jdk21-openjdk
+  Debian/Ubuntu:  sudo apt install openjdk-21-jdk   (u openjdk-17-jdk)
+  macOS:          brew install openjdk@21"
+    export JAVA_HOME=$java_home
+    echo "Java:   $JAVA_HOME ($(java_major "$JAVA_HOME/bin/java"))"
+    command -v unzip >/dev/null || die "hace falta unzip"
+    command -v curl >/dev/null || die "hace falta curl"
+
+    setup_android_sdk
+    local sdk=$SDK_DIR
 
     # Gradle.
     STEP="preparar Gradle"
@@ -567,24 +640,14 @@ build_mobile() {
     compgen -G "$work/app/src/main/res/mipmap-*/ic_launcher.png" >/dev/null || die "falta el icono (assets/kaint-256.png de KaintHTML)"
     echo "sdk.dir=$sdk" >"$work/local.properties"
 
-    # La llave propia del APK se crea la primera vez; cualquier llave se comprueba antes de compilar.
-    STEP="comprobar la llave"
-    if [[ $KEYSTORE == "$ANDROID_KEY_DIR/kaint-apk.jks" && ! -f $KEYSTORE ]]; then
-        echo "Creando la llave de este equipo para firmar el APK ($KEYSTORE)"
-        mkdir -p "$ANDROID_KEY_DIR"
-        "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEYSTORE" -alias "$KEY_ALIAS" -keyalg RSA -keysize 4096 -validity 10000 \
-            -storepass "$store_password" -keypass "$key_password" -dname "CN=Kaint, O=Kaint" >/dev/null
-    fi
-    KAINT_CHECK_PASSWORD=$store_password "$JAVA_HOME/bin/keytool" -list -keystore "$KEYSTORE" -alias "$KEY_ALIAS" \
-        -storepass:env KAINT_CHECK_PASSWORD >/dev/null 2>&1 \
-        || die "no se pudo abrir la llave «$KEYSTORE» con ese usuario (alias) y contraseña"
+    check_android_key
 
     # Compilar (las contraseñas van por variables de entorno, no en la línea de órdenes).
     STEP="compilar la versión móvil con Gradle"
     local task=assembleRelease
     [[ $kind == aab ]] && task=bundleRelease
     echo "${c_bold}Compilando ($task)...${c_reset}"
-    KAINT_STORE_FILE=$KEYSTORE KAINT_STORE_PASSWORD=$store_password KAINT_KEY_ALIAS=$KEY_ALIAS KAINT_KEY_PASSWORD=$key_password \
+    KAINT_STORE_FILE=$KEYSTORE KAINT_STORE_PASSWORD=$STORE_PASSWORD KAINT_KEY_ALIAS=$KEY_ALIAS KAINT_KEY_PASSWORD=$KEY_PASSWORD \
         ANDROID_HOME=$sdk "$gradle" -p "$work" --no-daemon --console=plain \
         -PkaintVersionName="$VERSION" -PkaintVersionCode="$code" "$task"
 
@@ -614,17 +677,152 @@ $(printf '%s\n' "$missing_files" | head -n 20)"
     fi
 }
 
+# --- Kaint.APK en C++ (beta) -------------------------------------------------------------
+# Kaint de escritorio como aplicación de Android, con Qt para Android: el Qt de Android y el de este
+# equipo (sus herramientas: moc, rcc, lrelease...) de la misma versión, descargados con aqtinstall;
+# el NDK con el que se compiló ese Qt; CMake y Ninja de este sistema. Sin complementos de Paint.NET.
+QT_ANDROID_VERSION="${KAINT_QT_ANDROID_VERSION:-6.10.3}"
+
+# El NDK con el que se compiló el Qt de Android (por la versión de su clang).
+ndk_for_qt() {
+    local clang
+    clang=$(grep -a -o -m1 'Clang [0-9][0-9]*\.' "$1" 2>/dev/null | head -n1 | tr -dc 0-9)
+    case $clang in
+        17) echo 26.1.10909125 ;;
+        18) echo 27.2.12479018 ;;
+        19) echo 28.2.13676358 ;;
+        20|21) echo 29.0.14206865 ;;
+        *) echo 27.2.12479018 ;;
+    esac
+}
+
+build_mobile_cpp() {
+    local kind=$DO_APK out="$PWD/build-$DO_APK"
+    echo "${c_bold}Kaint.APK en C++${c_reset} ${c_yellow}(beta)${c_reset}: Kaint de escritorio como aplicación de Android ($( [[ $kind == apk ]] && echo "APK" || echo "App Bundle para Google Play" ))."
+    [[ "$OS_NAME" == linux || "$OS_NAME" == macos ]] || die "Kaint.APK en C++ se crea en Linux, macOS o Windows (build.bat --$kind --cpp)"
+
+    prepare_android_key
+
+    STEP="buscar las herramientas"
+    local java_home
+    java_home=$(find_java) || die "hace falta un JDK del 17 al 25 (mejor el 21).
+  Arch Linux:     sudo pacman -S jdk21-openjdk
+  Debian/Ubuntu:  sudo apt install openjdk-21-jdk   (u openjdk-17-jdk)
+  macOS:          brew install openjdk@21"
+    export JAVA_HOME=$java_home
+    echo "Java:   $JAVA_HOME ($(java_major "$JAVA_HOME/bin/java"))"
+    local tool
+    for tool in cmake ninja python3 curl unzip; do
+        command -v "$tool" >/dev/null || die "hace falta $tool"
+    done
+
+    # aqtinstall (el instalador de Qt, de PyPI), en su propio entorno de Python.
+    STEP="preparar aqtinstall"
+    local aqt="$ANDROID_CACHE/aqt-venv/bin/aqt"
+    if [[ ! -x $aqt ]]; then
+        confirm "¿Instalar aqtinstall (descarga Qt) en $ANDROID_CACHE/aqt-venv?" || die "sin aqtinstall no se puede descargar Qt para Android"
+        mkdir -p "$ANDROID_CACHE"
+        python3 -m venv "$ANDROID_CACHE/aqt-venv" || die "hace falta python3 con venv (python3-venv en Debian/Ubuntu)"
+        "$ANDROID_CACHE/aqt-venv/bin/pip" install -q aqtinstall || die "no se pudo instalar aqtinstall"
+    fi
+
+    # Qt para Android y el de este equipo, de la misma versión.
+    STEP="descargar Qt $QT_ANDROID_VERSION"
+    local qtroot="$ANDROID_CACHE/qt" v=$QT_ANDROID_VERSION host_os host_arch host_dir
+    case "$OS_NAME" in
+        linux)
+            if [[ "$HOST_ARCH" == aarch64 ]]; then
+                host_os=linux_arm64; host_arch=linux_gcc_arm64; host_dir=gcc_arm64
+            else
+                host_os=linux; host_arch=linux_gcc_64; host_dir=gcc_64
+            fi ;;
+        macos) host_os=mac; host_arch=clang_64; host_dir=macos ;;
+    esac
+    local qt_android="$qtroot/$v/android_arm64_v8a" qt_host="$qtroot/$v/$host_dir"
+    if [[ ! -f $qt_android/bin/qt-cmake ]]; then
+        confirm "¿Descargar Qt $v para Android (arm64, unos 600 MB)?" || die "sin Qt para Android no se puede compilar"
+        "$aqt" install-qt all_os android "$v" android_arm64_v8a -m qtimageformats --outputdir "$qtroot" \
+            || die "no se pudo descargar Qt $v para Android"
+    fi
+    if [[ ! -f $qt_host/lib/cmake/Qt6/Qt6Config.cmake ]]; then
+        confirm "¿Descargar Qt $v de $OS_LABEL (sus herramientas, unos 500 MB)?" || die "sin el Qt de este equipo no se puede compilar"
+        "$aqt" install-qt "$host_os" desktop "$v" "$host_arch" --outputdir "$qtroot" || die "no se pudo descargar Qt $v de $OS_LABEL"
+    fi
+    chmod +x "$qt_android/bin/"* 2>/dev/null || true
+
+    # El SDK de Android, con el NDK de ese Qt.
+    local core ndk_version
+    core=$(ls "$qt_android"/lib/libQt6Core_*.so 2>/dev/null | head -n1)
+    [[ -n $core ]] || die "el Qt de Android de $qt_android está incompleto (falta libQt6Core)"
+    ndk_version=$(ndk_for_qt "$core")
+    setup_android_sdk "ndk;$ndk_version"
+    local ndk="$SDK_DIR/ndk/$ndk_version"
+    echo "NDK:    $ndk"
+    check_android_key
+
+    # Configurar y compilar (el paquete se firma con las variables de entorno de Qt: las contraseñas
+    # no van en la línea de órdenes).
+    STEP="configurar Kaint para Android"
+    local major minor patch code build="$out/cpp-build" target=apk sign=-DQT_ANDROID_SIGN_APK=ON
+    [[ $kind == aab ]] && target=aab sign=-DQT_ANDROID_SIGN_AAB=ON
+    IFS=. read -r major minor patch <<<"$VERSION"
+    code=$(( ${major:-0} * 10000 + ${minor:-0} * 100 + ${patch//[^0-9]/} + 0 ))
+    mkdir -p "$out"
+    "$qt_android/bin/qt-cmake" -S "$PWD" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DQT_HOST_PATH="$qt_host" -DANDROID_SDK_ROOT="$SDK_DIR" -DANDROID_NDK_ROOT="$ndk" -DQT_ANDROID_ABIS=arm64-v8a \
+        -DKAINT_ANDROID_VERSION_CODE="$code" -DBUILD_TESTING=OFF -DKAINT_P2P=ON -DKAINT_PDN_BRIDGE=OFF -DKAINT_PDN5_HOST=OFF \
+        -DKAINT_OPEND2D=OFF -DKAINT_MODERN_CODECS=OFF -DKAINT_PDF=OFF -DKAINT_UPDATE_CHECK=OFF -DKAINT_INSTALL_WEB=OFF "$sign" \
+        || die "no se pudo configurar Kaint para Android"
+    STEP="compilar Kaint para Android"
+    echo "${c_bold}Compilando ($target)...${c_reset}"
+    QT_ANDROID_KEYSTORE_PATH=$KEYSTORE QT_ANDROID_KEYSTORE_ALIAS=$KEY_ALIAS QT_ANDROID_KEYSTORE_STORE_PASS=$STORE_PASSWORD \
+        QT_ANDROID_KEYSTORE_KEY_PASS=$KEY_PASSWORD ANDROID_HOME=$SDK_DIR \
+        cmake --build "$build" --target "$target" ${JOBS:+-j "$JOBS"} || die "no se pudo compilar Kaint para Android"
+
+    STEP="comprobar el resultado"
+    local result final
+    if [[ $kind == aab ]]; then
+        result=$(find "$build" -path '*outputs/bundle/release/*.aab' -newer "$build/CMakeCache.txt" 2>/dev/null | head -n1)
+        final="$out/Kaint-$VERSION-cpp.aab"
+    else
+        result=$(find "$build" -path '*outputs/apk/release/*-signed.apk' -newer "$build/CMakeCache.txt" 2>/dev/null | head -n1)
+        final="$out/Kaint-$VERSION-cpp.apk"
+    fi
+    [[ -n $result && -f $result ]] || die "terminó de compilar, pero no está el $kind firmado en $build"
+    cp "$result" "$final"
+    STEP=""
+    echo
+    report "Versión móvil en C++ (beta)" "$final"
+    if [[ $kind == apk ]]; then
+        echo "  Para instalarla con el teléfono conectado (depuración USB): adb install -r \"$final\""
+        echo "  Se instala encima de Kaint.APK de JavaScript (es la misma aplicación, firmada con la misma llave)."
+    else
+        echo "  Súbelo a Google Play Console (Versiones > Crear una versión)."
+    fi
+}
+
 if [[ -n "$DO_APK" ]]; then
+    if [[ -z $MOBILE_ENGINE ]]; then
+        if [[ -t 0 ]] && (( ! ASSUME_YES )); then
+            ask_mobile_engine
+        else
+            MOBILE_ENGINE=js
+        fi
+    fi
     # En Windows (Git Bash o MSYS2), lo hace build.bat, sin WSL.
     if [[ "$OS_NAME" == windows ]]; then
-        bat_args=(--"$DO_APK")
+        bat_args=(--"$DO_APK" --"$MOBILE_ENGINE")
         (( ASSUME_YES )) && bat_args+=(--yes)
         [[ -n $KAINTHTML ]] && bat_args+=(--kainthtml "$(cygpath -w "$KAINTHTML" 2>/dev/null || echo "$KAINTHTML")")
         [[ -n $KEYSTORE ]] && bat_args+=(--keystore "$(cygpath -w "$KEYSTORE" 2>/dev/null || echo "$KEYSTORE")")
         [[ -n $KEY_ALIAS ]] && bat_args+=(--alias "$KEY_ALIAS")
         exec cmd //c build.bat "${bat_args[@]}"
     fi
-    build_mobile
+    if [[ $MOBILE_ENGINE == cpp ]]; then
+        build_mobile_cpp
+    else
+        build_mobile
+    fi
     exit 0
 fi
 
@@ -787,6 +985,155 @@ if [[ -z "${KAINT_IN_CONTAINER:-}" ]] && { { (( DO_MUSL )) && ! is_musl; } || { 
     "$tool" run --rm --platform "$platform" -v "$PWD:/src" -w /src -e KAINT_IN_CONTAINER=1 \
         -e KAINT_BUILD_SUFFIX="$build_suffix" \
         -e KAINT_TAR_SUFFIX="$( (( DO_MUSL )) && echo -musl )" "$image" sh -c "$setup && ./build.sh ${inner[*]}"
+    exit 0
+fi
+
+# --- Paquete de Gentoo -------------------------------------------------------------
+# El ebuild de packaging/gentoo con el código de esta carpeta. En build-gentoo/: un overlay con el
+# ebuild de esta versión, el código en un .tar.gz (con el nombre del de GitHub, así no se descarga
+# nada) y su Manifest; emerge instala lo que falte y ebuild crea el paquete binario (.gpkg.tar).
+# No toca repos.conf: el overlay se le pasa a Portage en PORTAGE_REPOSITORIES. Fuera de Gentoo, lo
+# mismo dentro de un contenedor de Gentoo (podman o docker) con los paquetes binarios oficiales de
+# Gentoo (getbinpkg): así no se compila Qt. El .gpkg.tar se instala en sistemas Gentoo con un perfil
+# parecido (23.0, de escritorio); su utilidad principal es comprobar que el ebuild sigue funcionando.
+GENTOO_IMAGE=docker.io/gentoo/stage3:desktop
+
+# El código de esta carpeta en un .tar.gz, sin lo que ignora git ni lo compilado.
+gentoo_tarball() {
+    local out=$1 line excludes=(--exclude-vcs --exclude=./build --exclude='./build-*' --exclude=./.claude)
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ -z "${line// /}" || "$line" == \#* || "$line" == \!* ]] && continue
+        line=${line#/}
+        excludes+=("--exclude=./${line%/}")
+    done < .gitignore
+    mkdir -p "$(dirname "$out")"
+    tar --anchored "${excludes[@]}" --transform "s,^\./,Kaint-$VERSION/," -czf "$out.part" -C "$PWD" .
+    mv "$out.part" "$out"
+}
+
+if (( DO_GENTOO )); then
+    GENTOO_DIR="$PWD/build-gentoo"
+    tarball="$GENTOO_DIR/distfiles/kaint-$VERSION.tar.gz"
+    if ! is_gentoo; then
+        [[ -z "${KAINT_IN_CONTAINER:-}" ]] || die "este contenedor no es de Gentoo."
+        [[ "$OS_NAME" == linux ]] || die "el paquete de Gentoo se crea en Gentoo o, en otro Linux, en un contenedor de Gentoo."
+        tool=$(container_tool)
+        [[ -n "$tool" ]] || die "fuera de Gentoo, --gentoo necesita podman o docker (compila en un contenedor de Gentoo)."
+        platform=linux/amd64
+        [[ "$HOST_ARCH" == aarch64 ]] && platform=linux/arm64
+        # El código se empaqueta aquí (con el .gitignore de esta carpeta); dentro solo se compila.
+        STEP="empaquetar el código"
+        gentoo_tarball "$tarball"
+        # El árbol de Portage, el código de las dependencias y sus paquetes binarios (los oficiales,
+        # en binhost/, y los que no había y se compilaron, en binpkgs/) se guardan entre una vez y otra.
+        cache="$PWD/build-gentoo-cache"
+        mkdir -p "$cache/repos" "$cache/distfiles" "$cache/binhost" "$cache/binpkgs"
+        inner=(--gentoo -y)
+        (( DO_TEST )) && inner+=(--test)
+        [[ -n "$JOBS" ]] && inner+=(--jobs "$JOBS")
+        setup="set -e
+# El árbol de Portage: se descarga la primera vez y se pone al día si tiene más de un día.
+stamp=/var/db/repos/gentoo/metadata/timestamp.chk
+if [ ! -f \$stamp ] || [ -n \"\$(find \$stamp -mtime +0)\" ]; then emerge-webrsync --quiet; fi
+# Las llaves con las que se comprueban los paquetes binarios oficiales.
+getuto >/dev/null
+# Sin «pdf» (el perfil de escritorio lo activa): pide QtWebEngine, que con estas USE no está en
+# binario y se compilaría entero (unas horas y 11 GB).
+mkdir -p /etc/portage/package.use
+echo 'media-gfx/kaint -pdf' > /etc/portage/package.use/kaint
+# Una fuente: el contenedor no trae ninguna y, sin ellas, Qt mide los textos casi sin ancho (las
+# pruebas de la interfaz lo notan).
+emerge --quiet --oneshot --noreplace media-fonts/dejavu
+./build.sh ${inner[*]}"
+        echo "${c_bold}Creando el paquete de Gentoo en un contenedor ($GENTOO_IMAGE, $platform, $tool)...${c_reset}"
+        echo "La primera vez descarga el árbol de Portage y los paquetes binarios de Qt (en build-gentoo-cache/): tarda un rato."
+        STEP="crear el paquete de Gentoo en el contenedor"
+        # (Sin los espacios de nombres de Portage, que un contenedor no deja crear, y descargando como
+        # root: las carpetas de la caché son de quien compila.)
+        "$tool" run --rm --platform "$platform" -v "$PWD:/src" -v "$cache/repos:/var/db/repos" \
+            -v "$cache/distfiles:/var/cache/distfiles" -v "$cache/binhost:/var/cache/binhost" \
+            -v "$cache/binpkgs:/var/cache/binpkgs" -w /src \
+            -e KAINT_IN_CONTAINER=1 -e KAINT_GENTOO_TARBALL=1 \
+            -e FEATURES="getbinpkg buildpkg -userfetch -ipc-sandbox -network-sandbox -pid-sandbox" "$GENTOO_IMAGE" bash -c "$setup"
+        STEP=""
+        built=$(ls -t "$GENTOO_DIR"/kaint-*.gpkg.tar "$GENTOO_DIR"/kaint-*.tbz2 2>/dev/null | head -n1 || true)
+        [[ -n "$built" ]] || die "no se creó el paquete de Gentoo."
+        report "Paquete de Gentoo" "$built"
+        echo "  En Gentoo: cópialo a /var/cache/binpkgs/media-gfx/kaint/, ejecuta «emaint binhost --fix» y"
+        echo "  «emerge --usepkgonly --oneshot =media-gfx/kaint-$VERSION»"
+        exit 0
+    fi
+
+    SUDO=()
+    (( EUID == 0 )) || SUDO=(sudo)
+    if [[ -z "${KAINT_GENTOO_TARBALL:-}" || ! -f "$tarball" ]]; then
+        STEP="empaquetar el código"
+        gentoo_tarball "$tarball"
+    fi
+    # El overlay: solo el ebuild de esta versión (el de 9999 sirve de plantilla si aún no tiene el
+    # suyo); con otros, el Manifest querría descargar su código.
+    STEP="preparar el overlay"
+    overlay="$GENTOO_DIR/overlay"
+    rm -rf "$overlay"
+    mkdir -p "$overlay"
+    cp -r packaging/gentoo/. "$overlay/"
+    pkgdir="$overlay/media-gfx/kaint"
+    template="$pkgdir/kaint-$VERSION.ebuild"
+    [[ -f "$template" ]] || template="$pkgdir/kaint-9999.ebuild"
+    cp "$template" "$GENTOO_DIR/kaint.ebuild"
+    rm -f "$pkgdir"/*.ebuild "$pkgdir/Manifest"
+    ebuild_file="$pkgdir/kaint-$VERSION.ebuild"
+    mv "$GENTOO_DIR/kaint.ebuild" "$ebuild_file"
+    # Es el código de esta carpeta: estable aquí (~amd64 lo enmascararía sin tocar la configuración
+    # del sistema, y ACCEPT_KEYWORDS valdría para todas las dependencias).
+    sed -i '/KEYWORDS=/s/~//g' "$ebuild_file"
+    repos="$(portageq repos_config /)
+[kaint]
+location = $overlay
+masters = gentoo
+"
+    makeopts=${MAKEOPTS:-}
+    [[ -n "$JOBS" ]] && makeopts="-j$JOBS"
+    [[ -n "$makeopts" ]] || makeopts="-j$(nproc)"
+    features=${FEATURES:-}
+    (( DO_TEST )) && features+=" test"
+    # Lo de Kaint (su código, el paquete y el directorio de trabajo), en build-gentoo/.
+    benv=("PORTAGE_REPOSITORIES=$repos" "DISTDIR=$GENTOO_DIR/distfiles" "PKGDIR=$GENTOO_DIR/packages"
+          "MAKEOPTS=$makeopts" "FEATURES=$features")
+    # (Con las pruebas, la salida de las que fallen.)
+    (( DO_TEST )) && benv+=("USE=${USE:-} test" "CTEST_OUTPUT_ON_FAILURE=1")
+    "${SUDO[@]}" env "${benv[@]}" ebuild "$ebuild_file" manifest >/dev/null
+
+    echo "${c_bold}Instalando lo que necesita Kaint (emerge)...${c_reset}"
+    STEP="instalar las dependencias (emerge)"
+    ask=(--ask)
+    (( ASSUME_YES )) && ask=()
+    "${SUDO[@]}" env "PORTAGE_REPOSITORIES=$repos" "FEATURES=${FEATURES:-}" emerge "${ask[@]}" --oneshot --noreplace \
+        --onlydeps --quiet-build "=media-gfx/kaint-$VERSION::kaint"
+
+    echo "${c_bold}Creando el paquete de Gentoo (ebuild)...${c_reset}"
+    STEP="crear el paquete de Gentoo (ebuild)"
+    "${SUDO[@]}" env "${benv[@]}" ebuild "$ebuild_file" clean package
+    if (( DO_INSTALL )); then
+        STEP="instalar Kaint (ebuild merge)"
+        "${SUDO[@]}" env "${benv[@]}" ebuild "$ebuild_file" merge
+    fi
+    "${SUDO[@]}" env "${benv[@]}" ebuild "$ebuild_file" clean >/dev/null 2>&1 || true
+    STEP=""
+    built=$(find "$GENTOO_DIR/packages" -name "kaint-$VERSION*" \( -name '*.gpkg.tar' -o -name '*.tbz2' \) -printf '%T@ %p\n' \
+            2>/dev/null | sort -n | tail -n1 | cut -d' ' -f2-)
+    [[ -n "$built" ]] || die "no se encontró el paquete en $GENTOO_DIR/packages."
+    cp "$built" "$GENTOO_DIR/"
+    # Con sudo, lo de build-gentoo/ vuelve a ser de quien compila.
+    (( ${#SUDO[@]} )) && "${SUDO[@]}" chown -R "$(id -u):$(id -g)" "$GENTOO_DIR"
+    # (En el contenedor, el informe lo da quien lo lanzó.)
+    [[ -n "${KAINT_IN_CONTAINER:-}" ]] && exit 0
+    report "Paquete de Gentoo" "$GENTOO_DIR/$(basename "$built")"
+    if (( DO_INSTALL )); then
+        echo "  Kaint ya está instalado (media-gfx/kaint-$VERSION)."
+    else
+        echo "  Instálalo con: sudo env PKGDIR=\"$GENTOO_DIR/packages\" emerge --usepkgonly --oneshot =media-gfx/kaint-$VERSION"
+    fi
     exit 0
 fi
 

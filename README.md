@@ -42,16 +42,54 @@ as a native application. It is made for KDE Plasma on Wayland, and the same code
 Linux desktops, Windows 10 and 11, macOS and FreeBSD, on x86-64 and ARM64. Its web version runs in any
 browser and, as Kaint.APK, on Android phones and tablets.
 
-<table align="center">
+<p align="center"><img src="img/other/netscreenshot.png" alt="Kaint with the Paint.NET 5 style" width="90%"></p>
+
+<p align="center">
+  <a href="#the-windows"><b>The windows</b></a> ·
+  <a href="#make-it-yours"><b>Make it yours</b></a> ·
+  <a href="#features"><b>Features</b></a> ·
+  <a href="#gif-editor"><b>GIF Editor</b></a> ·
+  <a href="#web-version"><b>Web and Android</b></a> ·
+  <a href="#opening-and-saving"><b>Formats</b></a> ·
+  <a href="#-install"><b>Install</b></a>
+</p>
+
+## ✨ At a glance
+
+<table>
   <tr>
-    <td align="center" width="110"><a href="#the-windows"><img src="data/ui-icons/menu_window_colors_icon.png" alt="" width="32"><br><sub><b>The windows</b></sub></a></td>
-    <td align="center" width="110"><a href="#make-it-yours"><img src="data/ui-icons/menu_utilities_settings_icon.png" alt="" width="32"><br><sub><b>Make it yours</b></sub></a></td>
-    <td align="center" width="110"><a href="#features"><img src="img/kaint-32.png" alt="" width="32"><br><sub><b>Features</b></sub></a></td>
-    <td align="center" width="110"><a href="#gif-editor"><img src="data/ui-icons/menu_window_layers_icon.png" alt="" width="32"><br><sub><b>GIF Editor</b></sub></a></td>
-    <td align="center" width="110"><a href="#web-version"><img src="data/ui-icons/menu_help_pdn_website_icon.png" alt="" width="32"><br><sub><b>Web version</b></sub></a></td>
-    <td align="center" width="110"><a href="#opening-and-saving"><img src="data/ui-icons/menu_file_open_icon.png" alt="" width="32"><br><sub><b>Opening and saving</b></sub></a></td>
-    <td align="center" width="110"><a href="#-install"><img src="data/ui-icons/menu_file_save_icon.png" alt="" width="32"><br><sub><b>Install</b></sub></a></td>
-    <td align="center" width="110"><a href="#license"><img src="data/ui-icons/menu_help_about_icon.png" alt="" width="32"><br><sub><b>License</b></sub></a></td>
+    <td width="33%" valign="top" align="center">
+      <img src="img/windows/tools.png" alt="" height="120"><br>
+      <b>🖌️ Paint.NET, everywhere</b><br>
+      <sub>Its tools, windows, shortcuts, adjustments and effects, and its <b>plugins</b> too.</sub>
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="img/other/gifeditor.png" alt="" height="120"><br>
+      <b>🎞️ GIF editor</b><br>
+      <sub>A timeline with frames, keyframes and audio, exported to GIF, APNG, WebP or MP4.</sub>
+    </td>
+    <td width="33%" valign="top" align="center">
+      <img src="img/other/collaboration.png" alt="" height="120"><br>
+      <b>🤝 Draw together</b><br>
+      <sub>Collaborative sessions over the internet or your network, with phones and browsers.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" align="center">
+      <img src="img/themes/windows7.png" alt="" height="120"><br>
+      <b>🎨 Your look</b><br>
+      <sub>Windows 7, 8, XP and 98, Linux desktops, your own theme, icons and cursors.</sub>
+    </td>
+    <td valign="top" align="center">
+      <img src="img/other/3d-model.png" alt="" height="120"><br>
+      <b>🧊 3D layers</b><br>
+      <sub>Open a 3D model as a layer and turn, light and paint around it.</sub>
+    </td>
+    <td valign="top" align="center">
+      <img src="img/other/apk-welcome.png" alt="" height="120"><br>
+      <b>📱 Web, Android and touch</b><br>
+      <sub>Kaint.HTML in the browser, Kaint.APK on phones, and touch screens on the desktop.</sub>
+    </td>
   </tr>
 </table>
 
@@ -120,8 +158,20 @@ top right corner).
   <img src="img/themes/gnome-dark.png" alt="GNOME dark theme" width="32%">
 </div>
 
-Kaint looks the way you want. Almost everything about its appearance can be changed from
-**Settings → User interface**, and every change shows at once:
+Almost everything about Kaint's appearance can be changed in **Settings**, and every change shows
+at once:
+
+| | |
+|---|---|
+| 🎨 **Themes** | Light, dark, Paint.NET Blue, Windows 8, 7, XP and 98, Ubuntu, GNOME, Mint, elementary, CachyOS, KDE or your own (even with a video background) |
+| 🪟 **Style and title bar** | Kaint's style or Paint.NET 5's, and title bar buttons from Windows 11 to 98, macOS or GNOME |
+| 🖱️ **Cursors, icons and fonts** | Paint.NET's pixel-art cursors, icon packs (and an editor for them), the interface font |
+| 🧰 **Menus and tools** | Move or hide effects, reorder the tools by dragging them, maximize the Tools and Layers windows |
+| 📱 **Mobile mode and touch** | The phone layout on narrow windows, and pinch to zoom and turn on touch screens |
+| 🖼️ **Canvas** | Background colors, checkerboard, shadow and Paint.NET 5 rulers |
+
+<details>
+<summary><b>Everything you can change</b></summary>
 
 - **Themes**: light and dark (or follow the system), Paint.NET's Blue, **Windows 8** and **Windows 8
   Dark** (the wide flat frame in the window color, with the colors of Windows 8, sky blue by default),
@@ -160,7 +210,19 @@ Kaint looks the way you want. Almost everything about its appearance can be chan
   always), and **snapping** to the edges and to each other.
 - **Menus and tools**: move any effect, plugin ones too, to Adjustments, Effects or another
   submenu (say, a plugin's blur into **Effects → Blurs**), hide the ones you never use, and choose
-  which tools the Tools window shows and in what order (**Settings → Customization**).
+  which tools the Tools window shows and in what order (**Settings → Customization**). Optional, all
+  off by default: reorder the tools by **dragging them in their window** (a padlock in its title
+  locks the order), a **maximize button** for the Tools and Layers windows (the full height of the
+  workspace, with bigger tool icons), and the **primary and secondary colors** below the tools (click
+  one to choose it with RGB, HSV or hex).
+- **Mobile mode** (off by default; **Settings → User interface**, always or only when the window is
+  narrow): the phone layout of Kaint.HTML. File goes in the floppy disk button; the windows, Settings
+  and Help in the gear; the tool options behind their button; no thumbnail strip; and the windows
+  hide in their corners with a handle to bring them out (or stay as usual windows).
+- **Touch screens** (always on): one finger paints with the current tool; two fingers pinch to zoom,
+  drag to move the image (it keeps gliding a little when you let go) and turn to rotate it (it snaps to
+  0°, 90°, 180° and 270°; turning can be switched off in **Settings → Pen and Tablet**). Touchpads
+  work as before.
 - **Canvas**: your own background color around the image (one for light themes and one for dark
   ones), the checkerboard brightness, the drop shadow and dark, toolbar-colored or **Paint.NET 5
   style rulers** (the divisions of a real ruler, with a unit button in the corner: pixels, inches or
@@ -172,6 +234,8 @@ Kaint looks the way you want. Almost everything about its appearance can be chan
   (on their thumbnail in the strip and in the open images list),
   animations everywhere (fades, sliding layers, the active color slot) that you can turn off, and a
   welcome window on the first start to pick the theme, style, cursors and language.
+
+</details>
 
 #### Kaint style
 
@@ -691,6 +755,9 @@ languages, and on phones a single Save button with every option.
           stays frozen, and the welcome screen only animates what the phone draws cheaply.</li>
         <li><b>Collaborative sessions</b> with other phones, browsers and copies of Kaint.</li>
       </ul>
+      New in beta: Kaint.APK can also be built from Kaint for the desktop, in C++
+      (<code>./build.sh --apk --cpp</code>), with the same home screen. Its possible new name is
+      <b>Kaint.App</b>.
     </td>
   </tr>
 </table>
@@ -870,7 +937,7 @@ flatpak override --user --socket=x11 io.github.ssserch.Kaint
 
 </details>
 
-<details open>
+<details>
 <summary><b>📦 AppImage (any distribution)</b></summary>
 
 ```bash
@@ -887,7 +954,7 @@ was built on. On a newer system, `build.sh` builds it inside an **Ubuntu 22.04**
 
 </details>
 
-<details open>
+<details>
 <summary><b>🐧 Arch Linux</b></summary>
 
 ```bash
@@ -920,12 +987,21 @@ sudo ebuild packaging/gentoo/media-gfx/kaint/kaint-1.3.0.ebuild manifest
 sudo emerge --ask media-gfx/kaint
 ```
 
+Or let `build.sh` do it with the code of this folder, without touching `repos.conf`: it installs
+what's missing with emerge and builds a binary package (add `--install` to install Kaint too).
+On other Linux distributions it builds it in a Gentoo container (podman or docker), with Gentoo's
+official binary packages:
+
+```bash
+./build.sh --gentoo         # builds build-gentoo/kaint-<version>-1.gpkg.tar
+```
+
 USE flags: `codecs` (WebP, AVIF, JPEG XL, HEIC), `collab` (online collaboration), `kde`, `mono`
 (Paint.NET plugins) and `multimedia` (audio in the GIF editor).
 
 </details>
 
-<details open>
+<details>
 <summary><b>🍥 Debian / Ubuntu / Mint</b></summary>
 
 ```bash
@@ -937,7 +1013,7 @@ sudo apt install ./build-deb/kaint_*_amd64.deb
 
 </details>
 
-<details open>
+<details>
 <summary><b>🪟 Windows 10 / 11</b></summary>
 
 Download the source code and double-click `build.bat` (or run `build.bat --install`). It builds
@@ -967,7 +1043,7 @@ with `build.bat --setup --winsetup path\to\file.json`.
 
 </details>
 
-<details open>
+<details>
 <summary><b>🟢 Android (Kaint.APK)</b></summary>
 
 Kaint.APK is the web version (`KaintHTML`) as an Android app (`android/`). It is built by
@@ -984,6 +1060,19 @@ SDK licenses yourself. APKs are signed with a key kept on this computer, so newe
 over older ones. On phones and tablets two fingers zoom, move and **rotate** the image (tap the angle
 in the corner to straighten it), the scroll bars can be hidden (they are, by default, on phones) and
 the **Effects** menu has a section with Extract Line Art, Chromatic Aberration and Glitch.
+
+When you pick Kaint.APK in the menu, `build.sh` and `build.bat` first ask how to build it:
+**JavaScript** (the web version, as above) or **C++ (beta)**, which is Kaint for the desktop
+built for Android with Qt (`--apk --cpp` or `--aab --cpp`; its possible new name is **Kaint.App**). The C++ build downloads Qt for Android and
+the matching Android NDK the first time (with aqtinstall; on Windows, with the same Qt as the desktop
+build), needs CMake and Ninja, and gives `build-apk/Kaint-<version>-cpp.apk` or
+`build-aab/Kaint-<version>-cpp.aab`. It is the same app as the JavaScript one (same package and key),
+so it installs over it. It opens on the same home screen (New, Open, Collaboration and the recent
+images, kept on the phone with their layers), the Android Back button hides the open windows and then
+goes back to it, and the windows start in mobile mode. It has collaboration over the internet (P2P)
+and opens PDFs (with Android's own PDF renderer: each page in a layer). Plugins: paint.js plugins,
+PhotoCraft filters (.wasm), color looks (.cube, .3dl) and .xmp presets work; Paint.NET plugins don't
+(they need .NET).
 
 ```bash
 ./build.sh --apk            # or build.bat --apk on Windows; --aab for Google Play
@@ -1012,7 +1101,7 @@ and *Exit* leaves.
 | Build and run | `--run` | `--run` |
 | Run the tests | `--test` | `--test` |
 | Debug build | `--debug` | `--debug` |
-| Package | `--deb` (Debian/Ubuntu) · `--pkg` (Arch) · `--flatpak` · `--appimage` · `--tar` | `--setup` (installer) · `--zip` |
+| Package | `--deb` (Debian/Ubuntu) · `--pkg` (Arch) · `--gentoo` · `--flatpak` · `--appimage` · `--tar` | `--setup` (installer) · `--zip` |
 | Variants | `--avx2` (x86-64-v3) · `--musl` (Alpine container) · `--arm64` (aarch64) | `--avx2` · `--arm64` |
 | FreeBSD / macOS | `--tar` on FreeBSD · `--tar` on macOS (with Kaint.app) | |
 | Linux builds from Windows | | `--wsl build`, `deb`, `pkg`, `appimage`, `appimage-avx2`, `tar`, `tar-musl` or `tar-arm64` |

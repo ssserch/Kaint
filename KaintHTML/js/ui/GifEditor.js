@@ -153,7 +153,9 @@ export class GifEditor {
         const back = button(tr("Editor de imágenes"), tr("Vuelve a editar esta imagen con las herramientas (cada fotograma es una capa)."),
                             () => this.app.toggleGifEditor(), "pushbutton gif-back");
         // En el teléfono, solo la flecha (a la izquierda, como volver en las apps del móvil).
-        back.prepend(el("span", { className: "gif-back-arrow", textContent: "←" }));
+        const backArrow = icon("go-previous", 16);
+        backArrow.classList.add("gif-back-arrow");
+        back.prepend(backArrow);
         const exportButton = button(tr("Exportar GIF..."), tr("Guarda la animación como GIF, con la configuración de siempre (paleta, duración, repeticiones, efectos...)."),
                                     () => this.app.save(this.app.doc, true, "gif"), "pushbutton");
         exportButton.prepend(icon("document-save-as", 16));
@@ -234,12 +236,12 @@ export class GifEditor {
         this.speed = el("select", { title: tr("Velocidad de la vista previa (no cambia el GIF)") },
                         [0.25, 0.5, 1, 1.5, 2, 4].map((f) => el("option", { value: f, textContent: `${f}×`, selected: f === 1 })));
         const transport = el("div", { className: "gif-row gif-transport" }, [
-            button("⏮", tr("Primer fotograma (Inicio)"), () => this.seek(0)),
-            button("⏪", tr("Fotograma anterior (←)"), () => this.step(-1)),
+            button(icon("media-skip-backward", 16), tr("Primer fotograma (Inicio)"), () => this.seek(0)),
+            button(icon("media-seek-backward", 16), tr("Fotograma anterior (←)"), () => this.step(-1)),
             this.playButton,
-            button("⏹", tr("Detener"), () => { this.stop(); this.seek(0); }),
-            button("⏩", tr("Fotograma siguiente (→)"), () => this.step(1)),
-            button("⏭", tr("Último fotograma (Fin)"), () => { const f = this.trackFrames(this.curTrack()); if (f.length) this.seek(this.times().start[f[f.length - 1]]); }),
+            button(icon("media-playback-stop", 16), tr("Detener"), () => { this.stop(); this.seek(0); }),
+            button(icon("media-seek-forward", 16), tr("Fotograma siguiente (→)"), () => this.step(1)),
+            button(icon("media-skip-forward", 16), tr("Último fotograma (Fin)"), () => { const f = this.trackFrames(this.curTrack()); if (f.length) this.seek(this.times().start[f[f.length - 1]]); }),
             this.timeLabel, el("span", { className: "gif-stretch" }),
             el("label", { className: "gif-check" }, [this.loop, tr("Repetir")]), this.speed,
         ]);
@@ -265,7 +267,7 @@ export class GifEditor {
         const del = frameButton(tr("Eliminar"), tr("Quita los fotogramas elegidos (Supr)"), () => this.removeFrames(this.selectedFrames()));
         del.prepend(icon("edit-delete", 16));
         const hide = frameButton(icon("eye-open", 16), tr("Ocultar o mostrar el fotograma (los ocultos no van en el GIF)"), () => this.toggleHidden(this.selected()));
-        const edit = frameButton("✎", tr("Editar el fotograma con las herramientas"), () => this.editFrame(this.selected()));
+        const edit = frameButton(icon("document-edit", 16), tr("Editar el fotograma con las herramientas"), () => this.editFrame(this.selected()));
         const globalKey = frameButton(tr("Punto clave"), tr("Punto clave global: todos los valores (posición, escala, rotación y opacidad) en el cabezal; si ya hay uno ahí, lo quita (K)"),
                                       () => this.toggleGlobalKey());
         globalKey.prepend(el("span", { className: "gif-diamond filled" }));
@@ -3302,7 +3304,7 @@ export class GifEditor {
             if (mine.length) {
                 const muted = mine.every((i) => clips[i].muted);
                 parts.push(el("div", { className: "gif-row" }, [
-                    button(muted ? "🔇" : "🔊", muted ? tr("Activar el sonido") : tr("Silenciar"), () => {
+                    button(icon(muted ? "audio-volume-muted" : "audio-volume-high", 16), muted ? tr("Activar el sonido") : tr("Silenciar"), () => {
                         const next = clips.map(copyClip);
                         for (const i of mine)
                             next[i].muted = !muted;

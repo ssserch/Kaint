@@ -11,6 +11,8 @@
 #include <QPainterPath>
 #include <QRegion>
 #include <QPixmap>
+#include <QElapsedTimer>
+#include <QEvent>
 #include <QTimer>
 
 #include <optional>
@@ -136,6 +138,8 @@ public:
     void setSmoothNavigation(bool on) { m_smoothNav = on; }
     bool overscroll() const { return m_overscroll; }
     void setAutoScroll(bool on) { m_autoScroll = on; }
+    // Pantalla táctil: girar la imagen con dos dedos (si no, solo se acerca y se mueve).
+    void setTouchRotate(bool on) { m_touchRotate = on; }
 
 signals:
     void zoomChanged(qreal zoom);
@@ -292,6 +296,46 @@ private:
     QPixmap m_checker;
     qreal m_zoomBeforeFit = 0;
     QPointF m_centerBeforeFit;
+
+    // Pantallas táctiles, como Kaint.HTML: un dedo pinta como el botón izquierdo (tras esperar un
+    // momento por si llega otro); con dos, pellizcar acerca o aleja, girarlos gira la imagen (con
+    // imán a 0°, 90°, 180° y 270°) y arrastrarlos la mueve, todo a la vez, con el punto de la imagen
+    // que estaba entre los dedos siempre entre ellos.
+    bool handleTouch(class QTouchEvent* e);
+    void sendTouchMouse(QEvent::Type type, const QPointF& pos, const QPointF& global);
+    void flushTouch();
+    // Llegó el segundo dedo con el trazo ya empezado: se termina y, si acababa de empezar, se deshace.
+    void abortTouchStroke(const QPointF& pos, const QPointF& global);
+    void beginTouchGesture(const QPointF& a, const QPointF& b);
+    void updateTouchGesture(const QPointF& a, const QPointF& b);
+    // Inercia: al soltar los dedos, la imagen sigue con la velocidad de los últimos 100 ms y se
+    // frena poco a poco (se para al tocar, hacer clic o usar la rueda).
+    void startFling();
+    void flingStep();
+    void stopFling();
+    QTimer m_flingTimer;
+    QElapsedTimer m_flingClock;
+    QPointF m_flingVelocity;
+    QElapsedTimer m_gestureClock;
+    QList<std::pair<qint64, QPointF>> m_gestureSamples;
+    bool m_touchRotate = true;
+    QTimer m_touchTimer;
+    bool m_touchPending = false;
+    bool m_touchStroke = false;
+    // Tras el gesto, el dedo que queda no pinta hasta levantarlos todos.
+    bool m_touchBlocked = false;
+    QPointF m_touchPress, m_touchPressGlobal;
+    QList<std::pair<QPointF, QPointF>> m_touchMoves;
+    QElapsedTimer m_touchStrokeAge;
+    struct TouchGesture {
+        bool active = false;
+        bool rotating = false;
+        qreal distance = 1;
+        qreal angle = 0;
+        qreal zoom = 1;
+        qreal rotation = 0;
+        QPointF image;
+    } m_gesture;
     QList<Qt::MouseButton> m_extraButtons;
 
     bool m_rulersVisible = false;

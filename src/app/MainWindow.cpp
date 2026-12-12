@@ -6492,6 +6492,7 @@ void MainWindow::applySettings()
     m_canvas->setRulersVisible(m_settings.rulers);
     m_canvas->setOverscroll(m_settings.overscroll);
     m_canvas->setSmoothNavigation(m_settings.smoothNavigation);
+    m_canvas->setSmoothDrag(m_settings.smoothDrag);
     if (m_media) {
         m_media->setOptions(m_settings.spotifyArt, m_settings.spotifyArtist, m_settings.spotifyButtons, m_settings.spotifyTextWidth);
         m_media->setEnabledFeature(m_settings.kaintFeatures.contains(QStringLiteral("spotify")));
@@ -6568,8 +6569,8 @@ void MainWindow::applySettings()
     AppState::instance()->setPreferences(preferences);
     if (m_options)
         m_options->setAntialiasPopup(m_settings.antialiasPopup);
-        if (m_mobileOptions)
-            m_mobileOptions->setAntialiasPopup(m_settings.antialiasPopup);
+    if (m_mobileOptions)
+        m_mobileOptions->setAntialiasPopup(m_settings.antialiasPopup);
     m_canvas->viewport()->update();
     FloatingPanel::setSnapping(m_settings.snapPanels);
     // Botones de la barra de título: el estilo y el lado cambian al momento.

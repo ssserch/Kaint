@@ -170,6 +170,7 @@ const defaults = {
     titleVersion: true,
     // Zum y desplazamiento suaves con la rueda (como Kaint y PhotoCraft).
     smoothNavigation: false,
+    smoothDrag: true,
     // Teléfono: las ventanas escondidas en las esquinas ("autohide") o flotantes ("windows"), si al
     // sacar una se esconden las que tape (en las esquinas) y el tamaño de cada una en el modo
     // Ventanas (en %).

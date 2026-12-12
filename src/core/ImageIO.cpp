@@ -30,11 +30,13 @@
 #include <QPainter>
 #ifdef KAINT_HAVE_QTPDF
 #include <QPdfDocument>
+#elif defined(KAINT_HAVE_POPPLER)
+#include <poppler-qt6.h>
 #elif defined(Q_OS_ANDROID)
 #include <QJniEnvironment>
 #include <QJniObject>
 #endif
-#if defined(KAINT_HAVE_QTPDF) || defined(Q_OS_ANDROID)
+#if defined(KAINT_HAVE_QTPDF) || defined(KAINT_HAVE_POPPLER) || defined(Q_OS_ANDROID)
 #define KAINT_OPENS_PDF
 #endif
 #include <QSaveFile>
@@ -725,6 +727,7 @@ QImage decode(const QByteArray& data, const QString& path)
 
 namespace {
 
+#ifdef KAINT_OPENS_PDF
 // El tamaño en píxeles de una página de 'points' (1/72 de pulgada) a 'dpi', con 40 megapíxeles como mucho.
 QSize pdfPagePixels(QSizeF points, double dpi)
 {
@@ -734,8 +737,9 @@ QSize pdfPagePixels(QSizeF points, double dpi)
         size *= std::sqrt(40e6 / area);
     return size.toSize().expandedTo(QSize(1, 1));
 }
+#endif
 
-#if !defined(KAINT_HAVE_QTPDF) && defined(Q_OS_ANDROID)
+#if !defined(KAINT_HAVE_QTPDF) && !defined(KAINT_HAVE_POPPLER) && defined(Q_OS_ANDROID)
 // Android (Kaint.APK en C++): no hay Qt PDF; las páginas las dibuja el PdfRenderer del sistema.
 QList<QImage> androidPdfPages(const QString& path, double dpi, int maxPages, QString* error)
 {
@@ -845,6 +849,43 @@ Document* loadPdf(const QString& path, QString* error)
         }
         images << page;
         canvas = canvas.expandedTo(px);
+    }
+#elif defined(KAINT_HAVE_POPPLER)
+    // Poppler (donde no hay Qt PDF, como Gentoo).
+    const std::unique_ptr<Poppler::Document> pdf = Poppler::Document::load(path);
+    if (!pdf || pdf->isLocked() || pdf->numPages() <= 0) {
+        if (error)
+            *error = pdf && pdf->isLocked() ? QObject::tr("El PDF tiene contraseña.") : QObject::tr("No se pudo leer el PDF.");
+        return nullptr;
+    }
+    pdf->setRenderHint(Poppler::Document::Antialiasing);
+    pdf->setRenderHint(Poppler::Document::TextAntialiasing);
+    const int pages = std::min(pdf->numPages(), 64);
+    for (int i = 0; i < pages; ++i) {
+        const std::unique_ptr<Poppler::Page> source = pdf->page(i);
+        if (!source)
+            break;
+        const QSizeF points = source->pageSizeF();
+        const QSize px = pdfPagePixels(points, kDpi);
+        // Los ppp que dan ese tamaño (menos de 150 en las páginas de más de 40 megapíxeles).
+        const QImage rendered = source->renderToImage(72.0 * px.width() / std::max(points.width(), 1.0),
+                                                      72.0 * px.height() / std::max(points.height(), 1.0), 0, 0,
+                                                      px.width(), px.height());
+        if (rendered.isNull())
+            break;
+        QImage page(px, QImage::Format_ARGB32_Premultiplied);
+        page.fill(Qt::white);
+        {
+            QPainter p(&page);
+            p.drawImage(0, 0, rendered);
+        }
+        images << page;
+        canvas = canvas.expandedTo(px);
+    }
+    if (images.isEmpty()) {
+        if (error)
+            *error = QObject::tr("No se pudo leer el PDF.");
+        return nullptr;
     }
 #else
     images = androidPdfPages(path, kDpi, 64, error);

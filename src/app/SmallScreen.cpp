@@ -22,7 +22,10 @@
 #include <QPointer>
 #include <QScreen>
 #include <QScrollArea>
+#include <QStyledItemDelegate>
 #include <QTimer>
+
+#include <algorithm>
 
 namespace {
 
@@ -192,6 +195,48 @@ protected:
     }
 };
 
+// Las filas de las listas desplegables, del alto de un dedo (Kaint.APK de JavaScript abre el selector
+// de Android, con filas grandes): con las del escritorio era difícil tocar la buena. Las separaciones,
+// una línea.
+class TouchComboDelegate : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    static bool separator(const QModelIndex& index)
+    {
+        return index.data(Qt::AccessibleDescriptionRole).toString() == QLatin1String("separator");
+    }
+
+    void paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        if (!separator(index))
+            return QStyledItemDelegate::paint(p, option, index);
+        p->save();
+        p->setPen(option.palette.color(QPalette::Mid));
+        const int y = option.rect.center().y();
+        p->drawLine(option.rect.left() + 6, y, option.rect.right() - 6, y);
+        p->restore();
+    }
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        if (separator(index))
+            return QSize(1, 9);
+        QSize size = QStyledItemDelegate::sizeHint(option, index);
+        size.setHeight(std::max(size.height(), 40));
+        return size;
+    }
+};
+
+// Solo las de serie (QComboBox las cambia por otras de serie al cambiar de estilo; las propias de
+// cada lista, como las de las fuentes, se quedan).
+void touchCombo(QComboBox* combo)
+{
+    const char* cls = combo->itemDelegate() ? combo->itemDelegate()->metaObject()->className() : "";
+    if (qstrcmp(cls, "QComboMenuDelegate") == 0 || qstrcmp(cls, "QComboBoxDelegate") == 0)
+        combo->setItemDelegate(new TouchComboDelegate(combo));
+}
+
 class Filter : public QObject {
 public:
     using QObject::QObject;
@@ -201,6 +246,9 @@ protected:
     {
         if (e->type() == QEvent::Show && kineticEnabled() && kineticWanted(watched))
             makeKinetic(static_cast<QAbstractScrollArea*>(watched));
+        if (e->type() == QEvent::Polish && kineticEnabled())
+            if (auto* combo = qobject_cast<QComboBox*>(watched))
+                touchCombo(combo);
         if (e->type() == QEvent::Show) {
             if (auto* dialog = qobject_cast<QDialog*>(watched); dialog && dialog->isWindow()) {
                 // Cuando ya tiene su tamaño (algunas lo eligen al mostrarse).

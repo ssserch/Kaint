@@ -1317,7 +1317,9 @@ export async function settingsDialog(app = null, startPage = "interface") {
                       tr("Permite ver un margen alrededor de la imagen; así el zum hacia el cursor funciona también en las esquinas.")),
                 check(tr("Desplazamiento automático al dibujar en el borde de la ventana"), "autoScroll"),
                 check(tr("Zum y desplazamiento suaves"), "smoothNavigation",
-                      tr("Con la rueda del ratón, el zum y el desplazamiento se animan en lugar de saltar (como PhotoCraft).")),
+                      tr("Con la rueda del ratón y los botones de zum, el zum y el desplazamiento se animan en lugar de saltar.")),
+                check(tr("Arrastre suave"), "smoothDrag",
+                      tr("Al soltar la vista tras arrastrarla (con la mano, el botón central, la barra espaciadora o dos dedos), sigue deslizándose y se frena poco a poco.")),
                 check(tr("Seleccionar automáticamente la capa visible más cercana tras ocultar una capa"), "autoSelectVisibleLayer"),
                 check(tr("Iconos de herramientas con los colores activos"), "coloredToolIcons",
                       tr("El cubo de pintura, el pincel, cambiar color y el degradado muestran el color principal y el secundario.")),
@@ -1429,7 +1431,8 @@ export async function settingsDialog(app = null, startPage = "interface") {
                     const aa = select([[0, tr("Una ventana que aparece y desaparece con cada clic")], [1, tr("Un menú desplegable")],
                                        [2, tr("Un clic lo activa o desactiva (el menú, en la flecha)")]], Number(Settings.get("antialiasPopup")) || 0);
                     aa.addEventListener("change", () => Settings.set("antialiasPopup", Number(aa.value)));
-                    return el("label", {}, [tr("Botón de suavizado:"), aa]);
+                    return el("label", { title: tr("También para «Avanzado…» del pincel: con la ventana, sus opciones se quedan abiertas mientras dibujas, hasta que vuelvas a pulsar el botón.") },
+                              [tr("Suavizado y «Avanzado…»:"), aa]);
                 })(),
                 check(tr("Sin selección, Mover píxeles toma solo lo que tiene píxeles"), "moveContentOnly",
                       tr("Desactivado (lo predeterminado), con todo seleccionado o sin selección se mueve la capa entera. Activado, el recuadro se ajusta al dibujo de la capa.")),

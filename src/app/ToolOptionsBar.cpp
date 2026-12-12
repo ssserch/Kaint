@@ -1382,6 +1382,15 @@ ToolOptionsFlow::ToolOptionsFlow(ToolManager* manager, QWidget* parent)
         onToolChanged(manager->current());
 }
 
+void ToolOptionsFlow::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    // (Con el tema azul, el color con el que acaba el degradado de la fila de arriba.)
+    p.fillRect(rect(), Theme::active().blue ? QColor(0xeb, 0xf1, 0xf9) : Theme::active().toolBar);
+    p.setPen(palette().color(QPalette::Mid));
+    p.drawLine(0, height() - 1, width(), height() - 1);
+}
+
 void ToolOptionsFlow::setAntialiasPopup(int style)
 {
     m_editor->setAntialiasPopup(style);

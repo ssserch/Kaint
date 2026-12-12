@@ -56,8 +56,10 @@ struct AppSettings {
     // su borde o encima de ella); fuera de la imagen, opacas.
     bool translucentOverImage = true;
     bool overscroll = true;
-    // Zum y desplazamiento suaves con la rueda (como PhotoCraft): desactivado de fábrica.
+    // Zum y desplazamiento suaves con la rueda y los botones de zum: desactivado de fábrica.
     bool smoothNavigation = false;
+    // Arrastre suave: la vista sigue deslizándose al soltarla (con los dedos, siempre fue así).
+    bool smoothDrag = true;
     bool autoScroll = true;
     bool autoSelectVisibleLayer = false;
     bool coloredToolIcons = true;

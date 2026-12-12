@@ -158,6 +158,7 @@ AppSettings AppSettings::load()
     a.translucentOverImage = get("translucentOverImage", a.translucentOverImage);
     a.overscroll = get("overscroll", a.overscroll);
     a.smoothNavigation = get("smoothNavigation", a.smoothNavigation);
+    a.smoothDrag = get("smoothDrag", a.smoothDrag);
     a.autoScroll = get("autoScroll", a.autoScroll);
     a.autoSelectVisibleLayer = get("autoSelectVisibleLayer", a.autoSelectVisibleLayer);
     a.coloredToolIcons = get("coloredToolIcons", a.coloredToolIcons);
@@ -346,6 +347,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("translucentOverImage"), translucentOverImage);
     s.setValue(QStringLiteral("overscroll"), overscroll);
     s.setValue(QStringLiteral("smoothNavigation"), smoothNavigation);
+    s.setValue(QStringLiteral("smoothDrag"), smoothDrag);
     s.setValue(QStringLiteral("autoScroll"), autoScroll);
     s.setValue(QStringLiteral("autoSelectVisibleLayer"), autoSelectVisibleLayer);
     s.setValue(QStringLiteral("coloredToolIcons"), coloredToolIcons);
@@ -965,7 +967,9 @@ QWidget* SettingsDialog::createInterfacePage()
           tr("Permite ver un margen alrededor de la imagen; así el zum hacia el cursor funciona también en las esquinas."));
     check(tr("Desplazamiento automático al dibujar en el borde de la ventana"), &AppSettings::autoScroll);
     check(tr("Zum y desplazamiento suaves"), &AppSettings::smoothNavigation,
-          tr("Con la rueda del ratón, el zum y el desplazamiento se animan en lugar de saltar (como PhotoCraft)."));
+          tr("Con la rueda del ratón y los botones de zum, el zum y el desplazamiento se animan en lugar de saltar."));
+    check(tr("Arrastre suave"), &AppSettings::smoothDrag,
+          tr("Al soltar la vista tras arrastrarla (con la mano, el botón central, la barra espaciadora o dos dedos), sigue deslizándose y se frena poco a poco."));
     check(tr("Seleccionar automáticamente la capa visible más cercana tras ocultar una capa"),
           &AppSettings::autoSelectVisibleLayer);
     check(tr("Iconos de herramientas con los colores activos"), &AppSettings::coloredToolIcons,

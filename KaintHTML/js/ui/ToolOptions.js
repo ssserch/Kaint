@@ -359,15 +359,25 @@ function openAdvancedBrush(kitObj, anchor) {
     const panel = el("div", { className: "popup-menu brush-advanced" }, rows);
     panel.anchor = anchor;
     const refresh = () => controls.forEach((c) => c.refresh?.());
+    // Como el botón de suavizado (Configuración > Herramientas, igual que en Kaint): con la ventana
+    // (0, lo de fábrica) se queda abierto mientras se dibuja, hasta volver a pulsar el botón; con el
+    // menú (1 y 2), se cierra al tocar fuera.
+    const stays = (Number(Settings.get("antialiasPopup")) || 0) === 0;
     const outside = (e) => {
-        if (!panel.contains(e.target) && !anchor.contains(e.target))
+        if (!stays && !panel.contains(e.target) && !anchor.contains(e.target))
             close();
     };
+    // Se va con la barra (otra herramienta).
+    const watch = setInterval(() => {
+        if (!anchor.isConnected || !anchor.offsetParent)
+            close();
+    }, 500);
     const key = (e) => {
         if (e.key === "Escape")
             close();
     };
     function close() {
+        clearInterval(watch);
         panel.remove();
         model.removeEventListener("tools", refresh);
         document.removeEventListener("pointerdown", outside, true);

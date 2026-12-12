@@ -111,6 +111,7 @@ void PanTool::mousePress(const ToolEvent& e)
 {
     m_dragging = true;
     m_last = e.viewPos;
+    canvas()->trackPan(e.viewPos, true);
     canvas()->updateCursor();
 }
 
@@ -120,10 +121,13 @@ void PanTool::mouseMove(const ToolEvent& e)
         return;
     canvas()->scrollByView(m_last - e.viewPos);
     m_last = e.viewPos;
+    canvas()->trackPan(e.viewPos);
 }
 
 void PanTool::mouseRelease(const ToolEvent&)
 {
+    if (m_dragging)
+        canvas()->releasePan();
     m_dragging = false;
     canvas()->updateCursor();
 }

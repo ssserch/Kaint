@@ -11,6 +11,8 @@
 #include <QToolButton>
 #include <QWidgetAction>
 
+#include <algorithm>
+
 namespace {
 
 // Un botón que se ve o no con su acción (QToolButton solo copia el icono, el texto y si está
@@ -67,7 +69,29 @@ bool MobileTopBar::event(QEvent* e)
     const bool done = QWidget::event(e);
     if (e->type() == QEvent::LayoutRequest || e->type() == QEvent::Resize)
         fitHeight();
+    if (e->type() == QEvent::Resize || e->type() == QEvent::Move)
+        placeOptions();
     return done;
+}
+
+bool MobileTopBar::eventFilter(QObject* watched, QEvent* e)
+{
+    // Al abrirlas o cambiar lo que tienen (otra herramienta), su sitio y su alto.
+    if (watched == m_options && (e->type() == QEvent::Show || e->type() == QEvent::LayoutRequest))
+        placeOptions();
+    return QWidget::eventFilter(watched, e);
+}
+
+void MobileTopBar::placeOptions()
+{
+    if (!m_options || !m_options->isVisible())
+        return;
+    const QPoint at = mapTo(m_options->parentWidget(), QPoint(0, height()));
+    const int h = m_options->hasHeightForWidth() ? m_options->heightForWidth(width()) : m_options->sizeHint().height();
+    const QRect place(at, QSize(width(), std::max(h, 1)));
+    if (m_options->geometry() != place)
+        m_options->setGeometry(place);
+    m_options->raise();
 }
 
 void MobileTopBar::fitHeight()
@@ -87,6 +111,8 @@ void MobileTopBar::setMenus(const QList<QAction*>& menus)
         auto* b = new MenuTitle(m_menus);
         b->setObjectName(QStringLiteral("MobileMenuButton"));
         b->setAutoRaise(true);
+        // Sin foco (como los botones de Kaint.HTML): el primero salía resaltado al abrir.
+        b->setFocusPolicy(Qt::NoFocus);
         b->setToolButtonStyle(Qt::ToolButtonTextOnly);
         b->setDefaultAction(a);
         b->setPopupMode(QToolButton::InstantPopup);
@@ -118,6 +144,7 @@ void MobileTopBar::setToolBar(QToolBar* bar)
         }
         auto* b = new QToolButton(m_tools);
         b->setAutoRaise(true);
+        b->setFocusPolicy(Qt::NoFocus);
         b->setIconSize(bar->iconSize());
         b->setDefaultAction(a);
         // Como en la barra: el disquete despliega su menú al tocarlo, Guardar lleva la flecha...
@@ -143,5 +170,11 @@ void MobileTopBar::setListButton(QWidget* list)
 
 void MobileTopBar::setOptions(QWidget* options)
 {
-    m_grid->addWidget(options, 2, 0, 1, 2);
+    // Sobre el lienzo, justo debajo de esta fila (en la ventana, fuera de los layouts): dentro de la
+    // fila la hacían más alta y el lienzo bajaba y subía al abrirlas y cerrarlas.
+    m_options = options;
+    const bool shown = options->isVisibleTo(options->parentWidget());
+    options->setParent(window());
+    options->installEventFilter(this);
+    options->setVisible(shown);
 }

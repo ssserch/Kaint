@@ -136,6 +136,12 @@ public:
     void setOverscroll(bool on);
     // Zum y desplazamiento con la rueda animados (como PhotoCraft).
     void setSmoothNavigation(bool on) { m_smoothNav = on; }
+    // Arrastre suave: al soltar la vista tras arrastrarla, sigue con su velocidad y se frena.
+    void setSmoothDrag(bool on) { m_smoothDrag = on; }
+    // Un arrastre de la vista (la Mano; el botón central y la barra espaciadora van aquí dentro): sus
+    // posiciones ('start' al pulsar), para seguir deslizándose al soltar (releasePan) si se eligió.
+    void trackPan(const QPointF& viewPos, bool start = false);
+    void releasePan();
     bool overscroll() const { return m_overscroll; }
     void setAutoScroll(bool on) { m_autoScroll = on; }
     // Pantalla táctil: girar la imagen con dos dedos (si no, solo se acerca y se mueve).
@@ -240,6 +246,9 @@ private:
     QPointF m_origin;
     bool m_overscroll = true;
     bool m_smoothNav = false;
+    bool m_smoothDrag = true;
+    // El zum de los botones (zoomIn, zoomOut): animado con el zum suave.
+    void zoomStepTo(qreal zoom, std::optional<QPointF> anchor);
     QTimer m_smoothTimer;
     qreal m_zoomTarget = 1.0;
     QPointF m_zoomAnchor;

@@ -567,17 +567,34 @@ void Canvas::applyZoom(qreal zoom, std::optional<QPointF> anchor)
 
 void Canvas::zoomIn(std::optional<QPointF> anchor)
 {
+    // (Durante el zum suave, desde el destino: varios toques seguidos se suman.)
+    const qreal from = m_zoomAnimating ? m_zoomTarget : m_zoom;
     for (qreal z : zoomPresets())
-        if (z > m_zoom * 1.0001)
-            return setZoom(z, anchor);
+        if (z > from * 1.0001)
+            return zoomStepTo(z, anchor);
 }
 
 void Canvas::zoomOut(std::optional<QPointF> anchor)
 {
+    const qreal from = m_zoomAnimating ? m_zoomTarget : m_zoom;
     const auto& presets = zoomPresets();
     for (auto it = presets.crbegin(); it != presets.crend(); ++it)
-        if (*it < m_zoom * 0.9999)
-            return setZoom(*it, anchor);
+        if (*it < from * 0.9999)
+            return zoomStepTo(*it, anchor);
+}
+
+void Canvas::zoomStepTo(qreal zoom, std::optional<QPointF> anchor)
+{
+    if (!m_smoothNav || m_rotation != 0 || !m_doc)
+        return setZoom(zoom, anchor);
+    m_fitPending = false;
+    m_zoomBeforeFit = 0;
+    m_zoomTarget = zoom;
+    m_zoomAnchor = anchor.value_or(QPointF(viewport()->width() / 2.0, viewport()->height() / 2.0));
+    m_zoomAnimating = true;
+    m_scrollAnimating = false;
+    if (!m_smoothTimer.isActive())
+        m_smoothTimer.start();
 }
 
 void Canvas::zoomToWindow()
@@ -1747,10 +1764,29 @@ void Canvas::updateTouchGesture(const QPointF& a, const QPointF& b)
         m_gestureSamples.removeFirst();
 }
 
+void Canvas::trackPan(const QPointF& viewPos, bool start)
+{
+    if (start) {
+        stopFling();
+        m_gestureSamples.clear();
+        if (!m_gestureClock.isValid())
+            m_gestureClock.start();
+    }
+    const qint64 now = m_gestureClock.elapsed();
+    m_gestureSamples.append({now, viewPos});
+    while (m_gestureSamples.size() > 2 && now - m_gestureSamples.first().first > 100)
+        m_gestureSamples.removeFirst();
+}
+
+void Canvas::releasePan()
+{
+    startFling();
+}
+
 void Canvas::startFling()
 {
     const auto samples = std::exchange(m_gestureSamples, {});
-    if (samples.size() < 2 || !m_doc)
+    if (!m_smoothDrag || samples.size() < 2 || !m_doc)
         return;
     const auto& [t0, p0] = samples.first();
     const auto& [t1, p1] = samples.last();
@@ -1790,6 +1826,7 @@ void Canvas::mousePressEvent(QMouseEvent* e)
     if (e->button() == Qt::MiddleButton || (m_spaceDown && e->button() == Qt::LeftButton)) {
         m_panning = true;
         m_panLast = toLogical(e->position());
+        trackPan(m_panLast, true);
         updateCursor();
         return;
     }
@@ -1855,6 +1892,7 @@ void Canvas::mouseMoveEvent(QMouseEvent* e)
     if (m_panning) {
         scrollByView(m_panLast - toLogical(e->position()));
         m_panLast = toLogical(e->position());
+        trackPan(m_panLast);
         return;
     }
     if (m_drag3d) {
@@ -1981,6 +2019,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent* e)
     }
     if (m_panning && (e->button() == Qt::MiddleButton || e->button() == Qt::LeftButton)) {
         m_panning = false;
+        releasePan();
         updateCursor();
         return;
     }

@@ -236,6 +236,10 @@ public:
     explicit ToolOptionsFlow(ToolManager* manager, QWidget* parent = nullptr);
     void setAntialiasPopup(int style);
 
+protected:
+    // Flota sobre el lienzo: con el fondo de la barra y una línea debajo.
+    void paintEvent(QPaintEvent* e) override;
+
 private:
     void onToolChanged(Tool* tool);
     void updateDependent();

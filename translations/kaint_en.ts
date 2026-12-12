@@ -11951,8 +11951,16 @@ Reset all settings?</translation>
         <translation>Smooth zoom and scrolling</translation>
     </message>
     <message>
-        <source>Con la rueda del ratón, el zum y el desplazamiento se animan en lugar de saltar (como PhotoCraft).</source>
-        <translation>With the mouse wheel, zooming and scrolling are animated instead of jumping (like PhotoCraft).</translation>
+        <source>Con la rueda del ratón y los botones de zum, el zum y el desplazamiento se animan en lugar de saltar.</source>
+        <translation>With the mouse wheel and the zoom buttons, zooming and scrolling are animated instead of jumping.</translation>
+    </message>
+    <message>
+        <source>Arrastre suave</source>
+        <translation>Smooth dragging</translation>
+    </message>
+    <message>
+        <source>Al soltar la vista tras arrastrarla (con la mano, el botón central, la barra espaciadora o dos dedos), sigue deslizándose y se frena poco a poco.</source>
+        <translation>When you let go of the view after dragging it (with the hand, the middle button, the space bar or two fingers), it keeps gliding and slows down little by little.</translation>
     </message>
     <message>
         <source>Mostrar la intro siempre al abrir Kaint</source>

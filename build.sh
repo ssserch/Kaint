@@ -1037,10 +1037,10 @@ stamp=/var/db/repos/gentoo/metadata/timestamp.chk
 if [ ! -f \$stamp ] || [ -n \"\$(find \$stamp -mtime +0)\" ]; then emerge-webrsync --quiet; fi
 # Las llaves con las que se comprueban los paquetes binarios oficiales.
 getuto >/dev/null
-# Sin «pdf» (el perfil de escritorio lo activa): pide QtWebEngine, que con estas USE no está en
-# binario y se compilaría entero (unas horas y 11 GB).
+# Los PDF se abren con Poppler: su parte de Qt 6 (USE qt6) no viene en los paquetes binarios
+# oficiales, así que Poppler se compila (unos minutos).
 mkdir -p /etc/portage/package.use
-echo 'media-gfx/kaint -pdf' > /etc/portage/package.use/kaint
+echo 'app-text/poppler qt6' > /etc/portage/package.use/kaint
 # Una fuente: el contenedor no trae ninguna y, sin ellas, Qt mide los textos casi sin ancho (las
 # pruebas de la interfaz lo notan).
 emerge --quiet --oneshot --noreplace media-fonts/dejavu

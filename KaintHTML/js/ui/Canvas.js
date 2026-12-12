@@ -487,13 +487,27 @@ export class CanvasView extends EventTarget {
     }
 
     zoomIn(anchor = null) {
-        const next = ZoomPresets.find((z) => z > this.zoom * 1.0001);
-        this.setZoom(next ?? 64, anchor);
+        // (Durante el zum suave, desde el destino: varios toques seguidos se suman.)
+        const from = this.smoothZoom?.target ?? this.zoom;
+        const next = ZoomPresets.find((z) => z > from * 1.0001);
+        this.zoomStepTo(next ?? 64, anchor);
     }
 
     zoomOut(anchor = null) {
-        const prev = [...ZoomPresets].reverse().find((z) => z < this.zoom * 0.9999);
-        this.setZoom(prev ?? 0.01, anchor);
+        const from = this.smoothZoom?.target ?? this.zoom;
+        const prev = [...ZoomPresets].reverse().find((z) => z < from * 0.9999);
+        this.zoomStepTo(prev ?? 0.01, anchor);
+    }
+
+    // El zum de los botones: animado con el zum suave (Configuración).
+    zoomStepTo(z, anchor) {
+        if (Settings.get("smoothNavigation") !== true || !this.doc || this.rotation) {
+            this.setZoom(z, anchor);
+            return;
+        }
+        this.smoothZoom = { target: z, anchor };
+        this.smoothScroll = null;
+        this.startSmooth();
     }
 
     fitZoom() {
@@ -1816,7 +1830,7 @@ export class CanvasView extends EventTarget {
 
     // Inercia: la imagen sigue con la velocidad de los últimos 100 ms y se frena poco a poco.
     flingFrom(samples) {
-        if (!samples || samples.length < 2)
+        if (Settings.get("smoothDrag") === false || !samples || samples.length < 2)
             return;
         const a = samples[0], b = samples[samples.length - 1], dt = b.t - a.t;
         if (dt <= 0 || performance.now() - b.t > 80)
@@ -2040,8 +2054,8 @@ export class CanvasView extends EventTarget {
             this.scrollByScreen(this.panning.x - e.clientX, this.panning.y - e.clientY);
             this.panning.x = e.clientX;
             this.panning.y = e.clientY;
-            // Con el dedo, la Mano deja la imagen con inercia al soltar.
-            if (e.pointerType === "touch") {
+            // Con el arrastre suave (Configuración), la vista sigue deslizándose al soltarla.
+            {
                 const now = performance.now(), samples = this.panning.samples;
                 samples.push({ t: now, x: e.clientX, y: e.clientY });
                 while (samples.length > 2 && now - samples[0].t > 100)
@@ -2078,7 +2092,7 @@ export class CanvasView extends EventTarget {
             const samples = this.panning.samples;
             this.panning = null;
             this.updateCursor();
-            if (e.pointerType === "touch" && e.type === "pointerup")
+            if (e.type === "pointerup")
                 this.flingFrom(samples);
             return;
         }

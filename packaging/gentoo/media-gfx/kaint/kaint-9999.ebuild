@@ -32,11 +32,12 @@ fi
 
 LICENSE="GPL-3 MIT collab? ( MPL-2.0 BSD )"
 SLOT="0"
-IUSE="+codecs +collab kde mono +multimedia pdf test"
+IUSE="+codecs +collab kde mono +multimedia +pdf test"
 RESTRICT="!test? ( test )"
 
 # Gentoo builds without network access: OpenD2D (cargo) and the .NET plugin system (NuGet) are
-# turned off, and libdatachannel comes from SRC_URI instead of being downloaded.
+# turned off, and libdatachannel comes from SRC_URI instead of being downloaded. PDFs are opened
+# with Poppler: Qt PDF would need dev-qt/qtwebengine (Chromium) built from source.
 DEPEND="
 	dev-qt/qtbase:6[gui,network,widgets,dbus]
 	dev-qt/qtsvg:6
@@ -50,7 +51,7 @@ DEPEND="
 	collab? ( dev-libs/openssl:= )
 	kde? ( kde-frameworks/kwindowsystem:6 )
 	multimedia? ( dev-qt/qtmultimedia:6 )
-	pdf? ( dev-qt/qtwebengine:6[pdfium] )
+	pdf? ( app-text/poppler:=[qt6] )
 "
 RDEPEND="${DEPEND}
 	kde-frameworks/breeze-icons:6
@@ -96,6 +97,7 @@ src_configure() {
 		-DKAINT_MODERN_CODECS=$(usex codecs)
 		-DKAINT_PDN_BRIDGE=$(usex mono)
 		-DKAINT_PDF=$(usex pdf)
+		-DKAINT_PDF_BACKEND=poppler
 		$(cmake_use_find_package kde KF6WindowSystem)
 		$(cmake_use_find_package multimedia Qt6Multimedia)
 	)

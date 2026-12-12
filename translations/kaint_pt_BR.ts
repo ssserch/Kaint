@@ -11951,8 +11951,16 @@ Restaurar todas as configurações?</translation>
         <translation>Zoom e rolagem suaves</translation>
     </message>
     <message>
-        <source>Con la rueda del ratón, el zum y el desplazamiento se animan en lugar de saltar (como PhotoCraft).</source>
-        <translation>Com a roda do mouse, o zoom e a rolagem são animados em vez de pular (como no PhotoCraft).</translation>
+        <source>Con la rueda del ratón y los botones de zum, el zum y el desplazamiento se animan en lugar de saltar.</source>
+        <translation>Com a roda do mouse e os botões de zoom, o zoom e a rolagem são animados em vez de pular.</translation>
+    </message>
+    <message>
+        <source>Arrastre suave</source>
+        <translation>Arrasto suave</translation>
+    </message>
+    <message>
+        <source>Al soltar la vista tras arrastrarla (con la mano, el botón central, la barra espaciadora o dos dedos), sigue deslizándose y se frena poco a poco.</source>
+        <translation>Ao soltar a vista depois de arrastá-la (com a mão, o botão do meio, a barra de espaço ou dois dedos), ela continua deslizando e para aos poucos.</translation>
     </message>
     <message>
         <source>Mostrar la intro siempre al abrir Kaint</source>

@@ -599,8 +599,6 @@
         <source>Historial de la sesión</source>
         <translation>Cronologia della sessione</translation>
     </message>
-        <translation>Cronologia della sessione</translation>
-    </message>
     <message>
         <source>Volver a esta versión</source>
         <translation>Torna a questa versione</translation>

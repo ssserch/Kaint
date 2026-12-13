@@ -12266,144 +12266,144 @@ Reimpostare tutte le impostazioni?</translation>
     </message>
     <message>
         <source>Copiar complementos (.so, .dll, .wasm, .cube, .3dl, .xmp o .paintjs) a la carpeta de complementos</source>
-        <translation>Copy plugins (.so, .dll, .wasm, .cube, .3dl, .xmp or .paintjs) to the plugins folder</translation>
+        <translation>Copia plugin (.so, .dll, .wasm, .cube, .3dl, .xmp o .paintjs) nella cartella dei plugin</translation>
     </message>
     <message>
         <source>Explorar complementos…</source>
-        <translation>Browse Plugins…</translation>
+        <translation>Sfoglia plugin…</translation>
     </message>
     <message>
         <source>Una lista de complementos elegidos y probados para Kaint: los de Kaint.HTML, PhotoCraft y Paint.NET</source>
-        <translation>A list of plugins chosen and tested for Kaint: Kaint.HTML, PhotoCraft and Paint.NET ones</translation>
+        <translation>Un elenco di plugin scelti e testati per Kaint: quelli di Kaint.HTML, PhotoCraft e Paint.NET</translation>
     </message>
     <message>
         <source>Abrir la carpeta</source>
-        <translation>Open folder</translation>
+        <translation>Apri la cartella</translation>
     </message>
     <message>
         <source>Abre la carpeta de complementos</source>
-        <translation>Opens the plugins folder</translation>
+        <translation>Apre la cartella dei plugin</translation>
     </message>
     <message>
         <source>Abrir su carpeta</source>
-        <translation>Open its folder</translation>
+        <translation>Apri la sua cartella</translation>
     </message>
     <message>
         <source>Abre la carpeta donde está el complemento seleccionado</source>
-        <translation>Opens the folder that contains the selected plugin</translation>
+        <translation>Apre la cartella dove si trova il plugin selezionato</translation>
     </message>
     <message>
         <source>Volver a buscar complementos</source>
-        <translation>Search for plugins again</translation>
+        <translation>Cerca di nuovo i plugin</translation>
     </message>
     <message>
         <source>También puedes arrastrar aquí archivos o carpetas de complementos para añadirlos.</source>
-        <translation>You can also drag plugin files or folders here to add them.</translation>
+        <translation>Puoi anche trascinare qui file o cartelle di plugin per aggiungerli.</translation>
     </message>
     <message>
         <source>Examinando…</source>
-        <translation>Examining…</translation>
+        <translation>Esame in corso…</translation>
     </message>
     <message>
         <source>No compatible</source>
-        <translation>Not compatible</translation>
+        <translation>Non compatibile</translation>
     </message>
     <message>
         <source>Desactivado</source>
-        <translation>Disabled</translation>
+        <translation>Disattivato</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation>Error</translation>
+        <translation>Errore</translation>
     </message>
     <message>
         <source>Cargado con avisos</source>
-        <translation>Loaded with warnings</translation>
+        <translation>Caricato con avvisi</translation>
     </message>
     <message numerus="yes">
         <source>%1 de %n efecto(s)</source>
         <translation>
-            <numerusform>%1 of %n effect</numerusform>
-            <numerusform>%1 of %n effects</numerusform>
+            <numerusform>%1 di %n effetto</numerusform>
+            <numerusform>%1 di %n effetti</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n formato(s)</source>
         <translation>
-            <numerusform>%n file type</numerusform>
-            <numerusform>%n file types</numerusform>
+            <numerusform>%n formato</numerusform>
+            <numerusform>%n formati</numerusform>
         </translation>
     </message>
     <message>
         <source>Solo en la versión web</source>
-        <translation>Web version only</translation>
+        <translation>Solo nella versione web</translation>
     </message>
     <message numerus="yes">
         <source>%n efecto(s)</source>
         <translation>
-            <numerusform>%n effect</numerusform>
-            <numerusform>%n effects</numerusform>
+            <numerusform>%n effetto</numerusform>
+            <numerusform>%n effetti</numerusform>
         </translation>
     </message>
     <message>
         <source>Efecto</source>
-        <translation>Effect</translation>
+        <translation>Effetto</translation>
     </message>
     <message>
         <source>Activado</source>
-        <translation>Enabled</translation>
+        <translation>Attivato</translation>
     </message>
     <message>
         <source>Buscar en la configuración…</source>
-        <translation>Search settings…</translation>
+        <translation>Cerca nelle impostazioni…</translation>
     </message>
     <message>
         <source>Modo móvil</source>
-        <translation>Mobile mode</translation>
+        <translation>Modalità mobile</translation>
     </message>
     <message>
         <source>Como Kaint.HTML en el teléfono: los botones se juntan (Archivo en el disquete; las ventanas, Configuración y Ayuda en la rueda; las opciones de la herramienta tras su botón), sin la tira de miniaturas, y las ventanas pueden esconderse en las esquinas, con un asa para sacarlas.</source>
-        <translation>Like Kaint.HTML on a phone: the buttons are grouped (File in the floppy disk; the windows, Settings and Help in the gear; the tool options behind their button), without the thumbnail strip, and the windows can hide in the corners, with a handle to bring them out.</translation>
+        <translation>Come Kaint.HTML sul telefono: i pulsanti si raggruppano (File nel floppy; le finestre, Impostazioni e Aiuto nella rotella; le opzioni dello strumento dietro il suo pulsante), senza la striscia di miniature, e le finestre possono nascondersi negli angoli, con una maniglia per tirarle fuori.</translation>
     </message>
     <message>
         <source>Con la ventana estrecha</source>
-        <translation>When the window is narrow</translation>
+        <translation>Con la finestra stretta</translation>
     </message>
     <message>
         <source>Cuando la ventana de Kaint es estrecha (menos de 760 píxeles de ancho).</source>
-        <translation>When the Kaint window is narrow (less than 760 pixels wide).</translation>
+        <translation>Quando la finestra di Kaint è stretta (meno di 760 pixel di larghezza).</translation>
     </message>
     <message>
         <source>Siempre</source>
-        <translation>Always</translation>
+        <translation>Sempre</translation>
     </message>
     <message>
         <source>Modo móvil:</source>
-        <translation>Mobile mode:</translation>
+        <translation>Modalità mobile:</translation>
     </message>
     <message>
         <source>Ocultarse en las esquinas</source>
-        <translation>Hide in the corners</translation>
+        <translation>Nascondersi negli angoli</translation>
     </message>
     <message>
         <source>Cada ventana se esconde en su esquina con un asa; sale al pulsarla y se vuelve a esconder al pulsar en la imagen.</source>
-        <translation>Each window hides in its corner with a handle; it comes out when you press it and hides again when you press the image.</translation>
+        <translation>Ogni finestra si nasconde nel suo angolo con una maniglia; esce premendola e si nasconde di nuovo premendo sull’immagine.</translation>
     </message>
     <message>
         <source>Ventanas</source>
-        <translation>Windows</translation>
+        <translation>Finestre</translation>
     </message>
     <message>
         <source>Las ventanas flotantes de siempre.</source>
-        <translation>The usual floating windows.</translation>
+        <translation>Le solite finestre mobili.</translation>
     </message>
     <message>
         <source>Ventanas en el modo móvil:</source>
-        <translation>Windows in mobile mode:</translation>
+        <translation>Finestre in modalità mobile:</translation>
     </message>
     <message>
         <source>Al sacar una ventana, esconder las que tape</source>
-        <translation>When a window comes out, hide the ones it covers</translation>
+        <translation>Quando si tira fuori una finestra, nascondi quelle che copre</translation>
     </message>
     <message>
         <source>macOS Sierra</source>
@@ -12411,15 +12411,15 @@ Reimpostare tutte le impostazioni?</translation>
     </message>
     <message>
         <source>El gris claro de macOS Sierra, su azul y los tres botones de colores.</source>
-        <translation>The light gray of macOS Sierra, its blue and the three colored buttons.</translation>
+        <translation>Il grigio chiaro di macOS Sierra, il suo blu e i tre pulsanti colorati.</translation>
     </message>
     <message>
         <source>macOS Sierra oscuro</source>
-        <translation>macOS Sierra Dark</translation>
+        <translation>macOS Sierra scuro</translation>
     </message>
     <message>
         <source>macOS Sierra con el modo oscuro.</source>
-        <translation>macOS Sierra in dark mode.</translation>
+        <translation>macOS Sierra in modalità scura.</translation>
     </message>
     <message>
         <source>ArtCraft</source>
@@ -12427,15 +12427,15 @@ Reimpostare tutte le impostazioni?</translation>
     </message>
     <message>
         <source>El de PhotoCraft: gris pizarra, paneles redondeados y el azul de ArtCraft.</source>
-        <translation>PhotoCraft’s: slate gray, rounded panels and ArtCraft’s blue.</translation>
+        <translation>Quello di PhotoCraft: grigio ardesia, pannelli arrotondati e il blu di ArtCraft.</translation>
     </message>
     <message>
         <source>ArtCraft Pro (claro)</source>
-        <translation>ArtCraft Pro (light)</translation>
+        <translation>ArtCraft Pro (chiaro)</translation>
     </message>
     <message>
         <source>El claro de PhotoCraft.</source>
-        <translation>PhotoCraft’s light one.</translation>
+        <translation>Quello chiaro di PhotoCraft.</translation>
     </message>
     <message>
         <source>Rust</source>
@@ -12443,55 +12443,55 @@ Reimpostare tutte le impostazioni?</translation>
     </message>
     <message>
         <source>Oscuro y cálido, con el naranja óxido.</source>
-        <translation>Dark and warm, with rust orange.</translation>
+        <translation>Scuro e caldo, con l’arancione ruggine.</translation>
     </message>
     <message>
         <source>Todos los temas…</source>
-        <translation>All Themes…</translation>
+        <translation>Tutti i temi…</translation>
     </message>
     <message>
         <source>Los temas de Kaint con una vista previa de cada uno, y tus temas guardados (usar, duplicar, cambiar el nombre, borrar, importar y exportar).</source>
-        <translation>Kaint’s themes with a preview of each one, and your saved themes (use, duplicate, rename, delete, import and export).</translation>
+        <translation>I temi di Kaint con un’anteprima di ciascuno, e i tuoi temi salvati (usa, duplica, rinomina, elimina, importa ed esporta).</translation>
     </message>
     <message>
         <source>En el centro</source>
-        <translation>Center</translation>
+        <translation>Al centro</translation>
     </message>
     <message>
         <source>Dónde van el icono y el nombre de Kaint en la barra de título.</source>
-        <translation>Where Kaint’s icon and name go in the title bar.</translation>
+        <translation>Dove vanno l’icona e il nome di Kaint nella barra del titolo.</translation>
     </message>
     <message>
         <source>Posición del icono y el nombre:</source>
-        <translation>Icon and name position:</translation>
+        <translation>Posizione dell’icona e del nome:</translation>
     </message>
     <message>
         <source>Una ventana que aparece y desaparece con cada clic</source>
-        <translation>A window that appears and disappears with each click</translation>
+        <translation>Una finestra che appare e scompare a ogni clic</translation>
     </message>
     <message>
         <source>Un menú desplegable</source>
-        <translation>A drop-down menu</translation>
+        <translation>Un menu a discesa</translation>
     </message>
     <message>
         <source>Un clic lo activa o desactiva (el menú, en la flecha)</source>
-        <translation>A click turns it on or off (the menu, on the arrow)</translation>
+        <translation>Un clic lo attiva o disattiva (il menu, sulla freccia)</translation>
     </message>
     <message>
         <source>Sin selección, Mover píxeles toma solo lo que tiene píxeles</source>
-        <translation>Without a selection, Move Selected Pixels takes only what has pixels</translation>
+        <translation>Senza selezione, Sposta pixel prende solo ciò che ha pixel</translation>
     </message>
     <message>
         <source>Desactivado (lo predeterminado), con todo seleccionado o sin selección se mueve la capa entera. Activado, el recuadro se ajusta al dibujo de la capa.</source>
-        <translation>Off (the default): with everything selected or no selection, the whole layer moves. On: the box fits the drawing on the layer.</translation>
+        <translation>Disattivato (predefinito), con tutto selezionato o senza selezione si sposta l’intero livello. Attivato, il riquadro si adatta al disegno del livello.</translation>
     </message>
     <message>
         <source>Texto editable: volver a editar el texto con la herramienta Texto al terminarlo</source>
-        <translation>Editable text: edit the text again with the Text tool after finishing it</translation>
+        <translation>Testo modificabile: modifica di nuovo il testo con lo strumento Testo dopo averlo finito</translation>
     </message>
     <message>
         <source>Como en GIMP: Kaint recuerda el texto, su fuente, su tamaño, su color y su posición. Si lo cambias como imagen (otra herramienta o un efecto), antes te avisa; al volver a editarlo como texto, se pierde lo hecho como imagen.</source>
-        <translation>Kaint remembers the text, its font, size, color and position. If you change it as an image (another tool or an effect), it warns you first; editing it as text again loses what was done to it as an image.</translation>
+        <translation>Come in GIMP: Kaint ricorda il testo, il suo carattere, la sua dimensione, il suo colore e la sua posizione. Se lo cambi come immagine (un altro strumento o un effetto), prima ti avvisa; modificandolo di nuovo come testo, si perde ciò che è stato fatto come immagine.</translation>
     </message>
     <message>
         <source>Pantalla táctil</source>
@@ -12499,11 +12499,11 @@ Reimpostare tutte le impostazioni?</translation>
     </message>
     <message>
         <source>Girar la imagen con dos dedos</source>
-        <translation>Rotate the image with two fingers</translation>
+        <translation>Ruota l’immagine con due dita</translation>
     </message>
     <message>
         <source>Un dedo pinta con la herramienta actual. Con dos se acerca o aleja (pellizcando), se mueve la imagen y, al girarlos, gira (con imán a 0°, 90°, 180° y 270°).</source>
-        <translation>One finger paints with the current tool. Two fingers zoom in or out (by pinching), move the image and, when you turn them, rotate it (snapping to 0°, 90°, 180° and 270°).</translation>
+        <translation>Un dito dipinge con lo strumento attuale. Con due si ingrandisce o si riduce (pizzicando), si sposta l’immagine e, girandole, ruota (con calamita a 0°, 90°, 180° e 270°).</translation>
     </message>
     <message>
         <source>Kaint</source>
@@ -12511,27 +12511,27 @@ Reimpostare tutte le impostazioni?</translation>
     </message>
     <message>
         <source>Configuración de %1</source>
-        <translation>%1 Settings</translation>
+        <translation>Impostazioni di %1</translation>
     </message>
     <message>
         <source>Formato</source>
-        <translation>File type</translation>
+        <translation>Formato</translation>
     </message>
     <message>
         <source>En Abrir y Guardar como</source>
-        <translation>In Open and Save As</translation>
+        <translation>In Apri e Salva con nome</translation>
     </message>
     <message>
         <source>Abre una ventana propia hecha para el navegador, que la versión de escritorio de Kaint no puede mostrar. Úsalo en la versión web de Kaint.</source>
-        <translation>It opens its own window made for the browser, which the desktop version of Kaint cannot show. Use it in the web version of Kaint.</translation>
+        <translation>Apre una propria finestra fatta per il browser, che la versione desktop di Kaint non può mostrare. Usalo nella versione web di Kaint.</translation>
     </message>
     <message>
         <source>Añadir complementos</source>
-        <translation>Add plugins</translation>
+        <translation>Aggiungi plugin</translation>
     </message>
     <message>
         <source>Complementos (*.dll *.so *.wasm *.cube *.3dl *.xmp *.paintjs);;Complementos de Paint.NET (*.dll);;Complementos de Kaint (*.so);;Filtros de PhotoCraft (*.wasm);;Looks y ajustes de LightCraft (*.cube *.3dl *.xmp);;Complementos de paint.js (*.paintjs)</source>
-        <translation>Plugins (*.dll *.so *.wasm *.cube *.3dl *.xmp *.paintjs);;Paint.NET plugins (*.dll);;Kaint plugins (*.so);;PhotoCraft filters (*.wasm);;LightCraft looks and presets (*.cube *.3dl *.xmp);;paint.js plugins (*.paintjs)</translation>
+        <translation>Plugin (*.dll *.so *.wasm *.cube *.3dl *.xmp *.paintjs);;Plugin di Paint.NET (*.dll);;Plugin di Kaint (*.so);;Filtri PhotoCraft (*.wasm);;Look e preimpostazioni LightCraft (*.cube *.3dl *.xmp);;Plugin paint.js (*.paintjs)</translation>
     </message>
     <message>
         <source>Ya hay complementos con estos nombres:
@@ -12539,57 +12539,57 @@ Reimpostare tutte le impostazioni?</translation>
 %1
 
 ¿Quieres sustituirlos?</source>
-        <translation>There are already plugins with these names:
+        <translation>Ci sono già plugin con questi nomi:
 
 %1
 
-Do you want to replace them?</translation>
+Vuoi sostituirli?</translation>
     </message>
     <message>
         <source>No se pudieron copiar:
 
 %1</source>
-        <translation>Could not copy:
+        <translation>Impossibile copiare:
 
 %1</translation>
     </message>
     <message>
         <source>Comprobando los complementos…</source>
-        <translation>Checking the plugins…</translation>
+        <translation>Controllo dei plugin in corso…</translation>
     </message>
     <message>
         <source>Comprobando los complementos de Paint.NET (%1 de %2)…</source>
-        <translation>Checking the Paint.NET plugins (%1 of %2)…</translation>
+        <translation>Controllo dei plugin di Paint.NET (%1 di %2) in corso…</translation>
     </message>
     <message>
         <source>No se leyeron (no son complementos compatibles o están dañados): %1.</source>
-        <translation>Not read (they are not compatible plugins or they are damaged): %1.</translation>
+        <translation>Non letti (non sono plugin compatibili o sono danneggiati): %1.</translation>
     </message>
     <message numerus="yes">
         <source> y %n más</source>
         <translation>
-            <numerusform> and %n more</numerusform>
-            <numerusform> and %n more</numerusform>
+            <numerusform> e %n altro</numerusform>
+            <numerusform> e %n altri</numerusform>
         </translation>
     </message>
     <message>
         <source>No había complementos que añadir.</source>
-        <translation>There were no plugins to add.</translation>
+        <translation>Non c’erano plugin da aggiungere.</translation>
     </message>
     <message numerus="yes">
         <source>Añadidos: %n complemento(s).</source>
         <translation>
-            <numerusform>Added: %n plugin.</numerusform>
-            <numerusform>Added: %n plugins.</numerusform>
+            <numerusform>Aggiunto: %n plugin.</numerusform>
+            <numerusform>Aggiunti: %n plugin.</numerusform>
         </translation>
     </message>
     <message>
         <source>No se pudieron copiar: %1.</source>
-        <translation>Couldn&apos;t copy: %1.</translation>
+        <translation>Impossibile copiare: %1.</translation>
     </message>
     <message>
         <source>No hay complementos instalados.</source>
-        <translation>No plugins installed.</translation>
+        <translation>Nessun plugin installato.</translation>
     </message>
     <message>
         <source>%1
@@ -12597,23 +12597,23 @@ Do you want to replace them?</translation>
 Incluido en Kaint (sección Kaint de Explorar complementos). Se desactiva desde Explorar complementos; su configuración, con el botón de al lado del nombre.</source>
         <translation>%1
 
-Included in Kaint (Kaint section of Browse Plugins). It is turned off from Browse Plugins; its settings, with the button next to its name.</translation>
+Incluso in Kaint (sezione Kaint di Sfoglia plugin). Si disattiva da Sfoglia plugin; la sua configurazione, con il pulsante accanto al nome.</translation>
     </message>
     <message>
         <source>, versión %1</source>
-        <translation>, version %1</translation>
+        <translation>, versione %1</translation>
     </message>
     <message>
         <source>Nombre</source>
-        <translation>Name</translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Versión</source>
-        <translation>Version</translation>
+        <translation>Versione</translation>
     </message>
     <message>
         <source>Autor</source>
-        <translation>Author</translation>
+        <translation>Autore</translation>
     </message>
     <message>
         <source>Derechos de autor</source>
@@ -12621,163 +12621,163 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Licencia</source>
-        <translation>License</translation>
+        <translation>Licenza</translation>
     </message>
     <message>
         <source>Sitio web</source>
-        <translation>Website</translation>
+        <translation>Sito web</translation>
     </message>
     <message>
         <source>Descripción</source>
-        <translation>Description</translation>
+        <translation>Descrizione</translation>
     </message>
     <message>
         <source>Complemento de terceros para Paint.NET, sin modificar: Kaint lo ejecuta con su capa de compatibilidad. Su autor no participa en Kaint ni da soporte a este uso.</source>
-        <translation>Third-party plugin for Paint.NET, unmodified: Kaint runs it with its compatibility layer. Its author is not involved in Kaint and does not support this use.</translation>
+        <translation>Plugin di terze parti per Paint.NET, non modificato: Kaint lo esegue con il suo livello di compatibilità. Il suo autore non partecipa a Kaint né dà supporto a questo uso.</translation>
     </message>
     <message>
         <source>Efectos:</source>
-        <translation>Effects:</translation>
+        <translation>Effetti:</translation>
     </message>
     <message>
         <source> (desactivado)</source>
-        <translation> (disabled)</translation>
+        <translation> (disattivato)</translation>
     </message>
     <message>
         <source> (con Wine)</source>
-        <translation> (with Wine)</translation>
+        <translation> (con Wine)</translation>
     </message>
     <message>
         <source>Formatos de archivo (en Abrir y Guardar como):</source>
-        <translation>File types (in Open and Save As):</translation>
+        <translation>Formati di file (in Apri e Salva con nome):</translation>
     </message>
     <message>
         <source>Solo en la versión web de Kaint (abren una ventana propia hecha para el navegador):</source>
-        <translation>Only in the web version of Kaint (they open their own window made for the browser):</translation>
+        <translation>Solo nella versione web di Kaint (aprono una propria finestra fatta per il browser):</translation>
     </message>
     <message>
         <source>Complemento de paint.js: Kaint lo ejecuta con su propio motor de JavaScript, sin acceso a tus archivos ni a internet.</source>
-        <translation>paint.js plugin: Kaint runs it with its own JavaScript engine, with no access to your files or the internet.</translation>
+        <translation>Plugin paint.js: Kaint lo esegue con il suo motore JavaScript, senza accesso ai tuoi file né a internet.</translation>
     </message>
     <message>
         <source>Problemas:</source>
-        <translation>Problems:</translation>
+        <translation>Problemi:</translation>
     </message>
     <message>
         <source>Kaint está examinando este complemento…</source>
-        <translation>Kaint is examining this plugin…</translation>
+        <translation>Kaint sta esaminando questo plugin…</translation>
     </message>
     <message>
         <source>Este complemento está desactivado. Marca la casilla para cargarlo.</source>
-        <translation>This plugin is disabled. Check the box to load it.</translation>
+        <translation>Questo plugin è disattivato. Seleziona la casella per caricarlo.</translation>
     </message>
     <message>
         <source>Ordena los menús a tu gusto: mueve cualquier efecto (también los de los complementos) a Ajustes, a Efectos o a otro submenú, por ejemplo a Efectos &gt; Desenfoques, u ocúltalo quitando su casilla. Debajo, las herramientas de la ventana Herramientas.</source>
-        <translation>Arrange the menus your way: move any effect (plugin effects too) to Adjustments, to Effects or to another submenu, for example to Effects &gt; Blurs, or hide it by unchecking it. Below, the tools of the Tools window.</translation>
+        <translation>Ordina i menu a tuo gusto: sposta qualsiasi effetto (anche quelli dei plugin) in Regolazioni, in Effetti o in un altro sottomenu, per esempio in Effetti &gt; Sfocature, oppure nascondilo deselezionando la sua casella. Sotto, gli strumenti della finestra Strumenti.</translation>
     </message>
     <message>
         <source>Menús de efectos</source>
-        <translation>Effect Menus</translation>
+        <translation>Menu degli effetti</translation>
     </message>
     <message>
         <source>Mover a</source>
-        <translation>Move To</translation>
+        <translation>Sposta in</translation>
     </message>
     <message>
         <source>Pasa los efectos elegidos a otro menú o submenú</source>
-        <translation>Moves the selected effects to another menu or submenu</translation>
+        <translation>Sposta gli effetti scelti in un altro menu o sottomenu</translation>
     </message>
     <message>
         <source>Devuelve los efectos elegidos a su sitio de siempre y los muestra</source>
-        <translation>Puts the selected effects back in their usual place and shows them</translation>
+        <translation>Riporta gli effetti scelti al loro posto usuale e li mostra</translation>
     </message>
     <message>
         <source>Restablecer todo</source>
-        <translation>Reset All</translation>
+        <translation>Reimposta tutto</translation>
     </message>
     <message>
         <source>Todos los efectos en su sitio de siempre, sin ninguno oculto</source>
-        <translation>All effects in their usual place, none hidden</translation>
+        <translation>Tutti gli effetti al loro posto usuale, nessuno nascosto</translation>
     </message>
     <message>
         <source>Nuevo submenú de Efectos…</source>
-        <translation>New Effects Submenu…</translation>
+        <translation>Nuovo sottomenu Effetti…</translation>
     </message>
     <message>
         <source>Nuevo submenú</source>
-        <translation>New Submenu</translation>
+        <translation>Nuovo sottomenu</translation>
     </message>
     <message>
         <source>Nombre del submenú de Efectos:</source>
-        <translation>Name of the Effects submenu:</translation>
+        <translation>Nome del sottomenu Effetti:</translation>
     </message>
     <message>
         <source>Ventana Herramientas</source>
-        <translation>Tools Window</translation>
+        <translation>Finestra Strumenti</translation>
     </message>
     <message>
         <source>Quita la casilla de las herramientas que no uses y cambia su orden. Sus atajos de teclado siguen funcionando aunque estén ocultas.</source>
-        <translation>Uncheck the tools you don&apos;t use and change their order. Their keyboard shortcuts keep working even when hidden.</translation>
+        <translation>Deseleziona gli strumenti che non usi e cambia il loro ordine. Le loro scorciatoie da tastiera continuano a funzionare anche se nascosti.</translation>
     </message>
     <message>
         <source>Subir</source>
-        <translation>Move Up</translation>
+        <translation>Sposta su</translation>
     </message>
     <message>
         <source>Bajar</source>
-        <translation>Move Down</translation>
+        <translation>Sposta giù</translation>
     </message>
     <message>
         <source>Todas las herramientas, en el orden de Paint.NET</source>
-        <translation>All tools, in the Paint.NET order</translation>
+        <translation>Tutti gli strumenti, nell’ordine di Paint.NET</translation>
     </message>
     <message>
         <source>Ordenar las herramientas arrastrándolas en su ventana</source>
-        <translation>Reorder the tools by dragging them in their window</translation>
+        <translation>Ordina gli strumenti trascinandoli nella loro finestra</translation>
     </message>
     <message>
         <source>La cabecera de la ventana Herramientas lleva un candado: ábrelo, arrastra cada herramienta a su sitio y ciérralo para que no se muevan sin querer.</source>
-        <translation>The Tools window gets a padlock in its title: open it, drag each tool where you want it and close it so they don&apos;t move by accident.</translation>
+        <translation>L’intestazione della finestra Strumenti ha un lucchetto: aprilo, trascina ogni strumento al suo posto e chiudilo per non farli muovere per sbaglio.</translation>
     </message>
     <message>
         <source>Botón de maximizar en la ventana Herramientas</source>
-        <translation>Maximize button in the Tools window</translation>
+        <translation>Pulsante di ingrandimento nella finestra Strumenti</translation>
     </message>
     <message>
         <source>Maximizada, ocupa todo el alto del área de trabajo con los iconos más grandes. También con doble clic en la cabecera.</source>
-        <translation>Maximized, it takes the full height of the workspace with bigger icons. Also by double-clicking its title.</translation>
+        <translation>Ingrandita, occupa tutta l’altezza dell’area di lavoro con le icone più grandi. Anche con doppio clic sull’intestazione.</translation>
     </message>
     <message>
         <source>Colores principal y secundario en la ventana Herramientas</source>
-        <translation>Primary and secondary colors in the Tools window</translation>
+        <translation>Colori principale e secondario nella finestra Strumenti</translation>
     </message>
     <message>
         <source>Debajo de las herramientas; un clic en uno lo elige con RGB, HSV o su valor hexadecimal.</source>
-        <translation>Below the tools; click one to choose it with RGB, HSV or its hex value.</translation>
+        <translation>Sotto gli strumenti; un clic su uno lo sceglie con RGB, HSV o il suo valore esadecimale.</translation>
     </message>
     <message>
         <source>Botón de maximizar en la ventana Capas</source>
-        <translation>Maximize button in the Layers window</translation>
+        <translation>Pulsante di ingrandimento nella finestra Livelli</translation>
     </message>
     <message>
         <source>Maximizada, ocupa todo el alto del área de trabajo (con su ancho). También con doble clic en la cabecera.</source>
-        <translation>Maximized, it takes the full height of the workspace (keeping its width). Also by double-clicking its title.</translation>
+        <translation>Ingrandita, occupa tutta l’altezza dell’area di lavoro (con la sua larghezza). Anche con doppio clic sull’intestazione.</translation>
     </message>
     <message>
         <source>  (antes en %1)</source>
-        <translation>  (formerly in %1)</translation>
+        <translation>  (prima in %1)</translation>
     </message>
     <message>
         <source>Quita la casilla para que no salga en los menús</source>
-        <translation>Uncheck it to remove it from the menus</translation>
+        <translation>Deseleziona la casella per non farlo apparire nei menu</translation>
     </message>
     <message>
         <source>Ver en vivo lo que dibujan los demás</source>
-        <translation>See live what the others draw</translation>
+        <translation>Vedi in diretta ciò che disegnano gli altri</translation>
     </message>
     <message>
         <source>Mientras alguien pinta, traza una línea o una forma, se ve un esbozo bajo su puntero hasta que llega el cambio (con los pinceles, el lápiz, la goma, las líneas y las formas).</source>
-        <translation>While someone paints or draws a line or a shape, a sketch of it shows under their pointer until the change arrives (with the brushes, the pencil, the eraser, lines and shapes).</translation>
+        <translation>Mentre qualcuno dipinge, traccia una linea o una forma, si vede uno schizzo sotto il suo puntatore finché non arriva la modifica (con i pennelli, la matita, la gomma, le linee e le forme).</translation>
     </message>
     <message>
         <source>Chat</source>
@@ -12785,342 +12785,342 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Chat de la sesión</source>
-        <translation>Session chat</translation>
+        <translation>Chat della sessione</translation>
     </message>
     <message>
         <source>Mensajes entre los participantes (Archivo &gt; Colaboración &gt; Chat de la sesión, o el botón de la barra de estado).</source>
-        <translation>Messages between the participants (File &gt; Collaboration &gt; Session chat, or the button in the status bar).</translation>
+        <translation>Messaggi tra i partecipanti (File &gt; Collaborazione &gt; Chat della sessione, o il pulsante nella barra di stato).</translation>
     </message>
     <message>
         <source>Globos con los mensajes</source>
-        <translation>Message bubbles</translation>
+        <translation>Fumetti con i messaggi</translation>
     </message>
     <message>
         <source>Cada mensaje sale un momento en un globo junto al puntero de quien lo escribió.</source>
-        <translation>Each message shows for a moment in a bubble next to its writer’s pointer.</translation>
+        <translation>Ogni messaggio appare per un momento in un fumetto accanto al puntatore di chi lo ha scritto.</translation>
     </message>
     <message>
         <source>Muestra en tu perfil de Discord en qué estás trabajando con Kaint (Rich Presence). Funciona con la aplicación de Discord abierta en este equipo, también la versión Flatpak o Snap.</source>
-        <translation>Shows on your Discord profile what you are working on in Kaint (Rich Presence). It works with the Discord app running on this computer, including the Flatpak and Snap versions.</translation>
+        <translation>Mostra nel tuo profilo Discord a cosa stai lavorando con Kaint (Rich Presence). Funziona con l’app Discord aperta su questo computer, anche la versione Flatpak o Snap.</translation>
     </message>
     <message>
         <source>Mostrar mi actividad en Discord</source>
-        <translation>Show my activity on Discord</translation>
+        <translation>Mostra la mia attività su Discord</translation>
     </message>
     <message>
         <source>Qué se muestra</source>
-        <translation>What is shown</translation>
+        <translation>Cosa viene mostrato</translation>
     </message>
     <message>
         <source>El nombre del archivo</source>
-        <translation>The file name</translation>
+        <translation>Il nome del file</translation>
     </message>
     <message>
         <source>La capa activa (nombre y posición)</source>
-        <translation>The active layer (name and position)</translation>
+        <translation>Il livello attivo (nome e posizione)</translation>
     </message>
     <message>
         <source>El tipo de archivo y el tamaño de la imagen</source>
-        <translation>The file type and image size</translation>
+        <translation>Il tipo di file e la dimensione dell’immagine</translation>
     </message>
     <message>
         <source>La herramienta que estoy usando</source>
-        <translation>The tool I am using</translation>
+        <translation>Lo strumento che sto usando</translation>
     </message>
     <message>
         <source>El tiempo que llevo en Kaint</source>
-        <translation>How long I have been in Kaint</translation>
+        <translation>Il tempo trascorso in Kaint</translation>
     </message>
     <message>
         <source>Modo colaborativo</source>
-        <translation>Collaborative mode</translation>
+        <translation>Modalità collaborativa</translation>
     </message>
     <message>
         <source>La sesión colaborativa y cuántas personas hay</source>
-        <translation>The collaborative session and how many people are in it</translation>
+        <translation>La sessione collaborativa e quante persone ci sono</translation>
     </message>
     <message>
         <source>El nombre de la sesión</source>
-        <translation>The session name</translation>
+        <translation>Il nome della sessione</translation>
     </message>
     <message>
         <source>Invitaciones a mis sesiones P2P y «Pedir unirse»</source>
-        <translation>Invitations to my P2P sessions and “Ask to Join”</translation>
+        <translation>Inviti alle mie sessioni P2P e «Chiedi di unirti»</translation>
     </message>
     <message>
         <source>Preguntarme</source>
-        <translation>Ask me</translation>
+        <translation>Chiedimi</translation>
     </message>
     <message>
         <source>Aceptarlas siempre</source>
-        <translation>Always accept</translation>
+        <translation>Accettale sempre</translation>
     </message>
     <message>
         <source>Rechazarlas siempre</source>
-        <translation>Always decline</translation>
+        <translation>Rifiutale sempre</translation>
     </message>
     <message>
         <source>Solicitudes para unirse:</source>
-        <translation>Join requests:</translation>
+        <translation>Richieste di unirsi:</translation>
     </message>
     <message>
         <source> plazas</source>
-        <translation> slots</translation>
+        <translation> posti</translation>
     </message>
     <message>
         <source>Tamaño del grupo en Discord:</source>
-        <translation>Party size on Discord:</translation>
+        <translation>Dimensione del gruppo su Discord:</translation>
     </message>
     <message>
         <source>Abrir Kaint al aceptar una invitación</source>
-        <translation>Open Kaint when an invitation is accepted</translation>
+        <translation>Apri Kaint quando accetti un invito</translation>
     </message>
     <message>
         <source>Solo con sesiones P2P. Aceptar en Discord no deja entrar de frente: si la sesión tiene contraseña, Kaint la pide, y si apruebas a mano, el invitado espera a que lo aceptes.</source>
-        <translation>P2P sessions only. Accepting on Discord does not let anyone straight in: if the session has a password, Kaint asks for it, and if you approve guests by hand, the guest waits until you accept them.</translation>
+        <translation>Solo con sessioni P2P. Accettare su Discord non fa entrare direttamente: se la sessione ha una password, Kaint la chiede, e se approvi a mano, l’ospite aspetta che tu lo accetti.</translation>
     </message>
     <message>
         <source>Únete a mi servidor de Discord</source>
-        <translation>Join my Discord server</translation>
+        <translation>Unisciti al mio server Discord</translation>
     </message>
     <message>
         <source>Unirse</source>
-        <translation>Join</translation>
+        <translation>Unisciti</translation>
     </message>
     <message>
         <source>Estado: %1</source>
-        <translation>Status: %1</translation>
+        <translation>Stato: %1</translation>
     </message>
     <message>
         <source>Buscar actualizaciones automáticamente al iniciar Kaint</source>
-        <translation>Check for updates automatically when Kaint starts</translation>
+        <translation>Cerca aggiornamenti automaticamente all’avvio di Kaint</translation>
     </message>
     <message>
         <source>Buscar ahora</source>
-        <translation>Check now</translation>
+        <translation>Cerca ora</translation>
     </message>
     <message>
         <source>Actualizar ahora a la %1</source>
-        <translation>Update now to %1</translation>
+        <translation>Aggiorna ora alla %1</translation>
     </message>
     <message>
         <source>Buscar también versiones preliminares (beta) de Kaint</source>
-        <translation>Also look for pre-release (beta) versions of Kaint</translation>
+        <translation>Cerca anche versioni preliminari (beta) di Kaint</translation>
     </message>
     <message>
         <source>Los paquetes de iconos (archivos .zip con asset-pack.json) cambian los iconos de Kaint, también los de las herramientas. Los iconos que no traiga un paquete siguen siendo los de Kaint. Se guardan en este equipo.</source>
-        <translation>Icon packs (.zip files with an asset-pack.json) change Kaint&apos;s icons, the tool icons too. Icons a pack doesn&apos;t include stay as Kaint&apos;s. Packs are stored on this computer.</translation>
+        <translation>I pacchetti di icone (file .zip con asset-pack.json) cambiano le icone di Kaint, anche quelle degli strumenti. Le icone che un pacchetto non include restano quelle di Kaint. Si salvano su questo computer.</translation>
     </message>
     <message>
         <source>Usar</source>
-        <translation>Use</translation>
+        <translation>Usa</translation>
     </message>
     <message>
         <source>Usar el paquete elegido</source>
-        <translation>Use the selected pack</translation>
+        <translation>Usa il pacchetto scelto</translation>
     </message>
     <message>
         <source>Instalar un paquete de iconos (.zip)</source>
-        <translation>Install an icon pack (.zip)</translation>
+        <translation>Installa un pacchetto di icone (.zip)</translation>
     </message>
     <message>
         <source>Quitar</source>
-        <translation>Remove</translation>
+        <translation>Rimuovi</translation>
     </message>
     <message>
         <source>Desinstalar el paquete elegido</source>
-        <translation>Uninstall the selected pack</translation>
+        <translation>Disinstalla il pacchetto scelto</translation>
     </message>
     <message>
         <source>Abre la carpeta de los paquetes de iconos</source>
-        <translation>Open the icon packs folder</translation>
+        <translation>Apri la cartella dei pacchetti di icone</translation>
     </message>
     <message numerus="yes">
         <source>%n imagen(es)</source>
         <translation>
-            <numerusform>%n image</numerusform>
-            <numerusform>%n images</numerusform>
+            <numerusform>%n immagine</numerusform>
+            <numerusform>%n immagini</numerusform>
         </translation>
     </message>
     <message>
         <source>Añadir un paquete de iconos</source>
-        <translation>Add an icon pack</translation>
+        <translation>Aggiungi un pacchetto di icone</translation>
     </message>
     <message>
         <source>Paquetes de iconos (*.zip)</source>
-        <translation>Icon packs (*.zip)</translation>
+        <translation>Pacchetti di icone (*.zip)</translation>
     </message>
     <message>
         <source>Quitar el paquete de iconos</source>
-        <translation>Remove icon pack</translation>
+        <translation>Rimuovi il pacchetto di icone</translation>
     </message>
     <message>
         <source>¿Quieres quitar este paquete de iconos?</source>
-        <translation>Do you want to remove this icon pack?</translation>
+        <translation>Vuoi rimuovere questo pacchetto di icone?</translation>
     </message>
     <message>
         <source>en uso</source>
-        <translation>in use</translation>
+        <translation>in uso</translation>
     </message>
     <message>
         <source>Añade fuentes para la herramienta Texto (.ttf, .otf, .ttc, .woff). Se copian a la carpeta de Kaint y solo las usa Kaint: no se instalan en el sistema.</source>
-        <translation>Add fonts for the Text tool (.ttf, .otf, .ttc, .woff). They are copied to Kaint&apos;s folder and only Kaint uses them: they aren&apos;t installed on the system.</translation>
+        <translation>Aggiungi caratteri per lo strumento Testo (.ttf, .otf, .ttc, .woff). Vengono copiati nella cartella di Kaint e solo Kaint li usa: non vengono installati nel sistema.</translation>
     </message>
     <message>
         <source>Añadir fuentes…</source>
-        <translation>Add fonts…</translation>
+        <translation>Aggiungi caratteri…</translation>
     </message>
     <message>
         <source>Quitar todas</source>
-        <translation>Remove all</translation>
+        <translation>Rimuovi tutte</translation>
     </message>
     <message>
         <source>Añadir fuentes</source>
-        <translation>Add fonts</translation>
+        <translation>Aggiungi caratteri</translation>
     </message>
     <message>
         <source>Fuentes (*.ttf *.otf *.ttc *.otc *.woff *.woff2)</source>
-        <translation>Fonts (*.ttf *.otf *.ttc *.otc *.woff *.woff2)</translation>
+        <translation>Caratteri (*.ttf *.otf *.ttc *.otc *.woff *.woff2)</translation>
     </message>
     <message>
         <source>No se pudieron añadir:
 
 %1</source>
-        <translation>These could not be added:
+        <translation>Impossibile aggiungere:
 
 %1</translation>
     </message>
     <message>
         <source>¿Quieres quitar todas las fuentes añadidas?</source>
-        <translation>Do you want to remove all the added fonts?</translation>
+        <translation>Vuoi rimuovere tutti i caratteri aggiunti?</translation>
     </message>
     <message>
         <source>Todavía no has añadido ninguna fuente.</source>
-        <translation>You haven&apos;t added any fonts yet.</translation>
+        <translation>Non hai ancora aggiunto nessun carattere.</translation>
     </message>
     <message>
         <source>Formas de Paint.NET (.xaml) para la herramienta Formas: aparecen en el grupo «Formas personalizadas». Se copian a la carpeta de formas de Kaint.</source>
-        <translation>Paint.NET shapes (.xaml) for the Shapes tool: they appear in the “Custom Shapes” group. They are copied to Kaint&apos;s shapes folder.</translation>
+        <translation>Forme di Paint.NET (.xaml) per lo strumento Forme: appaiono nel gruppo «Forme personalizzate». Vengono copiate nella cartella delle forme di Kaint.</translation>
     </message>
     <message>
         <source>Añadir formas…</source>
-        <translation>Add shapes…</translation>
+        <translation>Aggiungi forme…</translation>
     </message>
     <message>
         <source>Solo se pueden quitar las formas de tu carpeta de formas.</source>
-        <translation>Only the shapes in your shapes folder can be removed.</translation>
+        <translation>Si possono rimuovere solo le forme nella tua cartella delle forme.</translation>
     </message>
     <message>
         <source>Añadir formas</source>
-        <translation>Add shapes</translation>
+        <translation>Aggiungi forme</translation>
     </message>
     <message>
         <source>Formas de Paint.NET (*.xaml)</source>
-        <translation>Paint.NET shapes (*.xaml)</translation>
+        <translation>Forme di Paint.NET (*.xaml)</translation>
     </message>
     <message>
         <source>Todavía no hay formas personalizadas.</source>
-        <translation>There are no custom shapes yet.</translation>
+        <translation>Non ci sono ancora forme personalizzate.</translation>
     </message>
     <message>
         <source>Haz clic en un atajo y pulsa la combinación de teclas. Con la «x» se queda sin atajo; si otra acción lo usaba, se le quita.</source>
-        <translation>Click a shortcut and press the key combination. The “x” leaves it without a shortcut; if another action used it, it is removed from that action.</translation>
+        <translation>Fai clic su una scorciatoia e premi la combinazione di tasti. Con la «x» resta senza scorciatoia; se un’altra azione la usava, viene tolta.</translation>
     </message>
     <message>
         <source>Buscar acciones</source>
-        <translation>Search actions</translation>
+        <translation>Cerca azioni</translation>
     </message>
     <message>
         <source>Acción</source>
-        <translation>Action</translation>
+        <translation>Azione</translation>
     </message>
     <message>
         <source>Atajo</source>
-        <translation>Shortcut</translation>
+        <translation>Scorciatoia</translation>
     </message>
     <message>
         <source>Restablecer todos</source>
-        <translation>Reset all</translation>
+        <translation>Reimposta tutti</translation>
     </message>
     <message>
         <source>Volver a los atajos de fábrica de todas las acciones</source>
-        <translation>Go back to the default shortcuts of every action</translation>
+        <translation>Torna alle scorciatoie di fabbrica di tutte le azioni</translation>
     </message>
     <message>
         <source>Se restablecieron todos los atajos.</source>
-        <translation>All shortcuts were reset.</translation>
+        <translation>Tutte le scorciatoie sono state reimpostate.</translation>
     </message>
     <message>
         <source>Sin atajo</source>
-        <translation>No shortcut</translation>
+        <translation>Senza scorciatoia</translation>
     </message>
     <message>
         <source>Se quitó el atajo de «%1».</source>
-        <translation>The shortcut was removed from “%1”.</translation>
+        <translation>La scorciatoia di «%1» è stata rimossa.</translation>
     </message>
     <message>
         <source>Versión instalada: %1</source>
-        <translation>Installed version: %1</translation>
+        <translation>Versione installata: %1</translation>
     </message>
     <message>
         <source>Oscura</source>
-        <translation>Dark</translation>
+        <translation>Scura</translation>
     </message>
     <message>
         <source>Las versiones nuevas se publican en %1</source>
-        <translation>New versions are published at %1</translation>
+        <translation>Le nuove versioni vengono pubblicate in %1</translation>
     </message>
     <message>
         <source>Última comprobación: %1 · versión más reciente: %2</source>
-        <translation>Last check: %1 · latest version: %2</translation>
+        <translation>Ultimo controllo: %1 · versione più recente: %2</translation>
     </message>
     <message>
         <source>ninguna publicada</source>
-        <translation>none published</translation>
+        <translation>nessuna pubblicata</translation>
     </message>
     <message>
         <source>Kaint se actualiza desde el gestor de software del sistema (Discover, GNOME Software o «flatpak update»).</source>
-        <translation>Kaint is updated from the system software manager (Discover, GNOME Software or “flatpak update”).</translation>
+        <translation>Kaint si aggiorna dal gestore software di sistema (Discover, GNOME Software o «flatpak update»).</translation>
     </message>
     <message>
         <source>Copiar en el portapapeles</source>
-        <translation>Copy to clipboard</translation>
+        <translation>Copia negli appunti</translation>
     </message>
     <message>
         <source>Abrir la carpeta de configuración</source>
-        <translation>Open settings folder</translation>
+        <translation>Apri la cartella delle impostazioni</translation>
     </message>
     <message>
         <source>Según el tema</source>
-        <translation>Follow the theme</translation>
+        <translation>Secondo il tema</translation>
     </message>
     <message>
         <source>Oscura con los temas oscuros y del color de la barra de herramientas con los claros.</source>
-        <translation>Dark with dark themes and the color of the toolbar with light ones.</translation>
+        <translation>Scura con i temi scuri e del colore della barra degli strumenti con i chiari.</translation>
     </message>
     <message>
         <source>Azul</source>
-        <translation>Blue</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>El claro con las barras en degradado azulado, como el tema Azul de Paint.NET.</source>
-        <translation>The light theme with bluish gradient bars, like the Blue theme of Paint.NET.</translation>
+        <translation>Il chiaro con le barre in sfumatura bluastra, come il tema Blu di Paint.NET.</translation>
     </message>
     <message>
         <source>Usar un color personalizado para el borde del lienzo</source>
-        <translation>Use a custom color for the canvas border</translation>
+        <translation>Usa un colore personalizzato per il bordo della tela</translation>
     </message>
     <message>
         <source>Elegir el color con más opciones</source>
-        <translation>Choose the color with more options</translation>
+        <translation>Scegli il colore con più opzioni</translation>
     </message>
     <message>
         <source>Saturación</source>
-        <translation>Saturation</translation>
+        <translation>Saturazione</translation>
     </message>
     <message>
         <source>Brillo</source>
-        <translation>Brightness</translation>
+        <translation>Luminosità</translation>
     </message>
     <message>
         <source>R:</source>
@@ -13136,63 +13136,63 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Mostrar los botones de ir al principio y al final del historial</source>
-        <translation>Show the buttons to go to the beginning and the end of the history</translation>
+        <translation>Mostra i pulsanti per andare all’inizio e alla fine della cronologia</translation>
     </message>
     <message>
         <source>En la ventana Historial, junto a deshacer y rehacer: vuelven a la imagen original o al último cambio.</source>
-        <translation>In the History window, next to undo and redo: they go back to the original image or to the latest change.</translation>
+        <translation>Nella finestra Cronologia, accanto ad annulla e ripeti: tornano all’immagine originale o all’ultima modifica.</translation>
     </message>
     <message>
         <source>Cursores:</source>
-        <translation>Cursors:</translation>
+        <translation>Cursori:</translation>
     </message>
     <message>
         <source>Los iconos de las herramientas, a la medida del puntero del sistema.</source>
-        <translation>The tool icons, sized like the system pointer.</translation>
+        <translation>Le icone degli strumenti, a misura del puntatore di sistema.</translation>
     </message>
     <message>
         <source>Los de Paint.NET, en pixel art: la cruz con el dibujo de la herramienta.</source>
-        <translation>The ones from Paint.NET, in pixel art: the crosshair with the drawing of the tool.</translation>
+        <translation>Quelli di Paint.NET, in pixel art: il mirino con il disegno dello strumento.</translation>
     </message>
     <message>
         <source>De paint.js (sin acceso a tus archivos ni a internet)</source>
-        <translation>From paint.js (no access to your files or the internet)</translation>
+        <translation>Da paint.js (senza accesso ai tuoi file né a internet)</translation>
     </message>
     <message>
         <source>Complementos de efectos y formatos de archivo instalados (%1). Se guardan en %2; si un complemento trae varios archivos, añádelos todos o copia su carpeta ahí. Aparecen en Efectos &gt; Complementos.</source>
-        <translation>Installed effect and file type plugins (%1). They are kept in %2; if a plugin comes with several files, add them all or copy its folder there. They appear in Effects &gt; Plugins.</translation>
+        <translation>Plugin di effetti e formati di file installati (%1). Si salvano in %2; se un plugin ha più file, aggiungili tutti o copia la sua cartella lì. Appaiono in Effetti &gt; Plugin.</translation>
     </message>
     <message>
         <source>%1, %2, %3, %4, %5, %6 y %7</source>
-        <translation>%1, %2, %3, %4, %5, %6 and %7</translation>
+        <translation>%1, %2, %3, %4, %5, %6 e %7</translation>
     </message>
     <message>
         <source>Avisar cuando haya una versión nueva</source>
-        <translation>Notify me when there is a new version</translation>
+        <translation>Avvisa quando c’è una nuova versione</translation>
     </message>
     <message>
         <source>Desactivado (o con «No volver a recordar» en el aviso), la versión nueva solo se ve aquí; «Buscar ahora» siempre avisa.</source>
-        <translation>When off (or with “Don’t remind me again” in the notice), the new version is only shown here; “Check now” always notifies.</translation>
+        <translation>Disattivato (o con «Non ricordare più» nell’avviso), la nuova versione si vede solo qui; «Cerca ora» avvisa sempre.</translation>
     </message>
     <message>
         <source>Mostrar los colores semitransparentes de la paleta en la vista ampliada de Colores</source>
-        <translation>Show the semi-transparent palette colors in the expanded Colors view</translation>
+        <translation>Mostra i colori semitrasparenti della tavolozza nella vista ingrandita di Colori</translation>
     </message>
     <message>
         <source>Las filas de abajo de la paleta de fábrica, como en Paint.NET. El blanco con que se rellenan las paletas de menos colores no se muestra nunca.</source>
-        <translation>The bottom rows of the default palette, like in Paint.NET. The white that pads palettes with fewer colors is never shown.</translation>
+        <translation>Le righe in basso della tavolozza di fabbrica, come in Paint.NET. Il bianco con cui vengono riempite le tavolozze con meno colori non viene mai mostrato.</translation>
     </message>
     <message>
         <source>Animar las ventanas al abrirse</source>
-        <translation>Animate windows when they open</translation>
+        <translation>Anima le finestre all’apertura</translation>
     </message>
     <message>
         <source>Como en Windows: la ventana (Configuración, un ajuste...) aparece desde un poco más pequeña y transparente, rápido al principio y despacio al final.</source>
-        <translation>Like in Windows: the window (Settings, an adjustment...) grows in from slightly smaller and transparent, fast at first and slow at the end.</translation>
+        <translation>Come in Windows: la finestra (Impostazioni, una regolazione...) appare da un po’ più piccola e trasparente, veloce all’inizio e lenta alla fine.</translation>
     </message>
     <message>
         <source>Duración de la animación.</source>
-        <translation>Length of the animation.</translation>
+        <translation>Durata dell’animazione.</translation>
     </message>
     <message>
         <source>ms</source>
@@ -13200,139 +13200,139 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Windows 7 oscuro</source>
-        <translation>Windows 7 Dark</translation>
+        <translation>Windows 7 scuro</translation>
     </message>
     <message>
         <source>El de Windows 7 en grises oscuros, con el cristal ahumado.</source>
-        <translation>Windows 7 in dark grays, with smoked glass.</translation>
+        <translation>Quello di Windows 7 in grigi scuri, con il vetro fumé.</translation>
     </message>
     <message>
         <source>Habilitar transparencia</source>
-        <translation>Enable transparency</translation>
+        <translation>Abilita trasparenza</translation>
     </message>
     <message>
         <source>Como en Windows 7: el cristal de los marcos de las ventanas deja ver lo que hay detrás. Solo con los temas Windows 7.</source>
-        <translation>Like in Windows 7: the glass of the window frames lets you see what is behind. Only with the Windows 7 themes.</translation>
+        <translation>Come in Windows 7: il vetro delle cornici delle finestre lascia vedere ciò che c’è dietro. Solo con i temi Windows 7.</translation>
     </message>
     <message>
         <source>Se desbloquea con la barra de título de Kaint.</source>
-        <translation>Unlocked with Kaint&apos;s title bar.</translation>
+        <translation>Si sblocca con la barra del titolo di Kaint.</translation>
     </message>
     <message>
         <source>Colaboración</source>
-        <translation>Collaboration</translation>
+        <translation>Collaborazione</translation>
     </message>
     <message>
         <source>Sesión</source>
-        <translation>Session</translation>
+        <translation>Sessione</translation>
     </message>
     <message>
         <source>Hospedar la imagen actual</source>
-        <translation>Host the current image</translation>
+        <translation>Ospita l’immagine corrente</translation>
     </message>
     <message>
         <source>Unirse a una sesión…</source>
-        <translation>Join a session…</translation>
+        <translation>Unisciti a una sessione…</translation>
     </message>
     <message>
         <source>Ventana de la sesión</source>
-        <translation>Session window</translation>
+        <translation>Finestra della sessione</translation>
     </message>
     <message>
         <source>No disponible.</source>
-        <translation>Not available.</translation>
+        <translation>Non disponibile.</translation>
     </message>
     <message>
         <source>Terminar la sesión</source>
-        <translation>End session</translation>
+        <translation>Termina la sessione</translation>
     </message>
     <message>
         <source>Salir de la sesión</source>
-        <translation>Leave session</translation>
+        <translation>Esci dalla sessione</translation>
     </message>
     <message>
         <source>Tú</source>
-        <translation>You</translation>
+        <translation>Tu</translation>
     </message>
     <message>
         <source>Nombre en pantalla:</source>
-        <translation>Display name:</translation>
+        <translation>Nome visualizzato:</translation>
     </message>
     <message>
         <source>Color propio</source>
-        <translation>Own color</translation>
+        <translation>Colore proprio</translation>
     </message>
     <message>
         <source>Sin marcar, el anfitrión te da uno que no use nadie más.</source>
-        <translation>Unchecked, the host gives you one nobody else uses.</translation>
+        <translation>Se non selezionato, l’host ti dà uno che nessun altro usa.</translation>
     </message>
     <message>
         <source>Color del puntero:</source>
-        <translation>Pointer color:</translation>
+        <translation>Colore del puntatore:</translation>
     </message>
     <message>
         <source>Copiar</source>
-        <translation>Copy</translation>
+        <translation>Copia</translation>
     </message>
     <message>
         <source>Generar otro</source>
-        <translation>Generate another</translation>
+        <translation>Genera un altro</translation>
     </message>
     <message>
         <source>ID de este equipo:</source>
-        <translation>This computer&apos;s ID:</translation>
+        <translation>ID di questo computer:</translation>
     </message>
     <message>
         <source>Para entrar en una sesión que solo admite equipos autorizados, dale este ID al anfitrión. El ID no viaja por la red: el equipo demuestra que lo tiene sin enviarlo.</source>
-        <translation>To join a session that only admits authorized computers, give this ID to the host. The ID never travels over the network: the computer proves it has it without sending it.</translation>
+        <translation>Per entrare in una sessione che ammette solo computer autorizzati, dai questo ID all’host. L’ID non viaggia in rete: il computer dimostra di averlo senza inviarlo.</translation>
     </message>
     <message>
         <source>Generar otro ID</source>
-        <translation>Generate another ID</translation>
+        <translation>Genera un altro ID</translation>
     </message>
     <message>
         <source>Los anfitriones que tengan el ID actual en su lista dejarán de reconocer este equipo.</source>
-        <translation>Hosts that have the current ID in their list will no longer recognize this computer.</translation>
+        <translation>Gli host che hanno l’ID attuale nella loro lista smetteranno di riconoscere questo computer.</translation>
     </message>
     <message>
         <source>Cambiar el ID de este equipo.</source>
-        <translation>Change this computer&apos;s ID.</translation>
+        <translation>Cambia l’ID di questo computer.</translation>
     </message>
     <message>
         <source>Conservar el ID actual.</source>
-        <translation>Keep the current ID.</translation>
+        <translation>Mantieni l’ID attuale.</translation>
     </message>
     <message>
         <source>Al hospedar</source>
-        <translation>When hosting</translation>
+        <translation>Quando ospiti</translation>
     </message>
     <message>
         <source>Sesión de %1</source>
-        <translation>%1&apos;s session</translation>
+        <translation>Sessione di %1</translation>
     </message>
     <message>
         <source>Nombre de la sesión:</source>
-        <translation>Session name:</translation>
+        <translation>Nome della sessione:</translation>
     </message>
     <message>
         <source>Puerto:</source>
-        <translation>Port:</translation>
+        <translation>Porta:</translation>
     </message>
     <message>
         <source>Con contraseña</source>
-        <translation>With password</translation>
+        <translation>Con password</translation>
     </message>
     <message>
         <source>Quién puede entrar:</source>
-        <translation>Who can join:</translation>
+        <translation>Chi può entrare:</translation>
     </message>
     <message>
         <source>Contraseña de la sesión</source>
-        <translation>Session password</translation>
+        <translation>Password della sessione</translation>
     </message>
     <message>
         <source>Mostrar</source>
-        <translation>Show</translation>
+        <translation>Mostra</translation>
     </message>
     <message>
         <source>Contraseña:</source>
@@ -13340,7 +13340,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Equipos autorizados (también entran sin esperar con «Con permiso»):</source>
-        <translation>Authorized computers (they also join without waiting with “With permission”):</translation>
+        <translation>Computer autorizzati (entrano anche senza aspettare con «Con permesso»):</translation>
     </message>
     <message>
         <source>ID</source>
@@ -13348,283 +13348,283 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Agregar…</source>
-        <translation>Add…</translation>
+        <translation>Aggiungi…</translation>
     </message>
     <message>
         <source>Agregar equipo</source>
-        <translation>Add computer</translation>
+        <translation>Aggiungi computer</translation>
     </message>
     <message>
         <source>ID del equipo (lo ve en Configuración &gt; Colaboración):</source>
-        <translation>Computer ID (shown in its Settings &gt; Collaboration):</translation>
+        <translation>ID del computer (lo vede in Impostazioni &gt; Collaborazione):</translation>
     </message>
     <message>
         <source>El ID tiene 12 letras y números, como ABCD-EFGH-JKLM.</source>
-        <translation>The ID has 12 letters and digits, like ABCD-EFGH-JKLM.</translation>
+        <translation>L’ID ha 12 lettere e numeri, come ABCD-EFGH-JKLM.</translation>
     </message>
     <message>
         <source>Nombre para reconocerlo (opcional):</source>
-        <translation>Name to recognize it (optional):</translation>
+        <translation>Nome per riconoscerlo (facoltativo):</translation>
     </message>
     <message>
         <source>Aceptar automáticamente los cambios sugeridos</source>
-        <translation>Accept suggested changes automatically</translation>
+        <translation>Accetta automaticamente le modifiche suggerite</translation>
     </message>
     <message>
         <source>Lo que sugieran los invitados se aplica a la imagen sin preguntar.</source>
-        <translation>What guests suggest is applied to the image without asking.</translation>
+        <translation>Ciò che suggeriscono gli ospiti viene applicato all’immagine senza chiedere.</translation>
     </message>
     <message>
         <source>Anunciar la sesión en la red local</source>
-        <translation>Announce the session on the local network</translation>
+        <translation>Annuncia la sessione nella rete locale</translation>
     </message>
     <message>
         <source>Aparece al buscar sesiones cercanas. Sin marcar, solo se puede entrar escribiendo la dirección.</source>
-        <translation>It shows up when looking for nearby sessions. Unchecked, people can only join by typing the address.</translation>
+        <translation>Appare cercando sessioni vicine. Se non selezionato, si può entrare solo scrivendo l’indirizzo.</translation>
     </message>
     <message>
         <source>Permitir unirse desde el navegador</source>
-        <translation>Allow joining from a browser</translation>
+        <translation>Consenti di unirsi dal browser</translation>
     </message>
     <message>
         <source>Los navegadores de la red abren Kaint para la web desde la dirección de la sesión (si está instalado junto a Kaint).</source>
-        <translation>Browsers on the network open Kaint for the web from the session&apos;s address (if it is installed with Kaint).</translation>
+        <translation>I browser della rete aprono Kaint per il web dall’indirizzo della sessione (se installato insieme a Kaint).</translation>
     </message>
     <message>
         <source>Vista</source>
-        <translation>View</translation>
+        <translation>Vista</translation>
     </message>
     <message>
         <source>Mostrar los punteros de los demás</source>
-        <translation>Show the other participants&apos; pointers</translation>
+        <translation>Mostra i puntatori degli altri</translation>
     </message>
     <message>
         <source>Un triángulo del color de cada participante, con su nombre y el icono de su herramienta.</source>
-        <translation>A triangle in each participant&apos;s color, with their name and the icon of their tool.</translation>
+        <translation>Un triangolo del colore di ogni partecipante, con il suo nome e l’icona del suo strumento.</translation>
     </message>
     <message>
         <source>Vista:</source>
-        <translation>View:</translation>
+        <translation>Vista:</translation>
     </message>
     <message>
         <source>Automáticos (los del tema)</source>
-        <translation>Automatic (the theme’s)</translation>
+        <translation>Automatici (quelli del tema)</translation>
     </message>
     <message>
         <source>Los botones de cerrar, maximizar o restaurar y minimizar. «Automáticos» usa los del tema (Windows 7, XP o 98); los demás se ven igual con cualquier tema.</source>
-        <translation>The close, maximize or restore and minimize buttons. “Automatic” uses the theme’s (Windows 7, XP or 98); the others look the same with any theme.</translation>
+        <translation>I pulsanti di chiudi, ingrandisci o ripristina e riduci a icona. «Automatici» usa quelli del tema (Windows 7, XP o 98); gli altri si vedono uguali con qualsiasi tema.</translation>
     </message>
     <message>
         <source>Activar las funciones de PhotoCraft</source>
-        <translation>Enable the PhotoCraft features</translation>
+        <translation>Attiva le funzioni di PhotoCraft</translation>
     </message>
     <message>
         <source>Más ajustes y efectos (Intensidad, Mapa de degradado, Corrección selectiva, la galería de filtros artísticos, de bosquejo y de textura...) y herramientas, de PhotoCraft. En los menús llevan la pieza de puzle de los complementos.</source>
-        <translation>More adjustments and effects (Vibrance, Gradient Map, Selective Color, the artistic, sketch and texture filter gallery...) and tools, from PhotoCraft. In the menus they carry the plugins&apos; puzzle piece.</translation>
+        <translation>Più regolazioni ed effetti (Intensità, Mappa sfumatura, Correzione selettiva, la galleria di filtri artistici, di schizzo e di texture...) e strumenti, di PhotoCraft. Nei menu hanno il pezzo di puzzle dei plugin.</translation>
     </message>
     <message>
         <source>Simplificada</source>
-        <translation>Simplified</translation>
+        <translation>Semplificata</translation>
     </message>
     <message>
         <source>Por secciones, con las explicaciones a la vista y lo que menos se cambia en «Más opciones».</source>
-        <translation>By sections, with the explanations in sight and what is changed least under “More options”.</translation>
+        <translation>Per sezioni, con le spiegazioni in vista e ciò che si cambia di meno in «Più opzioni».</translation>
     </message>
     <message>
         <source>Compacta</source>
-        <translation>Compact</translation>
+        <translation>Compatta</translation>
     </message>
     <message>
         <source>Todas las opciones juntas en formularios; las explicaciones, en las descripciones emergentes.</source>
-        <translation>All the options together in forms; the explanations, in the tooltips.</translation>
+        <translation>Tutte le opzioni insieme in moduli; le spiegazioni, nelle descrizioni emergenti.</translation>
     </message>
     <message>
         <source>P2P (por Internet)</source>
-        <translation>P2P (over the Internet)</translation>
+        <translation>P2P (via Internet)</translation>
     </message>
     <message>
         <source>Red local (LAN)</source>
-        <translation>Local network (LAN)</translation>
+        <translation>Rete locale (LAN)</translation>
     </message>
     <message>
         <source>Edita la imagen actual con otras personas: tú la hospedas y los demás se unen desde Kaint o desde Kaint para la web. Solo tú guardas la imagen; los invitados pueden exportar una copia.</source>
-        <translation>Edit the current image with other people: you host it and the others join from Kaint or Kaint for the web. Only you save the image; guests can export a copy.</translation>
+        <translation>Modifica l’immagine corrente con altre persone: tu la ospiti e gli altri si uniscono da Kaint o da Kaint per il web. Solo tu salvi l’immagine; gli ospiti possono esportare una copia.</translation>
     </message>
     <message>
         <source>Con cualquiera, esté donde esté: le das el código de la sesión y la imagen va directa de un equipo a otro.</source>
-        <translation>With anyone, wherever they are: you give them the session code and the image goes straight from one computer to the other.</translation>
+        <translation>Con chiunque, ovunque si trovi: gli dai il codice della sessione e l’immagine va diretta da un computer all’altro.</translation>
     </message>
     <message>
         <source>Con los equipos de tu misma red (casa, oficina, clase): te encuentran en la lista de sesiones cercanas o por tu dirección IP.</source>
-        <translation>With the computers on your own network (home, office, classroom): they find you in the list of nearby sessions or by your IP address.</translation>
+        <translation>Con i computer della tua stessa rete (casa, ufficio, classe): ti trovano nell’elenco delle sessioni vicine o tramite il tuo indirizzo IP.</translation>
     </message>
     <message>
         <source>Conexión:</source>
-        <translation>Connection:</translation>
+        <translation>Connessione:</translation>
     </message>
     <message>
         <source>Conexión</source>
-        <translation>Connection</translation>
+        <translation>Connessione</translation>
     </message>
     <message>
         <source>Código de la sesión:</source>
-        <translation>Session code:</translation>
+        <translation>Codice della sessione:</translation>
     </message>
     <message>
         <source>Código de la sesión</source>
-        <translation>Session code</translation>
+        <translation>Codice della sessione</translation>
     </message>
     <message>
         <source>Dáselo a quien quieras invitar: lo escribe en Archivo &gt; Colaboración &gt; P2P &gt; Unirse con un código.</source>
-        <translation>Give it to whoever you want to invite: they type it in File &gt; Collaboration &gt; P2P &gt; Join with a code.</translation>
+        <translation>Dallo a chi vuoi invitare: lo scrive in File &gt; Collaborazione &gt; P2P &gt; Unisciti con un codice.</translation>
     </message>
     <message>
         <source>Tu dirección:</source>
-        <translation>Your address:</translation>
+        <translation>Il tuo indirizzo:</translation>
     </message>
     <message>
         <source>Tu dirección en la red local</source>
-        <translation>Your address on the local network</translation>
+        <translation>Il tuo indirizzo nella rete locale</translation>
     </message>
     <message>
         <source>Desde un navegador:</source>
-        <translation>From a browser:</translation>
+        <translation>Da un browser:</translation>
     </message>
     <message>
         <source>Desde un navegador</source>
-        <translation>From a browser</translation>
+        <translation>Da un browser</translation>
     </message>
     <message>
         <source>Los demás te encuentran en Archivo &gt; Colaboración &gt; Red local &gt; Unirse a una sesión (en la lista de sesiones cercanas) o escribiendo esta dirección.</source>
-        <translation>The others find you in File &gt; Collaboration &gt; Local network &gt; Join a session (in the list of nearby sessions) or by typing this address.</translation>
+        <translation>Gli altri ti trovano in File &gt; Collaborazione &gt; Rete locale &gt; Unisciti a una sessione (nell’elenco delle sessioni vicine) o scrivendo questo indirizzo.</translation>
     </message>
     <message>
         <source>Unirse con un código…</source>
-        <translation>Join with a code…</translation>
+        <translation>Unisciti con un codice…</translation>
     </message>
     <message>
         <source>Así te ven los demás: junto a tu puntero y en la lista de participantes.</source>
-        <translation>How the others see you: next to your pointer and in the list of participants.</translation>
+        <translation>Così ti vedono gli altri: accanto al tuo puntatore e nell’elenco dei partecipanti.</translation>
     </message>
     <message>
         <source>Copiado</source>
-        <translation>Copied</translation>
+        <translation>Copiato</translation>
     </message>
     <message>
         <source>El que ven los demás al unirse y en la lista de sesiones cercanas.</source>
-        <translation>The one the others see when joining and in the list of nearby sessions.</translation>
+        <translation>Quello che vedono gli altri quando si uniscono e nell’elenco delle sessioni vicine.</translation>
     </message>
     <message>
         <source>Libre</source>
-        <translation>Open</translation>
+        <translation>Libero</translation>
     </message>
     <message>
         <source>Cualquiera que tenga el código o esté en tu red puede entrar.</source>
-        <translation>Anyone who has the code or is on your network can join.</translation>
+        <translation>Chiunque abbia il codice o sia nella tua rete può entrare.</translation>
     </message>
     <message>
         <source>Con permiso</source>
-        <translation>With permission</translation>
+        <translation>Con permesso</translation>
     </message>
     <message>
         <source>Te avisa cuando alguien quiere entrar y tú decides si pasa.</source>
-        <translation>You&apos;re told when someone wants to join and you decide whether they get in.</translation>
+        <translation>Ti avvisa quando qualcuno vuole entrare e tu decidi se farlo passare.</translation>
     </message>
     <message>
         <source>Solo entra quien sepa la contraseña.</source>
-        <translation>Only those who know the password can join.</translation>
+        <translation>Entra solo chi conosce la password.</translation>
     </message>
     <message>
         <source>Solo equipos autorizados</source>
-        <translation>Authorized computers only</translation>
+        <translation>Solo computer autorizzati</translation>
     </message>
     <message>
         <source>Solo entran los equipos cuyo ID agregues a la lista.</source>
-        <translation>Only the computers whose ID you add to the list can join.</translation>
+        <translation>Entrano solo i computer il cui ID aggiungi all’elenco.</translation>
     </message>
     <message>
         <source>Equipos autorizados</source>
-        <translation>Authorized computers</translation>
+        <translation>Computer autorizzati</translation>
     </message>
     <message>
         <source>¿Quién puede entrar?</source>
-        <translation>Who can join?</translation>
+        <translation>Chi può entrare?</translation>
     </message>
     <message>
         <source>Solo entran estos equipos. Cada persona ve el ID de su equipo en Configuración &gt; Colaboración.</source>
-        <translation>Only these computers can join. Each person sees their computer&apos;s ID in Settings &gt; Collaboration.</translation>
+        <translation>Entrano solo questi computer. Ogni persona vede l’ID del suo computer in Impostazioni &gt; Collaborazione.</translation>
     </message>
     <message>
         <source>Estos equipos entran sin esperar a que los apruebes.</source>
-        <translation>These computers join without waiting for your approval.</translation>
+        <translation>Questi computer entrano senza aspettare che tu li approvi.</translation>
     </message>
     <message>
         <source>Cambios de los invitados</source>
-        <translation>Guests&apos; changes</translation>
+        <translation>Modifiche degli ospiti</translation>
     </message>
     <message>
         <source>Más opciones</source>
-        <translation>More options</translation>
+        <translation>Più opzioni</translation>
     </message>
     <message>
         <source>Volver a los predeterminados.</source>
-        <translation>Go back to the defaults.</translation>
+        <translation>Torna ai predefiniti.</translation>
     </message>
     <message>
         <source>Los servidores de señalización solo presentan a los equipos (como los rastreadores de WebTorrent): la imagen va directa de un equipo a otro, cifrada. El código de la sesión no viaja: solo su huella.</source>
-        <translation>Signaling servers only introduce the computers to each other (like WebTorrent trackers): the image goes straight from one computer to the other, encrypted. The session code isn&apos;t sent: only its fingerprint.</translation>
+        <translation>I server di segnalazione presentano solo i computer (come i tracker di WebTorrent): l’immagine va diretta da un computer all’altro, cifrata. Il codice della sessione non viaggia: solo la sua impronta.</translation>
     </message>
     <message>
         <source>Servidores de señalización:</source>
-        <translation>Signaling servers:</translation>
+        <translation>Server di segnalazione:</translation>
     </message>
     <message>
         <source>Direcciones wss:// de rastreadores de WebTorrent o de tools/collab-server.mjs (ws://equipo:47913/signal), una por línea. Todos los de una sesión tienen que usar al menos uno en común.</source>
-        <translation>wss:// addresses of WebTorrent trackers or of tools/collab-server.mjs (ws://computer:47913/signal), one per line. Everyone in a session must use at least one in common.</translation>
+        <translation>Indirizzi wss:// di tracker WebTorrent o di tools/collab-server.mjs (ws://computer:47913/signal), uno per riga. Tutti in una sessione devono usarne almeno uno in comune.</translation>
     </message>
     <message>
         <source>Servidores STUN y TURN:</source>
-        <translation>STUN and TURN servers:</translation>
+        <translation>Server STUN e TURN:</translation>
     </message>
     <message>
         <source>Ayudan a atravesar los routers. «stun:servidor:puerto» o, si una red no deja conectar directamente, un TURN: «turn:usuario:contraseña@servidor:puerto».</source>
-        <translation>They help get through routers. “stun:server:port” or, if a network doesn&apos;t allow direct connections, a TURN server: “turn:user:password@server:port”.</translation>
+        <translation>Aiutano ad attraversare i router. «stun:server:porta» o, se una rete non permette di connettersi direttamente, un TURN: «turn:utente:password@server:porta».</translation>
     </message>
     <message>
         <source>Puerto TCP de la sesión en la red local (por defecto %1). Se aplica a la próxima sesión.</source>
-        <translation>TCP port of the session on the local network (%1 by default). Applies to the next session.</translation>
+        <translation>Porta TCP della sessione nella rete locale (per impostazione predefinita %1). Si applica alla prossima sessione.</translation>
     </message>
     <message>
         <source>Botón de cerrar de las ventanas:</source>
-        <translation>Close button of the windows:</translation>
+        <translation>Pulsante di chiusura delle finestre:</translation>
     </message>
     <message>
         <source>Unido al borde de arriba</source>
-        <translation>Joined to the top edge</translation>
+        <translation>Unito al bordo in alto</translation>
     </message>
     <message>
         <source>El de Windows 7: cuelga del borde de arriba de la ventana, como el de cerrar de los diálogos.</source>
-        <translation>The Windows 7 one: it hangs from the top edge of the window, like the close button of dialogs.</translation>
+        <translation>Quello di Windows 7: pende dal bordo in alto della finestra, come quello di chiusura delle finestre di dialogo.</translation>
     </message>
     <message>
         <source>Rectángulo</source>
-        <translation>Rectangle</translation>
+        <translation>Rettangolo</translation>
     </message>
     <message>
         <source>Un rectángulo suelto con la X, con las cuatro esquinas redondeadas.</source>
-        <translation>A loose rectangle with the X, with all four corners rounded.</translation>
+        <translation>Un rettangolo staccato con la X, con i quattro angoli arrotondati.</translation>
     </message>
     <message>
         <source>Cuadrado</source>
-        <translation>Square</translation>
+        <translation>Quadrato</translation>
     </message>
     <message>
         <source>Un cuadrado suelto con la X, como el de las ventanas de Paint.NET en Windows 7.</source>
-        <translation>A loose square with the X, like the one of Paint.NET&apos;s windows on Windows 7.</translation>
+        <translation>Un quadrato staccato con la X, come quello delle finestre di Paint.NET in Windows 7.</translation>
     </message>
     <message>
         <source>La X de las ventanas Herramientas, Historial, Capas y Colores con los temas Windows 7.</source>
-        <translation>The X of the Tools, History, Layers and Colors windows with the Windows 7 themes.</translation>
+        <translation>La X delle finestre Strumenti, Cronologia, Livelli e Colori con i temi Windows 7.</translation>
     </message>
     <message>
         <source>Editor</source>
@@ -13632,310 +13632,310 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Crea tu propio paquete de iconos o cambia el elegido (si no es el de Kaint)</source>
-        <translation>Create your own icon pack or change the chosen one (if it isn’t Kaint’s)</translation>
+        <translation>Crea il tuo pacchetto di icone o cambia quello scelto (se non è quello di Kaint)</translation>
     </message>
     <message>
         <source>Color de selección propio:</source>
-        <translation>Own selection color:</translation>
+        <translation>Colore di selezione proprio:</translation>
     </message>
     <message>
         <source>El fondo de lo elegido en las ventanas (Herramientas, Colores, Historial, Capas), en la barra superior y en las listas, en lugar del azul. Uno para el tema claro y otro para el oscuro («Seguir al sistema» usa el del modo del escritorio).</source>
-        <translation>The background of what is selected in the windows (Tools, Colors, History, Layers), in the top bar and in lists, instead of the blue. One for the light theme and one for the dark one (“Follow the system” uses the one for the desktop’s mode).</translation>
+        <translation>Lo sfondo di ciò che è selezionato nelle finestre (Strumenti, Colori, Cronologia, Livelli), nella barra superiore e negli elenchi, invece del blu. Uno per il tema chiaro e uno per lo scuro («Segui il sistema» usa quello della modalità del desktop).</translation>
     </message>
     <message>
         <source>Con el tema claro</source>
-        <translation>With the light theme</translation>
+        <translation>Con il tema chiaro</translation>
     </message>
     <message>
         <source>Con el tema oscuro</source>
-        <translation>With the dark theme</translation>
+        <translation>Con il tema scuro</translation>
     </message>
     <message>
         <source>Volver al azul de siempre.</source>
-        <translation>Go back to the usual blue.</translation>
+        <translation>Torna al solito blu.</translation>
     </message>
     <message>
         <source>Como una sola imagen</source>
-        <translation>As a single image</translation>
+        <translation>Come una sola immagine</translation>
     </message>
     <message>
         <source>Solo el primer fotograma, como una imagen normal.</source>
-        <translation>Only the first frame, as a normal image.</translation>
+        <translation>Solo il primo fotogramma, come un’immagine normale.</translation>
     </message>
     <message>
         <source>Elegir los fotogramas</source>
-        <translation>Choose the frames</translation>
+        <translation>Scegli i fotogrammi</translation>
     </message>
     <message>
         <source>Cada vez, elegir qué fotogramas abrir y cómo.</source>
-        <translation>Each time, choose which frames to open and how.</translation>
+        <translation>Ogni volta, scegli quali fotogrammi aprire e come.</translation>
     </message>
     <message>
         <source>Edición en tiempo real</source>
-        <translation>Real-time editing</translation>
+        <translation>Modifica in tempo reale</translation>
     </message>
     <message>
         <source>Los invitados (con Kaint o con Kaint para la web) cambian la imagen al momento. Sin marcar, sugieren sus cambios para que los aceptes.</source>
-        <translation>Guests (using Kaint or Kaint for the web) change the image right away. Unchecked, they suggest their changes for you to accept.</translation>
+        <translation>Gli ospiti (con Kaint o con Kaint per il web) cambiano l’immagine sul momento. Se non selezionato, suggeriscono le loro modifiche perché tu le accetti.</translation>
     </message>
     <message>
         <source>En tiempo real también entre Kaint y Kaint para la web. Con confirmaciones, el invitado edita un borrador con su propio historial y lo sugiere; al aceptarlo, el cambio aparece para todos y en tu historial como «Cambio hecho por…».</source>
-        <translation>In real time also between Kaint and Kaint for the web. With confirmations, the guest edits a draft with its own history and suggests it; when you accept it, the change appears for everyone and in your history as “Change made by…”.</translation>
+        <translation>In tempo reale anche tra Kaint e Kaint per il web. Con le conferme, l’ospite modifica una bozza con la sua cronologia e la suggerisce; accettandola, la modifica appare per tutti e nella tua cronologia come «Modifica fatta da…».</translation>
     </message>
 </context>
 <context>
     <name>ShapesTool</name>
     <message>
         <source>Tiradores: redimensionar (Mayús: proporción, Alt: desde el centro). Dentro: mover. Clic derecho o fuera del borde: girar. Clic lejos de ella o Intro: terminar. A: siguiente forma.</source>
-        <translation>Handles: resize (Shift: keep proportions, Alt: from the center). Inside: move. Right click or just outside the edge: rotate. Click away from it or Enter: finish. A: next shape.</translation>
+        <translation>Maniglie: ridimensiona (Maiusc: proporzione, Alt: dal centro). Dentro: sposta. Clic destro o fuori dal bordo: ruota. Clic lontano da essa o Invio: termina. A: forma successiva.</translation>
     </message>
     <message>
         <source>Arrastra para dibujar la forma: contorno con el color principal y relleno con el secundario (clic derecho: al revés). Mayús: proporciones iguales. Alt: desde el centro.</source>
-        <translation>Drag to draw the shape: outline with the primary color and fill with the secondary color (right click: reversed). Shift: equal proportions. Alt: from the center.</translation>
+        <translation>Trascina per disegnare la forma: contorno con il colore principale e riempimento con il secondario (clic destro: al contrario). Maiusc: proporzioni uguali. Alt: dal centro.</translation>
     </message>
     <message>
         <source>Editar forma</source>
-        <translation>Edit Shape</translation>
+        <translation>Modifica forma</translation>
     </message>
     <message>
         <source>Finalizar forma</source>
-        <translation>Finish Shape</translation>
+        <translation>Termina forma</translation>
     </message>
     <message>
         <source>Formas</source>
-        <translation>Shapes</translation>
+        <translation>Forme</translation>
     </message>
 </context>
 <context>
     <name>SizeEditor</name>
     <message>
         <source>Por porcentaje:</source>
-        <translation>By percentage:</translation>
+        <translation>Per percentuale:</translation>
     </message>
     <message>
         <source>Por tamaño absoluto</source>
-        <translation>By absolute size</translation>
+        <translation>Per dimensione assoluta</translation>
     </message>
     <message>
         <source>Mantener la relación de aspecto</source>
-        <translation>Maintain aspect ratio</translation>
+        <translation>Mantieni le proporzioni</translation>
     </message>
     <message>
         <source>Tamaño en píxeles</source>
-        <translation>Pixel size</translation>
+        <translation>Dimensione in pixel</translation>
     </message>
     <message>
         <source>píxeles/cm</source>
-        <translation>pixels/cm</translation>
+        <translation>pixel/cm</translation>
     </message>
     <message>
         <source>Anchura:</source>
-        <translation>Width:</translation>
+        <translation>Larghezza:</translation>
     </message>
     <message>
         <source>píxeles</source>
-        <translation>pixels</translation>
+        <translation>pixel</translation>
     </message>
     <message>
         <source>Altura:</source>
-        <translation>Height:</translation>
+        <translation>Altezza:</translation>
     </message>
     <message>
         <source>Tamaño de la impresión</source>
-        <translation>Print size</translation>
+        <translation>Dimensione di stampa</translation>
     </message>
     <message>
         <source>pulgadas</source>
-        <translation>inches</translation>
+        <translation>pollici</translation>
     </message>
     <message>
         <source>centímetros</source>
-        <translation>centimeters</translation>
+        <translation>centimetri</translation>
     </message>
     <message>
         <source>píxeles/pulgada</source>
-        <translation>pixels/inch</translation>
+        <translation>pixel/pollice</translation>
     </message>
     <message>
         <source>Resolución:</source>
-        <translation>Resolution:</translation>
+        <translation>Risoluzione:</translation>
     </message>
 </context>
 <context>
     <name>SpotHealingTool</name>
     <message>
         <source>Pinta sobre una mancha: al soltar se rellena con lo de alrededor y se funde con su color.</source>
-        <translation>Paint over a blemish: on release it is filled from its surroundings and blended with their color.</translation>
+        <translation>Dipingi sopra una macchia: al rilascio viene riempita con ciò che la circonda e si fonde con il suo colore.</translation>
     </message>
     <message>
         <source>Pincel corrector puntual</source>
-        <translation>Spot Healing Brush</translation>
+        <translation>Pennello correttivo puntuale</translation>
     </message>
 </context>
 <context>
     <name>TextTool</name>
     <message>
         <source>texto convertido en imagen</source>
-        <translation>text converted to image</translation>
+        <translation>testo convertito in immagine</translation>
     </message>
     <message>
         <source>Editar el texto</source>
-        <translation>Edit the Text</translation>
+        <translation>Modifica il testo</translation>
     </message>
     <message>
         <source>Este texto se cambió como imagen.</source>
-        <translation>This text was changed as an image.</translation>
+        <translation>Questo testo è stato cambiato come immagine.</translation>
     </message>
     <message>
         <source>Si lo vuelves a editar como texto, perderá todo lo que le hiciste como imagen (por ejemplo, si lo estiraste): solo conservará el texto, su tamaño, su color y su posición.</source>
-        <translation>If you edit it as text again, it will lose everything you did to it as an image (for example, if you stretched it): only the text, its size, color and position are kept.</translation>
+        <translation>Se lo modifichi di nuovo come testo, perderà tutto ciò che gli hai fatto come immagine (per esempio, se lo hai stirato): conserverà solo il testo, la sua dimensione, il suo colore e la sua posizione.</translation>
     </message>
     <message>
         <source>Editar como texto</source>
-        <translation>Edit as Text</translation>
+        <translation>Modifica come testo</translation>
     </message>
     <message>
         <source>Escribe el texto. Flechas, Inicio y Fin mueven el cursor; arrastra el tirador o con el botón derecho para moverlo. Esc o Terminar: aplicar.</source>
-        <translation>Type the text. Arrows, Home and End move the cursor; drag the handle or use the right button to move it. Esc or Finish: apply.</translation>
+        <translation>Scrivi il testo. Frecce, Inizio e Fine spostano il cursore; trascina la maniglia o con il tasto destro per spostarlo. Esc o Termina: applica.</translation>
     </message>
     <message>
         <source>Haz clic donde quieras empezar a escribir con el color principal.</source>
-        <translation>Click where you want to start typing with the primary color.</translation>
+        <translation>Fai clic dove vuoi iniziare a scrivere con il colore principale.</translation>
     </message>
     <message>
         <source>Editar texto</source>
-        <translation>Edit Text</translation>
+        <translation>Modifica testo</translation>
     </message>
     <message>
         <source>Finalizar texto</source>
-        <translation>Finish Text</translation>
+        <translation>Termina testo</translation>
     </message>
     <message>
         <source>Texto</source>
-        <translation>Text</translation>
+        <translation>Testo</translation>
     </message>
 </context>
 <context>
     <name>Theme</name>
     <message>
         <source>Acento</source>
-        <translation>Accent</translation>
+        <translation>Accento</translation>
     </message>
     <message>
         <source>Ventana y diálogos</source>
-        <translation>Window and dialogs</translation>
+        <translation>Finestra e finestre di dialogo</translation>
     </message>
     <message>
         <source>Texto</source>
-        <translation>Text</translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Campos y listas</source>
-        <translation>Fields and lists</translation>
+        <translation>Campi ed elenchi</translation>
     </message>
     <message>
         <source>Botones</source>
-        <translation>Buttons</translation>
+        <translation>Pulsanti</translation>
     </message>
     <message>
         <source>Bordes</source>
-        <translation>Borders</translation>
+        <translation>Bordi</translation>
     </message>
     <message>
         <source>Fila de menús</source>
-        <translation>Menu row</translation>
+        <translation>Riga dei menu</translation>
     </message>
     <message>
         <source>Texto de los menús</source>
-        <translation>Menu text</translation>
+        <translation>Testo dei menu</translation>
     </message>
     <message>
         <source>Barras de herramientas</source>
-        <translation>Toolbars</translation>
+        <translation>Barre degli strumenti</translation>
     </message>
     <message>
         <source>Barra de estado</source>
-        <translation>Status bar</translation>
+        <translation>Barra di stato</translation>
     </message>
     <message>
         <source>Ventanas flotantes</source>
-        <translation>Floating windows</translation>
+        <translation>Finestre mobili</translation>
     </message>
     <message>
         <source>Cabecera de las ventanas</source>
-        <translation>Window header</translation>
+        <translation>Intestazione delle finestre</translation>
     </message>
     <message>
         <source>Cabecera (final del degradado)</source>
-        <translation>Window header (gradient end)</translation>
+        <translation>Intestazione (fine sfumatura)</translation>
     </message>
     <message>
         <source>Título de las ventanas</source>
-        <translation>Window title</translation>
+        <translation>Titolo delle finestre</translation>
     </message>
     <message>
         <source>Botón de cerrar</source>
-        <translation>Close button</translation>
+        <translation>Pulsante di chiusura</translation>
     </message>
     <message>
         <source>Selección</source>
-        <translation>Selection</translation>
+        <translation>Selezione</translation>
     </message>
     <message>
         <source>Borde de la selección</source>
-        <translation>Selection border</translation>
+        <translation>Bordo della selezione</translation>
     </message>
     <message>
         <source>Bajo el puntero</source>
-        <translation>Under the pointer</translation>
+        <translation>Sotto il puntatore</translation>
     </message>
     <message>
         <source>Fondo del lienzo</source>
-        <translation>Canvas background</translation>
+        <translation>Sfondo della tela</translation>
     </message>
     <message>
         <source>Color de las ventanas (cristal)</source>
-        <translation>Window color (glass)</translation>
+        <translation>Colore delle finestre (vetro)</translation>
     </message>
     <message>
         <source>No es un tema de Kaint (falta theme.json).</source>
-        <translation>It is not a Kaint theme (theme.json is missing).</translation>
+        <translation>Non è un tema di Kaint (manca theme.json).</translation>
     </message>
     <message>
         <source>No es un tema de Kaint.</source>
-        <translation>It is not a Kaint theme.</translation>
+        <translation>Non è un tema di Kaint.</translation>
     </message>
     <message>
         <source>Imágenes, animaciones y vídeos (%1 %2)</source>
-        <translation>Images, animations and videos (%1 %2)</translation>
+        <translation>Immagini, animazioni e video (%1 %2)</translation>
     </message>
     <message>
         <source>Imágenes (%1)</source>
-        <translation>Images (%1)</translation>
+        <translation>Immagini (%1)</translation>
     </message>
     <message>
         <source>Animaciones (*.gif *.webp *.apng *.png)</source>
-        <translation>Animations (*.gif *.webp *.apng *.png)</translation>
+        <translation>Animazioni (*.gif *.webp *.apng *.png)</translation>
     </message>
     <message>
         <source>Vídeos (%1)</source>
-        <translation>Videos (%1)</translation>
+        <translation>Video (%1)</translation>
     </message>
     <message>
         <source>Cielo</source>
-        <translation>Sky</translation>
+        <translation>Cielo</translation>
     </message>
     <message>
         <source>Crepúsculo</source>
-        <translation>Twilight</translation>
+        <translation>Crepuscolo</translation>
     </message>
     <message>
         <source>Mar</source>
-        <translation>Sea</translation>
+        <translation>Mare</translation>
     </message>
     <message>
         <source>Hoja</source>
-        <translation>Leaf</translation>
+        <translation>Foglia</translation>
     </message>
     <message>
         <source>Lima</source>
@@ -13943,31 +13943,31 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Sol</source>
-        <translation>Sun</translation>
+        <translation>Sole</translation>
     </message>
     <message>
         <source>Calabaza</source>
-        <translation>Pumpkin</translation>
+        <translation>Zucca</translation>
     </message>
     <message>
         <source>Rubor</source>
-        <translation>Blush</translation>
+        <translation>Rossore</translation>
     </message>
     <message>
         <source>Rubí</source>
-        <translation>Ruby</translation>
+        <translation>Rubino</translation>
     </message>
     <message>
         <source>Fucsia</source>
-        <translation>Fuchsia</translation>
+        <translation>Fucsia</translation>
     </message>
     <message>
         <source>Violeta</source>
-        <translation>Violet</translation>
+        <translation>Viola</translation>
     </message>
     <message>
         <source>Lavanda</source>
-        <translation>Lavender</translation>
+        <translation>Lavanda</translation>
     </message>
     <message>
         <source>Topo</source>
@@ -13975,79 +13975,79 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Chocolate</source>
-        <translation>Chocolate</translation>
+        <translation>Cioccolato</translation>
     </message>
     <message>
         <source>Pizarra</source>
-        <translation>Slate</translation>
+        <translation>Ardesia</translation>
     </message>
     <message>
         <source>Escarcha</source>
-        <translation>Frost</translation>
+        <translation>Brina</translation>
     </message>
     <message>
         <source>Gris</source>
-        <translation>Gray</translation>
+        <translation>Grigio</translation>
     </message>
     <message>
         <source>Celeste</source>
-        <translation>Sky Blue</translation>
+        <translation>Celeste</translation>
     </message>
     <message>
         <source>Rosa</source>
-        <translation>Pink</translation>
+        <translation>Rosa</translation>
     </message>
     <message>
         <source>Amarillo</source>
-        <translation>Yellow</translation>
+        <translation>Giallo</translation>
     </message>
     <message>
         <source>Turquesa</source>
-        <translation>Turquoise</translation>
+        <translation>Turchese</translation>
     </message>
     <message>
         <source>Naranja</source>
-        <translation>Orange</translation>
+        <translation>Arancione</translation>
     </message>
     <message>
         <source>Coral</source>
-        <translation>Coral</translation>
+        <translation>Corallo</translation>
     </message>
     <message>
         <source>Verde</source>
-        <translation>Green</translation>
+        <translation>Verde</translation>
     </message>
     <message>
         <source>Lila</source>
-        <translation>Lilac</translation>
+        <translation>Lilla</translation>
     </message>
     <message>
         <source>Azul</source>
-        <translation>Blue</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>Blanco</source>
-        <translation>White</translation>
+        <translation>Bianco</translation>
     </message>
     <message>
         <source>Verde azulado</source>
-        <translation>Teal</translation>
+        <translation>Verde bluastro</translation>
     </message>
     <message>
         <source>Turquesa intenso</source>
-        <translation>Deep Turquoise</translation>
+        <translation>Turchese intenso</translation>
     </message>
     <message>
         <source>Azul cobalto</source>
-        <translation>Cobalt Blue</translation>
+        <translation>Blu cobalto</translation>
     </message>
     <message>
         <source>Azul cielo</source>
-        <translation>Sky</translation>
+        <translation>Blu cielo</translation>
     </message>
     <message>
         <source>Morado</source>
-        <translation>Purple</translation>
+        <translation>Viola</translation>
     </message>
     <message>
         <source>Magenta</source>
@@ -14055,46 +14055,46 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Índigo</source>
-        <translation>Indigo</translation>
+        <translation>Indaco</translation>
     </message>
     <message>
         <source>Granate</source>
-        <translation>Maroon</translation>
+        <translation>Granata</translation>
     </message>
     <message>
         <source>Carmesí</source>
-        <translation>Crimson</translation>
+        <translation>Cremisi</translation>
     </message>
     <message>
         <source>Teja</source>
-        <translation>Brick</translation>
+        <translation>Mattone</translation>
     </message>
     <message>
         <source>Mandarina</source>
-        <translation>Tangerine</translation>
+        <translation>Mandarino</translation>
     </message>
     <message>
         <source>Verde bosque</source>
-        <translation>Forest Green</translation>
+        <translation>Verde bosco</translation>
     </message>
     <message>
         <source>Verde hoja</source>
-        <translation>Leaf Green</translation>
+        <translation>Verde foglia</translation>
     </message>
     <message>
         <source>Azul marino</source>
-        <translation>Navy Blue</translation>
+        <translation>Blu marino</translation>
     </message>
     <message>
         <source>Azul real</source>
-        <translation>Royal Blue</translation>
+        <translation>Blu reale</translation>
     </message>
 </context>
 <context>
     <name>ThemeDialog</name>
     <message>
         <source>Tema personalizado</source>
-        <translation>Custom Theme</translation>
+        <translation>Tema personalizzato</translation>
     </message>
     <message>
         <source>Base</source>
@@ -14110,7 +14110,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Windows 7 oscuro</source>
-        <translation>Windows 7 Dark</translation>
+        <translation>Windows 7 scuro</translation>
     </message>
     <message>
         <source>Windows XP</source>
@@ -14122,27 +14122,27 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Los temas de Windows 7 y XP traen su estilo de botones, menús y ventanas: así puedes, por ejemplo, poner una imagen o un vídeo de fondo con el tema de Windows 7.</source>
-        <translation>The Windows 7 and XP themes bring their own style of buttons, menus and windows: this way you can, for example, put a background image or video with the Windows 7 theme.</translation>
+        <translation>I temi Windows 7 e XP portano il loro stile di pulsanti, menu e finestre: così puoi, per esempio, mettere un’immagine o un video di sfondo con il tema Windows 7.</translation>
     </message>
     <message>
         <source>Aplicar</source>
-        <translation>Apply</translation>
+        <translation>Applica</translation>
     </message>
     <message>
         <source>Sustituye colores y diseño por los de la plantilla (la imagen de fondo se queda).</source>
-        <translation>Replaces colors and layout with the template ones (the background image stays).</translation>
+        <translation>Sostituisce colori e layout con quelli del modello (l’immagine di sfondo resta).</translation>
     </message>
     <message>
         <source>Partir de:</source>
-        <translation>Start from:</translation>
+        <translation>Parti da:</translation>
     </message>
     <message>
         <source>Claro</source>
-        <translation>Light</translation>
+        <translation>Chiaro</translation>
     </message>
     <message>
         <source>Oscuro</source>
-        <translation>Dark</translation>
+        <translation>Scuro</translation>
     </message>
     <message>
         <source>Windows 8</source>
@@ -14150,135 +14150,135 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Windows 8 oscuro</source>
-        <translation>Windows 8 Dark</translation>
+        <translation>Windows 8 scuro</translation>
     </message>
     <message>
         <source>Modo:</source>
-        <translation>Mode:</translation>
+        <translation>Modalità:</translation>
     </message>
     <message>
         <source>Los colores que no cambies siguen al modo elegido (y, con el estilo de Windows 7 o XP, a su tema: Windows 7 claro u oscuro). Los cambiados aparecen en negrita.</source>
-        <translation>Colors you don&apos;t change follow the chosen mode (and, with the Windows 7 or XP style, its theme: Windows 7 light or dark). Changed ones are shown in bold.</translation>
+        <translation>I colori che non cambi seguono la modalità scelta (e, con lo stile Windows 7 o XP, il suo tema: Windows 7 chiaro o scuro). Quelli cambiati appaiono in grassetto.</translation>
     </message>
     <message>
         <source>Colores</source>
-        <translation>Colors</translation>
+        <translation>Colori</translation>
     </message>
     <message>
         <source>Fondo del lienzo</source>
-        <translation>Canvas background</translation>
+        <translation>Sfondo della tela</translation>
     </message>
     <message>
         <source>Color:</source>
-        <translation>Color:</translation>
+        <translation>Colore:</translation>
     </message>
     <message>
         <source>Sin imagen</source>
-        <translation>No image</translation>
+        <translation>Senza immagine</translation>
     </message>
     <message>
         <source>Elegir…</source>
-        <translation>Choose…</translation>
+        <translation>Scegli…</translation>
     </message>
     <message>
         <source>Quitar</source>
-        <translation>Remove</translation>
+        <translation>Rimuovi</translation>
     </message>
     <message>
         <source>Imagen:</source>
-        <translation>Image:</translation>
+        <translation>Immagine:</translation>
     </message>
     <message>
         <source>Vista previa:</source>
-        <translation>Preview:</translation>
+        <translation>Anteprima:</translation>
     </message>
     <message>
         <source>Mosaico</source>
-        <translation>Tile</translation>
+        <translation>Piastrelle</translation>
     </message>
     <message>
         <source>Estirada</source>
-        <translation>Stretch</translation>
+        <translation>Stirata</translation>
     </message>
     <message>
         <source>Ajustada</source>
-        <translation>Fit</translation>
+        <translation>Adattata</translation>
     </message>
     <message>
         <source>Rellenar</source>
-        <translation>Fill</translation>
+        <translation>Riempi</translation>
     </message>
     <message>
         <source>Tamaño original</source>
-        <translation>Original size</translation>
+        <translation>Dimensione originale</translation>
     </message>
     <message>
         <source>Colocación:</source>
-        <translation>Placement:</translation>
+        <translation>Posizionamento:</translation>
     </message>
     <message>
         <source>Arriba a la izquierda</source>
-        <translation>Top left</translation>
+        <translation>In alto a sinistra</translation>
     </message>
     <message>
         <source>Arriba</source>
-        <translation>Top</translation>
+        <translation>In alto</translation>
     </message>
     <message>
         <source>Arriba a la derecha</source>
-        <translation>Top right</translation>
+        <translation>In alto a destra</translation>
     </message>
     <message>
         <source>Izquierda</source>
-        <translation>Left</translation>
+        <translation>Sinistra</translation>
     </message>
     <message>
         <source>Centro</source>
-        <translation>Center</translation>
+        <translation>Centro</translation>
     </message>
     <message>
         <source>Derecha</source>
-        <translation>Right</translation>
+        <translation>Destra</translation>
     </message>
     <message>
         <source>Abajo a la izquierda</source>
-        <translation>Bottom left</translation>
+        <translation>In basso a sinistra</translation>
     </message>
     <message>
         <source>Abajo</source>
-        <translation>Bottom</translation>
+        <translation>In basso</translation>
     </message>
     <message>
         <source>Abajo a la derecha</source>
-        <translation>Bottom right</translation>
+        <translation>In basso a destra</translation>
     </message>
     <message>
         <source>Posición:</source>
-        <translation>Position:</translation>
+        <translation>Posizione:</translation>
     </message>
     <message>
         <source>Tamaño de la imagen en mosaico o a tamaño original.</source>
-        <translation>Image size when tiled or at original size.</translation>
+        <translation>Dimensione dell’immagine in piastrelle o a dimensione originale.</translation>
     </message>
     <message>
         <source>Escala:</source>
-        <translation>Scale:</translation>
+        <translation>Scala:</translation>
     </message>
     <message>
         <source>Opacidad de la imagen:</source>
-        <translation>Image opacity:</translation>
+        <translation>Opacità dell’immagine:</translation>
     </message>
     <message>
         <source>Desenfoque:</source>
-        <translation>Blur:</translation>
+        <translation>Sfocatura:</translation>
     </message>
     <message>
         <source>En escala de grises</source>
-        <translation>Grayscale</translation>
+        <translation>In scala di grigi</translation>
     </message>
     <message>
         <source>Tinte:</source>
-        <translation>Tint:</translation>
+        <translation>Tinta:</translation>
     </message>
     <message>
         <source>Diseño</source>
@@ -14286,47 +14286,47 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Iconos de las barras:</source>
-        <translation>Toolbar icons:</translation>
+        <translation>Icone delle barre:</translation>
     </message>
     <message>
         <source>Iconos de la ventana Herramientas:</source>
-        <translation>Tools window icons:</translation>
+        <translation>Icone della finestra Strumenti:</translation>
     </message>
     <message>
         <source>Con marco</source>
-        <translation>Framed</translation>
+        <translation>Con cornice</translation>
     </message>
     <message>
         <source>Redondeados</source>
-        <translation>Rounded</translation>
+        <translation>Arrotondati</translation>
     </message>
     <message>
         <source>Planos</source>
-        <translation>Flat</translation>
+        <translation>Piatti</translation>
     </message>
     <message>
         <source>Botones de las barras:</source>
-        <translation>Toolbar buttons:</translation>
+        <translation>Pulsanti delle barre:</translation>
     </message>
     <message>
         <source>Compacto</source>
-        <translation>Compact</translation>
+        <translation>Compatto</translation>
     </message>
     <message>
         <source>Normal</source>
-        <translation>Normal</translation>
+        <translation>Normale</translation>
     </message>
     <message>
         <source>Amplio</source>
-        <translation>Comfortable</translation>
+        <translation>Ampio</translation>
     </message>
     <message>
         <source>Espaciado:</source>
-        <translation>Spacing:</translation>
+        <translation>Spaziatura:</translation>
     </message>
     <message>
         <source>Redondeo de las esquinas:</source>
-        <translation>Corner rounding:</translation>
+        <translation>Arrotondamento degli angoli:</translation>
     </message>
     <message>
         <source>px</source>
@@ -14334,7 +14334,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Plano (Paint.NET)</source>
-        <translation>Flat (Paint.NET)</translation>
+        <translation>Piatto (Paint.NET)</translation>
     </message>
     <message>
         <source>Windows 7 (Aero)</source>
@@ -14342,7 +14342,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Botones, menús y barras con los degradados y el cristal de Windows 7.</source>
-        <translation>Buttons, menus and bars with the gradients and glass of Windows 7.</translation>
+        <translation>Pulsanti, menu e barre con le sfumature e il vetro di Windows 7.</translation>
     </message>
     <message>
         <source>Windows XP (Luna)</source>
@@ -14350,11 +14350,11 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Botones, campos, menús y ventanas de Windows XP.</source>
-        <translation>Buttons, fields, menus and windows of Windows XP.</translation>
+        <translation>Pulsanti, campi, menu e finestre di Windows XP.</translation>
     </message>
     <message>
         <source>Bordes clásicos en relieve (como Windows 98)</source>
-        <translation>Classic 3D borders (like Windows 98)</translation>
+        <translation>Bordi classici in rilievo (come Windows 98)</translation>
     </message>
     <message>
         <source>Windows 8 (Metro)</source>
@@ -14362,27 +14362,27 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>El marco ancho y plano del color de las ventanas (el de Configuración), el título centrado y los botones de Windows 8.</source>
-        <translation>The wide, flat frame in the window color (the one in Settings), the centered title and the Windows 8 buttons.</translation>
+        <translation>La cornice larga e piatta del colore delle finestre (quella di Impostazioni), il titolo centrato e i pulsanti di Windows 8.</translation>
     </message>
     <message>
         <source>Estilo:</source>
-        <translation>Style:</translation>
+        <translation>Stile:</translation>
     </message>
     <message>
         <source>Texto sin suavizado (pixelado, como Windows 98)</source>
-        <translation>Text without smoothing (pixelated, like Windows 98)</translation>
+        <translation>Testo senza smussatura (pixellato, come Windows 98)</translation>
     </message>
     <message>
         <source>Con «Ventanas translúcidas» activado, opacidad de las ventanas flotantes cuando el puntero no está encima.</source>
-        <translation>With “Translucent windows” on, opacity of the floating windows when the pointer is not over them.</translation>
+        <translation>Con «Finestre traslucide» attivato, opacità delle finestre mobili quando il puntatore non è sopra.</translation>
     </message>
     <message>
         <source>Opacidad de las ventanas translúcidas:</source>
-        <translation>Translucent window opacity:</translation>
+        <translation>Opacità delle finestre traslucide:</translation>
     </message>
     <message>
         <source>La del sistema</source>
-        <translation>System font</translation>
+        <translation>Quella di sistema</translation>
     </message>
     <message>
         <source>pt</source>
@@ -14390,316 +14390,316 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Fuente:</source>
-        <translation>Font:</translation>
+        <translation>Carattere:</translation>
     </message>
     <message>
         <source>Automático (Breeze)</source>
-        <translation>Automatic (Breeze)</translation>
+        <translation>Automatico (Breeze)</translation>
     </message>
     <message>
         <source>Iconos:</source>
-        <translation>Icons:</translation>
+        <translation>Icone:</translation>
     </message>
     <message>
         <source>Importar…</source>
-        <translation>Import…</translation>
+        <translation>Importa…</translation>
     </message>
     <message>
         <source>Exportar…</source>
-        <translation>Export…</translation>
+        <translation>Esporta…</translation>
     </message>
     <message>
         <source>Restablecer todo</source>
-        <translation>Reset All</translation>
+        <translation>Reimposta tutto</translation>
     </message>
     <message>
         <source>Restablecer</source>
-        <translation>Reset</translation>
+        <translation>Reimposta</translation>
     </message>
     <message>
         <source>El estilo de Windows XP solo tiene modo claro.</source>
-        <translation>The Windows XP style only has a light mode.</translation>
+        <translation>Lo stile Windows XP ha solo la modalità chiara.</translation>
     </message>
     <message>
         <source>Imagen de fondo</source>
-        <translation>Background Image</translation>
+        <translation>Immagine di sfondo</translation>
     </message>
     <message>
         <source>Kaint no puede reproducir vídeos en este sistema (en Windows hace falta Media Foundation; en Linux, compilar Kaint con Qt Multimedia). Elige una imagen o un GIF animado.</source>
-        <translation>Kaint can&apos;t play videos on this system (on Windows it needs Media Foundation; on Linux, Kaint built with Qt Multimedia). Choose an image or an animated GIF.</translation>
+        <translation>Kaint non può riprodurre video su questo sistema (su Windows serve Media Foundation; su Linux, compilare Kaint con Qt Multimedia). Scegli un’immagine o un GIF animato.</translation>
     </message>
     <message>
         <source>Importar tema</source>
-        <translation>Import Theme</translation>
+        <translation>Importa tema</translation>
     </message>
     <message>
         <source>Temas de Kaint (*.zip *.json);;Temas con fondo (*.zip);;Temas (*.json)</source>
-        <translation>Kaint themes (*.zip *.json);;Themes with a background (*.zip);;Themes (*.json)</translation>
+        <translation>Temi di Kaint (*.zip *.json);;Temi con sfondo (*.zip);;Temi (*.json)</translation>
     </message>
     <message>
         <source>Temas de Kaint (*.json)</source>
-        <translation>Kaint themes (*.json)</translation>
+        <translation>Temi di Kaint (*.json)</translation>
     </message>
     <message>
         <source>No se pudo leer el tema de «%1».</source>
-        <translation>Could not read the theme in “%1”.</translation>
+        <translation>Impossibile leggere il tema di «%1».</translation>
     </message>
     <message>
         <source>Exportar tema</source>
-        <translation>Export Theme</translation>
+        <translation>Esporta tema</translation>
     </message>
     <message>
         <source>Tema con fondo (*.zip)</source>
-        <translation>Theme with a background (*.zip)</translation>
+        <translation>Tema con sfondo (*.zip)</translation>
     </message>
     <message>
         <source>No se pudo guardar «%1».</source>
-        <translation>Could not save “%1”.</translation>
+        <translation>Impossibile salvare «%1».</translation>
     </message>
     <message>
         <source>Personalizada</source>
-        <translation>Custom</translation>
+        <translation>Personalizzata</translation>
     </message>
     <message>
         <source>0 %: pegada a la izquierda; 50 %: centrada; 100 %: pegada a la derecha.</source>
-        <translation>0%: against the left edge; 50%: centered; 100%: against the right edge.</translation>
+        <translation>0%: attaccata a sinistra; 50%: centrata; 100%: attaccata a destra.</translation>
     </message>
     <message>
         <source>Alineación horizontal (X):</source>
-        <translation>Horizontal alignment (X):</translation>
+        <translation>Allineamento orizzontale (X):</translation>
     </message>
     <message>
         <source>0 %: pegada arriba; 50 %: centrada; 100 %: pegada abajo.</source>
-        <translation>0%: against the top edge; 50%: centered; 100%: against the bottom edge.</translation>
+        <translation>0%: attaccata in alto; 50%: centrata; 100%: attaccata in basso.</translation>
     </message>
     <message>
         <source>Alineación vertical (Y):</source>
-        <translation>Vertical alignment (Y):</translation>
+        <translation>Allineamento verticale (Y):</translation>
     </message>
     <message>
         <source>Desenfoque gaussiano, en píxeles de la pantalla.</source>
-        <translation>Gaussian blur, in screen pixels.</translation>
+        <translation>Sfocatura gaussiana, in pixel dello schermo.</translation>
     </message>
 </context>
 <context>
     <name>ThemeGalleryDialog</name>
     <message>
         <source>Todos los temas</source>
-        <translation>All Themes</translation>
+        <translation>Tutti i temi</translation>
     </message>
     <message>
         <source>Temas de Kaint</source>
-        <translation>Kaint Themes</translation>
+        <translation>Temi di Kaint</translation>
     </message>
     <message>
         <source>Todavía no hay temas propios. Guarda el personalizado con «Guardar el personalizado» o importa uno (.json o .zip de Kaint y Kaint.HTML).</source>
-        <translation>There are no themes of your own yet. Save the custom one with “Save Custom” or import one (.json or .zip from Kaint and Kaint.HTML).</translation>
+        <translation>Non ci sono ancora temi propri. Salva il personalizzato con «Salva personalizzato» o importane uno (.json o .zip di Kaint e Kaint.HTML).</translation>
     </message>
     <message>
         <source>Usar</source>
-        <translation>Use</translation>
+        <translation>Usa</translation>
     </message>
     <message>
         <source>Usa el tema como el personalizado.</source>
-        <translation>Uses the theme as the custom one.</translation>
+        <translation>Usa il tema come personalizzato.</translation>
     </message>
     <message>
         <source>Guardar el personalizado…</source>
-        <translation>Save Custom…</translation>
+        <translation>Salva personalizzato…</translation>
     </message>
     <message>
         <source>Guarda el tema personalizado de ahora con un nombre.</source>
-        <translation>Saves the current custom theme with a name.</translation>
+        <translation>Salva il tema personalizzato attuale con un nome.</translation>
     </message>
     <message>
         <source>Duplicar</source>
-        <translation>Duplicate</translation>
+        <translation>Duplica</translation>
     </message>
     <message>
         <source>Cambiar el nombre…</source>
-        <translation>Rename…</translation>
+        <translation>Rinomina…</translation>
     </message>
     <message>
         <source>Borrar</source>
-        <translation>Delete</translation>
+        <translation>Elimina</translation>
     </message>
     <message>
         <source>Importar…</source>
-        <translation>Import…</translation>
+        <translation>Importa…</translation>
     </message>
     <message>
         <source>Agrega un tema de Kaint o de Kaint.HTML (.json, o .zip con su fondo).</source>
-        <translation>Adds a Kaint or Kaint.HTML theme (.json, or .zip with its background).</translation>
+        <translation>Aggiunge un tema di Kaint o di Kaint.HTML (.json, o .zip con il suo sfondo).</translation>
     </message>
     <message>
         <source>Exportar…</source>
-        <translation>Export…</translation>
+        <translation>Esporta…</translation>
     </message>
     <message>
         <source>Guarda el tema en un archivo para compartirlo.</source>
-        <translation>Saves the theme to a file to share it.</translation>
+        <translation>Salva il tema in un file per condividerlo.</translation>
     </message>
     <message>
         <source>Mis temas</source>
-        <translation>My Themes</translation>
+        <translation>I miei temi</translation>
     </message>
     <message>
         <source>Usar este tema</source>
-        <translation>Use This Theme</translation>
+        <translation>Usa questo tema</translation>
     </message>
     <message>
         <source>No se pudo guardar el tema.</source>
-        <translation>Could not save the theme.</translation>
+        <translation>Impossibile salvare il tema.</translation>
     </message>
     <message>
         <source>Guardar el personalizado</source>
-        <translation>Save Custom</translation>
+        <translation>Salva personalizzato</translation>
     </message>
     <message>
         <source>Nombre del tema:</source>
-        <translation>Theme name:</translation>
+        <translation>Nome del tema:</translation>
     </message>
     <message>
         <source>Mi tema</source>
-        <translation>My theme</translation>
+        <translation>Il mio tema</translation>
     </message>
     <message>
         <source>%1 (copia)</source>
-        <translation>%1 (copy)</translation>
+        <translation>%1 (copia)</translation>
     </message>
     <message>
         <source>Cambiar el nombre</source>
-        <translation>Rename</translation>
+        <translation>Rinomina</translation>
     </message>
     <message>
         <source>¿Borrar el tema «%1»?</source>
-        <translation>Delete the theme “%1”?</translation>
+        <translation>Eliminare il tema «%1»?</translation>
     </message>
     <message>
         <source>Importar tema</source>
-        <translation>Import Theme</translation>
+        <translation>Importa tema</translation>
     </message>
     <message>
         <source>Temas de Kaint (*.zip *.json);;Temas con fondo (*.zip);;Temas (*.json)</source>
-        <translation>Kaint themes (*.zip *.json);;Themes with a background (*.zip);;Themes (*.json)</translation>
+        <translation>Temi di Kaint (*.zip *.json);;Temi con sfondo (*.zip);;Temi (*.json)</translation>
     </message>
     <message>
         <source>No se pudo leer el tema de «%1».</source>
-        <translation>Could not read the theme in “%1”.</translation>
+        <translation>Impossibile leggere il tema di «%1».</translation>
     </message>
     <message>
         <source>Exportar tema</source>
-        <translation>Export Theme</translation>
+        <translation>Esporta tema</translation>
     </message>
     <message>
         <source>Tema con fondo (*.zip)</source>
-        <translation>Theme with a background (*.zip)</translation>
+        <translation>Tema con sfondo (*.zip)</translation>
     </message>
     <message>
         <source>Temas de Kaint (*.json)</source>
-        <translation>Kaint themes (*.json)</translation>
+        <translation>Temi di Kaint (*.json)</translation>
     </message>
     <message>
         <source>No se pudo guardar «%1».</source>
-        <translation>Could not save “%1”.</translation>
+        <translation>Impossibile salvare «%1».</translation>
     </message>
 </context>
 <context>
     <name>ToolOptionsBar</name>
     <message>
         <source>Opciones de herramienta</source>
-        <translation>Tool options</translation>
+        <translation>Opzioni strumento</translation>
     </message>
     <message>
         <source>Herramienta:</source>
-        <translation>Tool:</translation>
+        <translation>Strumento:</translation>
     </message>
     <message>
         <source>Acabado</source>
-        <translation>Finish</translation>
+        <translation>Fine</translation>
     </message>
     <message>
         <source>Aplicar lo que se está editando (Intro)</source>
-        <translation>Apply what is being edited (Enter)</translation>
+        <translation>Applica ciò che si sta modificando (Invio)</translation>
     </message>
 </context>
 <context>
     <name>ToolOptionsEditor</name>
     <message>
         <source>Reducir</source>
-        <translation>Decrease</translation>
+        <translation>Riduci</translation>
     </message>
     <message>
         <source>Aumentar</source>
-        <translation>Increase</translation>
+        <translation>Aumenta</translation>
     </message>
     <message>
         <source>Tamaño del pincel ([ y ] para cambiarlo)</source>
-        <translation>Brush size ([ and ] to change it)</translation>
+        <translation>Dimensione del pennello ([ e ] per cambiarla)</translation>
     </message>
     <message>
         <source>Tamaño de pincel:</source>
-        <translation>Brush width:</translation>
+        <translation>Larghezza pennello:</translation>
     </message>
     <message>
         <source>Dureza del borde del pincel</source>
-        <translation>Brush edge hardness</translation>
+        <translation>Durezza del bordo del pennello</translation>
     </message>
     <message>
         <source>Dureza:</source>
-        <translation>Hardness:</translation>
+        <translation>Durezza:</translation>
     </message>
     <message>
         <source>Distancia entre toques del pincel, en % del ancho</source>
-        <translation>Distance between brush dabs, in % of the width</translation>
+        <translation>Distanza tra tocchi del pennello, in % della larghezza</translation>
     </message>
     <message>
         <source>Espaciado:</source>
-        <translation>Spacing:</translation>
+        <translation>Spaziatura:</translation>
     </message>
     <message>
         <source>Relleno</source>
-        <translation>Fill</translation>
+        <translation>Riempimento</translation>
     </message>
     <message>
         <source>Relleno:</source>
-        <translation>Fill:</translation>
+        <translation>Riempimento:</translation>
     </message>
     <message>
         <source>Forma (A / Mayús+A)</source>
-        <translation>Shape (A / Shift+A)</translation>
+        <translation>Forma (A / Maiusc+A)</translation>
     </message>
     <message>
         <source>Formas personalizadas</source>
-        <translation>Custom shapes</translation>
+        <translation>Forme personalizzate</translation>
     </message>
     <message>
         <source>Tipo de dibujo</source>
-        <translation>Draw type</translation>
+        <translation>Tipo di disegno</translation>
     </message>
     <message>
         <source>Dibujar el contorno de la forma</source>
-        <translation>Draw shape outline</translation>
+        <translation>Disegna il contorno della forma</translation>
     </message>
     <message>
         <source>Dibujar forma rellena</source>
-        <translation>Draw filled shape</translation>
+        <translation>Disegna forma piena</translation>
     </message>
     <message>
         <source>Dibuja una forma rellena con contorno</source>
-        <translation>Draw filled shape with outline</translation>
+        <translation>Disegna una forma piena con contorno</translation>
     </message>
     <message>
         <source>Radio de las esquinas del rectángulo redondeado</source>
-        <translation>Corner radius of the rounded rectangle</translation>
+        <translation>Raggio degli angoli del rettangolo arrotondato</translation>
     </message>
     <message>
         <source>Radio:</source>
-        <translation>Radius:</translation>
+        <translation>Raggio:</translation>
     </message>
     <message>
         <source>Directo</source>
-        <translation>Straight</translation>
+        <translation>Diritta</translation>
     </message>
     <message>
         <source>Curva segmentaria</source>
@@ -14711,159 +14711,159 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Línea</source>
-        <translation>Line</translation>
+        <translation>Linea</translation>
     </message>
     <message>
         <source>Flecha</source>
-        <translation>Arrow</translation>
+        <translation>Freccia</translation>
     </message>
     <message>
         <source>Flecha rellena</source>
-        <translation>Filled arrow</translation>
+        <translation>Freccia piena</translation>
     </message>
     <message>
         <source>Redondeado</source>
-        <translation>Rounded</translation>
+        <translation>Arrotondato</translation>
     </message>
     <message>
         <source>Inicio de la línea ( , )</source>
-        <translation>Line start ( , )</translation>
+        <translation>Inizio della linea ( , )</translation>
     </message>
     <message>
         <source>Final de la línea ( / )</source>
-        <translation>Line end ( / )</translation>
+        <translation>Fine della linea ( / )</translation>
     </message>
     <message>
         <source>Estilo de guion ( . )</source>
-        <translation>Dash style ( . )</translation>
+        <translation>Stile di trattino ( . )</translation>
     </message>
     <message>
         <source>Sólido</source>
-        <translation>Solid</translation>
+        <translation>Continuo</translation>
     </message>
     <message>
         <source>Guiones</source>
-        <translation>Dash</translation>
+        <translation>Tratteggiato</translation>
     </message>
     <message>
         <source>Punteado</source>
-        <translation>Dot</translation>
+        <translation>Punteggiato</translation>
     </message>
     <message>
         <source>Guion, punto</source>
-        <translation>Dash, dot</translation>
+        <translation>Trattino, punto</translation>
     </message>
     <message>
         <source>Guion, punto, punto</source>
-        <translation>Dash, dot, dot</translation>
+        <translation>Trattino, punto, punto</translation>
     </message>
     <message>
         <source>Estilo:</source>
-        <translation>Style:</translation>
+        <translation>Stile:</translation>
     </message>
     <message>
         <source>Reemplazar</source>
-        <translation>Replace</translation>
+        <translation>Sostituisci</translation>
     </message>
     <message>
         <source>Sumar (unión) · Ctrl + clic izquierdo</source>
-        <translation>Add (union) · Ctrl + left click</translation>
+        <translation>Aggiungi (unione) · Ctrl + clic sinistro</translation>
     </message>
     <message>
         <source>Excluir · Alt + clic izquierdo</source>
-        <translation>Exclude · Alt + left click</translation>
+        <translation>Escludi · Alt + clic sinistro</translation>
     </message>
     <message>
         <source>Intersecar · Alt + clic derecho</source>
-        <translation>Intersect · Alt + right click</translation>
+        <translation>Interseca · Alt + clic destro</translation>
     </message>
     <message>
         <source>Invertir («xor») · Ctrl + clic derecho</source>
-        <translation>Invert (“xor”) · Ctrl + right click</translation>
+        <translation>Inverti («xor») · Ctrl + clic destro</translation>
     </message>
     <message>
         <source>Modo de selección: %1</source>
-        <translation>Selection mode: %1</translation>
+        <translation>Modalità di selezione: %1</translation>
     </message>
     <message>
         <source>Modo de selección rectangular</source>
-        <translation>Rectangle selection mode</translation>
+        <translation>Modalità di selezione rettangolare</translation>
     </message>
     <message>
         <source>Cualquier tamaño</source>
-        <translation>Normal</translation>
+        <translation>Normale</translation>
     </message>
     <message>
         <source>Proporción</source>
-        <translation>Fixed ratio</translation>
+        <translation>Rapporto fisso</translation>
     </message>
     <message>
         <source>Tamaño fijo</source>
-        <translation>Fixed size</translation>
+        <translation>Dimensione fissa</translation>
     </message>
     <message>
         <source>Ancho</source>
-        <translation>Width</translation>
+        <translation>Larghezza</translation>
     </message>
     <message>
         <source>Alto</source>
-        <translation>Height</translation>
+        <translation>Altezza</translation>
     </message>
     <message>
         <source>Ancho:</source>
-        <translation>Width:</translation>
+        <translation>Larghezza:</translation>
     </message>
     <message>
         <source>Alto:</source>
-        <translation>Height:</translation>
+        <translation>Altezza:</translation>
     </message>
     <message>
         <source>Después de seleccionar</source>
-        <translation>After selecting</translation>
+        <translation>Dopo la selezione</translation>
     </message>
     <message>
         <source>No cambiar de herramienta</source>
-        <translation>Do not switch tool</translation>
+        <translation>Non cambiare strumento</translation>
     </message>
     <message>
         <source>Cambiar a Mover selección</source>
-        <translation>Switch to Move Selection</translation>
+        <translation>Passa a Sposta selezione</translation>
     </message>
     <message>
         <source>Cambiar a Mover píxeles</source>
-        <translation>Switch to Move Pixels</translation>
+        <translation>Passa a Sposta pixel</translation>
     </message>
     <message>
         <source>Después de seleccionar:</source>
-        <translation>After selecting:</translation>
+        <translation>Dopo la selezione:</translation>
     </message>
     <message>
         <source>Muestreo</source>
-        <translation>Sampling</translation>
+        <translation>Campionamento</translation>
     </message>
     <message>
         <source>Muestreo:</source>
-        <translation>Sampling:</translation>
+        <translation>Campionamento:</translation>
     </message>
     <message>
         <source>Esquinas</source>
-        <translation>Corners</translation>
+        <translation>Angoli</translation>
     </message>
     <message>
         <source>Redimensionar</source>
-        <translation>Resize</translation>
+        <translation>Ridimensiona</translation>
     </message>
     <message>
         <source>Una esquina cambia el tamaño de lo seleccionado, como en Paint.NET.</source>
-        <translation>A corner resizes the selection, as in Paint.NET.</translation>
+        <translation>Un angolo cambia la dimensione della selezione, come in Paint.NET.</translation>
     </message>
     <message>
         <source>Deformar</source>
-        <translation>Warp</translation>
+        <translation>Deforma</translation>
     </message>
     <message>
         <source>Cada esquina se mueve sola y pone lo seleccionado en perspectiva.</source>
-        <translation>Each corner moves on its own and puts the selection in perspective.</translation>
+        <translation>Ogni angolo si muove da solo e mette la selezione in prospettiva.</translation>
     </message>
     <message>
         <source>3D</source>
@@ -14871,15 +14871,15 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Lo seleccionado es una lámina fina: arrastrándolo se inclina hacia el puntero, con perspectiva (con Mayús, solo en un eje). Se mueve con el icono de mover y se gira por fuera, como siempre.</source>
-        <translation>The selection is a thin sheet: dragging it tilts it toward the pointer, with perspective (with Shift, on one axis only). Move it with the move icon and rotate it from outside, as always.</translation>
+        <translation>La selezione è una lamina sottile: trascinandola si inclina verso il puntatore, con prospettiva (con Maiusc, solo su un asse). Si sposta con l’icona di spostamento e si ruota dall’esterno, come sempre.</translation>
     </message>
     <message>
         <source>Ajustar</source>
-        <translation>Snap</translation>
+        <translation>Aggancia</translation>
     </message>
     <message>
         <source>Ajustar: al mover, los bordes y el centro se pegan a los del lienzo y de las demás capas (con Ctrl, se mueve libre)</source>
-        <translation>Snap: when moving, the edges and the middle stick to those of the canvas and the other layers (hold Ctrl to move freely)</translation>
+        <translation>Aggancia: spostando, i bordi e il centro si attaccano a quelli della tela e degli altri livelli (con Ctrl, si muove libero)</translation>
     </message>
     <message>
         <source>Gamma</source>
@@ -14887,71 +14887,71 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Gamma corregido</source>
-        <translation>Gamma corrected</translation>
+        <translation>Gamma corretta</translation>
     </message>
     <message>
         <source>El renderizado tendrá en cuenta la gamma. Se conservará la luminancia.</source>
-        <translation>Rendering will take gamma into account. Luminance will be preserved.</translation>
+        <translation>Il rendering terrà conto della gamma. La luminanza verrà conservata.</translation>
     </message>
     <message>
         <source>Ignorar gama</source>
-        <translation>Ignore gamma</translation>
+        <translation>Ignora gamma</translation>
     </message>
     <message>
         <source>El renderizado ignorará gamma. La luminancia no se conservará correctamente.</source>
-        <translation>Rendering will ignore gamma. Luminance will not be preserved correctly.</translation>
+        <translation>Il rendering ignorerà la gamma. La luminanza non verrà conservata correttamente.</translation>
     </message>
     <message>
         <source>Tamaño de letra</source>
-        <translation>Font size</translation>
+        <translation>Dimensione carattere</translation>
     </message>
     <message>
         <source>Unidad del tamaño de letra</source>
-        <translation>Font size unit</translation>
+        <translation>Unità della dimensione carattere</translation>
     </message>
     <message>
         <source>Puntos (PPP de imagen)</source>
-        <translation>Points (image DPI)</translation>
+        <translation>Punti (DPI immagine)</translation>
     </message>
     <message>
         <source>La conversión del tamaño de letra a píxeles utiliza puntos estándar de la industria definidos por los metadatos de resolución (PPP) de la imagen.</source>
-        <translation>Font size is converted to pixels using industry-standard points defined by the image&apos;s resolution (DPI) metadata.</translation>
+        <translation>La conversione della dimensione del carattere in pixel usa punti standard del settore definiti dai metadati di risoluzione (DPI) dell’immagine.</translation>
     </message>
     <message>
         <source>Fijo (96 PPP)</source>
-        <translation>Fixed (96 DPI)</translation>
+        <translation>Fisso (96 DPI)</translation>
     </message>
     <message>
         <source>La conversión del tamaño de letra a píxeles utiliza un valor fijo de 96 PPP.</source>
-        <translation>Font size is converted to pixels using a fixed value of 96 DPI.</translation>
+        <translation>La conversione della dimensione del carattere in pixel usa un valore fisso di 96 DPI.</translation>
     </message>
     <message>
         <source>Tipo de letra:</source>
-        <translation>Font:</translation>
+        <translation>Carattere:</translation>
     </message>
     <message>
         <source>N</source>
-        <translation>B</translation>
+        <translation>G</translation>
     </message>
     <message>
         <source>Negrita</source>
-        <translation>Bold</translation>
+        <translation>Grassetto</translation>
     </message>
     <message>
         <source>K</source>
-        <translation>I</translation>
+        <translation>C</translation>
     </message>
     <message>
         <source>Cursiva</source>
-        <translation>Italic</translation>
+        <translation>Corsivo</translation>
     </message>
     <message>
         <source>S</source>
-        <translation>U</translation>
+        <translation>S</translation>
     </message>
     <message>
         <source>Subrayado</source>
-        <translation>Underline</translation>
+        <translation>Sottolineato</translation>
     </message>
     <message>
         <source>abc</source>
@@ -14959,511 +14959,511 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Tachado</source>
-        <translation>Strikethrough</translation>
+        <translation>Barrato</translation>
     </message>
     <message>
         <source>Modo de representación del texto</source>
-        <translation>Text rendering mode</translation>
+        <translation>Modalità di rendering del testo</translation>
     </message>
     <message>
         <source>Suave</source>
-        <translation>Smooth</translation>
+        <translation>Morbido</translation>
     </message>
     <message>
         <source>Nítido (moderno)</source>
-        <translation>Sharp (modern)</translation>
+        <translation>Nitido (moderno)</translation>
     </message>
     <message>
         <source>Nítido (clásico)</source>
-        <translation>Sharp (classic)</translation>
+        <translation>Nitido (classico)</translation>
     </message>
     <message>
         <source>Alinear a la izquierda</source>
-        <translation>Align left</translation>
+        <translation>Allinea a sinistra</translation>
     </message>
     <message>
         <source>Centrar</source>
-        <translation>Center</translation>
+        <translation>Centra</translation>
     </message>
     <message>
         <source>Alinear a la derecha</source>
-        <translation>Align right</translation>
+        <translation>Allinea a destra</translation>
     </message>
     <message>
         <source>Lineal</source>
-        <translation>Linear</translation>
+        <translation>Lineare</translation>
     </message>
     <message>
         <source>Lineal (reflejado)</source>
-        <translation>Linear (reflected)</translation>
+        <translation>Lineare (riflessa)</translation>
     </message>
     <message>
         <source>Rombo</source>
-        <translation>Diamond</translation>
+        <translation>Rombo</translation>
     </message>
     <message>
         <source>Radial</source>
-        <translation>Radial</translation>
+        <translation>Radiale</translation>
     </message>
     <message>
         <source>Cónico</source>
-        <translation>Conical</translation>
+        <translation>Conico</translation>
     </message>
     <message>
         <source>Espiral (en el sentido de las agujas del reloj)</source>
-        <translation>Spiral (clockwise)</translation>
+        <translation>Spirale (in senso orario)</translation>
     </message>
     <message>
         <source>Espiral (en sentido contrario a las agujas del reloj)</source>
-        <translation>Spiral (counter-clockwise)</translation>
+        <translation>Spirale (in senso antiorario)</translation>
     </message>
     <message>
         <source>Modo</source>
-        <translation>Mode</translation>
+        <translation>Modalità</translation>
     </message>
     <message>
         <source>Modo de transparencia</source>
-        <translation>Transparency mode</translation>
+        <translation>Modalità di trasparenza</translation>
     </message>
     <message>
         <source>Modo de color</source>
-        <translation>Color mode</translation>
+        <translation>Modalità di colore</translation>
     </message>
     <message>
         <source>Repetición</source>
-        <translation>Repeat</translation>
+        <translation>Ripetizione</translation>
     </message>
     <message>
         <source>Sin repetición</source>
-        <translation>No repeat</translation>
+        <translation>Senza ripetizione</translation>
     </message>
     <message>
         <source>Repetir envuelto</source>
-        <translation>Repeat wrapped</translation>
+        <translation>Ripeti avvolta</translation>
     </message>
     <message>
         <source>Repetición reflejada</source>
-        <translation>Repeat reflected</translation>
+        <translation>Ripetizione riflessa</translation>
     </message>
     <message>
         <source>Modo de saturación</source>
-        <translation>Flood mode</translation>
+        <translation>Modalità di riempimento</translation>
     </message>
     <message>
         <source>Contiguo</source>
-        <translation>Contiguous</translation>
+        <translation>Contiguo</translation>
     </message>
     <message>
         <source>Global</source>
-        <translation>Global</translation>
+        <translation>Globale</translation>
     </message>
     <message>
         <source>Tolerancia:</source>
-        <translation>Tolerance:</translation>
+        <translation>Tolleranza:</translation>
     </message>
     <message>
         <source>Modo alfa de la tolerancia</source>
-        <translation>Tolerance alpha mode</translation>
+        <translation>Modalità alfa della tolleranza</translation>
     </message>
     <message>
         <source>Premultiplicado</source>
-        <translation>Premultiplied</translation>
+        <translation>Premoltiplicato</translation>
     </message>
     <message>
         <source>Muestreo: una vez</source>
-        <translation>Sampling: once</translation>
+        <translation>Campionamento: una volta</translation>
     </message>
     <message>
         <source>Utiliza el color en el que haga clic en el comienzo de un trazo de pincel.</source>
-        <translation>Uses the color you click at the start of a brush stroke.</translation>
+        <translation>Usa il colore su cui fai clic all’inizio di un tratto di pennello.</translation>
     </message>
     <message>
         <source>Muestreo: Color secundario</source>
-        <translation>Sampling: secondary color</translation>
+        <translation>Campionamento: Colore secondario</translation>
     </message>
     <message>
         <source>Utiliza el Color secundario en la ventana de colores.</source>
-        <translation>Uses the secondary color in the Colors window.</translation>
+        <translation>Usa il Colore secondario nella finestra Colori.</translation>
     </message>
     <message>
         <source>Después de pulsar</source>
-        <translation>After clicking</translation>
+        <translation>Dopo aver premuto</translation>
     </message>
     <message>
         <source>Cambiar a la herramienta anterior</source>
-        <translation>Switch to previous tool</translation>
+        <translation>Passa allo strumento precedente</translation>
     </message>
     <message>
         <source>Cambiar a la herramienta Lápiz</source>
-        <translation>Switch to Pencil tool</translation>
+        <translation>Passa allo strumento Matita</translation>
     </message>
     <message>
         <source>Después de pulsar:</source>
-        <translation>After clicking:</translation>
+        <translation>Dopo aver premuto:</translation>
     </message>
     <message>
         <source>Toma de muestras</source>
-        <translation>Sampling</translation>
+        <translation>Campionamento</translation>
     </message>
     <message>
         <source>Imagen</source>
-        <translation>Image</translation>
+        <translation>Immagine</translation>
     </message>
     <message>
         <source>Capa</source>
-        <translation>Layer</translation>
+        <translation>Livello</translation>
     </message>
     <message>
         <source>Tamaño de la muestra</source>
-        <translation>Sample size</translation>
+        <translation>Dimensione del campione</translation>
     </message>
     <message>
         <source>Píxel</source>
-        <translation>Single pixel</translation>
+        <translation>Singolo pixel</translation>
     </message>
     <message>
         <source>%1 × %1 píxeles</source>
-        <translation>%1 × %1 region</translation>
+        <translation>Regione %1 × %1</translation>
     </message>
     <message>
         <source>Toma de muestras:</source>
-        <translation>Sampling:</translation>
+        <translation>Campionamento:</translation>
     </message>
     <message>
         <source>Anchura de detección: el borde solo sigue los bordes que estén así de cerca del puntero ([ y ] para cambiarla)</source>
-        <translation>Detection width: the border only follows edges this close to the pointer ([ and ] to change it)</translation>
+        <translation>Larghezza di rilevamento: il bordo segue solo i bordi così vicini al puntatore ([ e ] per cambiarla)</translation>
     </message>
     <message>
         <source>Contraste: los saltos más débiles no cuentan como bordes</source>
-        <translation>Contrast: weaker steps do not count as edges</translation>
+        <translation>Contrasto: i salti più deboli non contano come bordi</translation>
     </message>
     <message>
         <source>Frecuencia: cada cuánto se fija un punto solo</source>
-        <translation>Frequency: how often a point is fastened automatically</translation>
+        <translation>Frequenza: ogni quanto viene fissato un punto da solo</translation>
     </message>
     <message>
         <source>Anchura:</source>
-        <translation>Width:</translation>
+        <translation>Larghezza:</translation>
     </message>
     <message>
         <source>Contraste:</source>
-        <translation>Contrast:</translation>
+        <translation>Contrasto:</translation>
     </message>
     <message>
         <source>Frecuencia:</source>
-        <translation>Frequency:</translation>
+        <translation>Frequenza:</translation>
     </message>
     <message>
         <source>Buscador de objetos</source>
-        <translation>Object Finder</translation>
+        <translation>Trova oggetti</translation>
     </message>
     <message>
         <source>Buscador de objetos activado</source>
-        <translation>Object Finder on</translation>
+        <translation>Trova oggetti attivo</translation>
     </message>
     <message>
         <source>Al pasar el puntero se resalta el objeto de debajo; un clic lo selecciona.</source>
-        <translation>Hovering highlights the object underneath; a click selects it.</translation>
+        <translation>Passando il puntatore si evidenzia l’oggetto sotto; un clic lo seleziona.</translation>
     </message>
     <message>
         <source>Buscador de objetos desactivado</source>
-        <translation>Object Finder off</translation>
+        <translation>Trova oggetti disattivato</translation>
     </message>
     <message>
         <source>Seleccionar sujeto</source>
-        <translation>Select Subject</translation>
+        <translation>Seleziona soggetto</translation>
     </message>
     <message>
         <source>Selecciona el objeto principal de la imagen</source>
-        <translation>Selects the main subject of the image</translation>
+        <translation>Seleziona l’oggetto principale dell’immagine</translation>
     </message>
     <message>
         <source>Parche</source>
-        <translation>Patch</translation>
+        <translation>Toppa</translation>
     </message>
     <message>
         <source>Normal</source>
-        <translation>Normal</translation>
+        <translation>Normale</translation>
     </message>
     <message>
         <source>La textura se funde con el color y la luz de alrededor.</source>
-        <translation>The texture blends with the surrounding color and lighting.</translation>
+        <translation>La texture si fonde con il colore e la luce intorno.</translation>
     </message>
     <message>
         <source>Según el contenido</source>
-        <translation>Content-Aware</translation>
+        <translation>In base al contenuto</translation>
     </message>
     <message>
         <source>La selección se rellena desde donde se suelta y su borde se rehace.</source>
-        <translation>The selection is filled from where it is dropped and its edge is rebuilt.</translation>
+        <translation>La selezione viene riempita da dove si rilascia e il suo bordo viene rifatto.</translation>
     </message>
     <message>
         <source>Parche:</source>
-        <translation>Patch:</translation>
+        <translation>Toppa:</translation>
     </message>
     <message>
         <source>Origen o destino</source>
-        <translation>Source or destination</translation>
+        <translation>Origine o destinazione</translation>
     </message>
     <message>
         <source>Origen</source>
-        <translation>Source</translation>
+        <translation>Origine</translation>
     </message>
     <message>
         <source>Lo seleccionado se repara con lo que hay donde se suelta.</source>
-        <translation>The selection is repaired with what is where it is dropped.</translation>
+        <translation>La selezione viene riparata con ciò che c’è dove si rilascia.</translation>
     </message>
     <message>
         <source>Destino</source>
-        <translation>Destination</translation>
+        <translation>Destinazione</translation>
     </message>
     <message>
         <source>Lo seleccionado repara el sitio donde se suelta.</source>
-        <translation>The selection repairs the place where it is dropped.</translation>
+        <translation>La selezione ripara il punto dove si rilascia.</translation>
     </message>
     <message>
         <source>Estructura: cuánto del borde de la selección se rehace (1: mucho; 3 a 7: un parche)</source>
-        <translation>Structure: how much of the selection edge is rebuilt (1: a lot; 3 to 7: one patch)</translation>
+        <translation>Struttura: quanto del bordo della selezione viene rifatto (1: molto; 3 a 7: una toppa)</translation>
     </message>
     <message>
         <source>Color: cuánto se ajusta el color de lo que entra al de alrededor</source>
-        <translation>Color: how much the incoming color is adjusted to its surroundings</translation>
+        <translation>Colore: quanto il colore di ciò che entra si adatta a quello intorno</translation>
     </message>
     <message>
         <source>Estructura:</source>
-        <translation>Structure:</translation>
+        <translation>Struttura:</translation>
     </message>
     <message>
         <source>Color:</source>
-        <translation>Color:</translation>
+        <translation>Colore:</translation>
     </message>
     <message>
         <source>Quitar después de cada trazo</source>
-        <translation>Remove after each stroke</translation>
+        <translation>Rimuovi dopo ogni tratto</translation>
     </message>
     <message>
         <source>Reunir trazos hasta pulsar Intro</source>
-        <translation>Collect strokes until Enter</translation>
+        <translation>Raccogli tratti fino a premere Invio</translation>
     </message>
     <message>
         <source>Alineado</source>
-        <translation>Aligned</translation>
+        <translation>Allineato</translation>
     </message>
     <message>
         <source>El origen sigue al pincel de un trazo al siguiente.</source>
-        <translation>The source follows the brush from one stroke to the next.</translation>
+        <translation>L’origine segue il pennello da un tratto al successivo.</translation>
     </message>
     <message>
         <source>Sin alinear</source>
-        <translation>Not aligned</translation>
+        <translation>Non allineato</translation>
     </message>
     <message>
         <source>Cada trazo vuelve a tomar desde el punto de origen.</source>
-        <translation>Each stroke samples from the source point again.</translation>
+        <translation>Ogni tratto campiona di nuovo dal punto di origine.</translation>
     </message>
     <message>
         <source>Tipo</source>
-        <translation>Type</translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>Se rellena con lo que encaja de alrededor.</source>
-        <translation>Filled with what fits from the surroundings.</translation>
+        <translation>Viene riempito con ciò che si adatta da intorno.</translation>
     </message>
     <message>
         <source>Crear textura</source>
-        <translation>Create Texture</translation>
+        <translation>Crea texture</translation>
     </message>
     <message>
         <source>Se rellena con una textura hecha con trozos de alrededor.</source>
-        <translation>Filled with a texture made from surrounding pieces.</translation>
+        <translation>Viene riempito con una texture fatta con pezzi di intorno.</translation>
     </message>
     <message>
         <source>Coincidencia por proximidad</source>
-        <translation>Proximity Match</translation>
+        <translation>Corrispondenza per prossimità</translation>
     </message>
     <message>
         <source>Se rellena con la zona de alrededor que mejor encaja con su borde.</source>
-        <translation>Filled with the surrounding area that best matches its edge.</translation>
+        <translation>Viene riempito con la zona intorno che si adatta meglio al suo bordo.</translation>
     </message>
     <message>
         <source>Tipo:</source>
-        <translation>Type:</translation>
+        <translation>Tipo:</translation>
     </message>
     <message>
         <source>Rango</source>
-        <translation>Range</translation>
+        <translation>Intervallo</translation>
     </message>
     <message>
         <source>Sombras</source>
-        <translation>Shadows</translation>
+        <translation>Ombre</translation>
     </message>
     <message>
         <source>Cambian sobre todo las zonas oscuras.</source>
-        <translation>Mostly the dark areas change.</translation>
+        <translation>Cambiano soprattutto le zone scure.</translation>
     </message>
     <message>
         <source>Medios tonos</source>
-        <translation>Midtones</translation>
+        <translation>Mezzi toni</translation>
     </message>
     <message>
         <source>Cambian sobre todo los tonos intermedios; el negro y el blanco se quedan igual.</source>
-        <translation>Mostly the middle tones change; black and white stay the same.</translation>
+        <translation>Cambiano soprattutto i toni intermedi; il nero e il bianco restano uguali.</translation>
     </message>
     <message>
         <source>Iluminaciones</source>
-        <translation>Highlights</translation>
+        <translation>Luci</translation>
     </message>
     <message>
         <source>Cambian sobre todo las zonas claras.</source>
-        <translation>Mostly the light areas change.</translation>
+        <translation>Cambiano soprattutto le zone chiare.</translation>
     </message>
     <message>
         <source>Rango:</source>
-        <translation>Range:</translation>
+        <translation>Intervallo:</translation>
     </message>
     <message>
         <source>Cuánto aclara u oscurece cada trazo</source>
-        <translation>How much each stroke lightens or darkens</translation>
+        <translation>Quanto ogni tratto schiarisce o scurisce</translation>
     </message>
     <message>
         <source>Exposición:</source>
-        <translation>Exposure:</translation>
+        <translation>Esposizione:</translation>
     </message>
     <message>
         <source>Proteger tonos</source>
-        <translation>Protect Tones</translation>
+        <translation>Proteggi toni</translation>
     </message>
     <message>
         <source>Se aclara u oscurece sin cambiar el tono ni la saturación de los colores</source>
-        <translation>Lightens or darkens without changing the hue or saturation of the colors</translation>
+        <translation>Si schiarisce o scurisce senza cambiare il tono né la saturazione dei colori</translation>
     </message>
     <message>
         <source>Cuánto desenfoca o enfoca cada trazo</source>
-        <translation>How much each stroke blurs or sharpens</translation>
+        <translation>Quanto ogni tratto sfoca o mette a fuoco</translation>
     </message>
     <message>
         <source>Intensidad:</source>
-        <translation>Intensity:</translation>
+        <translation>Intensità:</translation>
     </message>
     <message>
         <source>Proteger detalles</source>
-        <translation>Protect Detail</translation>
+        <translation>Proteggi dettagli</translation>
     </message>
     <message>
         <source>Enfoca con suavidad: los bordes se marcan sin halos ni ruido</source>
-        <translation>Sharpens gently: edges stand out without halos or noise</translation>
+        <translation>Mette a fuoco con delicatezza: i bordi si marcano senza aloni né rumore</translation>
     </message>
     <message>
         <source>Trayectoria</source>
-        <translation>Path</translation>
+        <translation>Traiettoria</translation>
     </message>
     <message>
         <source>Trayectoria no suavizada</source>
-        <translation>Unsmoothed path</translation>
+        <translation>Traiettoria non smussata</translation>
     </message>
     <message>
         <source>El trazo de pincel utilizará los datos brutos que provienen del dispositivo de entrada.</source>
-        <translation>The brush stroke will use the raw data from the input device.</translation>
+        <translation>Il tratto di pennello userà i dati grezzi provenienti dal dispositivo di input.</translation>
     </message>
     <message>
         <source>Trayectoria suavizada</source>
-        <translation>Smoothed path</translation>
+        <translation>Traiettoria smussata</translation>
     </message>
     <message>
         <source>El trazo del pincel se suavizará utilizando una curva segmentaria Catmull-Rom centrípeta.</source>
-        <translation>The brush stroke will be smoothed using a centripetal Catmull-Rom spline.</translation>
+        <translation>Il tratto del pennello verrà smussato usando una spline Catmull-Rom centripeta.</translation>
     </message>
     <message>
         <source>La presión del lápiz de la tableta controla el tamaño del pincel</source>
-        <translation>The tablet pen pressure controls the brush size</translation>
+        <translation>La pressione della penna della tavoletta controlla la dimensione del pennello</translation>
     </message>
     <message>
         <source>Simetría</source>
-        <translation>Symmetry</translation>
+        <translation>Simmetria</translation>
     </message>
     <message>
         <source>Sin simetría</source>
-        <translation>No symmetry</translation>
+        <translation>Senza simmetria</translation>
     </message>
     <message>
         <source>Espejo a izquierda y derecha</source>
-        <translation>Mirror left and right</translation>
+        <translation>Specchio a sinistra e destra</translation>
     </message>
     <message>
         <source>Lo que se pinta a un lado del centro de la imagen sale reflejado al otro.</source>
-        <translation>What you paint on one side of the image center is mirrored on the other.</translation>
+        <translation>Ciò che si dipinge da un lato del centro dell’immagine esce riflesso dall’altro.</translation>
     </message>
     <message>
         <source>Espejo arriba y abajo</source>
-        <translation>Mirror top and bottom</translation>
+        <translation>Specchio sopra e sotto</translation>
     </message>
     <message>
         <source>Espejo en cuatro</source>
-        <translation>Four-way mirror</translation>
+        <translation>Specchio in quattro</translation>
     </message>
     <message>
         <source>A izquierda y derecha y arriba y abajo a la vez.</source>
-        <translation>Left and right and top and bottom at the same time.</translation>
+        <translation>A sinistra e destra e sopra e sotto insieme.</translation>
     </message>
     <message>
         <source>Radial de %1</source>
-        <translation>%1-way radial</translation>
+        <translation>Radiale di %1</translation>
     </message>
     <message>
         <source>%1 copias girando alrededor del centro de la imagen (como un caleidoscopio o una mandala).</source>
-        <translation>%1 copies turning around the image center (like a kaleidoscope or a mandala).</translation>
+        <translation>%1 copie che girano intorno al centro dell’immagine (come un caleidoscopio o un mandala).</translation>
     </message>
     <message>
         <source>Formas rápidas: al acabar un trazo, deja el puntero quieto un momento y la línea, el círculo, la elipse, el rectángulo o el polígono que dibujaste se vuelve perfecto</source>
-        <translation>Quick shapes: when you finish a stroke, hold the pointer still for a moment and the line, circle, ellipse, rectangle or polygon you drew becomes perfect</translation>
+        <translation>Forme rapide: finito un tratto, lascia il puntatore fermo un momento e la linea, il cerchio, l’ellisse, il rettangolo o il poligono che hai disegnato diventa perfetto</translation>
     </message>
     <message>
         <source>Suavizado</source>
-        <translation>Smoothness</translation>
+        <translation>Smussatura</translation>
     </message>
     <message>
         <source>Suavizado activado</source>
-        <translation>Antialiasing enabled</translation>
+        <translation>Smussatura attivata</translation>
     </message>
     <message>
         <source>Suavizado desactivado</source>
-        <translation>Antialiasing disabled</translation>
+        <translation>Smussatura disattivata</translation>
     </message>
     <message>
         <source>Acumulación del relleno</source>
-        <translation>Fill accumulation</translation>
+        <translation>Accumulo del riempimento</translation>
     </message>
     <message>
         <source>Acumular rellenos</source>
-        <translation>Accumulate fills</translation>
+        <translation>Accumula riempimenti</translation>
     </message>
     <message>
         <source>No acumular rellenos</source>
-        <translation>Don&apos;t accumulate fills</translation>
+        <translation>Non accumulare riempimenti</translation>
     </message>
     <message>
         <source>Modo de fusión</source>
-        <translation>Blend mode</translation>
+        <translation>Modalità di fusione</translation>
     </message>
     <message>
         <source>Calidad de selección</source>
-        <translation>Selection quality</translation>
+        <translation>Qualità di selezione</translation>
     </message>
     <message>
         <source>Calidad de selección pixelada</source>
-        <translation>Pixelated selection quality</translation>
+        <translation>Qualità di selezione pixellata</translation>
     </message>
     <message>
         <source>Calidad de selección con antidentado</source>
-        <translation>Antialiased selection quality</translation>
+        <translation>Qualità di selezione con antialias</translation>
     </message>
     <message>
         <source>La selección se mueve, escala y gira píxel a píxel, sin bordes suaves.</source>
-        <translation>The selection moves, scales and rotates pixel by pixel, without soft edges.</translation>
+        <translation>La selezione si sposta, si scala e si ruota pixel per pixel, senza bordi morbidi.</translation>
     </message>
     <message>
         <source>Los bordes de la selección quedan suavizados al escalarla o girarla.</source>
-        <translation>The selection edges are smoothed when it is scaled or rotated.</translation>
+        <translation>I bordi della selezione vengono smussati quando la si scala o la si ruota.</translation>
     </message>
     <message>
         <source>px</source>
@@ -15471,146 +15471,146 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Zalgo: marcas apiladas encima y debajo de cada letra (la flecha elige el tipo)</source>
-        <translation>Zalgo: marks stacked above and below each letter (the arrow picks the type)</translation>
+        <translation>Zalgo: segni impilati sopra e sotto ogni lettera (la freccia sceglie il tipo)</translation>
     </message>
 </context>
 <context>
     <name>ToolsPanel</name>
     <message>
         <source>Bloquear el orden de las herramientas</source>
-        <translation>Lock the order of the tools</translation>
+        <translation>Blocca l’ordine degli strumenti</translation>
     </message>
     <message>
         <source>Desbloquear para ordenar las herramientas arrastrándolas</source>
-        <translation>Unlock to reorder the tools by dragging them</translation>
+        <translation>Sblocca per ordinare gli strumenti trascinandoli</translation>
     </message>
     <message>
         <source>Colores principal y secundario: haz clic en uno para elegirlo (RGB, HSV o hexadecimal); la flecha los intercambia.</source>
-        <translation>Primary and secondary colors: click one to choose it (RGB, HSV or hex); the arrow swaps them.</translation>
+        <translation>Colori principale e secondario: fai clic su uno per sceglierlo (RGB, HSV o esadecimale); la freccia li scambia.</translation>
     </message>
     <message>
         <source>Color secundario</source>
-        <translation>Secondary color</translation>
+        <translation>Colore secondario</translation>
     </message>
     <message>
         <source>Color principal</source>
-        <translation>Primary color</translation>
+        <translation>Colore principale</translation>
     </message>
     <message>
         <source>Ordenar arrastrando</source>
-        <translation>Reorder by dragging</translation>
+        <translation>Ordina trascinando</translation>
     </message>
     <message>
         <source>Abre el candado de la cabecera: arrastra una herramienta a otro sitio de la ventana.</source>
-        <translation>Opens the padlock in the title: drag a tool to another place in the window.</translation>
+        <translation>Apri il lucchetto dell’intestazione: trascina uno strumento in un altro punto della finestra.</translation>
     </message>
     <message>
         <source>Maximizar</source>
-        <translation>Maximize</translation>
+        <translation>Ingrandisci</translation>
     </message>
     <message>
         <source>Colores principal y secundario</source>
-        <translation>Primary and secondary colors</translation>
+        <translation>Colori principale e secondario</translation>
     </message>
     <message>
         <source>Personalizar la ventana Herramientas…</source>
-        <translation>Customize the Tools window…</translation>
+        <translation>Personalizza la finestra Strumenti…</translation>
     </message>
 </context>
 <context>
     <name>VideoFrames</name>
     <message>
         <source>Windows no tiene Media Foundation (en las ediciones N se instala con el «Media Feature Pack»).</source>
-        <translation>Windows doesn&apos;t have Media Foundation (on N editions it comes with the “Media Feature Pack”).</translation>
+        <translation>Windows non ha Media Foundation (nelle edizioni N si installa con il «Media Feature Pack»).</translation>
     </message>
     <message>
         <source>Esta compilación de Kaint no reproduce vídeos (falta Qt Multimedia).</source>
-        <translation>This build of Kaint doesn&apos;t play videos (Qt Multimedia is missing).</translation>
+        <translation>Questa build di Kaint non riproduce video (manca Qt Multimedia).</translation>
     </message>
     <message>
         <source>El vídeo no tiene fotogramas.</source>
-        <translation>The video has no frames.</translation>
+        <translation>Il video non ha fotogrammi.</translation>
     </message>
     <message>
         <source>Para abrir vídeo hace falta FFmpeg.</source>
-        <translation>Opening video needs FFmpeg.</translation>
+        <translation>Per aprire video serve FFmpeg.</translation>
     </message>
 </context>
 <context>
     <name>WebSocket</name>
     <message>
         <source>Se cortó la conexión.</source>
-        <translation>The connection was cut.</translation>
+        <translation>La connessione è stata interrotta.</translation>
     </message>
     <message>
         <source>No se pudo conectar.</source>
-        <translation>Couldn&apos;t connect.</translation>
+        <translation>Impossibile connettersi.</translation>
     </message>
     <message>
         <source>No respondió a tiempo.</source>
-        <translation>It didn&apos;t answer in time.</translation>
+        <translation>Non ha risposto in tempo.</translation>
     </message>
     <message>
         <source>Respuesta no válida.</source>
-        <translation>Invalid response.</translation>
+        <translation>Risposta non valida.</translation>
     </message>
     <message>
         <source>No es una sesión de Kaint.</source>
-        <translation>It is not a Kaint session.</translation>
+        <translation>Non è una sessione di Kaint.</translation>
     </message>
     <message>
         <source>Mensaje demasiado grande.</source>
-        <translation>Message too large.</translation>
+        <translation>Messaggio troppo grande.</translation>
     </message>
     <message>
         <source>Mensaje no válido.</source>
-        <translation>Invalid message.</translation>
+        <translation>Messaggio non valido.</translation>
     </message>
     <message>
         <source>Este Kaint no puede usar conexiones cifradas (TLS).</source>
-        <translation>This Kaint can&apos;t use encrypted connections (TLS).</translation>
+        <translation>Questo Kaint non può usare connessioni cifrate (TLS).</translation>
     </message>
 </context>
 <context>
     <name>WebSocketServer</name>
     <message>
         <source>Esta sesión de Kaint no sirve la versión web. Ábrela desde tu copia de Kaint para la web.</source>
-        <translation>This Kaint session doesn&apos;t serve the web version. Open it from your copy of Kaint for the web.</translation>
+        <translation>Questa sessione di Kaint non serve la versione web. Aprila dalla tua copia di Kaint per il web.</translation>
     </message>
 </context>
 <context>
     <name>WelcomeDialog</name>
     <message>
         <source>Te damos la bienvenida a Kaint</source>
-        <translation>Welcome to Kaint</translation>
+        <translation>Ti diamo il benvenuto in Kaint</translation>
     </message>
     <message>
         <source>Por </source>
-        <translation>By </translation>
+        <translation>Di </translation>
     </message>
     <message>
         <source>♥ Donar</source>
-        <translation>♥ Donate</translation>
+        <translation>♥ Dona</translation>
     </message>
     <message>
         <source>Apoyar el desarrollo de Kaint en Ko-fi</source>
-        <translation>Support Kaint&apos;s development on Ko-fi</translation>
+        <translation>Sostieni lo sviluppo di Kaint su Ko-fi</translation>
     </message>
     <message>
         <source>Elige cómo quieres que se vea Kaint. Todo se puede cambiar más tarde en Configuración.</source>
-        <translation>Choose how Kaint should look. You can change all of this later in Settings.</translation>
+        <translation>Scegli come vuoi che si veda Kaint. Tutto si può cambiare dopo in Impostazioni.</translation>
     </message>
     <message>
         <source>Seguir al sistema</source>
-        <translation>Follow system</translation>
+        <translation>Segui il sistema</translation>
     </message>
     <message>
         <source>Claro</source>
-        <translation>Light</translation>
+        <translation>Chiaro</translation>
     </message>
     <message>
         <source>Oscuro</source>
-        <translation>Dark</translation>
+        <translation>Scuro</translation>
     </message>
     <message>
         <source>KDE</source>
@@ -15622,7 +15622,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Windows 8 oscuro</source>
-        <translation>Windows 8 Dark</translation>
+        <translation>Windows 8 scuro</translation>
     </message>
     <message>
         <source>Windows 7</source>
@@ -15646,7 +15646,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Ubuntu oscuro</source>
-        <translation>Ubuntu Dark</translation>
+        <translation>Ubuntu scuro</translation>
     </message>
     <message>
         <source>GNOME</source>
@@ -15654,7 +15654,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>GNOME oscuro</source>
-        <translation>GNOME Dark</translation>
+        <translation>GNOME scuro</translation>
     </message>
     <message>
         <source>Linux Mint</source>
@@ -15662,7 +15662,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Linux Mint oscuro</source>
-        <translation>Linux Mint Dark</translation>
+        <translation>Linux Mint scuro</translation>
     </message>
     <message>
         <source>elementary OS</source>
@@ -15670,7 +15670,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>elementary OS oscuro</source>
-        <translation>elementary OS Dark</translation>
+        <translation>elementary OS scuro</translation>
     </message>
     <message>
         <source>macOS Sierra</source>
@@ -15678,7 +15678,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>macOS Sierra oscuro</source>
-        <translation>macOS Sierra Dark</translation>
+        <translation>macOS Sierra scuro</translation>
     </message>
     <message>
         <source>ArtCraft</source>
@@ -15686,7 +15686,7 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>ArtCraft Pro (claro)</source>
-        <translation>ArtCraft Pro (light)</translation>
+        <translation>ArtCraft Pro (chiaro)</translation>
     </message>
     <message>
         <source>Rust</source>
@@ -15694,43 +15694,43 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Personalizado</source>
-        <translation>Custom</translation>
+        <translation>Personalizzato</translation>
     </message>
     <message>
         <source>Como Paint.NET 5: más compacto, con las ventanas sin borde y los botones y menús más juntos.</source>
-        <translation>Like Paint.NET 5: more compact, with borderless windows and buttons and menus closer together.</translation>
+        <translation>Come Paint.NET 5: più compatto, con le finestre senza bordo e i pulsanti e i menu più vicini.</translation>
     </message>
     <message>
         <source>Mostrar en Discord que usas Kaint (Rich Presence)</source>
-        <translation>Show on Discord that you are using Kaint (Rich Presence)</translation>
+        <translation>Mostra su Discord che usi Kaint (Rich Presence)</translation>
     </message>
     <message>
         <source>Tu perfil de Discord muestra Kaint con la imagen y la herramienta; en Configuración eliges qué se ve.</source>
-        <translation>Your Discord profile shows Kaint with the image and the tool; choose what is shown in Settings.</translation>
+        <translation>Il tuo profilo Discord mostra Kaint con l’immagine e lo strumento; in Impostazioni scegli cosa si vede.</translation>
     </message>
     <message>
         <source>Tema:</source>
-        <translation>Theme:</translation>
+        <translation>Tema:</translation>
     </message>
     <message>
         <source>Estilo de la interfaz:</source>
-        <translation>Interface style:</translation>
+        <translation>Stile dell’interfaccia:</translation>
     </message>
     <message>
         <source>Idioma:</source>
-        <translation>Language:</translation>
+        <translation>Lingua:</translation>
     </message>
     <message>
         <source>.NET (recomendado)</source>
-        <translation>.NET (recommended)</translation>
+        <translation>.NET (consigliato)</translation>
     </message>
     <message>
         <source>El .NET moderno: también los complementos de Paint.NET 5 y sus ventanas en el diálogo de Kaint (hace falta el runtime de .NET).</source>
-        <translation>Modern .NET: also Paint.NET 5 plugins and their windows in Kaint&apos;s dialog (needs the .NET runtime).</translation>
+        <translation>Il .NET moderno: anche i plugin di Paint.NET 5 e le loro finestre nella finestra di dialogo di Kaint (serve il runtime .NET).</translation>
     </message>
     <message>
         <source>mono con OpenD2D, el Direct2D de código abierto: no necesita nada más que mono.</source>
-        <translation>mono with OpenD2D, the open source Direct2D: it needs nothing but mono.</translation>
+        <translation>mono con OpenD2D, il Direct2D open source: non ha bisogno di altro che mono.</translation>
     </message>
     <message>
         <source>Wine</source>
@@ -15738,54 +15738,54 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     </message>
     <message>
         <source>Los complementos se ejecutan dentro de Wine, como un programa de Windows (hace falta Wine).</source>
-        <translation>Plugins run inside Wine, like a Windows program (Wine is needed).</translation>
+        <translation>I plugin vengono eseguiti dentro Wine, come un programma Windows (serve Wine).</translation>
     </message>
     <message>
         <source>Con qué se cargan los complementos de Paint.NET (.dll). Se puede cambiar en Configuración → Complementos.</source>
-        <translation>What loads Paint.NET plugins (.dll). It can be changed in Settings → Plugins.</translation>
+        <translation>Con cosa si caricano i plugin di Paint.NET (.dll). Si può cambiare in Impostazioni → Plugin.</translation>
     </message>
     <message>
         <source>Complementos de Paint.NET:</source>
-        <translation>Paint.NET plugins:</translation>
+        <translation>Plugin di Paint.NET:</translation>
     </message>
     <message>
         <source>Empezar</source>
-        <translation>Get Started</translation>
+        <translation>Inizia</translation>
     </message>
     <message>
         <source>Azul</source>
-        <translation>Blue</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>Cursores:</source>
-        <translation>Cursors:</translation>
+        <translation>Cursori:</translation>
     </message>
     <message>
         <source>Los de Paint.NET, en pixel art: la cruz con el dibujo de la herramienta.</source>
-        <translation>The ones from Paint.NET, in pixel art: the crosshair with the drawing of the tool.</translation>
+        <translation>Quelli di Paint.NET, in pixel art: il mirino con il disegno dello strumento.</translation>
     </message>
     <message>
         <source>Windows 7 oscuro</source>
-        <translation>Windows 7 Dark</translation>
+        <translation>Windows 7 scuro</translation>
     </message>
     <message>
         <source>Activar las herramientas y los efectos extras de PhotoCraft</source>
-        <translation>Enable PhotoCraft&apos;s extra tools and effects</translation>
+        <translation>Attiva gli strumenti e gli effetti extra di PhotoCraft</translation>
     </message>
     <message>
         <source>Lazo magnético, Selección de objetos, Quitar, Parche, Pincel corrector y Pincel corrector puntual, y más ajustes y efectos (Intensidad, Mapa de degradado, la galería de filtros...). Llevan la pieza de puzle de los complementos.</source>
-        <translation>Magnetic Lasso, Object Selection, Remove, Patch, Healing Brush and Spot Healing Brush, plus more adjustments and effects (Vibrance, Gradient Map, the filter gallery...). They carry the plugins&apos; puzzle piece.</translation>
+        <translation>Lazo magnetico, Selezione oggetti, Rimuovi, Toppa, Pennello correttivo e Pennello correttivo puntuale, e più regolazioni ed effetti (Intensità, Mappa sfumatura, la galleria di filtri...). Hanno il pezzo di puzzle dei plugin.</translation>
     </message>
 </context>
 <context>
     <name>ZoomTool</name>
     <message>
         <source>Clic izquierdo: acercar · clic derecho: alejar · arrastrar: acercar a un rectángulo.</source>
-        <translation>Left click: zoom in · right click: zoom out · drag: zoom to a rectangle.</translation>
+        <translation>Clic sinistro: ingrandisci · clic destro: riduci · trascina: ingrandisci a un rettangolo.</translation>
     </message>
     <message>
         <source>Zum a: %1, %2 · %3 × %4</source>
-        <translation>Zoom to: %1, %2 · %3 × %4</translation>
+        <translation>Zoom a: %1, %2 · %3 × %4</translation>
     </message>
     <message>
         <source>Zum</source>

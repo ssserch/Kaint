@@ -3517,242 +3517,242 @@ Ctrl: solo tonalità · Alt: solo saturazione · Maiusc: raggi a 15°</translati
     <name>LanguageEditorDialog</name>
     <message>
         <source>Editar el idioma</source>
-        <translation>Edit Language</translation>
+        <translation>Modifica la lingua</translation>
     </message>
     <message>
         <source>Por ejemplo: Português</source>
-        <translation>For example: Portuguese</translation>
+        <translation>Per esempio: Portoghese</translation>
     </message>
     <message>
         <source>Tu nombre o tu usuario</source>
-        <translation>Your name or username</translation>
+        <translation>Il tuo nome o il tuo nome utente</translation>
     </message>
     <message>
         <source>Nombre del idioma:</source>
-        <translation>Language name:</translation>
+        <translation>Nome della lingua:</translation>
     </message>
     <message>
         <source>Código del idioma:</source>
-        <translation>Language code:</translation>
+        <translation>Codice della lingua:</translation>
     </message>
     <message>
         <source>Autor de la traducción:</source>
-        <translation>Translation author:</translation>
+        <translation>Autore della traduzione:</translation>
     </message>
     <message>
         <source>Página del autor:</source>
-        <translation>Author&apos;s page:</translation>
+        <translation>Pagina dell’autore:</translation>
     </message>
     <message>
         <source>Buscar…</source>
-        <translation>Search…</translation>
+        <translation>Cerca…</translation>
     </message>
     <message>
         <source>Solo los que faltan por traducir</source>
-        <translation>Only untranslated</translation>
+        <translation>Solo quelli da tradurre</translation>
     </message>
     <message>
         <source>Inglés</source>
-        <translation>English</translation>
+        <translation>Inglese</translation>
     </message>
     <message>
         <source>Traducción</source>
-        <translation>Translation</translation>
+        <translation>Traduzione</translation>
     </message>
     <message>
         <source>Lo que dejes vacío sale en inglés. Las formas del plural se separan con « / ».</source>
-        <translation>Anything left empty appears in English. Plural forms are separated with “ / ”.</translation>
+        <translation>Ciò che lasci vuoto appare in inglese. Le forme plurali si separano con « / ».</translation>
     </message>
     <message>
         <source>Guardar</source>
-        <translation>Save</translation>
+        <translation>Salva</translation>
     </message>
     <message>
         <source>Cancelar</source>
-        <translation>Cancel</translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>%1 de %2 traducidos (lo que falta sale en inglés).</source>
-        <translation>%1 of %2 translated (the rest appears in English).</translation>
+        <translation>%1 di %2 tradotti (il resto appare in inglese).</translation>
     </message>
     <message>
         <source>Idioma personalizado</source>
-        <translation>Custom language</translation>
+        <translation>Lingua personalizzata</translation>
     </message>
 </context>
 <context>
     <name>LassoSelectTool</name>
     <message>
         <source>Arrastra para dibujar el contorno de la selección. </source>
-        <translation>Drag to draw the outline of the selection. </translation>
+        <translation>Trascina per disegnare il contorno della selezione. </translation>
     </message>
     <message>
         <source>Selección de lazo</source>
-        <translation>Lasso Select</translation>
+        <translation>Selezione lazo</translation>
     </message>
 </context>
 <context>
     <name>Layer3D</name>
     <message>
         <source>Capa 3D</source>
-        <translation>3D Layer</translation>
+        <translation>Livello 3D</translation>
     </message>
     <message>
         <source>Girar</source>
-        <translation>Rotate</translation>
+        <translation>Ruota</translation>
     </message>
     <message>
         <source>Mover</source>
-        <translation>Move</translation>
+        <translation>Sposta</translation>
     </message>
     <message>
         <source>Tamaño</source>
-        <translation>Size</translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Arrastra en el lienzo para girar el modelo (con Mayús, se mueve; con Ctrl, cambia de tamaño).</source>
-        <translation>Drag on the canvas to turn the model (with Shift it moves; with Ctrl it changes size).</translation>
+        <translation>Trascina sulla tela per ruotare il modello (con Maiusc, si sposta; con Ctrl, cambia dimensione).</translation>
     </message>
     <message>
         <source>Arrastra en el lienzo para mover el modelo.</source>
-        <translation>Drag on the canvas to move the model.</translation>
+        <translation>Trascina sulla tela per spostare il modello.</translation>
     </message>
     <message>
         <source>Arrastra hacia arriba o hacia abajo para cambiar el tamaño del modelo.</source>
-        <translation>Drag up or down to change the size of the model.</translation>
+        <translation>Trascina su o giù per cambiare la dimensione del modello.</translation>
     </message>
     <message>
         <source>Textura…</source>
-        <translation>Texture…</translation>
+        <translation>Trama…</translation>
     </message>
     <message>
         <source>Elige una imagen como textura de todo el modelo.</source>
-        <translation>Choose an image as the texture of the whole model.</translation>
+        <translation>Scegli un’immagine come trama di tutto il modello.</translation>
     </message>
     <message>
         <source>Texturas del modelo</source>
-        <translation>Model Textures</translation>
+        <translation>Trame del modello</translation>
     </message>
     <message>
         <source>Textura del modelo 3D</source>
-        <translation>3D Model Texture</translation>
+        <translation>Trama del modello 3D</translation>
     </message>
     <message>
         <source>Vuelve a las texturas que trae el modelo.</source>
-        <translation>Goes back to the textures that come with the model.</translation>
+        <translation>Torna alle trame fornite dal modello.</translation>
     </message>
     <message>
         <source>Iluminación…</source>
-        <translation>Lighting…</translation>
+        <translation>Illuminazione…</translation>
     </message>
     <message>
         <source>Restablecer la vista</source>
-        <translation>Reset View</translation>
+        <translation>Reimposta la vista</translation>
     </message>
     <message>
         <source>Restablecer la vista 3D</source>
-        <translation>Reset 3D View</translation>
+        <translation>Reimposta la vista 3D</translation>
     </message>
     <message>
         <source>Renderizar como imagen</source>
-        <translation>Render as Image</translation>
+        <translation>Renderizza come immagine</translation>
     </message>
     <message>
         <source>Convierte la capa 3D en una capa normal con lo que se ve ahora (ya se puede pintar en ella).</source>
-        <translation>Turns the 3D layer into a normal layer with what you see now (you can paint on it then).</translation>
+        <translation>Converte il livello 3D in un livello normale con ciò che vedi ora (ora puoi dipingerci sopra).</translation>
     </message>
     <message>
         <source>No se pudo importar</source>
-        <translation>Could not import</translation>
+        <translation>Impossibile importare</translation>
     </message>
     <message>
         <source>No se pudo abrir «%1»:
 %2</source>
-        <translation>Could not open “%1”:
+        <translation>Impossibile aprire «%1»:
 %2</translation>
     </message>
     <message>
         <source>Importar modelo 3D</source>
-        <translation>Import 3D Model</translation>
+        <translation>Importa modello 3D</translation>
     </message>
     <message>
         <source>Mover el modelo 3D</source>
-        <translation>Move 3D Model</translation>
+        <translation>Sposta il modello 3D</translation>
     </message>
     <message>
         <source>Tamaño del modelo 3D</source>
-        <translation>3D Model Size</translation>
+        <translation>Dimensione del modello 3D</translation>
     </message>
     <message>
         <source>Girar el modelo 3D</source>
-        <translation>Rotate 3D Model</translation>
+        <translation>Ruota il modello 3D</translation>
     </message>
     <message>
         <source>Iluminación del modelo 3D</source>
-        <translation>3D Model Lighting</translation>
+        <translation>Illuminazione del modello 3D</translation>
     </message>
     <message>
         <source>Restablecer</source>
-        <translation>Reset</translation>
+        <translation>Reimposta</translation>
     </message>
     <message>
         <source>Perspectiva (lo lejano se ve más pequeño)</source>
-        <translation>Perspective (what is far away looks smaller)</translation>
+        <translation>Prospettiva (ciò che è lontano si vede più piccolo)</translation>
     </message>
     <message>
         <source>Texturas suavizadas</source>
-        <translation>Smooth textures</translation>
+        <translation>Trame smussate</translation>
     </message>
     <message>
         <source>Dirección de la luz (horizontal):</source>
-        <translation>Light direction (horizontal):</translation>
+        <translation>Direzione della luce (orizzontale):</translation>
     </message>
     <message>
         <source>Dirección de la luz (vertical):</source>
-        <translation>Light direction (vertical):</translation>
+        <translation>Direzione della luce (verticale):</translation>
     </message>
     <message>
         <source>Intensidad:</source>
-        <translation>Intensity:</translation>
+        <translation>Intensità:</translation>
     </message>
     <message>
         <source>Luz ambiente:</source>
-        <translation>Ambient light:</translation>
+        <translation>Luce ambiente:</translation>
     </message>
     <message>
         <source>Color de la luz:</source>
-        <translation>Light color:</translation>
+        <translation>Colore della luce:</translation>
     </message>
 </context>
 <context>
     <name>LayerPropertiesDialog</name>
     <message>
         <source>Propiedades de la capa</source>
-        <translation>Layer Properties</translation>
+        <translation>Proprietà del livello</translation>
     </message>
     <message>
         <source>Visible</source>
-        <translation>Visible</translation>
+        <translation>Visibile</translation>
     </message>
     <message>
         <source>Bloquear la transparencia</source>
-        <translation>Lock transparency</translation>
+        <translation>Blocca la trasparenza</translation>
     </message>
     <message>
         <source>Al pintar, solo cambia el color de lo que ya hay; lo transparente sigue transparente.</source>
-        <translation>When painting, only the color of what is already there changes; transparent stays transparent.</translation>
+        <translation>Quando dipingi, cambia solo il colore di ciò che c’è già; il trasparente resta trasparente.</translation>
     </message>
     <message>
         <source>Nombre</source>
-        <translation>Name</translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Opacidad</source>
-        <translation>Opacity</translation>
+        <translation>Opacità</translation>
     </message>
     <message>
         <source>Modo de fusión:</source>
-        <translation>Blend mode:</translation>
+        <translation>Modalità di fusione:</translation>
     </message>
 </context>
 <context>
@@ -3761,18 +3761,18 @@ Ctrl: solo tonalità · Alt: solo saturazione · Maiusc: raggi a 15°</translati
         <source>%1
 Opacidad: %2 · Fusión: %3</source>
         <translation>%1
-Opacity: %2 · Blend: %3</translation>
+Opacità: %2 · Fusione: %3</translation>
     </message>
     <message>
         <source>Transparencia bloqueada</source>
-        <translation>Transparency locked</translation>
+        <translation>Trasparenza bloccata</translation>
     </message>
 </context>
 <context>
     <name>LevelsEditor</name>
     <message>
         <source>Histograma de entrada</source>
-        <translation>Input histogram</translation>
+        <translation>Istogramma di input</translation>
     </message>
     <message>
         <source>Entrada</source>
@@ -3784,7 +3784,7 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>Histograma de salida</source>
-        <translation>Output histogram</translation>
+        <translation>Istogramma di output</translation>
     </message>
     <message>
         <source>R</source>
@@ -3792,7 +3792,7 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>V</source>
-        <translation>G</translation>
+        <translation>V</translation>
     </message>
     <message>
         <source>A</source>
@@ -3800,130 +3800,130 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>Rojo</source>
-        <translation>Red</translation>
+        <translation>Rosso</translation>
     </message>
     <message>
         <source>Verde</source>
-        <translation>Green</translation>
+        <translation>Verde</translation>
     </message>
     <message>
         <source>Azul</source>
-        <translation>Blue</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>Automático</source>
-        <translation>Auto</translation>
+        <translation>Automatico</translation>
     </message>
     <message>
         <source>Ajusta los niveles según el histograma de la imagen</source>
-        <translation>Adjusts the levels from the image histogram</translation>
+        <translation>Regola i livelli in base all’istogramma dell’immagine</translation>
     </message>
     <message>
         <source>Restablecer</source>
-        <translation>Reset</translation>
+        <translation>Reimposta</translation>
     </message>
 </context>
 <context>
     <name>LineTool</name>
     <message>
         <source>Arrastra los nodos para curvar la línea; icono o flechas: mover; clic derecho: girar. , . / cambian remates y estilo. Intro: terminar.</source>
-        <translation>Drag the nodes to bend the line; icon or arrows: move; right click: rotate. , . / change caps and style. Enter: finish.</translation>
+        <translation>Trascina i nodi per curvare la linea; icona o frecce: sposta; clic destro: ruota. , . / cambiano estremità e stile. Invio: termina.</translation>
     </message>
     <message>
         <source>Arrastra para dibujar una línea con el color principal (clic derecho: secundario). Mayús: 15°. Alt: desde el centro.</source>
-        <translation>Drag to draw a line with the primary color (right click: secondary). Shift: 15°. Alt: from the center.</translation>
+        <translation>Trascina per disegnare una linea con il colore principale (clic destro: secondario). Maiusc: 15°. Alt: dal centro.</translation>
     </message>
     <message>
         <source>Editar línea/curva</source>
-        <translation>Edit Line/Curve</translation>
+        <translation>Modifica linea/curva</translation>
     </message>
     <message>
         <source>Finalizar línea/curva</source>
-        <translation>Finish Line/Curve</translation>
+        <translation>Termina linea/curva</translation>
     </message>
     <message>
         <source>Línea/Curva</source>
-        <translation>Line/Curve</translation>
+        <translation>Linea/Curva</translation>
     </message>
 </context>
 <context>
     <name>Link</name>
     <message>
         <source>No se pudo establecer la conexión directa.</source>
-        <translation>The direct connection couldn&apos;t be established.</translation>
+        <translation>Impossibile stabilire la connessione diretta.</translation>
     </message>
 </context>
 <context>
     <name>MagicWandTool</name>
     <message>
         <source>Ajusta la tolerancia o arrastra el punto de origen. Intro: terminar.</source>
-        <translation>Adjust the tolerance or drag the origin point. Enter: finish.</translation>
+        <translation>Regola la tolleranza o trascina il punto di origine. Invio: termina.</translation>
     </message>
     <message>
         <source>Haz clic para seleccionar una zona de color parecido. Mayús: modo global. </source>
-        <translation>Click to select an area of similar color. Shift: global mode. </translation>
+        <translation>Fai clic per selezionare una zona di colore simile. Maiusc: modalità globale. </translation>
     </message>
     <message>
         <source>Varita mágica</source>
-        <translation>Magic Wand</translation>
+        <translation>Bacchetta magica</translation>
     </message>
 </context>
 <context>
     <name>MagneticLassoTool</name>
     <message>
         <source>Haz clic en un borde y sigue el contorno: el borde de la selección se pega a él. [ y ]: anchura de detección.</source>
-        <translation>Click on an edge and follow the outline: the selection border snaps to it. [ and ]: detection width.</translation>
+        <translation>Fai clic su un bordo e segui il contorno: il bordo della selezione si aggancia a esso. [ e ]: larghezza di rilevamento.</translation>
     </message>
     <message>
         <source>Clic: fijar un punto · Alt+clic: tramo recto · Retroceso: quitar el último punto · doble clic, clic en el inicio o Intro: cerrar · Esc: cancelar.</source>
-        <translation>Click: fasten a point · Alt+click: straight segment · Backspace: remove the last point · double-click, click on the start or Enter: close · Esc: cancel.</translation>
+        <translation>Clic: fissa un punto · Alt+clic: tratto retto · Backspace: rimuovi l’ultimo punto · doppio clic, clic sull’inizio o Invio: chiudi · Esc: annulla.</translation>
     </message>
     <message>
         <source>Lazo magnético</source>
-        <translation>Magnetic Lasso</translation>
+        <translation>Lazo magnetico</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
         <source>&amp;Nuevo...</source>
-        <translation>&amp;New...</translation>
+        <translation>&amp;Nuovo...</translation>
     </message>
     <message>
         <source>&amp;Abrir...</source>
-        <translation>&amp;Open...</translation>
+        <translation>&amp;Apri...</translation>
     </message>
     <message>
         <source>Desde &amp;escáner...</source>
-        <translation>From &amp;Scanner...</translation>
+        <translation>Da &amp;scanner...</translation>
     </message>
     <message>
         <source>&amp;Borrar la lista</source>
-        <translation>&amp;Clear List</translation>
+        <translation>&amp;Cancella elenco</translation>
     </message>
     <message>
         <source>&amp;Guardar</source>
-        <translation>&amp;Save</translation>
+        <translation>&amp;Salva</translation>
     </message>
     <message>
         <source>Guardar &amp;como...</source>
-        <translation>Save &amp;As...</translation>
+        <translation>Salva &amp;come...</translation>
     </message>
     <message>
         <source>Guardar &amp;todo</source>
-        <translation>Save A&amp;ll</translation>
+        <translation>Salva &amp;tutto</translation>
     </message>
     <message>
         <source>&amp;Imprimir...</source>
-        <translation>&amp;Print...</translation>
+        <translation>&amp;Stampa...</translation>
     </message>
     <message>
         <source>Editor de &amp;GIF</source>
-        <translation>&amp;GIF Editor</translation>
+        <translation>Editor &amp;GIF</translation>
     </message>
     <message>
         <source>Edita esta imagen como un GIF animado, con una línea de tiempo (vuelve a elegirlo para volver al editor de imágenes)</source>
-        <translation>Edit this image as an animated GIF, on a timeline (choose it again to go back to the image editor)</translation>
+        <translation>Modifica questa immagine come GIF animato, con una timeline (sceglilo di nuovo per tornare all’editor di immagini)</translation>
     </message>
     <message>
         <source>&amp;Estudio</source>
@@ -3931,343 +3931,343 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>&amp;Clásico</source>
-        <translation>&amp;Classic</translation>
+        <translation>&amp;Classico</translation>
     </message>
     <message>
         <source>Edita esta imagen como un GIF animado fotograma a fotograma, en tarjetas (como la configuración avanzada del GIF, a pantalla completa)</source>
-        <translation>Edits this image as an animated GIF frame by frame, on cards (like the advanced GIF settings, full screen)</translation>
+        <translation>Modifica questa immagine come GIF animato fotogramma per fotogramma, su schede (come le impostazioni avanzate del GIF, a schermo intero)</translation>
     </message>
     <message>
         <source>C&amp;hat de la sesión...</source>
-        <translation>Session c&amp;hat...</translation>
+        <translation>C&amp;hat della sessione...</translation>
     </message>
     <message>
         <source>&amp;Cerrar</source>
-        <translation>&amp;Close</translation>
+        <translation>&amp;Chiudi</translation>
     </message>
     <message>
         <source>Cerrar t&amp;odas</source>
-        <translation>Close A&amp;ll</translation>
+        <translation>Chiudi t&amp;utte</translation>
     </message>
     <message>
         <source>Cerrar todas &amp;menos esta</source>
-        <translation>Close All &amp;But This</translation>
+        <translation>Chiudi tutte &amp;tranne questa</translation>
     </message>
     <message>
         <source>&amp;Salir</source>
-        <translation>E&amp;xit</translation>
+        <translation>&amp;Esci</translation>
     </message>
     <message>
         <source>&amp;Deshacer</source>
-        <translation>&amp;Undo</translation>
+        <translation>&amp;Annulla</translation>
     </message>
     <message>
         <source>&amp;Rehacer</source>
-        <translation>&amp;Redo</translation>
+        <translation>&amp;Ripeti</translation>
     </message>
     <message>
         <source>Cor&amp;tar</source>
-        <translation>Cu&amp;t</translation>
+        <translation>&amp;Taglia</translation>
     </message>
     <message>
         <source>&amp;Copiar</source>
-        <translation>&amp;Copy</translation>
+        <translation>&amp;Copia</translation>
     </message>
     <message>
         <source>Copiar ac&amp;oplado</source>
-        <translation>Copy &amp;Flattened</translation>
+        <translation>Copia &amp;appiattita</translation>
     </message>
     <message>
         <source>&amp;Pegar</source>
-        <translation>&amp;Paste</translation>
+        <translation>&amp;Incolla</translation>
     </message>
     <message>
         <source>Pegar en capa &amp;nueva</source>
-        <translation>Paste Into &amp;New Layer</translation>
+        <translation>Incolla in &amp;nuovo livello</translation>
     </message>
     <message>
         <source>Pegar en una &amp;imagen nueva</source>
-        <translation>Paste Into New &amp;Image</translation>
+        <translation>Incolla in una &amp;nuova immagine</translation>
     </message>
     <message>
         <source>Copiar &amp;selección</source>
-        <translation>Copy &amp;Selection</translation>
+        <translation>Copia &amp;selezione</translation>
     </message>
     <message>
         <source>&amp;Reemplazar</source>
-        <translation>&amp;Replace</translation>
+        <translation>&amp;Sostituisci</translation>
     </message>
     <message>
         <source>&amp;Sumar (unión)</source>
-        <translation>&amp;Add (union)</translation>
+        <translation>&amp;Aggiungi (unione)</translation>
     </message>
     <message>
         <source>&amp;Excluir</source>
-        <translation>&amp;Exclude</translation>
+        <translation>&amp;Escludi</translation>
     </message>
     <message>
         <source>&amp;Intersecar</source>
-        <translation>&amp;Intersect</translation>
+        <translation>&amp;Interseca</translation>
     </message>
     <message>
         <source>In&amp;vertir («xor»)</source>
-        <translation>In&amp;vert (“xor”)</translation>
+        <translation>In&amp;verti («xor»)</translation>
     </message>
     <message>
         <source>&amp;Borrar la selección</source>
-        <translation>&amp;Erase Selection</translation>
+        <translation>&amp;Cancella la selezione</translation>
     </message>
     <message>
         <source>Borrar la selección</source>
-        <translation>Erase Selection</translation>
+        <translation>Cancella la selezione</translation>
     </message>
     <message>
         <source>&amp;Rellenar la selección</source>
-        <translation>&amp;Fill Selection</translation>
+        <translation>&amp;Riempi la selezione</translation>
     </message>
     <message>
         <source>&amp;Invertir la selección</source>
-        <translation>&amp;Invert Selection</translation>
+        <translation>&amp;Inverti la selezione</translation>
     </message>
     <message>
         <source>Seleccionar &amp;todo</source>
-        <translation>Select &amp;All</translation>
+        <translation>Seleziona &amp;tutto</translation>
     </message>
     <message>
         <source>A&amp;mpliar la selección...</source>
-        <translation>E&amp;xpand Selection...</translation>
+        <translation>&amp;Espandi la selezione...</translation>
     </message>
     <message>
         <source>&amp;Reducir la selección...</source>
-        <translation>S&amp;hrink Selection...</translation>
+        <translation>&amp;Riduci la selezione...</translation>
     </message>
     <message>
         <source>&amp;Difuminar la selección...</source>
-        <translation>&amp;Feather Selection...</translation>
+        <translation>&amp;Sfuma la selezione...</translation>
     </message>
     <message>
         <source>&amp;Anular la selección</source>
-        <translation>&amp;Deselect All</translation>
+        <translation>&amp;Deseleziona tutto</translation>
     </message>
     <message>
         <source>Guardar la selección como &amp;forma...</source>
-        <translation>Save Selection as &amp;Shape...</translation>
+        <translation>Salva la selezione come &amp;forma...</translation>
     </message>
     <message>
         <source>&amp;Acercar</source>
-        <translation>Zoom &amp;In</translation>
+        <translation>&amp;Ingrandisci</translation>
     </message>
     <message>
         <source>A&amp;lejar</source>
-        <translation>Zoom &amp;Out</translation>
+        <translation>&amp;Riduci</translation>
     </message>
     <message>
         <source>&amp;Zum a ventana</source>
-        <translation>Zoom to &amp;Window</translation>
+        <translation>Zoom a &amp;finestra</translation>
     </message>
     <message>
         <source>Zum a &amp;selección</source>
-        <translation>Zoom to &amp;Selection</translation>
+        <translation>Zoom a &amp;selezione</translation>
     </message>
     <message>
         <source>Girar la vista a la iz&amp;quierda</source>
-        <translation>Rotate View &amp;Left</translation>
+        <translation>Ruota la vista a &amp;sinistra</translation>
     </message>
     <message>
         <source>Girar la vista a la de&amp;recha</source>
-        <translation>Rotate View &amp;Right</translation>
+        <translation>Ruota la vista a &amp;destra</translation>
     </message>
     <message>
         <source>Vista sin &amp;girar</source>
-        <translation>Reset &amp;View Rotation</translation>
+        <translation>Vista senza &amp;rotazione</translation>
     </message>
     <message>
         <source>Suavizar la vista &amp;girada</source>
-        <translation>Smooth the rotated &amp;view</translation>
+        <translation>Smussa la vista &amp;ruotata</translation>
     </message>
     <message>
         <source>&amp;Tamaño real</source>
-        <translation>&amp;Actual Size</translation>
+        <translation>Dimensione &amp;reale</translation>
     </message>
     <message>
         <source>Cuadrícula de &amp;píxeles</source>
-        <translation>&amp;Pixel Grid</translation>
+        <translation>Griglia dei &amp;pixel</translation>
     </message>
     <message>
         <source>&amp;Reglas</source>
-        <translation>&amp;Rulers</translation>
+        <translation>&amp;Righelli</translation>
     </message>
     <message>
         <source>&amp;Píxeles</source>
-        <translation>&amp;Pixels</translation>
+        <translation>&amp;Pixel</translation>
     </message>
     <message>
         <source>P&amp;ulgadas</source>
-        <translation>&amp;Inches</translation>
+        <translation>P&amp;ollici</translation>
     </message>
     <message>
         <source>&amp;Centímetros</source>
-        <translation>&amp;Centimeters</translation>
+        <translation>&amp;Centimetri</translation>
     </message>
     <message>
         <source>&amp;Pantalla completa</source>
-        <translation>&amp;Full Screen</translation>
+        <translation>&amp;Schermo intero</translation>
     </message>
     <message>
         <source>&amp;Recortar según la selección</source>
-        <translation>&amp;Crop to Selection</translation>
+        <translation>&amp;Ritaglia secondo la selezione</translation>
     </message>
     <message>
         <source>Cambiar el &amp;tamaño...</source>
-        <translation>&amp;Resize...</translation>
+        <translation>Cambia la &amp;dimensione...</translation>
     </message>
     <message>
         <source>Tamaño del &amp;lienzo...</source>
-        <translation>Canvas &amp;Size...</translation>
+        <translation>Dimensione della &amp;tela...</translation>
     </message>
     <message>
         <source>Reducir &amp;colores...</source>
-        <translation>Reduce &amp;Colors...</translation>
+        <translation>Riduci &amp;colori...</translation>
     </message>
     <message>
         <source>Voltear &amp;horizontalmente</source>
-        <translation>Flip &amp;Horizontal</translation>
+        <translation>Capovolgi &amp;orizzontalmente</translation>
     </message>
     <message>
         <source>Voltear &amp;verticalmente</source>
-        <translation>Flip &amp;Vertical</translation>
+        <translation>Capovolgi &amp;verticalmente</translation>
     </message>
     <message>
         <source>Girar 90° en sentido &amp;horario</source>
-        <translation>Rotate 90° &amp;Clockwise</translation>
+        <translation>Ruota di 90° in senso &amp;orario</translation>
     </message>
     <message>
         <source>Girar 90° en sentido &amp;antihorario</source>
-        <translation>Rotate 90° &amp;Counter-clockwise</translation>
+        <translation>Ruota di 90° in senso &amp;antiorario</translation>
     </message>
     <message>
         <source>Girar &amp;180°</source>
-        <translation>Rotate &amp;180°</translation>
+        <translation>Ruota di &amp;180°</translation>
     </message>
     <message>
         <source>&amp;Perfil de colores...</source>
-        <translation>Color &amp;Profile...</translation>
+        <translation>&amp;Profilo colore...</translation>
     </message>
     <message>
         <source>A&amp;nimación...</source>
-        <translation>A&amp;nimation...</translation>
+        <translation>A&amp;nimazione...</translation>
     </message>
     <message>
         <source>&amp;Acoplar</source>
-        <translation>&amp;Flatten</translation>
+        <translation>&amp;Appiattisci</translation>
     </message>
     <message>
         <source>Agregar &amp;nueva capa</source>
-        <translation>Add &amp;New Layer</translation>
+        <translation>Aggiungi &amp;nuovo livello</translation>
     </message>
     <message>
         <source>&amp;Eliminar la capa</source>
-        <translation>&amp;Delete Layer</translation>
+        <translation>&amp;Elimina il livello</translation>
     </message>
     <message>
         <source>&amp;Duplicar la capa</source>
-        <translation>D&amp;uplicate Layer</translation>
+        <translation>&amp;Duplica il livello</translation>
     </message>
     <message>
         <source>&amp;Combinar capa con la inferior</source>
-        <translation>&amp;Merge Layer Down</translation>
+        <translation>&amp;Unisci il livello con quello sotto</translation>
     </message>
     <message>
         <source>Alternar &amp;visibilidad de capa</source>
-        <translation>Toggle Layer &amp;Visibility</translation>
+        <translation>Attiva/disattiva &amp;visibilità del livello</translation>
     </message>
     <message>
         <source>&amp;Bloquear la transparencia</source>
-        <translation>&amp;Lock Transparency</translation>
+        <translation>&amp;Blocca la trasparenza</translation>
     </message>
     <message>
         <source>Bloquear la transparencia de la capa (Alpha-Lock): al pintar, rellenar o aplicar efectos solo cambia el color de lo que ya hay; lo transparente sigue transparente.</source>
-        <translation>Lock the layer&apos;s transparency (Alpha Lock): painting, filling or applying effects only changes the color of what is already there; transparent stays transparent.</translation>
+        <translation>Blocca la trasparenza del livello (Alpha-Lock): quando dipingi, riempi o applichi effetti cambia solo il colore di ciò che c’è già; il trasparente resta trasparente.</translation>
     </message>
     <message>
         <source>&amp;Importar desde archivo...</source>
-        <translation>&amp;Import From File...</translation>
+        <translation>&amp;Importa da file...</translation>
     </message>
     <message>
         <source>&amp;Giro y zum...</source>
-        <translation>&amp;Rotate / Zoom...</translation>
+        <translation>&amp;Ruota e zoom...</translation>
     </message>
     <message>
         <source>Ir a capa &amp;superior</source>
-        <translation>Go to &amp;Top Layer</translation>
+        <translation>Vai al livello &amp;superiore</translation>
     </message>
     <message>
         <source>Ir a capa de &amp;encima</source>
-        <translation>Go to Layer &amp;Above</translation>
+        <translation>Vai al livello &amp;sopra</translation>
     </message>
     <message>
         <source>Ir a capa de de&amp;bajo</source>
-        <translation>Go to Layer &amp;Below</translation>
+        <translation>Vai al livello &amp;sotto</translation>
     </message>
     <message>
         <source>Ir a capa in&amp;ferior</source>
-        <translation>Go to B&amp;ottom Layer</translation>
+        <translation>Vai al livello in&amp;feriore</translation>
     </message>
     <message>
         <source>Enviar capa al &amp;principio</source>
-        <translation>Move Layer to &amp;Top</translation>
+        <translation>Sposta il livello al &amp;principio</translation>
     </message>
     <message>
         <source>&amp;Subir capa</source>
-        <translation>Move Layer &amp;Up</translation>
+        <translation>&amp;Alza il livello</translation>
     </message>
     <message>
         <source>&amp;Bajar capa</source>
-        <translation>Move Layer &amp;Down</translation>
+        <translation>&amp;Abbassa il livello</translation>
     </message>
     <message>
         <source>Enviar capa al &amp;final</source>
-        <translation>Move Layer to &amp;Bottom</translation>
+        <translation>Sposta il livello alla &amp;fine</translation>
     </message>
     <message>
         <source>&amp;Propiedades de la capa...</source>
-        <translation>Layer &amp;Properties...</translation>
+        <translation>&amp;Proprietà del livello...</translation>
     </message>
     <message>
         <source>Imagen &amp;siguiente</source>
-        <translation>&amp;Next Image</translation>
+        <translation>Immagine &amp;successiva</translation>
     </message>
     <message>
         <source>Imagen &amp;anterior</source>
-        <translation>&amp;Previous Image</translation>
+        <translation>Immagine &amp;precedente</translation>
     </message>
     <message>
         <source>Mover la imagen a la izquierda</source>
-        <translation>Move image to the left</translation>
+        <translation>Sposta l’immagine a sinistra</translation>
     </message>
     <message>
         <source>Mover la imagen a la derecha</source>
-        <translation>Move image to the right</translation>
+        <translation>Sposta l’immagine a destra</translation>
     </message>
     <message>
         <source>&amp;Restablecer la posición de las ventanas</source>
-        <translation>&amp;Reset Window Positions</translation>
+        <translation>&amp;Reimposta la posizione delle finestre</translation>
     </message>
     <message>
         <source>Ventanas &amp;translúcidas</source>
-        <translation>&amp;Translucent Windows</translation>
+        <translation>Finestre &amp;traslucide</translation>
     </message>
     <message>
         <source>&amp;Configuración...</source>
-        <translation>&amp;Settings...</translation>
+        <translation>&amp;Impostazioni...</translation>
     </message>
     <message>
         <source>&amp;Complementos...</source>
-        <translation>&amp;Plugins...</translation>
+        <translation>&amp;Plugin...</translation>
     </message>
     <message>
         <source>%1 (de %2)</source>
-        <translation>%1 (from %2)</translation>
+        <translation>%1 (di %2)</translation>
     </message>
     <message>
         <source>Archivo</source>
@@ -4275,35 +4275,35 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>Opciones de la herramienta</source>
-        <translation>Tool options</translation>
+        <translation>Opzioni dello strumento</translation>
     </message>
     <message>
         <source>Grupo %1</source>
-        <translation>Group %1</translation>
+        <translation>Gruppo %1</translation>
     </message>
     <message>
         <source>Ventanas, Configuración y Ayuda</source>
-        <translation>Windows, Settings and Help</translation>
+        <translation>Finestre, Impostazioni e Aiuto</translation>
     </message>
     <message>
         <source>Volver al menú</source>
-        <translation>Back to menu</translation>
+        <translation>Torna al menu</translation>
     </message>
     <message>
         <source>Giro de la vista (Alt + rueda). Clic: vista sin girar</source>
-        <translation>View rotation (Alt + wheel). Click: unrotated view</translation>
+        <translation>Rotazione della vista (Alt + rotella). Clic: vista senza rotazione</translation>
     </message>
     <message>
         <source>Editor de GIF</source>
-        <translation>GIF Editor</translation>
+        <translation>Editor GIF</translation>
     </message>
     <message>
         <source>Editor de GIF clásico</source>
-        <translation>Classic GIF editor</translation>
+        <translation>Editor GIF classico</translation>
     </message>
     <message>
         <source>Arrastra el modelo 3D para moverlo y los controles para cambiar su tamaño. Arrastra con el botón derecho del ratón, o justo fuera del borde, para girarlo.</source>
-        <translation>Drag the 3D model to move it and the handles to resize it. Drag with the right mouse button, or just outside the edge, to rotate it.</translation>
+        <translation>Trascina il modello 3D per spostarlo e i controlli per cambiarne la dimensione. Trascina con il tasto destro del mouse, o appena fuori dal bordo, per ruotarlo.</translation>
     </message>
     <message>
         <source>Vídeo (%1)</source>
@@ -4311,182 +4311,182 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>Fotograma %1</source>
-        <translation>Frame %1</translation>
+        <translation>Fotogramma %1</translation>
     </message>
     <message>
         <source>Modelo 3D</source>
-        <translation>3D Model</translation>
+        <translation>Modello 3D</translation>
     </message>
     <message>
         <source>«%1» se abrió, pero:
 
 %2</source>
-        <translation>“%1” was opened, but:
+        <translation>«%1» è stato aperto, ma:
 
 %2</translation>
     </message>
     <message>
         <source>Abrir un vídeo</source>
-        <translation>Open a Video</translation>
+        <translation>Apri un video</translation>
     </message>
     <message>
         <source>«%1» no tiene imágenes que Kaint pueda abrir.</source>
-        <translation>“%1” has no images that Kaint can open.</translation>
+        <translation>«%1» non ha immagini che Kaint possa aprire.</translation>
     </message>
     <message numerus="yes">
         <source>Elige las imágenes que quieres abrir (%n compatible(s)):</source>
         <translation>
-            <numerusform>Choose the images you want to open (%n compatible):</numerusform>
-            <numerusform>Choose the images you want to open (%n compatible):</numerusform>
+            <numerusform>Scegli le immagini che vuoi aprire (%n compatibile):</numerusform>
+            <numerusform>Scegli le immagini che vuoi aprire (%n compatibili):</numerusform>
         </translation>
     </message>
     <message>
         <source>Todas</source>
-        <translation>All</translation>
+        <translation>Tutte</translation>
     </message>
     <message>
         <source>Ninguna</source>
-        <translation>None</translation>
+        <translation>Nessuna</translation>
     </message>
     <message numerus="yes">
         <source>(%n archivo(s) de otros tipos no se abren)</source>
         <translation>
-            <numerusform>(%n file of another type is not opened)</numerusform>
-            <numerusform>(%n files of other types are not opened)</numerusform>
+            <numerusform>(%n file di altri tipi non si apre)</numerusform>
+            <numerusform>(%n file di altri tipi non si aprono)</numerusform>
         </translation>
     </message>
     <message>
         <source>No se pudo abrir «%1».</source>
-        <translation>Could not open “%1”.</translation>
+        <translation>Impossibile aprire «%1».</translation>
     </message>
     <message>
         <source>Aplicando «%1»…</source>
-        <translation>Applying “%1”…</translation>
+        <translation>Applicazione di «%1»…</translation>
     </message>
     <message>
         <source>No existe la carpeta «%1».</source>
-        <translation>The folder “%1” doesn&apos;t exist.</translation>
+        <translation>La cartella «%1» non esiste.</translation>
     </message>
     <message>
         <source>Exportar GIF</source>
-        <translation>Export GIF</translation>
+        <translation>Esporta GIF</translation>
     </message>
     <message numerus="yes">
         <source>Se guardaron %n imagen(es) en «%1».</source>
         <translation>
-            <numerusform>%n image was saved in “%1”.</numerusform>
-            <numerusform>%n images were saved in “%1”.</numerusform>
+            <numerusform>È stata salvata %n immagine in «%1».</numerusform>
+            <numerusform>Sono state salvate %n immagini in «%1».</numerusform>
         </translation>
     </message>
     <message>
         <source>Expandir el grupo</source>
-        <translation>Expand group</translation>
+        <translation>Espandi il gruppo</translation>
     </message>
     <message>
         <source>Contraer el grupo</source>
-        <translation>Collapse group</translation>
+        <translation>Comprimi il gruppo</translation>
     </message>
     <message>
         <source>Cambiar el nombre del grupo…</source>
-        <translation>Rename group…</translation>
+        <translation>Rinomina il gruppo…</translation>
     </message>
     <message>
         <source>Grupo de imágenes</source>
-        <translation>Image group</translation>
+        <translation>Gruppo di immagini</translation>
     </message>
     <message>
         <source>Nombre del grupo:</source>
-        <translation>Group name:</translation>
+        <translation>Nome del gruppo:</translation>
     </message>
     <message>
         <source>Color del borde del grupo…</source>
-        <translation>Group border color…</translation>
+        <translation>Colore del bordo del gruppo…</translation>
     </message>
     <message>
         <source>Quitar del grupo</source>
-        <translation>Remove from group</translation>
+        <translation>Rimuovi dal gruppo</translation>
     </message>
     <message>
         <source>Desagrupar</source>
-        <translation>Ungroup</translation>
+        <translation>Separa</translation>
     </message>
     <message>
         <source>Efectos añadidos (en Ajustes o Efectos): %1</source>
-        <translation>Effects added (in Adjustments or Effects): %1</translation>
+        <translation>Effetti aggiunti (in Regolazioni o Effetti): %1</translation>
     </message>
     <message>
         <source>Formatos añadidos en Abrir y Guardar como: %1</source>
-        <translation>File types added to Open and Save As: %1</translation>
+        <translation>Formati aggiunti in Apri e Salva come: %1</translation>
     </message>
     <message>
         <source>Solo funcionan en la versión web de Kaint, porque abren una ventana propia hecha para el navegador: %1</source>
-        <translation>Only work in the web version of Kaint, because they open their own window made for the browser: %1</translation>
+        <translation>Funzionano solo nella versione web di Kaint, perché aprono una propria finestra fatta per il browser: %1</translation>
     </message>
     <message>
         <source>Guardar como forma</source>
-        <translation>Save as Shape</translation>
+        <translation>Salva come forma</translation>
     </message>
     <message>
         <source>Nombre de la forma:</source>
-        <translation>Shape name:</translation>
+        <translation>Nome della forma:</translation>
     </message>
     <message>
         <source>Mi forma</source>
-        <translation>My shape</translation>
+        <translation>La mia forma</translation>
     </message>
     <message>
         <source>Forma «%1» guardada: está en la herramienta Formas, entre las personalizadas.</source>
-        <translation>Shape “%1” saved: it&apos;s in the Shapes tool, among the custom ones.</translation>
+        <translation>Forma «%1» salvata: è nello strumento Forme, tra quelle personalizzate.</translation>
     </message>
     <message>
         <source>Reducir colores</source>
-        <translation>Reduce Colors</translation>
+        <translation>Riduci i colori</translation>
     </message>
     <message>
         <source>Bloquear la transparencia</source>
-        <translation>Lock Transparency</translation>
+        <translation>Blocca la trasparenza</translation>
     </message>
     <message>
         <source>Desbloquear la transparencia</source>
-        <translation>Unlock Transparency</translation>
+        <translation>Sblocca la trasparenza</translation>
     </message>
     <message>
         <source>Recuperar imágenes</source>
-        <translation>Recover Images</translation>
+        <translation>Recupera immagini</translation>
     </message>
     <message>
         <source>Kaint no se cerró correctamente. Se pueden recuperar estas imágenes con cambios sin guardar:
 %1</source>
-        <translation>Kaint did not close properly. These images with unsaved changes can be recovered:
+        <translation>Kaint non si è chiuso correttamente. Si possono recuperare queste immagini con modifiche non salvate:
 %1</translation>
     </message>
     <message>
         <source>Recuperar</source>
-        <translation>Recover</translation>
+        <translation>Recupera</translation>
     </message>
     <message>
         <source>Abre las imágenes tal como estaban en la última copia de recuperación.</source>
-        <translation>Opens the images as they were in the last recovery copy.</translation>
+        <translation>Apre le immagini come erano nell’ultima copia di recupero.</translation>
     </message>
     <message>
         <source>Descartar</source>
-        <translation>Discard</translation>
+        <translation>Scarta</translation>
     </message>
     <message>
         <source>Borra las copias de recuperación.</source>
-        <translation>Deletes the recovery copies.</translation>
+        <translation>Elimina le copie di recupero.</translation>
     </message>
     <message>
         <source>Intercambiar colores</source>
-        <translation>Swap colors</translation>
+        <translation>Scambia i colori</translation>
     </message>
     <message>
         <source>Agrupar las imágenes elegidas</source>
-        <translation>Group selected images</translation>
+        <translation>Raggruppa le immagini scelte</translation>
     </message>
     <message>
         <source>Exportado: %1</source>
-        <translation>Exported: %1</translation>
+        <translation>Esportato: %1</translation>
     </message>
     <message>
         <source>Discord</source>
@@ -4494,23 +4494,23 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>«%1» pide unirse a tu sesión colaborativa desde Discord.</source>
-        <translation>“%1” asks to join your collaborative session from Discord.</translation>
+        <translation>«%1» chiede di unirsi alla tua sessione collaborativa da Discord.</translation>
     </message>
     <message>
         <source>Si aceptas, Discord le da el código de la sesión. Aun así pasará por el acceso de la sesión: la contraseña o tu aprobación.</source>
-        <translation>If you accept, Discord gives them the session code. They will still go through the session&apos;s access: the password or your approval.</translation>
+        <translation>Se accetti, Discord gli dà il codice della sessione. Passerà comunque per l’accesso della sessione: la password o la tua approvazione.</translation>
     </message>
     <message>
         <source>Aceptar</source>
-        <translation>Accept</translation>
+        <translation>Accetta</translation>
     </message>
     <message>
         <source>Rechazar</source>
-        <translation>Decline</translation>
+        <translation>Rifiuta</translation>
     </message>
     <message>
         <source>&amp;Documentación</source>
-        <translation>&amp;Documentation</translation>
+        <translation>&amp;Documentazione</translation>
     </message>
     <message>
         <source>&amp;Foro</source>
@@ -4518,11 +4518,11 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>&amp;Tutoriales</source>
-        <translation>&amp;Tutorials</translation>
+        <translation>&amp;Tutorial</translation>
     </message>
     <message>
         <source>Cambiar la ranura de color activa</source>
-        <translation>Toggle the active color slot</translation>
+        <translation>Cambia lo slot di colore attivo</translation>
     </message>
     <message>
         <source>&amp;Archivo</source>
@@ -4530,43 +4530,43 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>Abrir &amp;recientes</source>
-        <translation>Open &amp;Recent</translation>
+        <translation>Apri &amp;recenti</translation>
     </message>
     <message>
         <source>A&amp;dquirir</source>
-        <translation>Ac&amp;quire</translation>
+        <translation>A&amp;cquisisci</translation>
     </message>
     <message>
         <source>&amp;Edición</source>
-        <translation>&amp;Edit</translation>
+        <translation>&amp;Modifica</translation>
     </message>
     <message>
         <source>Pegar s&amp;elección</source>
-        <translation>Paste S&amp;election</translation>
+        <translation>Incolla s&amp;elezione</translation>
     </message>
     <message>
         <source>&amp;Ver</source>
-        <translation>&amp;View</translation>
+        <translation>&amp;Visualizza</translation>
     </message>
     <message>
         <source>&amp;Imagen</source>
-        <translation>&amp;Image</translation>
+        <translation>&amp;Immagine</translation>
     </message>
     <message>
         <source>&amp;Capas</source>
-        <translation>&amp;Layers</translation>
+        <translation>&amp;Livelli</translation>
     </message>
     <message>
         <source>A&amp;justes</source>
-        <translation>&amp;Adjustments</translation>
+        <translation>&amp;Regolazioni</translation>
     </message>
     <message>
         <source>Efe&amp;ctos</source>
-        <translation>Effe&amp;cts</translation>
+        <translation>Effe&amp;tti</translation>
     </message>
     <message>
         <source>Repetir el último efecto</source>
-        <translation>Repeat last effect</translation>
+        <translation>Ripeti l’ultimo effetto</translation>
     </message>
     <message>
         <source>%1 (complemento %2)</source>
@@ -4574,43 +4574,43 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>Principal</source>
-        <translation>Primary</translation>
+        <translation>Principale</translation>
     </message>
     <message>
         <source>Imágenes abiertas</source>
-        <translation>Open images</translation>
+        <translation>Immagini aperte</translation>
     </message>
     <message>
         <source>Herramientas</source>
-        <translation>Tools</translation>
+        <translation>Strumenti</translation>
     </message>
     <message>
         <source>Historial</source>
-        <translation>History</translation>
+        <translation>Cronologia</translation>
     </message>
     <message>
         <source>Capas</source>
-        <translation>Layers</translation>
+        <translation>Livelli</translation>
     </message>
     <message>
         <source>Colores</source>
-        <translation>Colors</translation>
+        <translation>Colori</translation>
     </message>
     <message>
         <source>Ayuda</source>
-        <translation>Help</translation>
+        <translation>Aiuto</translation>
     </message>
     <message>
         <source>Tamaño de la selección</source>
-        <translation>Selection size</translation>
+        <translation>Dimensione della selezione</translation>
     </message>
     <message>
         <source>Posición del cursor</source>
-        <translation>Cursor position</translation>
+        <translation>Posizione del cursore</translation>
     </message>
     <message>
         <source>Unidades de medida</source>
-        <translation>Units of measure</translation>
+        <translation>Unità di misura</translation>
     </message>
     <message>
         <source>Zum</source>
@@ -4618,93 +4618,93 @@ Opacity: %2 · Blend: %3</translation>
     </message>
     <message>
         <source>Ventana</source>
-        <translation>Window</translation>
+        <translation>Finestra</translation>
     </message>
     <message>
         <source>Cambios no guardados</source>
-        <translation>Unsaved Changes</translation>
+        <translation>Modifiche non salvate</translation>
     </message>
     <message>
         <source>«%1» tiene cambios sin guardar.
 ¿Qué quiere hacer?</source>
-        <translation>“%1” has unsaved changes.
-What do you want to do?</translation>
+        <translation>«%1» ha modifiche non salvate.
+Cosa vuoi fare?</translation>
     </message>
     <message>
         <source>Guardar</source>
-        <translation>Save</translation>
+        <translation>Salva</translation>
     </message>
     <message>
         <source>Guardar la imagen y, a continuación, cerrarla.</source>
-        <translation>Save the image and then close it.</translation>
+        <translation>Salva l’immagine e poi chiudila.</translation>
     </message>
     <message>
         <source>No guardar</source>
-        <translation>Don&apos;t Save</translation>
+        <translation>Non salvare</translation>
     </message>
     <message>
         <source>Descartar los cambios no guardados.</source>
-        <translation>Discard the unsaved changes.</translation>
+        <translation>Scarta le modifiche non salvate.</translation>
     </message>
     <message>
         <source>Cancelar</source>
-        <translation>Cancel</translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Volver a Kaint.</source>
-        <translation>Return to Kaint.</translation>
+        <translation>Torna a Kaint.</translation>
     </message>
     <message>
         <source>Las siguientes imágenes abiertas contienen cambios que no se han guardado. Haga clic en una miniatura para mostrar la imagen en la ventana principal.</source>
-        <translation>The following open images have unsaved changes. Click on a thumbnail to show the image in the main window.</translation>
+        <translation>Le seguenti immagini aperte contengono modifiche non salvate. Fai clic su una miniatura per mostrare l’immagine nella finestra principale.</translation>
     </message>
     <message>
         <source>Guardar las imágenes de la lista de arriba y, a continuación, salir.</source>
-        <translation>Save the images in the list above and then exit.</translation>
+        <translation>Salva le immagini nell’elenco qui sopra e poi esci.</translation>
     </message>
     <message>
         <source>Guardar las imágenes de la lista de arriba y, a continuación, cerrarlas.</source>
-        <translation>Save the images in the list above and then close them.</translation>
+        <translation>Salva le immagini nell’elenco qui sopra e poi chiudile.</translation>
     </message>
     <message>
         <source>Descartar todos los cambios no guardados y, a continuación, salir.</source>
-        <translation>Discard all unsaved changes and then exit.</translation>
+        <translation>Scarta tutte le modifiche non salvate e poi esci.</translation>
     </message>
     <message>
         <source>Descartar todos los cambios no guardados y, a continuación, cerrarlas.</source>
-        <translation>Discard all unsaved changes and then close the images.</translation>
+        <translation>Scarta tutte le modifiche non salvate e poi chiudile.</translation>
     </message>
     <message>
         <source>pulgadas cuadradas</source>
-        <translation>square inches</translation>
+        <translation>pollici quadrati</translation>
     </message>
     <message>
         <source>centímetros cuadrados</source>
-        <translation>square centimeters</translation>
+        <translation>centimetri quadrati</translation>
     </message>
     <message>
         <source>píxeles cuadrados</source>
-        <translation>square pixels</translation>
+        <translation>pixel quadrati</translation>
     </message>
     <message>
         <source>Esquina superior izquierda de la selección: %1, %2. Tamaño del rectángulo delimitador: %3 × %4. Área: %5 %6</source>
-        <translation>Selection top left: %1, %2. Bounding rectangle size: %3 × %4. Area: %5 %6</translation>
+        <translation>Angolo in alto a sinistra della selezione: %1, %2. Dimensione del rettangolo di selezione: %3 × %4. Area: %5 %6</translation>
     </message>
     <message>
         <source>Tamaño de la imagen: %1 × %2 %3 (no hay selección)</source>
-        <translation>Image size: %1 × %2 %3 (no selection)</translation>
+        <translation>Dimensione dell’immagine: %1 × %2 %3 (nessuna selezione)</translation>
     </message>
     <message>
         <source>Tamaño de la selección: %1 × %2 %3 · esquina superior izquierda: %4, %5</source>
-        <translation>Selection size: %1 × %2 %3 · top left corner: %4, %5</translation>
+        <translation>Dimensione della selezione: %1 × %2 %3 · angolo in alto a sinistra: %4, %5</translation>
     </message>
     <message>
         <source>Abrir</source>
-        <translation>Open</translation>
+        <translation>Apri</translation>
     </message>
     <message>
         <source>Desde escáner</source>
-        <translation>From Scanner</translation>
+        <translation>Da scanner</translation>
     </message>
     <message>
         <source>Para escanear hace falta SANE. Instálalo con:
@@ -4712,15 +4712,15 @@ What do you want to do?</translation>
     sudo pacman -S sane sane-airscan
 
 (sane-airscan añade los escáneres e impresoras multifunción de red).</source>
-        <translation>Scanning needs SANE. Install it with:
+        <translation>Per scansionare serve SANE. Installalo con:
 
     sudo pacman -S sane sane-airscan
 
-(sane-airscan adds network scanners and multifunction printers).</translation>
+(sane-airscan aggiunge scanner di rete e multifunzione).</translation>
     </message>
     <message>
         <source>No se encontró ningún escáner.</source>
-        <translation>No scanner was found.</translation>
+        <translation>Nessuno scanner trovato.</translation>
     </message>
     <message>
         <source>Escáner:</source>
@@ -4728,58 +4728,58 @@ What do you want to do?</translation>
     </message>
     <message>
         <source>Escaneando con «%1»...</source>
-        <translation>Scanning with “%1”...</translation>
+        <translation>Scansione con «%1» in corso...</translation>
     </message>
     <message>
         <source>No se pudo escanear:
 %1</source>
-        <translation>Could not scan:
+        <translation>Impossibile scansionare:
 %1</translation>
     </message>
     <message>
         <source>Fondo</source>
-        <translation>Background</translation>
+        <translation>Sfondo</translation>
     </message>
     <message>
         <source>No se pudo abrir</source>
-        <translation>Could not open</translation>
+        <translation>Impossibile aprire</translation>
     </message>
     <message>
         <source>No se pudo abrir «%1»:
 %2</source>
-        <translation>Could not open “%1”:
+        <translation>Impossibile aprire «%1»:
 %2</translation>
     </message>
     <message>
         <source>Abrir un GIF animado</source>
-        <translation>Open an Animated GIF</translation>
+        <translation>Apri un GIF animato</translation>
     </message>
     <message numerus="yes">
         <source>«%1» tiene %n fotograma(s). ¿Cómo quieres abrirlo?</source>
         <translation>
-            <numerusform>“%1” has %n frame. How do you want to open it?</numerusform>
-            <numerusform>“%1” has %n frames. How do you want to open it?</numerusform>
+            <numerusform>«%1» ha %n fotogramma. Come vuoi aprirlo?</numerusform>
+            <numerusform>«%1» ha %n fotogrammi. Come vuoi aprirlo?</numerusform>
         </translation>
     </message>
     <message>
         <source>Recordar mi elección (se cambia en Configuración &gt; Interfaz de usuario)</source>
-        <translation>Remember my choice (change it in Settings &gt; User Interface)</translation>
+        <translation>Ricorda la mia scelta (si cambia in Impostazioni &gt; Interfaccia utente)</translation>
     </message>
     <message>
         <source>Como capas</source>
-        <translation>As layers</translation>
+        <translation>Come livelli</translation>
     </message>
     <message>
         <source>Una sola imagen con un fotograma en cada capa, una encima de otra. Se vuelve a guardar como GIF animado.</source>
-        <translation>A single image with one frame on each layer, stacked. It saves back as an animated GIF.</translation>
+        <translation>Una sola immagine con un fotogramma su ogni livello, uno sopra l’altro. Si salva di nuovo come GIF animato.</translation>
     </message>
     <message>
         <source>Como imágenes</source>
-        <translation>As images</translation>
+        <translation>Come immagini</translation>
     </message>
     <message>
         <source>Cada fotograma se abre como una imagen aparte. Al guardar como GIF se pueden elegir las imágenes que forman la animación.</source>
-        <translation>Each frame opens as a separate image. When saving as GIF you can choose the images that make up the animation.</translation>
+        <translation>Ogni fotogramma si apre come un’immagine separata. Quando si salva come GIF si possono scegliere le immagini che formano l’animazione.</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -4787,73 +4787,73 @@ What do you want to do?</translation>
     </message>
     <message>
         <source>Abrir imagen</source>
-        <translation>Open Image</translation>
+        <translation>Apri immagine</translation>
     </message>
     <message>
         <source>No se pudo abrir «%1»: %2</source>
-        <translation>Could not open “%1”: %2</translation>
+        <translation>Impossibile aprire «%1»: %2</translation>
     </message>
     <message>
         <source>No se pudo guardar «%1».</source>
-        <translation>Could not save “%1”.</translation>
+        <translation>Impossibile salvare «%1».</translation>
     </message>
     <message>
         <source>Sin título</source>
-        <translation>Untitled</translation>
+        <translation>Senza titolo</translation>
     </message>
     <message>
         <source>Guardar como</source>
-        <translation>Save As</translation>
+        <translation>Salva come</translation>
     </message>
     <message>
         <source>Abrir la carpeta contenedora</source>
-        <translation>Open containing folder</translation>
+        <translation>Apri la cartella contenente</translation>
     </message>
     <message>
         <source>Copiar la ruta</source>
-        <translation>Copy path</translation>
+        <translation>Copia il percorso</translation>
     </message>
     <message>
         <source>No acoplar (guardar como .ora)</source>
-        <translation>Don&apos;t flatten (save as .ora)</translation>
+        <translation>Non appiattire (salva come .ora)</translation>
     </message>
     <message>
         <source>Se guarda con todas sus capas en «%1».</source>
-        <translation>It is saved with all its layers in &quot;%1&quot;.</translation>
+        <translation>Si salva con tutti i suoi livelli in «%1».</translation>
     </message>
     <message>
         <source>«%1» ya existe. ¿Quieres reemplazarlo?</source>
-        <translation>&quot;%1&quot; already exists. Do you want to replace it?</translation>
+        <translation>«%1» esiste già. Vuoi sostituirlo?</translation>
     </message>
     <message>
         <source>No se pudo guardar</source>
-        <translation>Could not save</translation>
+        <translation>Impossibile salvare</translation>
     </message>
     <message>
         <source>Renderizando «%1»…</source>
-        <translation>Rendering “%1”…</translation>
+        <translation>Rendering di «%1» in corso…</translation>
     </message>
     <message>
         <source>No se pudo guardar «%1»:
 %2</source>
-        <translation>Could not save “%1”:
+        <translation>Impossibile salvare «%1»:
 %2</translation>
     </message>
     <message>
         <source>Imprimir</source>
-        <translation>Print</translation>
+        <translation>Stampa</translation>
     </message>
     <message>
         <source>Ajustar a la página</source>
-        <translation>Fit to page</translation>
+        <translation>Adatta alla pagina</translation>
     </message>
     <message>
         <source>Tamaño real (%1 ppp)</source>
-        <translation>Actual size (%1 dpi)</translation>
+        <translation>Dimensione reale (%1 dpi)</translation>
     </message>
     <message>
         <source>Añadir complementos</source>
-        <translation>Add plugins</translation>
+        <translation>Aggiungi plugin</translation>
     </message>
     <message>
         <source>Ya hay complementos con estos nombres:
@@ -4861,131 +4861,131 @@ What do you want to do?</translation>
 %1
 
 ¿Quieres sustituirlos?</source>
-        <translation>There are already plugins with these names:
+        <translation>Esistono già plugin con questi nomi:
 
 %1
 
-Do you want to replace them?</translation>
+Vuoi sostituirli?</translation>
     </message>
     <message>
         <source>No se pudieron añadir:
 
 %1</source>
-        <translation>These could not be added:
+        <translation>Impossibile aggiungere:
 
 %1</translation>
     </message>
     <message>
         <source>Cortar</source>
-        <translation>Cut</translation>
+        <translation>Taglia</translation>
     </message>
     <message>
         <source>Rellenar la selección</source>
-        <translation>Fill Selection</translation>
+        <translation>Riempi la selezione</translation>
     </message>
     <message>
         <source>La imagen que está importando es más grande que el tamaño del lienzo. ¿Qué desea hacer?</source>
-        <translation>The image you are importing is larger than the canvas. What do you want to do?</translation>
+        <translation>L’immagine che stai importando è più grande della dimensione della tela. Cosa vuoi fare?</translation>
     </message>
     <message>
         <source>La imagen que está pegando es más grande que el tamaño del lienzo. ¿Qué desea hacer?</source>
-        <translation>The image you are pasting is larger than the canvas. What do you want to do?</translation>
+        <translation>L’immagine che stai incollando è più grande della dimensione della tela. Cosa vuoi fare?</translation>
     </message>
     <message>
         <source>Ampliar lienzo</source>
-        <translation>Expand canvas</translation>
+        <translation>Espandi la tela</translation>
     </message>
     <message>
         <source>Expande automáticamente el lienzo para que la imagen quepa.</source>
-        <translation>Automatically expands the canvas so the image fits.</translation>
+        <translation>Espande automaticamente la tela in modo che l’immagine ci stia.</translation>
     </message>
     <message>
         <source>Mantener el tamaño del lienzo</source>
-        <translation>Keep canvas size</translation>
+        <translation>Mantieni la dimensione della tela</translation>
     </message>
     <message>
         <source>No expande el lienzo. Tendrá que mover la imagen para asegurarse de que la parte que desea se encuentra en los límites del lienzo.</source>
-        <translation>Does not expand the canvas. You will have to move the image to make sure the part you want is inside the canvas bounds.</translation>
+        <translation>Non espande la tela. Dovrai spostare l’immagine per assicurarti che la parte che vuoi sia entro i limiti della tela.</translation>
     </message>
     <message>
         <source>Cancela la importación.</source>
-        <translation>Cancels the import.</translation>
+        <translation>Annulla l’importazione.</translation>
     </message>
     <message>
         <source>Cancela la acción de pegado.</source>
-        <translation>Cancels the paste.</translation>
+        <translation>Annulla l’azione Incolla.</translation>
     </message>
     <message>
         <source>Pegar</source>
-        <translation>Paste</translation>
+        <translation>Incolla</translation>
     </message>
     <message>
         <source>El portapapeles no contiene ninguna imagen.</source>
-        <translation>The clipboard does not contain an image.</translation>
+        <translation>Gli appunti non contengono nessuna immagine.</translation>
     </message>
     <message>
         <source>Pegar en capa nueva</source>
-        <translation>Paste Into New Layer</translation>
+        <translation>Incolla in un nuovo livello</translation>
     </message>
     <message>
         <source>Pegar en una imagen nueva</source>
-        <translation>Paste Into New Image</translation>
+        <translation>Incolla in una nuova immagine</translation>
     </message>
     <message>
         <source>Seleccionar todo</source>
-        <translation>Select All</translation>
+        <translation>Seleziona tutto</translation>
     </message>
     <message>
         <source>Anular la selección</source>
-        <translation>Deselect All</translation>
+        <translation>Deseleziona tutto</translation>
     </message>
     <message>
         <source>Pegar selección</source>
-        <translation>Paste Selection</translation>
+        <translation>Incolla selezione</translation>
     </message>
     <message>
         <source>El portapapeles no contiene una selección (copiada con «Copiar la selección»).</source>
-        <translation>The clipboard does not contain a selection (copied with “Copy Selection”).</translation>
+        <translation>Gli appunti non contengono una selezione (copiata con «Copia la selezione»).</translation>
     </message>
     <message>
         <source>Ampliar la selección</source>
-        <translation>Expand Selection</translation>
+        <translation>Espandi la selezione</translation>
     </message>
     <message>
         <source>Reducir la selección</source>
-        <translation>Shrink Selection</translation>
+        <translation>Riduci la selezione</translation>
     </message>
     <message>
         <source>Difuminar la selección</source>
-        <translation>Feather Selection</translation>
+        <translation>Sfuma la selezione</translation>
     </message>
     <message>
         <source>Radio (píxeles):</source>
-        <translation>Radius (pixels):</translation>
+        <translation>Raggio (pixel):</translation>
     </message>
     <message>
         <source>Invertir la selección</source>
-        <translation>Invert Selection</translation>
+        <translation>Inverti la selezione</translation>
     </message>
     <message>
         <source>Recortar según la selección</source>
-        <translation>Crop to Selection</translation>
+        <translation>Ritaglia secondo la selezione</translation>
     </message>
     <message>
         <source>Cambiar el tamaño</source>
-        <translation>Resize</translation>
+        <translation>Cambia la dimensione</translation>
     </message>
     <message>
         <source>Tamaño del lienzo</source>
-        <translation>Canvas Size</translation>
+        <translation>Dimensione della tela</translation>
     </message>
     <message>
         <source>Voltear horizontalmente</source>
-        <translation>Flip Horizontal</translation>
+        <translation>Capovolgi orizzontalmente</translation>
     </message>
     <message>
         <source>Voltear verticalmente</source>
-        <translation>Flip Vertical</translation>
+        <translation>Capovolgi verticalmente</translation>
     </message>
     <message>
         <source>Girar 90° en sentido horario</source>

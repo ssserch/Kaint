@@ -5589,11 +5589,11 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Esta es una lista limitada de complementos elegidos y probados para Kaint. Cada uno es obra de su autor, que sale junto a su nombre. Puedes instalar otros desde Configuración &gt; Complementos &gt; Añadir…</source>
-        <translation>This is a limited list of plugins chosen and tested for Kaint. Each one is the work of its author, shown next to its name. You can install others from Settings &gt; Plugins &gt; Add…</translation>
+        <translation>Questa è una lista limitata di plugin scelti e testati per Kaint. Ognuno è opera del suo autore, indicato accanto al suo nome. Puoi installarne altri da Impostazioni &gt; Plugin &gt; Aggiungi…</translation>
     </message>
     <message>
         <source>Buscar complementos (nombre, autor, efecto…)</source>
-        <translation>Search plugins (name, author, effect…)</translation>
+        <translation>Cerca plugin (nome, autore, effetto…)</translation>
     </message>
     <message>
         <source>Kaint.HTML</source>
@@ -5609,197 +5609,197 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Filtros de PhotoCraft (.wasm) de la tienda ArtCraft. Se ejecutan en el intérprete de WebAssembly de Kaint, sin acceso a nada de fuera.</source>
-        <translation>PhotoCraft filters (.wasm) from the ArtCraft store. They run in Kaint&apos;s WebAssembly interpreter, with no access to anything outside.</translation>
+        <translation>Filtri PhotoCraft (.wasm) del negozio ArtCraft. Funzionano nell’interprete WebAssembly di Kaint, senza accesso a nulla di esterno.</translation>
     </message>
     <message>
         <source>Complementos hechos para Kaint: funciones que se activan con un clic y efectos de paint.js que funcionan en Kaint y en Kaint.HTML.</source>
-        <translation>Plugins made for Kaint: features you turn on with a click and paint.js effects that work in Kaint and in Kaint.HTML.</translation>
+        <translation>Plugin fatti per Kaint: funzioni che attivi con un clic ed effetti paint.js che funzionano in Kaint e in Kaint.HTML.</translation>
     </message>
     <message>
         <source>De %1</source>
-        <translation>By %1</translation>
+        <translation>Di %1</translation>
     </message>
     <message>
         <source>Página web</source>
-        <translation>Website</translation>
+        <translation>Sito web</translation>
     </message>
     <message>
         <source>Efectos: %1</source>
-        <translation>Effects: %1</translation>
+        <translation>Effetti: %1</translation>
     </message>
     <message>
         <source>Desactivar</source>
-        <translation>Disable</translation>
+        <translation>Disattiva</translation>
     </message>
     <message>
         <source>Activar</source>
-        <translation>Enable</translation>
+        <translation>Attiva</translation>
     </message>
     <message>
         <source>Incluido en Kaint.</source>
-        <translation>Included in Kaint.</translation>
+        <translation>Incluso in Kaint.</translation>
     </message>
     <message>
         <source>Integrado en Kaint.</source>
-        <translation>Built into Kaint.</translation>
+        <translation>Integrato in Kaint.</translation>
     </message>
     <message>
         <source>Instalado</source>
-        <translation>Installed</translation>
+        <translation>Installato</translation>
     </message>
     <message>
         <source>Instalar</source>
-        <translation>Install</translation>
+        <translation>Installa</translation>
     </message>
     <message>
         <source>Actualizar</source>
-        <translation>Update</translation>
+        <translation>Aggiorna</translation>
     </message>
     <message>
         <source>Configuración de %1</source>
-        <translation>%1 Settings</translation>
+        <translation>Impostazioni di %1</translation>
     </message>
     <message>
         <source>Ningún complemento coincide con la búsqueda.</source>
-        <translation>No plugin matches the search.</translation>
+        <translation>Nessun plugin corrisponde alla ricerca.</translation>
     </message>
     <message>
         <source>Instalando…</source>
-        <translation>Installing…</translation>
+        <translation>Installazione in corso…</translation>
     </message>
     <message>
         <source>El complemento descargado no coincide con el del catálogo: no se instaló nada.</source>
-        <translation>The downloaded plugin does not match the one in the catalog: nothing was installed.</translation>
+        <translation>Il plugin scaricato non corrisponde a quello del catalogo: non è stato installato nulla.</translation>
     </message>
     <message>
         <source>El complemento no coincide con el del catálogo.</source>
-        <translation>The plugin does not match the one in the catalog.</translation>
+        <translation>Il plugin non corrisponde a quello del catalogo.</translation>
     </message>
     <message>
         <source>No se pudo copiar el complemento.</source>
-        <translation>Could not copy the plugin.</translation>
+        <translation>Impossibile copiare il plugin.</translation>
     </message>
     <message>
         <source>No se pudieron copiar:
 
 %1</source>
-        <translation>Could not copy:
+        <translation>Impossibile copiare:
 
 %1</translation>
     </message>
     <message>
         <source>Instalado, pero solo funciona en la versión web de Kaint: abre una ventana propia hecha para el navegador.</source>
-        <translation>Installed, but it only works in the web version of Kaint: it opens its own window made for the browser.</translation>
+        <translation>Installato, ma funziona solo nella versione web di Kaint: apre una propria finestra fatta per il browser.</translation>
     </message>
     <message>
         <source>Solo en la versión web: %1</source>
-        <translation>Web version only: %1</translation>
+        <translation>Solo nella versione web: %1</translation>
     </message>
 </context>
 <context>
     <name>PluginManager</name>
     <message>
         <source>No exporta la función %1: no es un complemento de Kaint.</source>
-        <translation>It does not export the %1 function: it is not a Kaint plugin.</translation>
+        <translation>Non esporta la funzione %1: non è un plugin di Kaint.</translation>
     </message>
     <message>
         <source>Usa la versión %1 de la API de complementos; Kaint admite de la 1 a la %2.</source>
-        <translation>It uses version %1 of the plugin API; Kaint supports versions 1 to %2.</translation>
+        <translation>Usa la versione %1 dell’API dei plugin; Kaint supporta dalla 1 alla %2.</translation>
     </message>
     <message>
         <source>Ya hay otro complemento cargado con el identificador %1.</source>
-        <translation>Another plugin with the identifier %1 is already loaded.</translation>
+        <translation>Esiste già un altro plugin caricato con l’identificativo %1.</translation>
     </message>
     <message>
         <source>Otro complemento ya abre los archivos %1.</source>
-        <translation>Another plugin already opens %1 files.</translation>
+        <translation>Un altro plugin apre già i file %1.</translation>
     </message>
 </context>
 <context>
     <name>QObject</name>
     <message>
         <source>Formas básicas</source>
-        <translation>Basic shapes</translation>
+        <translation>Forme di base</translation>
     </message>
     <message>
         <source>Polígonos y estrellas</source>
-        <translation>Polygons and stars</translation>
+        <translation>Poligoni e stelle</translation>
     </message>
     <message>
         <source>Flechas</source>
-        <translation>Arrows</translation>
+        <translation>Frecce</translation>
     </message>
     <message>
         <source>Bocadillos</source>
-        <translation>Callouts</translation>
+        <translation>Fumetti</translation>
     </message>
     <message>
         <source>Símbolos</source>
-        <translation>Symbols</translation>
+        <translation>Simboli</translation>
     </message>
     <message>
         <source>Rectángulo</source>
-        <translation>Rectangle</translation>
+        <translation>Rettangolo</translation>
     </message>
     <message>
         <source>Rectángulo redondeado</source>
-        <translation>Rounded Rectangle</translation>
+        <translation>Rettangolo arrotondato</translation>
     </message>
     <message>
         <source>Elipse</source>
-        <translation>Ellipse</translation>
+        <translation>Ellisse</translation>
     </message>
     <message>
         <source>Rombo</source>
-        <translation>Diamond</translation>
+        <translation>Rombo</translation>
     </message>
     <message>
         <source>Trapecio</source>
-        <translation>Trapezoid</translation>
+        <translation>Trapezio</translation>
     </message>
     <message>
         <source>Paralelogramo</source>
-        <translation>Parallelogram</translation>
+        <translation>Parallelogramma</translation>
     </message>
     <message>
         <source>Filtro cálido (85)</source>
-        <translation>Warming Filter (85)</translation>
+        <translation>Filtro caldo (85)</translation>
     </message>
     <message>
         <source>Filtro cálido (LBA)</source>
-        <translation>Warming Filter (LBA)</translation>
+        <translation>Filtro caldo (LBA)</translation>
     </message>
     <message>
         <source>Filtro cálido (81)</source>
-        <translation>Warming Filter (81)</translation>
+        <translation>Filtro caldo (81)</translation>
     </message>
     <message>
         <source>Filtro frío (80)</source>
-        <translation>Cooling Filter (80)</translation>
+        <translation>Filtro freddo (80)</translation>
     </message>
     <message>
         <source>Filtro frío (LBB)</source>
-        <translation>Cooling Filter (LBB)</translation>
+        <translation>Filtro freddo (LBB)</translation>
     </message>
     <message>
         <source>Filtro frío (82)</source>
-        <translation>Cooling Filter (82)</translation>
+        <translation>Filtro freddo (82)</translation>
     </message>
     <message>
         <source>Naranja</source>
-        <translation>Orange</translation>
+        <translation>Arancione</translation>
     </message>
     <message>
         <source>Amarillo</source>
-        <translation>Yellow</translation>
+        <translation>Giallo</translation>
     </message>
     <message>
         <source>Cian</source>
-        <translation>Cyan</translation>
+        <translation>Ciano</translation>
     </message>
     <message>
         <source>Violeta</source>
-        <translation>Violet</translation>
+        <translation>Viola</translation>
     </message>
     <message>
         <source>Magenta</source>
@@ -5807,159 +5807,159 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Rojo intenso</source>
-        <translation>Deep Red</translation>
+        <translation>Rosso intenso</translation>
     </message>
     <message>
         <source>Azul intenso</source>
-        <translation>Deep Blue</translation>
+        <translation>Blu intenso</translation>
     </message>
     <message>
         <source>Esmeralda intenso</source>
-        <translation>Deep Emerald</translation>
+        <translation>Smeraldo intenso</translation>
     </message>
     <message>
         <source>Amarillo intenso</source>
-        <translation>Deep Yellow</translation>
+        <translation>Giallo intenso</translation>
     </message>
     <message>
         <source>Bajo el agua</source>
-        <translation>Underwater</translation>
+        <translation>Sott’acqua</translation>
     </message>
     <message>
         <source>Nivel</source>
-        <translation>Level</translation>
+        <translation>Livello</translation>
     </message>
     <message>
         <source>Color inicial</source>
-        <translation>Start color</translation>
+        <translation>Colore iniziale</translation>
     </message>
     <message>
         <source>Color final</source>
-        <translation>End color</translation>
+        <translation>Colore finale</translation>
     </message>
     <message>
         <source>Mapa de degradado</source>
-        <translation>Gradient Map</translation>
+        <translation>Mappa sfumatura</translation>
     </message>
     <message>
         <source>Invertir</source>
-        <translation>Reverse</translation>
+        <translation>Inverti</translation>
     </message>
     <message>
         <source>Tramado</source>
-        <translation>Dither</translation>
+        <translation>Dithering</translation>
     </message>
     <message>
         <source>del rojo</source>
-        <translation>from red</translation>
+        <translation>del rosso</translation>
     </message>
     <message>
         <source>del verde</source>
-        <translation>from green</translation>
+        <translation>del verde</translation>
     </message>
     <message>
         <source>del azul</source>
-        <translation>from blue</translation>
+        <translation>del blu</translation>
     </message>
     <message>
         <source>constante</source>
-        <translation>constant</translation>
+        <translation>costante</translation>
     </message>
     <message>
         <source>Monocromo</source>
-        <translation>Monochrome</translation>
+        <translation>Monocromatico</translation>
     </message>
     <message>
         <source>Mezclador de canales</source>
-        <translation>Channel Mixer</translation>
+        <translation>Miscelatore canali</translation>
     </message>
     <message>
         <source>Filtro de fotografía</source>
-        <translation>Photo Filter</translation>
+        <translation>Filtro fotografico</translation>
     </message>
     <message>
         <source>Filtro</source>
-        <translation>Filter</translation>
+        <translation>Filtro</translation>
     </message>
     <message>
         <source>Densidad</source>
-        <translation>Density</translation>
+        <translation>Densità</translation>
     </message>
     <message>
         <source>Corrección selectiva</source>
-        <translation>Selective Color</translation>
+        <translation>Correzione selettiva</translation>
     </message>
     <message>
         <source>Rojos</source>
-        <translation>Reds</translation>
+        <translation>Rossi</translation>
     </message>
     <message>
         <source>Amarillos</source>
-        <translation>Yellows</translation>
+        <translation>Gialli</translation>
     </message>
     <message>
         <source>Verdes</source>
-        <translation>Greens</translation>
+        <translation>Verdi</translation>
     </message>
     <message>
         <source>Cianes</source>
-        <translation>Cyans</translation>
+        <translation>Ciano</translation>
     </message>
     <message>
         <source>Azules</source>
-        <translation>Blues</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>Magentas</source>
-        <translation>Magentas</translation>
+        <translation>Magenta</translation>
     </message>
     <message>
         <source>Blancos</source>
-        <translation>Whites</translation>
+        <translation>Bianchi</translation>
     </message>
     <message>
         <source>Neutros</source>
-        <translation>Neutrals</translation>
+        <translation>Neutri</translation>
     </message>
     <message>
         <source>Negros</source>
-        <translation>Blacks</translation>
+        <translation>Neri</translation>
     </message>
     <message>
         <source>Negro</source>
-        <translation>Black</translation>
+        <translation>Nero</translation>
     </message>
     <message>
         <source>Método</source>
-        <translation>Method</translation>
+        <translation>Metodo</translation>
     </message>
     <message>
         <source>Relativo</source>
-        <translation>Relative</translation>
+        <translation>Relativo</translation>
     </message>
     <message>
         <source>Absoluto</source>
-        <translation>Absolute</translation>
+        <translation>Assoluto</translation>
     </message>
     <message>
         <source>Ecualizar</source>
-        <translation>Equalize</translation>
+        <translation>Equalizza</translation>
     </message>
     <message>
         <source>Contraste automático</source>
-        <translation>Auto Contrast</translation>
+        <translation>Contrasto automatico</translation>
     </message>
     <message>
         <source>Color automático</source>
-        <translation>Auto Color</translation>
+        <translation>Colore automatico</translation>
     </message>
     <message>
         <source>Color del matiz</source>
-        <translation>Tint color</translation>
+        <translation>Colore della tonalità</translation>
     </message>
     <message>
         <source>Mezclador de blanco y negro</source>
-        <translation>Black &amp; White Mixer</translation>
+        <translation>Miscelatore bianco e nero</translation>
     </message>
     <message>
         <source>HSB/HSL</source>
@@ -5967,7 +5967,7 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Modo de entrada</source>
-        <translation>Input mode</translation>
+        <translation>Modalità di input</translation>
     </message>
     <message>
         <source>RGB</source>
@@ -5983,191 +5983,191 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Modo de salida</source>
-        <translation>Output mode</translation>
+        <translation>Modalità di output</translation>
     </message>
     <message>
         <source>Ajustar</source>
-        <translation>Wrap around</translation>
+        <translation>Avvolgi</translation>
     </message>
     <message>
         <source>Repetir los píxeles del borde</source>
-        <translation>Repeat edge pixels</translation>
+        <translation>Ripeti i pixel del bordo</translation>
     </message>
     <message>
         <source>Zonas sin definir</source>
-        <translation>Undefined areas</translation>
+        <translation>Zone non definite</translation>
     </message>
     <message>
         <source>Coordenadas polares</source>
-        <translation>Polar Coordinates</translation>
+        <translation>Coordinate polari</translation>
     </message>
     <message>
         <source>De rectangulares a polares</source>
-        <translation>Rectangular to polar</translation>
+        <translation>Da rettangolari a polari</translation>
     </message>
     <message>
         <source>De polares a rectangulares</source>
-        <translation>Polar to rectangular</translation>
+        <translation>Da polari a rettangolari</translation>
     </message>
     <message>
         <source>Número de generadores</source>
-        <translation>Number of generators</translation>
+        <translation>Numero di generatori</translation>
     </message>
     <message>
         <source>Longitud de onda mínima</source>
-        <translation>Min. wavelength</translation>
+        <translation>Lunghezza d’onda minima</translation>
     </message>
     <message>
         <source>Longitud de onda máxima</source>
-        <translation>Max. wavelength</translation>
+        <translation>Lunghezza d’onda massima</translation>
     </message>
     <message>
         <source>Amplitud mínima</source>
-        <translation>Min. amplitude</translation>
+        <translation>Ampiezza minima</translation>
     </message>
     <message>
         <source>Amplitud máxima</source>
-        <translation>Max. amplitude</translation>
+        <translation>Ampiezza massima</translation>
     </message>
     <message>
         <source>Triángulo</source>
-        <translation>Triangle</translation>
+        <translation>Triangolo</translation>
     </message>
     <message>
         <source>Tipo</source>
-        <translation>Type</translation>
+        <translation>Tipo</translation>
     </message>
     <message>
         <source>Seno</source>
-        <translation>Sine</translation>
+        <translation>Seno</translation>
     </message>
     <message>
         <source>Rizo</source>
-        <translation>Ripple</translation>
+        <translation>Increspatura</translation>
     </message>
     <message>
         <source>Pequeño</source>
-        <translation>Small</translation>
+        <translation>Piccolo</translation>
     </message>
     <message>
         <source>Mediano</source>
-        <translation>Medium</translation>
+        <translation>Medio</translation>
     </message>
     <message>
         <source>Grande</source>
-        <translation>Large</translation>
+        <translation>Grande</translation>
     </message>
     <message>
         <source>Crestas</source>
-        <translation>Ridges</translation>
+        <translation>Creste</translation>
     </message>
     <message>
         <source>Estilo</source>
-        <translation>Style</translation>
+        <translation>Stile</translation>
     </message>
     <message>
         <source>Ondas de estanque</source>
-        <translation>Pond ripples</translation>
+        <translation>Onde di stagno</translation>
     </message>
     <message>
         <source>Desde el centro</source>
-        <translation>Out from center</translation>
+        <translation>Dal centro</translation>
     </message>
     <message>
         <source>Alrededor del centro</source>
-        <translation>Around center</translation>
+        <translation>Intorno al centro</translation>
     </message>
     <message>
         <source>Inclinar</source>
-        <translation>Shear</translation>
+        <translation>Inclina</translation>
     </message>
     <message>
         <source>Arriba</source>
-        <translation>Top</translation>
+        <translation>In alto</translation>
     </message>
     <message>
         <source>Centro</source>
-        <translation>Center</translation>
+        <translation>Centro</translation>
     </message>
     <message>
         <source>Abajo</source>
-        <translation>Bottom</translation>
+        <translation>In basso</translation>
     </message>
     <message>
         <source>Solarizar</source>
-        <translation>Solarize</translation>
+        <translation>Solarizza</translation>
     </message>
     <message>
         <source>Paso alto</source>
-        <translation>High Pass</translation>
+        <translation>Passa alto</translation>
     </message>
     <message>
         <source>Color a alfa</source>
-        <translation>Color to Alpha</translation>
+        <translation>Colore ad alfa</translation>
     </message>
     <message>
         <source>Umbral de opacidad</source>
-        <translation>Opacity threshold</translation>
+        <translation>Soglia di opacità</translation>
     </message>
     <message>
         <source>Quitar halo negro</source>
-        <translation>Remove black matte</translation>
+        <translation>Rimuovi alone nero</translation>
     </message>
     <message>
         <source>Quitar halo blanco</source>
-        <translation>Remove white matte</translation>
+        <translation>Rimuovi alone bianco</translation>
     </message>
     <message>
         <source>Media</source>
-        <translation>Average</translation>
+        <translation>Media</translation>
     </message>
     <message>
         <source>Triángulo rectángulo</source>
-        <translation>Right Triangle</translation>
+        <translation>Triangolo rettangolo</translation>
     </message>
     <message>
         <source>Pentágono</source>
-        <translation>Pentagon</translation>
+        <translation>Pentagono</translation>
     </message>
     <message>
         <source>Hexágono</source>
-        <translation>Hexagon</translation>
+        <translation>Esagono</translation>
     </message>
     <message>
         <source>Heptágono</source>
-        <translation>Heptagon</translation>
+        <translation>Ettagono</translation>
     </message>
     <message>
         <source>Octógono</source>
-        <translation>Octagon</translation>
+        <translation>Ottagono</translation>
     </message>
     <message>
         <source>Estrella de 3 puntas</source>
-        <translation>3-Point Star</translation>
+        <translation>Stella a 3 punte</translation>
     </message>
     <message>
         <source>Estrella de 4 puntas</source>
-        <translation>4-Point Star</translation>
+        <translation>Stella a 4 punte</translation>
     </message>
     <message>
         <source>Estrella de 5 puntas</source>
-        <translation>5-Point Star</translation>
+        <translation>Stella a 5 punte</translation>
     </message>
     <message>
         <source>Estrella de 6 puntas</source>
-        <translation>6-Point Star</translation>
+        <translation>Stella a 6 punte</translation>
     </message>
     <message>
         <source>Flecha</source>
-        <translation>Arrow</translation>
+        <translation>Freccia</translation>
     </message>
     <message>
         <source>Flecha con muesca</source>
-        <translation>Notched Arrow</translation>
+        <translation>Freccia con tacca</translation>
     </message>
     <message>
         <source>Flecha pentagonal</source>
-        <translation>Pentagon Arrow</translation>
+        <translation>Freccia pentagonale</translation>
     </message>
     <message>
         <source>Galón</source>
@@ -6175,43 +6175,43 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Bocadillo rectangular</source>
-        <translation>Rectangle Callout</translation>
+        <translation>Fumetto rettangolare</translation>
     </message>
     <message>
         <source>Bocadillo redondeado</source>
-        <translation>Rounded Rectangle Callout</translation>
+        <translation>Fumetto arrotondato</translation>
     </message>
     <message>
         <source>Bocadillo elíptico</source>
-        <translation>Ellipse Callout</translation>
+        <translation>Fumetto ellittico</translation>
     </message>
     <message>
         <source>Bocadillo de nube</source>
-        <translation>Cloud Callout</translation>
+        <translation>Fumetto nuvola</translation>
     </message>
     <message>
         <source>Rayo</source>
-        <translation>Lightning Bolt</translation>
+        <translation>Fulmine</translation>
     </message>
     <message>
         <source>Marca de verificación</source>
-        <translation>Check Mark</translation>
+        <translation>Segno di spunta</translation>
     </message>
     <message>
         <source>Multiplicar</source>
-        <translation>Multiply</translation>
+        <translation>Moltiplica</translation>
     </message>
     <message>
         <source>Engranaje</source>
-        <translation>Gear</translation>
+        <translation>Ingranaggio</translation>
     </message>
     <message>
         <source>Corazón</source>
-        <translation>Heart</translation>
+        <translation>Cuore</translation>
     </message>
     <message>
         <source>Forma personalizada</source>
-        <translation>Custom shape</translation>
+        <translation>Forma personalizzata</translation>
     </message>
     <message>
         <source>Aceptar</source>
@@ -6219,91 +6219,91 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Para exportar en este formato hace falta FFmpeg (https://ffmpeg.org). Instálalo (en Linux, el paquete «ffmpeg») o pon ffmpeg junto a Kaint y vuelve a intentarlo.</source>
-        <translation>Exporting in this format needs FFmpeg (https://ffmpeg.org). Install it (on Linux, the “ffmpeg” package) or put ffmpeg next to Kaint and try again.</translation>
+        <translation>Per esportare in questo formato serve FFmpeg (https://ffmpeg.org). Installalo (su Linux, il pacchetto «ffmpeg») oppure metti ffmpeg accanto a Kaint e riprova.</translation>
     </message>
     <message>
         <source>Para leer este audio hace falta FFmpeg (https://ffmpeg.org). Los WAV se leen sin él.</source>
-        <translation>Reading this audio needs FFmpeg (https://ffmpeg.org). WAV files are read without it.</translation>
+        <translation>Per leggere questo audio serve FFmpeg (https://ffmpeg.org). I WAV si leggono senza di esso.</translation>
     </message>
     <message>
         <source>No se pudo crear una carpeta temporal.</source>
-        <translation>Couldn&apos;t create a temporary folder.</translation>
+        <translation>Impossibile creare una cartella temporanea.</translation>
     </message>
     <message>
         <source>No se pudo ejecutar FFmpeg (%1).</source>
-        <translation>Couldn&apos;t run FFmpeg (%1).</translation>
+        <translation>Impossibile eseguire FFmpeg (%1).</translation>
     </message>
     <message>
         <source>No se pudo leer el audio: %1</source>
-        <translation>Could not read the audio: %1</translation>
+        <translation>Impossibile leggere l’audio: %1</translation>
     </message>
     <message>
         <source>Cancelar</source>
-        <translation>Cancel</translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Exportando…</source>
-        <translation>Exporting…</translation>
+        <translation>Esportazione in corso…</translation>
     </message>
     <message>
         <source>FFmpeg no pudo exportar: %1</source>
-        <translation>FFmpeg couldn&apos;t export: %1</translation>
+        <translation>FFmpeg non ha potuto esportare: %1</translation>
     </message>
     <message>
         <source>Para abrir vídeo hace falta FFmpeg (https://ffmpeg.org). Instálalo (en Linux, el paquete «ffmpeg») o pon ffmpeg junto a Kaint y vuelve a intentarlo.</source>
-        <translation>Opening video needs FFmpeg (https://ffmpeg.org). Install it (on Linux, the “ffmpeg” package) or put ffmpeg next to Kaint and try again.</translation>
+        <translation>Per aprire video serve FFmpeg (https://ffmpeg.org). Installalo (su Linux, il pacchetto «ffmpeg») oppure metti ffmpeg accanto a Kaint e riprova.</translation>
     </message>
     <message>
         <source>Leyendo el vídeo…</source>
-        <translation>Reading the video…</translation>
+        <translation>Lettura del video in corso…</translation>
     </message>
     <message>
         <source>Este FFmpeg no tiene ningún códec de vídeo para WebM (VP9, VP8 o AV1: libvpx, libaom o SVT-AV1). Instala un FFmpeg con libvpx o exporta como MP4.</source>
-        <translation>This FFmpeg has no video codec for WebM (VP9, VP8 or AV1: libvpx, libaom or SVT-AV1). Install an FFmpeg with libvpx or export as MP4.</translation>
+        <translation>Questo FFmpeg non ha nessun codec video per WebM (VP9, VP8 o AV1: libvpx, libaom o SVT-AV1). Installa un FFmpeg con libvpx oppure esporta come MP4.</translation>
     </message>
     <message>
         <source>FFmpeg no pudo leer el vídeo: %1</source>
-        <translation>FFmpeg could not read the video: %1</translation>
+        <translation>FFmpeg non ha potuto leggere il video: %1</translation>
     </message>
     <message>
         <source>PNG animado (*.png *.apng)</source>
-        <translation>Animated PNG (*.png *.apng)</translation>
+        <translation>PNG animato (*.png *.apng)</translation>
     </message>
     <message>
         <source>WebP animado (*.webp)</source>
-        <translation>Animated WebP (*.webp)</translation>
+        <translation>WebP animato (*.webp)</translation>
     </message>
     <message>
         <source>Vídeo MP4 (*.mp4)</source>
-        <translation>MP4 video (*.mp4)</translation>
+        <translation>Video MP4 (*.mp4)</translation>
     </message>
     <message>
         <source>Vídeo WebM (*.webm)</source>
-        <translation>WebM video (*.webm)</translation>
+        <translation>Video WebM (*.webm)</translation>
     </message>
     <message>
         <source>Exportar</source>
-        <translation>Export</translation>
+        <translation>Esporta</translation>
     </message>
     <message>
         <source>Para exportar vídeo hace falta FFmpeg (https://ffmpeg.org). Instálalo (en Linux, el paquete «ffmpeg») o pon ffmpeg junto a Kaint y vuelve a intentarlo.</source>
-        <translation>Exporting video needs FFmpeg (https://ffmpeg.org). Install it (on Linux, the “ffmpeg” package) or put ffmpeg next to Kaint and try again.</translation>
+        <translation>Per esportare video serve FFmpeg (https://ffmpeg.org). Installalo (su Linux, il pacchetto «ffmpeg») oppure metti ffmpeg accanto a Kaint e riprova.</translation>
     </message>
     <message>
         <source>Exportar como %1</source>
-        <translation>Export as %1</translation>
+        <translation>Esporta come %1</translation>
     </message>
     <message>
         <source>PNG animado</source>
-        <translation>Animated PNG</translation>
+        <translation>PNG animato</translation>
     </message>
     <message>
         <source>WebP animado</source>
-        <translation>Animated WebP</translation>
+        <translation>WebP animato</translation>
     </message>
     <message>
         <source> veces</source>
-        <translation> times</translation>
+        <translation> volte</translation>
     </message>
     <message>
         <source>%1 s</source>
@@ -6311,75 +6311,75 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Más grande sin suavizar (para pixel art: los vídeos pequeños se ven borrosos).</source>
-        <translation>Larger without smoothing (for pixel art: small videos look blurry).</translation>
+        <translation>Più grande senza smussare (per la pixel art: i video piccoli si vedono sfocati).</translation>
     </message>
     <message>
         <source>Alta</source>
-        <translation>High</translation>
+        <translation>Alta</translation>
     </message>
     <message>
         <source>Baja (archivo más pequeño)</source>
-        <translation>Low (smaller file)</translation>
+        <translation>Bassa (file più piccolo)</translation>
     </message>
     <message>
         <source>100: sin pérdida.</source>
-        <translation>100: lossless.</translation>
+        <translation>100: senza perdita.</translation>
     </message>
     <message>
         <source>Repetir la animación:</source>
-        <translation>Repeat the animation:</translation>
+        <translation>Ripeti l’animazione:</translation>
     </message>
     <message>
         <source>Duración del vídeo:</source>
-        <translation>Video length:</translation>
+        <translation>Durata del video:</translation>
     </message>
     <message>
         <source>Calidad:</source>
-        <translation>Quality:</translation>
+        <translation>Qualità:</translation>
     </message>
     <message>
         <source>El MP4 no tiene transparencia: lo transparente va sobre este color (blanco o negro).</source>
-        <translation>MP4 has no transparency: transparent areas go on this color (white or black).</translation>
+        <translation>L’MP4 non ha trasparenza: il trasparente va su questo colore (bianco o nero).</translation>
     </message>
     <message>
         <source>Fondo:</source>
-        <translation>Background:</translation>
+        <translation>Sfondo:</translation>
     </message>
     <message>
         <source>Tamaño:</source>
-        <translation>Size:</translation>
+        <translation>Dimensione:</translation>
     </message>
     <message>
         <source>Sin pérdida y con transparencia de 8 bits; lo abren los navegadores y Discord.</source>
-        <translation>Lossless and with 8-bit transparency; browsers and Discord open it.</translation>
+        <translation>Senza perdita e con trasparenza a 8 bit; li aprono i browser e Discord.</translation>
     </message>
     <message>
         <source>Con transparencia y mucho más ligero que el GIF.</source>
-        <translation>With transparency and much lighter than a GIF.</translation>
+        <translation>Con trasparenza e molto più leggero del GIF.</translation>
     </message>
     <message>
         <source>H.264: se ve en cualquier teléfono, navegador y red social.</source>
-        <translation>H.264: plays on any phone, browser and social network.</translation>
+        <translation>H.264: si vede su qualsiasi telefono, browser e social network.</translation>
     </message>
     <message>
         <source>VP9 con transparencia (para la web).</source>
-        <translation>VP9 with transparency (for the web).</translation>
+        <translation>VP9 con trasparenza (per il web).</translation>
     </message>
     <message>
         <source>Lleva las pistas de audio del editor de GIF.</source>
-        <translation>It includes the GIF editor audio tracks.</translation>
+        <translation>Include le tracce audio dell’editor GIF.</translation>
     </message>
     <message>
         <source>Renderizando «%1»…</source>
-        <translation>Rendering “%1”…</translation>
+        <translation>Rendering di «%1» in corso…</translation>
     </message>
     <message>
         <source>Restablecer</source>
-        <translation>Reset</translation>
+        <translation>Reimposta</translation>
     </message>
     <message>
         <source>Aplicando «%1»…</source>
-        <translation>Applying “%1”…</translation>
+        <translation>Applicazione di «%1» in corso…</translation>
     </message>
     <message>
         <source>%1 GB</source>
@@ -6391,172 +6391,172 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Sin imágenes abiertas</source>
-        <translation>No open images</translation>
+        <translation>Nessuna immagine aperta</translation>
     </message>
     <message>
         <source>Editando una imagen sin título</source>
-        <translation>Editing an untitled image</translation>
+        <translation>Modifica di un’immagine senza titolo</translation>
     </message>
     <message>
         <source>Editando «%1»</source>
-        <translation>Editing “%1”</translation>
+        <translation>Modifica di «%1»</translation>
     </message>
     <message>
         <source>Editando el GIF «%1»</source>
-        <translation>Editing the GIF “%1”</translation>
+        <translation>Modifica del GIF «%1»</translation>
     </message>
     <message>
         <source>En el editor de GIF</source>
-        <translation>In the GIF editor</translation>
+        <translation>Nell’editor GIF</translation>
     </message>
     <message>
         <source>Editor de GIF</source>
-        <translation>GIF editor</translation>
+        <translation>Editor GIF</translation>
     </message>
     <message numerus="yes">
         <source>%n fotogramas</source>
         <translation>
-            <numerusform>%n frame</numerusform>
-            <numerusform>%n frames</numerusform>
+            <numerusform>%n fotogramma</numerusform>
+            <numerusform>%n fotogrammi</numerusform>
         </translation>
     </message>
     <message>
         <source>Editando una imagen</source>
-        <translation>Editing an image</translation>
+        <translation>Modifica di un’immagine</translation>
     </message>
     <message>
         <source>Capa %1 de %2</source>
-        <translation>Layer %1 of %2</translation>
+        <translation>Livello %1 di %2</translation>
     </message>
     <message>
         <source>Capa «%1» (%2 de %3)</source>
-        <translation>Layer “%1” (%2 of %3)</translation>
+        <translation>Livello «%1» (%2 di %3)</translation>
     </message>
     <message numerus="yes">
         <source>%n imágenes abiertas</source>
         <translation>
-            <numerusform>%n open image</numerusform>
-            <numerusform>%n open images</numerusform>
+            <numerusform>%n immagine aperta</numerusform>
+            <numerusform>%n immagini aperte</numerusform>
         </translation>
     </message>
     <message>
         <source>Esperando para entrar a una sesión colaborativa</source>
-        <translation>Waiting to join a collaborative session</translation>
+        <translation>In attesa di entrare in una sessione collaborativa</translation>
     </message>
     <message>
         <source>Hospedando una sesión colaborativa</source>
-        <translation>Hosting a collaborative session</translation>
+        <translation>Ospitando una sessione collaborativa</translation>
     </message>
     <message>
         <source>Hospedando «%1»</source>
-        <translation>Hosting “%1”</translation>
+        <translation>Ospitando «%1»</translation>
     </message>
     <message>
         <source>En una sesión colaborativa</source>
-        <translation>In a collaborative session</translation>
+        <translation>In una sessione collaborativa</translation>
     </message>
     <message>
         <source>En la sesión «%1»</source>
-        <translation>In the session “%1”</translation>
+        <translation>Nella sessione «%1»</translation>
     </message>
     <message numerus="yes">
         <source>%n personas en la sesión</source>
         <translation>
-            <numerusform>%n person in the session</numerusform>
-            <numerusform>%n people in the session</numerusform>
+            <numerusform>%n persona nella sessione</numerusform>
+            <numerusform>%n persone nella sessione</numerusform>
         </translation>
     </message>
     <message>
         <source>por P2P</source>
-        <translation>over P2P</translation>
+        <translation>via P2P</translation>
     </message>
     <message>
         <source>en la red local</source>
-        <translation>on the local network</translation>
+        <translation>nella rete locale</translation>
     </message>
     <message>
         <source>Editor de imágenes al estilo Paint.NET para KDE Plasma</source>
-        <translation>A Paint.NET-style image editor for KDE Plasma</translation>
+        <translation>Editor di immagini in stile Paint.NET per KDE Plasma</translation>
     </message>
     <message>
         <source>Imágenes que abrir.</source>
-        <translation>Images to open.</translation>
+        <translation>Immagini da aprire.</translation>
     </message>
     <message>
         <source>Tema: system, light, dark, blue, kde, custom, windows8, windows8dark, windows7, windows7dark, windows7basic, windows7basicdark, windowsxp, windows98, windows98alt, ubuntu, ubuntudark, gnome, gnomedark, mint, mintdark, elementary o elementarydark (se guarda).</source>
-        <translation>Theme: system, light, dark, blue, kde, custom, windows8, windows8dark, windows7, windows7dark, windows7basic, windows7basicdark, windowsxp, windows98, windows98alt, ubuntu, ubuntudark, gnome, gnomedark, mint, mintdark, elementary or elementarydark (it&apos;s saved).</translation>
+        <translation>Tema: system, light, dark, blue, kde, custom, windows8, windows8dark, windows7, windows7dark, windows7basic, windows7basicdark, windowsxp, windows98, windows98alt, ubuntu, ubuntudark, gnome, gnomedark, mint, mintdark, elementary o elementarydark (si salva).</translation>
     </message>
     <message>
         <source>Guarda una captura de la ventana con la configuración de fábrica (la primera imagen es la actual) y sale.</source>
-        <translation>Saves a screenshot of the window with the factory settings (the first image is the current one) and exits.</translation>
+        <translation>Salva uno screenshot della finestra con le impostazioni di fabbrica (la prima immagine è quella corrente) ed esce.</translation>
     </message>
     <message>
         <source>Tamaño de la captura en píxeles (ancho x alto).</source>
-        <translation>Screenshot size in pixels (width x height).</translation>
+        <translation>Dimensione dello screenshot in pixel (larghezza x altezza).</translation>
     </message>
     <message>
         <source>Escala de la interfaz en la captura.</source>
-        <translation>Interface scale in the screenshot.</translation>
+        <translation>Scala dell’interfaccia nello screenshot.</translation>
     </message>
     <message>
         <source>Iconos de herramientas con los colores activos en la captura (yes o no).</source>
-        <translation>Tool icons with the active colors in the screenshot (yes or no).</translation>
+        <translation>Icone degli strumenti con i colori attivi nello screenshot (yes o no).</translation>
     </message>
     <message>
         <source>Estilo de la interfaz en la captura (kaint o paintnet).</source>
-        <translation>Interface style in the screenshot (kaint or paintnet).</translation>
+        <translation>Stile dell’interfaccia nello screenshot (kaint o paintnet).</translation>
     </message>
     <message>
         <source>Idioma de la captura (en, es o pt_BR).</source>
-        <translation>Language of the screenshot (en, es or pt_BR).</translation>
+        <translation>Lingua dello screenshot (en, es o pt_BR).</translation>
     </message>
     <message>
         <source>Reglas en la captura (yes o no).</source>
-        <translation>Rulers in the screenshot (yes or no).</translation>
+        <translation>Righelli nello screenshot (yes o no).</translation>
     </message>
     <message>
         <source>Ventanas translúcidas en la captura (yes o no).</source>
-        <translation>Translucent windows in the screenshot (yes or no).</translation>
+        <translation>Finestre traslucide nello screenshot (yes o no).</translation>
     </message>
     <message>
         <source>La primera imagen en el editor de GIF en la captura (yes o no).</source>
-        <translation>The first image in the GIF editor in the screenshot (yes or no).</translation>
+        <translation>La prima immagine nell’editor GIF nello screenshot (yes o no).</translation>
     </message>
     <message>
         <source>Las funciones de PhotoCraft en la captura (yes o no).</source>
-        <translation>The PhotoCraft features in the capture (yes or no).</translation>
+        <translation>Le funzioni PhotoCraft nello screenshot (yes o no).</translation>
     </message>
     <message>
         <source>El tema personalizado de la captura (su JSON, con --color-scheme custom).</source>
-        <translation>The custom theme in the capture (its JSON, with --color-scheme custom).</translation>
+        <translation>Il tema personalizzato dello screenshot (il suo JSON, con --color-scheme custom).</translation>
     </message>
     <message>
         <source>El color de las ventanas de los temas Windows 7 en la captura (#rrggbb).</source>
-        <translation>The window color of the Windows 7 themes in the capture (#rrggbb).</translation>
+        <translation>Il colore delle finestre dei temi Windows 7 nello screenshot (#rrggbb).</translation>
     </message>
     <message>
         <source>El color de las ventanas de los temas Windows 8 en la captura (#rrggbb).</source>
-        <translation>The window color of the Windows 8 themes in the screenshot (#rrggbb).</translation>
+        <translation>Il colore delle finestre dei temi Windows 8 nello screenshot (#rrggbb).</translation>
     </message>
     <message>
         <source>La herramienta elegida en la captura (su número).</source>
-        <translation>The tool selected in the capture (its number).</translation>
+        <translation>Lo strumento scelto nello screenshot (il suo numero).</translation>
     </message>
     <message>
         <source>Botones de la barra de título en la captura (win11, win10, macos, win7, xp o win98).</source>
-        <translation>Title bar buttons in the screenshot (win11, win10, macos, win7, xp or win98).</translation>
+        <translation>Pulsanti della barra del titolo nello screenshot (win11, win10, macos, win7, xp o win98).</translation>
     </message>
     <message>
         <source>Botones de la barra de título a la izquierda en la captura (yes o no).</source>
-        <translation>Title bar buttons on the left in the screenshot (yes or no).</translation>
+        <translation>Pulsanti della barra del titolo a sinistra nello screenshot (yes o no).</translation>
     </message>
     <message>
         <source>Recreación de Windows en la captura (10 u 11).</source>
-        <translation>Windows recreation in the screenshot (10 or 11).</translation>
+        <translation>Ricreazione di Windows nello screenshot (10 o 11).</translation>
     </message>
     <message>
         <source>Barra de título de Windows 10 dibujada por Kaint en la captura (yes o no).</source>
-        <translation>Windows 10 title bar drawn by Kaint in the screenshot (yes or no).</translation>
+        <translation>Barra del titolo di Windows 10 disegnata da Kaint nello screenshot (yes o no).</translation>
     </message>
     <message>
         <source>px</source>
@@ -6572,99 +6572,99 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Pincel y relleno</source>
-        <translation>Brush and fill</translation>
+        <translation>Pennello e riempimento</translation>
     </message>
     <message>
         <source>Forma y estilo</source>
-        <translation>Shape and style</translation>
+        <translation>Forma e stile</translation>
     </message>
     <message>
         <source>Selección</source>
-        <translation>Selection</translation>
+        <translation>Selezione</translation>
     </message>
     <message>
         <source>Mover píxeles</source>
-        <translation>Move Pixels</translation>
+        <translation>Sposta pixel</translation>
     </message>
     <message>
         <source>Texto</source>
-        <translation>Text</translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Degradado</source>
-        <translation>Gradient</translation>
+        <translation>Sfumatura</translation>
     </message>
     <message>
         <source>Varita mágica, cubo de pintura y volver a colorear</source>
-        <translation>Magic wand, paint bucket and recolor</translation>
+        <translation>Bacchetta magica, secchiello e ricolora</translation>
     </message>
     <message>
         <source>Selector de color</source>
-        <translation>Color Picker</translation>
+        <translation>Selettore colore</translation>
     </message>
     <message>
         <source>Muestreo</source>
-        <translation>Sampling</translation>
+        <translation>Campionamento</translation>
     </message>
     <message>
         <source>Opciones</source>
-        <translation>Options</translation>
+        <translation>Opzioni</translation>
     </message>
     <message>
         <source>Ctrl: añadir · Alt: restar · Ctrl+clic derecho: invertir (XOR) · Alt+clic derecho: intersección</source>
-        <translation>Ctrl: add · Alt: subtract · Ctrl+right click: invert (XOR) · Alt+right click: intersect</translation>
+        <translation>Ctrl: aggiungi · Alt: sottrai · Ctrl+clic destro: inverti (XOR) · Alt+clic destro: intersezione</translation>
     </message>
     <message>
         <source>El veloz murciélago hindú comía feliz cardillo y kiwi</source>
-        <translation>The quick brown fox jumps over the lazy dog</translation>
+        <translation>Quel vituperabile xenofobo zelante assaggia il whisky ed esclama: alleluja</translation>
     </message>
     <message>
         <source>Normal</source>
-        <translation>Normal</translation>
+        <translation>Normale</translation>
     </message>
     <message>
         <source>Adición</source>
-        <translation>Additive</translation>
+        <translation>Addizione</translation>
     </message>
     <message>
         <source>Sobreexposición de color</source>
-        <translation>Color Dodge</translation>
+        <translation>Schiarimento colore</translation>
     </message>
     <message>
         <source>Subexposición de color</source>
-        <translation>Color Burn</translation>
+        <translation>Scurimento colore</translation>
     </message>
     <message>
         <source>Reflejo</source>
-        <translation>Reflect</translation>
+        <translation>Riflesso</translation>
     </message>
     <message>
         <source>Brillo</source>
-        <translation>Brightness</translation>
+        <translation>Luminosità</translation>
     </message>
     <message>
         <source>Superponer</source>
-        <translation>Overlay</translation>
+        <translation>Sovrapponi</translation>
     </message>
     <message>
         <source>Diferencia</source>
-        <translation>Difference</translation>
+        <translation>Differenza</translation>
     </message>
     <message>
         <source>Negativo</source>
-        <translation>Negation</translation>
+        <translation>Negazione</translation>
     </message>
     <message>
         <source>Aclarar</source>
-        <translation>Lighten</translation>
+        <translation>Schiarisci</translation>
     </message>
     <message>
         <source>Oscurecer</source>
-        <translation>Darken</translation>
+        <translation>Scurisci</translation>
     </message>
     <message>
         <source>Pantalla</source>
-        <translation>Screen</translation>
+        <translation>Schermo</translation>
     </message>
     <message>
         <source>O exclusivo</source>
@@ -6672,231 +6672,231 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Sobrescribir</source>
-        <translation>Overwrite</translation>
+        <translation>Sovrascrivi</translation>
     </message>
     <message>
         <source>Aditivo</source>
-        <translation>Additive</translation>
+        <translation>Additivo</translation>
     </message>
     <message>
         <source>Reflejar</source>
-        <translation>Reflect</translation>
+        <translation>Rifletti</translation>
     </message>
     <message>
         <source>Resplandor</source>
-        <translation>Glow</translation>
+        <translation>Bagliore</translation>
     </message>
     <message>
         <source>Superposición</source>
-        <translation>Overlay</translation>
+        <translation>Sovrapposizione</translation>
     </message>
     <message>
         <source>Negación</source>
-        <translation>Negation</translation>
+        <translation>Negazione</translation>
     </message>
     <message>
         <source>Trama</source>
-        <translation>Screen</translation>
+        <translation>Schermo</translation>
     </message>
     <message>
         <source>trazado no válido: «%1»</source>
-        <translation>invalid path: “%1”</translation>
+        <translation>percorso non valido: «%1»</translation>
     </message>
     <message>
         <source>segmento desconocido: %1</source>
-        <translation>unknown segment: %1</translation>
+        <translation>segmento sconosciuto: %1</translation>
     </message>
     <message>
         <source>geometría desconocida: %1</source>
-        <translation>unknown geometry: %1</translation>
+        <translation>geometria sconosciuta: %1</translation>
     </message>
     <message>
         <source>archivo vacío</source>
-        <translation>empty file</translation>
+        <translation>file vuoto</translation>
     </message>
     <message>
         <source>no es un SimpleGeometryShape (%1)</source>
-        <translation>not a SimpleGeometryShape (%1)</translation>
+        <translation>non è un SimpleGeometryShape (%1)</translation>
     </message>
     <message>
         <source>la forma no tiene geometría</source>
-        <translation>the shape has no geometry</translation>
+        <translation>la forma non ha geometria</translation>
     </message>
     <message>
         <source>la geometría está vacía</source>
-        <translation>the geometry is empty</translation>
+        <translation>la geometria è vuota</translation>
     </message>
     <message>
         <source>La forma está vacía.</source>
-        <translation>The shape is empty.</translation>
+        <translation>La forma è vuota.</translation>
     </message>
     <message>
         <source>No se pudo crear la carpeta de las formas.</source>
-        <translation>Couldn&apos;t create the shapes folder.</translation>
+        <translation>Impossibile creare la cartella delle forme.</translation>
     </message>
     <message>
         <source>No se pudo escribir «%1».</source>
-        <translation>Couldn&apos;t write “%1”.</translation>
+        <translation>Impossibile scrivere «%1».</translation>
     </message>
     <message>
         <source>Nivel automático</source>
-        <translation>Auto-Level</translation>
+        <translation>Livello automatico</translation>
     </message>
     <message>
         <source>Blanco y negro</source>
-        <translation>Black and White</translation>
+        <translation>Bianco e nero</translation>
     </message>
     <message>
         <source>Brillo y contraste</source>
-        <translation>Brightness / Contrast</translation>
+        <translation>Luminosità e contrasto</translation>
     </message>
     <message>
         <source>Contraste</source>
-        <translation>Contrast</translation>
+        <translation>Contrasto</translation>
     </message>
     <message>
         <source>Curvas</source>
-        <translation>Curves</translation>
+        <translation>Curve</translation>
     </message>
     <message>
         <source>Exposición</source>
-        <translation>Exposure</translation>
+        <translation>Esposizione</translation>
     </message>
     <message>
         <source>Iluminaciones y sombras</source>
-        <translation>Highlights / Shadows</translation>
+        <translation>Luci e ombre</translation>
     </message>
     <message>
         <source>Iluminaciones</source>
-        <translation>Highlights</translation>
+        <translation>Luci</translation>
     </message>
     <message>
         <source>Sombras</source>
-        <translation>Shadows</translation>
+        <translation>Ombre</translation>
     </message>
     <message>
         <source>Claridad</source>
-        <translation>Clarity</translation>
+        <translation>Chiarezza</translation>
     </message>
     <message>
         <source>Radio</source>
-        <translation>Radius</translation>
+        <translation>Raggio</translation>
     </message>
     <message>
         <source>Matiz</source>
-        <translation>Hue</translation>
+        <translation>Tonalità</translation>
     </message>
     <message>
         <source>Saturación</source>
-        <translation>Saturation</translation>
+        <translation>Saturazione</translation>
     </message>
     <message>
         <source>Matiz y saturación</source>
-        <translation>Hue / Saturation</translation>
+        <translation>Tonalità e saturazione</translation>
     </message>
     <message>
         <source>Medios tonos</source>
-        <translation>Midtones</translation>
+        <translation>Mezzi toni</translation>
     </message>
     <message>
         <source>Luces</source>
-        <translation>Highlights</translation>
+        <translation>Luci</translation>
     </message>
     <message>
         <source>Cian ↔ rojo</source>
-        <translation>Cyan ↔ red</translation>
+        <translation>Ciano ↔ rosso</translation>
     </message>
     <message>
         <source>Magenta ↔ verde</source>
-        <translation>Magenta ↔ green</translation>
+        <translation>Magenta ↔ verde</translation>
     </message>
     <message>
         <source>Amarillo ↔ azul</source>
-        <translation>Yellow ↔ blue</translation>
+        <translation>Giallo ↔ blu</translation>
     </message>
     <message>
         <source>Conservar la luminosidad</source>
-        <translation>Preserve luminosity</translation>
+        <translation>Mantieni la luminosità</translation>
     </message>
     <message>
         <source>Balance de color</source>
-        <translation>Color Balance</translation>
+        <translation>Bilanciamento colore</translation>
     </message>
     <message>
         <source>Invertir alfa</source>
-        <translation>Invert Alpha</translation>
+        <translation>Inverti alfa</translation>
     </message>
     <message>
         <source>Invertir colores</source>
-        <translation>Invert Colors</translation>
+        <translation>Inverti colori</translation>
     </message>
     <message>
         <source>Niveles</source>
-        <translation>Levels</translation>
+        <translation>Livelli</translation>
     </message>
     <message>
         <source>Posterización</source>
-        <translation>Posterize</translation>
+        <translation>Posterizzazione</translation>
     </message>
     <message>
         <source>Rojo</source>
-        <translation>Red</translation>
+        <translation>Rosso</translation>
     </message>
     <message>
         <source>Verde</source>
-        <translation>Green</translation>
+        <translation>Verde</translation>
     </message>
     <message>
         <source>Azul</source>
-        <translation>Blue</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>Alfa</source>
-        <translation>Alpha</translation>
+        <translation>Alfa</translation>
     </message>
     <message>
         <source>Vinculado</source>
-        <translation>Linked</translation>
+        <translation>Collegato</translation>
     </message>
     <message>
         <source>Sepia</source>
-        <translation>Sepia</translation>
+        <translation>Seppia</translation>
     </message>
     <message>
         <source>Intensidad</source>
-        <translation>Intensity</translation>
+        <translation>Intensità</translation>
     </message>
     <message>
         <source>Temperatura</source>
-        <translation>Temperature</translation>
+        <translation>Temperatura</translation>
     </message>
     <message>
         <source>Tinte</source>
-        <translation>Tint</translation>
+        <translation>Tinta</translation>
     </message>
     <message>
         <source>Temperatura y tinte</source>
-        <translation>Temperature / Tint</translation>
+        <translation>Temperatura e tinta</translation>
     </message>
     <message>
         <source>Boceto a tinta</source>
-        <translation>Ink Sketch</translation>
+        <translation>Schizzo a inchiostro</translation>
     </message>
     <message>
         <source>Contorno en tinta</source>
-        <translation>Ink Outline</translation>
+        <translation>Contorno a inchiostro</translation>
     </message>
     <message>
         <source>Color</source>
-        <translation>Coloring</translation>
+        <translation>Colorazione</translation>
     </message>
     <message>
         <source>Pintura al óleo</source>
-        <translation>Oil Painting</translation>
+        <translation>Pittura a olio</translation>
     </message>
     <message>
         <source>Lápiz de color</source>
-        <translation>Colored Pencil</translation>
+        <translation>Matita colorata</translation>
     </message>
     <message>
         <source>Cuarteado</source>
@@ -6904,83 +6904,83 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Pincel seco</source>
-        <translation>Dry Brush</translation>
+        <translation>Pennello asciutto</translation>
     </message>
     <message>
         <source>Grano de película</source>
-        <translation>Film Grain</translation>
+        <translation>Grana di pellicola</translation>
     </message>
     <message>
         <source>Fresco</source>
-        <translation>Fresco</translation>
+        <translation>Affresco</translation>
     </message>
     <message>
         <source>Resplandor de neón</source>
-        <translation>Neon Glow</translation>
+        <translation>Bagliore al neon</translation>
     </message>
     <message>
         <source>Manchas de pintura</source>
-        <translation>Paint Daubs</translation>
+        <translation>Macchie di pittura</translation>
     </message>
     <message>
         <source>Espátula</source>
-        <translation>Palette Knife</translation>
+        <translation>Spatola</translation>
     </message>
     <message>
         <source>Envoltura plástica</source>
-        <translation>Plastic Wrap</translation>
+        <translation>Involucro di plastica</translation>
     </message>
     <message>
         <source>Bordes de póster</source>
-        <translation>Poster Edges</translation>
+        <translation>Bordi poster</translation>
     </message>
     <message>
         <source>Pastel grueso</source>
-        <translation>Rough Pastels</translation>
+        <translation>Pastello grezzo</translation>
     </message>
     <message>
         <source>Barra difuminada</source>
-        <translation>Smudge Stick</translation>
+        <translation>Bastoncino sfumato</translation>
     </message>
     <message>
         <source>Esponja</source>
-        <translation>Sponge</translation>
+        <translation>Spugna</translation>
     </message>
     <message>
         <source>Pintura subyacente</source>
-        <translation>Underpainting</translation>
+        <translation>Pittura sottostante</translation>
     </message>
     <message>
         <source>Acuarela</source>
-        <translation>Watercolor</translation>
+        <translation>Acquerello</translation>
     </message>
     <message>
         <source>Bordes acentuados</source>
-        <translation>Accented Edges</translation>
+        <translation>Bordi accentuati</translation>
     </message>
     <message>
         <source>Trazos angulares</source>
-        <translation>Angled Strokes</translation>
+        <translation>Tratti angolati</translation>
     </message>
     <message>
         <source>Sombreado cruzado</source>
-        <translation>Crosshatch</translation>
+        <translation>Tratteggio incrociato</translation>
     </message>
     <message>
         <source>Trazos oscuros</source>
-        <translation>Dark Strokes</translation>
+        <translation>Tratti scuri</translation>
     </message>
     <message>
         <source>Contornos con tinta</source>
-        <translation>Ink Outlines</translation>
+        <translation>Contorni a inchiostro</translation>
     </message>
     <message>
         <source>Salpicaduras</source>
-        <translation>Spatter</translation>
+        <translation>Schizzi</translation>
     </message>
     <message>
         <source>Trazos pulverizados</source>
-        <translation>Sprayed Strokes</translation>
+        <translation>Tratti spruzzati</translation>
     </message>
     <message>
         <source>Sumi-e</source>
@@ -6988,55 +6988,55 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Resplandor difuso</source>
-        <translation>Diffuse Glow</translation>
+        <translation>Bagliore diffuso</translation>
     </message>
     <message>
         <source>Vidrio</source>
-        <translation>Glass</translation>
+        <translation>Vetro</translation>
     </message>
     <message>
         <source>Rizo oceánico</source>
-        <translation>Ocean Ripple</translation>
+        <translation>Increspatura oceanica</translation>
     </message>
     <message>
         <source>Bajorrelieve</source>
-        <translation>Bas Relief</translation>
+        <translation>Bassorilievo</translation>
     </message>
     <message>
         <source>Tiza y carboncillo</source>
-        <translation>Chalk &amp; Charcoal</translation>
+        <translation>Gesso e carboncino</translation>
     </message>
     <message>
         <source>Carboncillo</source>
-        <translation>Charcoal</translation>
+        <translation>Carboncino</translation>
     </message>
     <message>
         <source>Cromo</source>
-        <translation>Chrome</translation>
+        <translation>Cromo</translation>
     </message>
     <message>
         <source>Crayón Conté</source>
-        <translation>Conté Crayon</translation>
+        <translation>Matita Conté</translation>
     </message>
     <message>
         <source>Pluma gráfica</source>
-        <translation>Graphic Pen</translation>
+        <translation>Penna grafica</translation>
     </message>
     <message>
         <source>Trama de semitonos</source>
-        <translation>Halftone Pattern</translation>
+        <translation>Trama mezzitoni</translation>
     </message>
     <message>
         <source>Papel de cartas</source>
-        <translation>Note Paper</translation>
+        <translation>Carta da lettere</translation>
     </message>
     <message>
         <source>Fotocopia</source>
-        <translation>Photocopy</translation>
+        <translation>Fotocopia</translation>
     </message>
     <message>
         <source>Yeso</source>
-        <translation>Plaster</translation>
+        <translation>Gesso</translation>
     </message>
     <message>
         <source>Reticulación</source>

@@ -400,252 +400,254 @@
     </message>
     <message>
         <source>Opacidad del pincel (flujo)</source>
-        <translation>Brush opacity (flow)</translation>
+        <translation>Opacità del pennello (flusso)</translation>
     </message>
 </context>
 <context>
     <name>BrushTool</name>
     <message>
         <source>Pincel</source>
-        <translation>Paintbrush</translation>
+        <translation>Pennello</translation>
     </message>
     <message>
         <source>Clic izquierdo: pintar con el color principal · clic derecho: con el secundario.</source>
-        <translation>Left click: paint with the primary color · right click: with the secondary color.</translation>
+        <translation>Clic sinistro: dipingi con il colore principale · clic destro: con il secondario.</translation>
     </message>
 </context>
 <context>
     <name>Canvas</name>
     <message>
         <source>Unidad de las reglas</source>
-        <translation>Ruler units</translation>
+        <translation>Unità dei righelli</translation>
     </message>
     <message>
         <source>Píxeles</source>
-        <translation>Pixels</translation>
+        <translation>Pixel</translation>
     </message>
     <message>
         <source>Pulgadas</source>
-        <translation>Inches</translation>
+        <translation>Pollici</translation>
     </message>
     <message>
         <source>Centímetros</source>
-        <translation>Centimeters</translation>
+        <translation>Centimetri</translation>
     </message>
 </context>
 <context>
     <name>CanvasSizeDialog</name>
     <message>
         <source>Tamaño del lienzo</source>
-        <translation>Canvas Size</translation>
+        <translation>Dimensione della tela</translation>
     </message>
     <message>
         <source>Tamaño actual: %1 × %2 píxeles</source>
-        <translation>Current size: %1 × %2 pixels</translation>
+        <translation>Dimensione attuale: %1 × %2 pixel</translation>
     </message>
     <message>
         <source>Memoria por capa:</source>
-        <translation>Memory per layer:</translation>
+        <translation>Memoria per livello:</translation>
     </message>
     <message>
         <source>Opciones</source>
-        <translation>Options</translation>
+        <translation>Opzioni</translation>
     </message>
     <message>
         <source>Ancla:</source>
-        <translation>Anchor:</translation>
+        <translation>Ancora:</translation>
     </message>
     <message>
         <source>Relleno:</source>
-        <translation>Fill:</translation>
+        <translation>Riempimento:</translation>
     </message>
     <message>
         <source>Arriba a la izquierda</source>
-        <translation>Top left</translation>
+        <translation>In alto a sinistra</translation>
     </message>
     <message>
         <source>Arriba</source>
-        <translation>Top</translation>
+        <translation>In alto</translation>
     </message>
     <message>
         <source>Arriba a la derecha</source>
-        <translation>Top right</translation>
+        <translation>In alto a destra</translation>
     </message>
     <message>
         <source>Izquierda</source>
-        <translation>Left</translation>
+        <translation>Sinistra</translation>
     </message>
     <message>
         <source>Centro</source>
-        <translation>Center</translation>
+        <translation>Centro</translation>
     </message>
     <message>
         <source>Derecha</source>
-        <translation>Right</translation>
+        <translation>Destra</translation>
     </message>
     <message>
         <source>Abajo a la izquierda</source>
-        <translation>Bottom left</translation>
+        <translation>In basso a sinistra</translation>
     </message>
     <message>
         <source>Abajo</source>
-        <translation>Bottom</translation>
+        <translation>In basso</translation>
     </message>
     <message>
         <source>Abajo a la derecha</source>
-        <translation>Bottom right</translation>
+        <translation>In basso a destra</translation>
     </message>
     <message>
         <source>Transparente</source>
-        <translation>Transparent</translation>
+        <translation>Trasparente</translation>
     </message>
     <message>
         <source>Color principal</source>
-        <translation>Primary color</translation>
+        <translation>Colore principale</translation>
     </message>
     <message>
         <source>Color secundario</source>
-        <translation>Secondary color</translation>
+        <translation>Colore secondario</translation>
     </message>
     <message>
         <source>Con qué se rellena lo que se añade al lienzo: con un color, solo en la capa de abajo (las demás quedan transparentes)</source>
-        <translation>What fills the area added to the canvas: with a color, only on the bottom layer (the others stay transparent)</translation>
+        <translation>Con cosa viene riempito ciò che viene aggiunto alla tela: con un colore, solo sul livello in basso (gli altri restano trasparenti)</translation>
     </message>
 </context>
 <context>
     <name>CloneStampTool</name>
     <message>
         <source>Pinta para copiar desde el origen (puede estar en otra capa). Ctrl+clic: elegir otro origen.</source>
-        <translation>Paint to copy from the source (it can be on another layer). Ctrl+click: choose another source.</translation>
+        <translation>Dipingi per copiare dall’origine (può essere su un altro livello). Ctrl+clic: scegli un’altra origine.</translation>
     </message>
     <message>
         <source>Ctrl+clic para elegir el punto de origen y luego pinta donde quieras copiarlo.</source>
-        <translation>Ctrl+click to choose the source point, then paint where you want to copy it.</translation>
+        <translation>Ctrl+clic per scegliere il punto di origine e poi dipingi dove vuoi copiarlo.</translation>
     </message>
     <message>
         <source>Tampón de clonar</source>
-        <translation>Clone Stamp</translation>
+        <translation>Timbro clone</translation>
     </message>
     <message>
         <source>Primero Ctrl+clic para elegir el punto de origen.</source>
-        <translation>First Ctrl+click to choose the source point.</translation>
+        <translation>Prima Ctrl+clic per scegliere il punto di origine.</translation>
     </message>
 </context>
 <context>
     <name>Collab::AddressView</name>
     <message>
         <source>Copiar</source>
-        <translation>Copy</translation>
+        <translation>Copia</translation>
     </message>
     <message>
         <source>Copiar el código al portapapeles.</source>
-        <translation>Copy the code to the clipboard.</translation>
+        <translation>Copia il codice negli appunti.</translation>
     </message>
     <message>
         <source>Copiar la dirección al portapapeles.</source>
-        <translation>Copy the address to the clipboard.</translation>
+        <translation>Copia l’indirizzo negli appunti.</translation>
     </message>
     <message>
         <source>Copiado</source>
-        <translation>Copied</translation>
+        <translation>Copiato</translation>
     </message>
     <message>
         <source>Copiada</source>
-        <translation>Copied</translation>
+        <translation>Copiata</translation>
     </message>
     <message>
         <source>Las direcciones y los códigos están difuminados para que no se vean en capturas ni transmisiones: haz clic en ellos (o en el ojo) para mostrarlos u ocultarlos.</source>
-        <translation>Addresses and codes are blurred so they don&apos;t show up in screenshots or streams: click them (or the eye) to show or hide them.</translation>
+        <translation>Gli indirizzi e i codici sono sfocati per non farli vedere negli screenshot o nelle dirette: fai clic su di essi (o sull’occhio) per mostrarli o nasconderli.</translation>
     </message>
     <message>
         <source>Sin conexión a la red</source>
-        <translation>No network connection</translation>
+        <translation>Nessuna connessione di rete</translation>
     </message>
     <message>
         <source>Haz clic para ocultar el código.</source>
-        <translation>Click to hide the code.</translation>
+        <translation>Fai clic per nascondere il codice.</translation>
     </message>
     <message>
         <source>Haz clic para mostrar el código.</source>
-        <translation>Click to show the code.</translation>
+        <translation>Fai clic per mostrare il codice.</translation>
     </message>
     <message>
         <source>Haz clic para ocultar la dirección.</source>
-        <translation>Click to hide the address.</translation>
+        <translation>Fai clic per nascondere l’indirizzo.</translation>
     </message>
     <message>
         <source>Haz clic para mostrar la dirección.</source>
-        <translation>Click to show the address.</translation>
+        <translation>Fai clic per mostrare l’indirizzo.</translation>
     </message>
     <message>
         <source>Ocultar el código</source>
-        <translation>Hide the code</translation>
+        <translation>Nascondi il codice</translation>
     </message>
     <message>
         <source>Mostrar el código</source>
-        <translation>Show the code</translation>
+        <translation>Mostra il codice</translation>
     </message>
     <message>
         <source>Ocultar la dirección</source>
-        <translation>Hide the address</translation>
+        <translation>Nascondi l’indirizzo</translation>
     </message>
     <message>
         <source>Mostrar la dirección</source>
-        <translation>Show the address</translation>
+        <translation>Mostra l’indirizzo</translation>
     </message>
 </context>
 <context>
     <name>Collab::HistoryDialog</name>
     <message>
         <source>Historial de la sesión</source>
-        <translation>Session history</translation>
+        <translation>Cronologia della sessione</translation>
+    </message>
+        <translation>Cronologia della sessione</translation>
     </message>
     <message>
         <source>Volver a esta versión</source>
-        <translation>Go back to this version</translation>
+        <translation>Torna a questa versione</translation>
     </message>
     <message>
         <source>La imagen vuelve a como estaba en ese paso, para todos. Se puede rehacer desde el mismo historial.</source>
-        <translation>The image goes back to how it was at that step, for everyone. It can be redone from the same history.</translation>
+        <translation>L’immagine torna a com’era in quel passaggio, per tutti. Si può rifare dalla stessa cronologia.</translation>
     </message>
     <message>
         <source>Pueden volver a versiones anteriores</source>
-        <translation>Can go back to earlier versions</translation>
+        <translation>Possono tornare a versioni precedenti</translation>
     </message>
     <message>
         <source>No estás en ninguna sesión.</source>
-        <translation>You are not in a session.</translation>
+        <translation>Non sei in nessuna sessione.</translation>
     </message>
     <message>
         <source>Tu historial, el de la imagen de la sesión. Volver a un paso cambia la imagen para todos.</source>
-        <translation>Your history, the one of the session image. Going back to a step changes the image for everyone.</translation>
+        <translation>La tua cronologia, quella dell’immagine della sessione. Tornare a un passaggio cambia l’immagine per tutti.</translation>
     </message>
     <message>
         <source>El historial de %1, el anfitrión. Volver a un paso cambia la imagen para todos.</source>
-        <translation>The history of %1, the host. Going back to a step changes the image for everyone.</translation>
+        <translation>La cronologia di %1, l’host. Tornare a un passaggio cambia l’immagine per tutti.</translation>
     </message>
     <message>
         <source>Imagen original</source>
-        <translation>Original image</translation>
+        <translation>Immagine originale</translation>
     </message>
     <message>
         <source>Solo el anfitrión y quienes tengan su permiso pueden volver a una versión anterior.</source>
-        <translation>Only the host and those with their permission can go back to an earlier version.</translation>
+        <translation>Solo l’host e chi ha il suo permesso possono tornare a una versione precedente.</translation>
     </message>
     <message>
         <source>Todavía no hay invitados.</source>
-        <translation>No guests yet.</translation>
+        <translation>Ancora nessun ospite.</translation>
     </message>
 </context>
 <context>
     <name>Collab::JoinDialog</name>
     <message>
         <source>Sesiones en la red local:</source>
-        <translation>Sessions on the local network:</translation>
+        <translation>Sessioni nella rete locale:</translation>
     </message>
     <message>
         <source>Sesión</source>
-        <translation>Session</translation>
+        <translation>Sessione</translation>
     </message>
     <message>
         <source>Anfitrión</source>
@@ -653,31 +655,31 @@
     </message>
     <message>
         <source>Dirección</source>
-        <translation>Address</translation>
+        <translation>Indirizzo</translation>
     </message>
     <message>
         <source>Acceso</source>
-        <translation>Access</translation>
+        <translation>Accesso</translation>
     </message>
     <message>
         <source>Personas</source>
-        <translation>People</translation>
+        <translation>Persone</translation>
     </message>
     <message>
         <source>Ej.: 192.168.1.20</source>
-        <translation>E.g. 192.168.1.20</translation>
+        <translation>Es.: 192.168.1.20</translation>
     </message>
     <message>
         <source>Puerto:</source>
-        <translation>Port:</translation>
+        <translation>Porta:</translation>
     </message>
     <message>
         <source>Dirección IP:</source>
-        <translation>IP address:</translation>
+        <translation>Indirizzo IP:</translation>
     </message>
     <message>
         <source>Solo si la sesión pide contraseña</source>
-        <translation>Only if the session asks for a password</translation>
+        <translation>Solo se la sessione richiede una password</translation>
     </message>
     <message>
         <source>Contraseña:</source>
@@ -685,317 +687,317 @@
     </message>
     <message>
         <source>Tu nombre:</source>
-        <translation>Your name:</translation>
+        <translation>Il tuo nome:</translation>
     </message>
     <message>
         <source>ID de este equipo:</source>
-        <translation>This computer&apos;s ID:</translation>
+        <translation>ID di questo computer:</translation>
     </message>
     <message>
         <source>Si la sesión solo admite equipos autorizados, dale este ID al anfitrión.</source>
-        <translation>If the session only admits authorized computers, give this ID to the host.</translation>
+        <translation>Se la sessione ammette solo computer autorizzati, dai questo ID all’host.</translation>
     </message>
     <message>
         <source>Unirse</source>
-        <translation>Join</translation>
+        <translation>Unisciti</translation>
     </message>
     <message>
         <source>No se pueden buscar sesiones (el puerto %1 está ocupado). Escribe la dirección del anfitrión.</source>
-        <translation>Sessions can&apos;t be searched for (port %1 is in use). Type the host&apos;s address.</translation>
+        <translation>Non è possibile cercare sessioni (la porta %1 è occupata). Scrivi l’indirizzo dell’host.</translation>
     </message>
     <message>
         <source>Buscando sesiones…</source>
-        <translation>Looking for sessions…</translation>
+        <translation>Ricerca sessioni in corso…</translation>
     </message>
     <message>
         <source>Esta sesión pide contraseña: escríbela y pulsa «Unirse».</source>
-        <translation>This session asks for a password: type it and click “Join”.</translation>
+        <translation>Questa sessione richiede una password: scrivila e premi «Unisciti».</translation>
     </message>
     <message>
         <source>La contraseña no es correcta: vuelve a escribirla.</source>
-        <translation>The password is not correct: type it again.</translation>
+        <translation>La password non è corretta: riscrivila.</translation>
     </message>
     <message>
         <source>Elige una sesión de la lista o escribe la dirección del anfitrión.</source>
-        <translation>Choose a session from the list or type the host&apos;s address.</translation>
+        <translation>Scegli una sessione dall’elenco oppure scrivi l’indirizzo dell’host.</translation>
     </message>
     <message>
         <source>Conectando con %1:%2…</source>
-        <translation>Connecting to %1:%2…</translation>
+        <translation>Connessione a %1:%2…</translation>
     </message>
     <message>
         <source>Unirse por invitación de %1</source>
-        <translation>Join by invitation from %1</translation>
+        <translation>Unisciti su invito di %1</translation>
     </message>
     <message>
         <source>Esperando a que el anfitrión te deje entrar…</source>
-        <translation>Waiting for the host to let you in…</translation>
+        <translation>In attesa che l’host ti faccia entrare…</translation>
     </message>
     <message>
         <source>No se pudo entrar.</source>
-        <translation>Couldn&apos;t join.</translation>
+        <translation>Impossibile entrare.</translation>
     </message>
     <message>
         <source>Unirse a una sesión P2P</source>
-        <translation>Join a P2P session</translation>
+        <translation>Unisciti a una sessione P2P</translation>
     </message>
     <message>
         <source>Unirse a una sesión de la red local</source>
-        <translation>Join a session on the local network</translation>
+        <translation>Unisciti a una sessione della rete locale</translation>
     </message>
     <message>
         <source>Escribe el código que te dio el anfitrión. Los dos equipos se encuentran por Internet y la imagen va directa de uno a otro.</source>
-        <translation>Type the code the host gave you. Both computers find each other over the Internet and the image goes straight from one to the other.</translation>
+        <translation>Scrivi il codice che ti ha dato l’host. I due computer si trovano via Internet e l’immagine passa direttamente dall’uno all’altro.</translation>
     </message>
     <message>
         <source>Ej.: ABCD-EFGH-JKLM-NPQR</source>
-        <translation>E.g. ABCD-EFGH-JKLM-NPQR</translation>
+        <translation>Es.: ABCD-EFGH-JKLM-NPQR</translation>
     </message>
     <message>
         <source>Pegar</source>
-        <translation>Paste</translation>
+        <translation>Incolla</translation>
     </message>
     <message>
         <source>Código de la sesión:</source>
-        <translation>Session code:</translation>
+        <translation>Codice della sessione:</translation>
     </message>
     <message>
         <source>Este Kaint se compiló sin la conexión P2P. Usa la red local (LAN).</source>
-        <translation>This Kaint was built without the P2P connection. Use the local network (LAN).</translation>
+        <translation>Questo Kaint è stato compilato senza la connessione P2P. Usa la rete locale (LAN).</translation>
     </message>
     <message>
         <source>El código tiene 16 letras y números, como ABCD-EFGH-JKLM-NPQR.</source>
-        <translation>The code has 16 letters and digits, like ABCD-EFGH-JKLM-NPQR.</translation>
+        <translation>Il codice ha 16 lettere e numeri, come ABCD-EFGH-JKLM-NPQR.</translation>
     </message>
     <message>
         <source>Buscando la sesión…</source>
-        <translation>Looking for the session…</translation>
+        <translation>Ricerca della sessione in corso…</translation>
     </message>
 </context>
 <context>
     <name>Collab::P2PGuest</name>
     <message>
         <source>No se encontró la sesión. Revisa el código y que el anfitrión siga hospedándola (y que los dos usen algún servidor de señalización en común).</source>
-        <translation>The session wasn&apos;t found. Check the code and that the host is still hosting it (and that both of you use at least one signaling server in common).</translation>
+        <translation>Sessione non trovata. Controlla il codice e che l’host la stia ancora ospitando (e che entrambi usiate almeno un server di segnalazione in comune).</translation>
     </message>
     <message>
         <source>Este Kaint se compiló sin la conexión P2P.</source>
-        <translation>This Kaint was built without the P2P connection.</translation>
+        <translation>Questo Kaint è stato compilato senza la connessione P2P.</translation>
     </message>
     <message>
         <source>Buscando la sesión…</source>
-        <translation>Looking for the session…</translation>
+        <translation>Ricerca della sessione in corso…</translation>
     </message>
     <message>
         <source>Conectando con el anfitrión…</source>
-        <translation>Connecting to the host…</translation>
+        <translation>Connessione all’host in corso…</translation>
     </message>
 </context>
 <context>
     <name>Collab::Server</name>
     <message>
         <source>Este Kaint se compiló sin la conexión P2P. Usa la red local (LAN).</source>
-        <translation>This Kaint was built without the P2P connection. Use the local network (LAN).</translation>
+        <translation>Questo Kaint è stato compilato senza la connessione P2P. Usa la rete locale (LAN).</translation>
     </message>
 </context>
 <context>
     <name>Collab::Session</name>
     <message>
         <source>%1 salió de la sesión.</source>
-        <translation>%1 left the session.</translation>
+        <translation>%1 ha lasciato la sessione.</translation>
     </message>
     <message>
         <source>No se pudo conectar: %1</source>
-        <translation>Couldn&apos;t connect: %1</translation>
+        <translation>Impossibile connettersi: %1</translation>
     </message>
     <message>
         <source>El anfitrión terminó la sesión.</source>
-        <translation>The host ended the session.</translation>
+        <translation>L’host ha terminato la sessione.</translation>
     </message>
     <message>
         <source>El anfitrión te sacó de la sesión.</source>
-        <translation>The host removed you from the session.</translation>
+        <translation>L’host ti ha rimosso dalla sessione.</translation>
     </message>
     <message>
         <source>La contraseña no es correcta.</source>
-        <translation>The password is not correct.</translation>
+        <translation>La password non è corretta.</translation>
     </message>
     <message>
         <source>Este equipo no está en la lista de equipos autorizados del anfitrión.</source>
-        <translation>This computer is not in the host&apos;s list of authorized computers.</translation>
+        <translation>Questo computer non è nell’elenco dei computer autorizzati dell’host.</translation>
     </message>
     <message>
         <source>El anfitrión no aceptó tu solicitud.</source>
-        <translation>The host didn&apos;t accept your request.</translation>
+        <translation>L’host non ha accettato la tua richiesta.</translation>
     </message>
     <message>
         <source>La sesión usa otra versión del modo colaborativo.</source>
-        <translation>The session uses another version of the collaborative mode.</translation>
+        <translation>La sessione usa un’altra versione della modalità collaborativa.</translation>
     </message>
     <message>
         <source>Se perdió la conexión con la sesión.</source>
-        <translation>The connection to the session was lost.</translation>
+        <translation>La connessione alla sessione è andata persa.</translation>
     </message>
     <message>
         <source>%1 sugiere un cambio.</source>
-        <translation>%1 suggests a change.</translation>
+        <translation>%1 suggerisce una modifica.</translation>
     </message>
     <message>
         <source>%1 se unió a la sesión.</source>
-        <translation>%1 joined the session.</translation>
+        <translation>%1 si è unito alla sessione.</translation>
     </message>
     <message>
         <source>Esta sesión pide contraseña.</source>
-        <translation>This session requires a password.</translation>
+        <translation>Questa sessione richiede una password.</translation>
     </message>
     <message>
         <source>El anfitrión rechazó tus cambios. Siguen en tu borrador.</source>
-        <translation>The host rejected your changes. They are still in your draft.</translation>
+        <translation>L’host ha rifiutato le tue modifiche. Sono ancora nella tua bozza.</translation>
     </message>
     <message>
         <source>Borrador</source>
-        <translation>Draft</translation>
+        <translation>Bozza</translation>
     </message>
     <message>
         <source>La imagen de la sesión no es válida.</source>
-        <translation>The session&apos;s image is not valid.</translation>
+        <translation>L’immagine della sessione non è valida.</translation>
     </message>
     <message>
         <source>Unirse a la sesión</source>
-        <translation>Join session</translation>
+        <translation>Unisciti alla sessione</translation>
     </message>
     <message>
         <source>No hay cambios que sugerir.</source>
-        <translation>There are no changes to suggest.</translation>
+        <translation>Non ci sono modifiche da suggerire.</translation>
     </message>
     <message>
         <source>Cambio hecho por %1</source>
-        <translation>Change made by %1</translation>
+        <translation>Modifica fatta da %1</translation>
     </message>
     <message>
         <source>Cambios</source>
-        <translation>Changes</translation>
+        <translation>Modifiche</translation>
     </message>
     <message>
         <source>Cambios enviados al anfitrión.</source>
-        <translation>Changes sent to the host.</translation>
+        <translation>Modifiche inviate all’host.</translation>
     </message>
     <message>
         <source>Deshacer: %1</source>
-        <translation>Undo: %1</translation>
+        <translation>Annulla: %1</translation>
     </message>
     <message>
         <source>El anfitrión aceptó tus cambios.</source>
-        <translation>The host accepted your changes.</translation>
+        <translation>L’host ha accettato le tue modifiche.</translation>
     </message>
     <message>
         <source>Participante %1</source>
-        <translation>Participant %1</translation>
+        <translation>Partecipante %1</translation>
     </message>
     <message>
         <source>Conectado; entrando en la sesión…</source>
-        <translation>Connected; joining the session…</translation>
+        <translation>Connesso; entrata nella sessione in corso…</translation>
     </message>
     <message>
         <source>%1 volvió a una versión anterior de la imagen.</source>
-        <translation>%1 went back to an earlier version of the image.</translation>
+        <translation>%1 è tornato a una versione precedente dell’immagine.</translation>
     </message>
 </context>
 <context>
     <name>Collab::SessionDialog</name>
     <message>
         <source>Sesión colaborativa</source>
-        <translation>Collaborative session</translation>
+        <translation>Sessione collaborativa</translation>
     </message>
     <message>
         <source>Participantes</source>
-        <translation>Participants</translation>
+        <translation>Partecipanti</translation>
     </message>
     <message>
         <source>Nombre</source>
-        <translation>Name</translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Aplicación</source>
-        <translation>Application</translation>
+        <translation>Applicazione</translation>
     </message>
     <message>
         <source>Edición</source>
-        <translation>Editing</translation>
+        <translation>Modifica</translation>
     </message>
     <message>
         <source>Dejar entrar</source>
-        <translation>Let in</translation>
+        <translation>Fai entrare</translation>
     </message>
     <message>
         <source>Rechazar</source>
-        <translation>Reject</translation>
+        <translation>Rifiuta</translation>
     </message>
     <message>
         <source>Expulsar</source>
-        <translation>Remove</translation>
+        <translation>Espelli</translation>
     </message>
     <message>
         <source>Cambios sugeridos</source>
-        <translation>Suggested changes</translation>
+        <translation>Modifiche suggerite</translation>
     </message>
     <message>
         <source>Aceptar</source>
-        <translation>Accept</translation>
+        <translation>Accetta</translation>
     </message>
     <message>
         <source>Aceptar todos</source>
-        <translation>Accept all</translation>
+        <translation>Accetta tutte</translation>
     </message>
     <message>
         <source>Aceptar automáticamente</source>
-        <translation>Accept automatically</translation>
+        <translation>Accetta automaticamente</translation>
     </message>
     <message>
         <source>Los cambios de los invitados se aplican a la imagen sin preguntar.</source>
-        <translation>The guests&apos; changes are applied to the image without asking.</translation>
+        <translation>Le modifiche degli ospiti vengono applicate all’immagine senza chiedere.</translation>
     </message>
     <message>
         <source>Tus cambios</source>
-        <translation>Your changes</translation>
+        <translation>Le tue modifiche</translation>
     </message>
     <message>
         <source>Sugerir cambios</source>
-        <translation>Suggest changes</translation>
+        <translation>Suggerisci modifiche</translation>
     </message>
     <message>
         <source>Descartar</source>
-        <translation>Discard</translation>
+        <translation>Scarta</translation>
     </message>
     <message>
         <source>Tu nombre en pantalla:</source>
-        <translation>Your display name:</translation>
+        <translation>Il tuo nome visualizzato:</translation>
     </message>
     <message>
         <source>Cambiar</source>
-        <translation>Change</translation>
+        <translation>Cambia</translation>
     </message>
     <message>
         <source>Salir de la sesión</source>
-        <translation>Leave session</translation>
+        <translation>Esci dalla sessione</translation>
     </message>
     <message>
         <source>%1 — %2
 %3 · zona %4×%5 en (%6, %7)</source>
         <translation>%1 — %2
-%3 · area %4×%5 at (%6, %7)</translation>
+%3 · zona %4×%5 in (%6, %7)</translation>
     </message>
     <message>
         <source>Cambios</source>
-        <translation>Changes</translation>
+        <translation>Modifiche</translation>
     </message>
     <message>
         <source>Lo que exportes es una copia: la imagen la guarda el anfitrión.</source>
-        <translation>What you export is a copy: the host saves the image.</translation>
+        <translation>Ciò che esporti è una copia: l’immagine la salva l’host.</translation>
     </message>
     <message>
         <source>(tú)</source>
-        <translation>(you)</translation>
+        <translation>(tu)</translation>
     </message>
     <message>
         <source>anfitrión</source>
@@ -1003,291 +1005,291 @@
     </message>
     <message>
         <source>En tiempo real</source>
-        <translation>Real time</translation>
+        <translation>In tempo reale</translation>
     </message>
     <message>
         <source>Con confirmaciones</source>
-        <translation>With confirmations</translation>
+        <translation>Con conferme</translation>
     </message>
     <message>
         <source>Espera tu permiso</source>
-        <translation>Waiting for your permission</translation>
+        <translation>In attesa del tuo permesso</translation>
     </message>
     <message>
         <source>Enviados; esperando la respuesta del anfitrión.</source>
-        <translation>Sent; waiting for the host&apos;s answer.</translation>
+        <translation>Inviate; in attesa della risposta dell’host.</translation>
     </message>
     <message>
         <source>Tienes cambios sin sugerir. Su historial es solo tuyo hasta que se aceptan.</source>
-        <translation>You have changes you haven&apos;t suggested. Their history is only yours until they are accepted.</translation>
+        <translation>Hai modifiche non ancora suggerite. La loro cronologia è solo tua finché non vengono accettate.</translation>
     </message>
     <message>
         <source>Sin cambios. Edita la imagen y sugiere los cambios al anfitrión.</source>
-        <translation>No changes. Edit the image and suggest the changes to the host.</translation>
+        <translation>Nessuna modifica. Modifica l’immagine e suggerisci le modifiche all’host.</translation>
     </message>
     <message>
         <source>Terminar la sesión</source>
-        <translation>End session</translation>
+        <translation>Termina la sessione</translation>
     </message>
     <message>
         <source>Código de la sesión:</source>
-        <translation>Session code:</translation>
+        <translation>Codice della sessione:</translation>
     </message>
     <message>
         <source>Dirección:</source>
-        <translation>Address:</translation>
+        <translation>Indirizzo:</translation>
     </message>
     <message>
         <source>Desde un navegador:</source>
-        <translation>From a browser:</translation>
+        <translation>Da un browser:</translation>
     </message>
     <message>
         <source>Otras direcciones:</source>
-        <translation>Other addresses:</translation>
+        <translation>Altri indirizzi:</translation>
     </message>
     <message>
         <source>Para unirse: Archivo &gt; Colaboración &gt; P2P &gt; Unirse con un código, y este código (en Kaint o en Kaint para la web, desde cualquier lugar).</source>
-        <translation>To join: File &gt; Collaboration &gt; P2P &gt; Join with a code, and this code (in Kaint or Kaint for the web, from anywhere).</translation>
+        <translation>Per unirsi: File &gt; Collaborazione &gt; P2P &gt; Unisciti con un codice, e questo codice (in Kaint o in Kaint per il web, da qualsiasi luogo).</translation>
     </message>
     <message>
         <source>Para unirse desde Kaint: Archivo &gt; Colaboración &gt; Red local &gt; Unirse a una sesión. Aparece en la lista de sesiones cercanas; si no, se escribe esta dirección.</source>
-        <translation>To join from Kaint: File &gt; Collaboration &gt; Local network &gt; Join a session. It shows up in the list of nearby sessions; if not, type this address.</translation>
+        <translation>Per unirsi da Kaint: File &gt; Collaborazione &gt; Rete locale &gt; Unisciti a una sessione. Appare nell’elenco delle sessioni vicine; in caso contrario, scrivi questo indirizzo.</translation>
     </message>
 </context>
 <context>
     <name>Collab::Signaling</name>
     <message>
         <source>No hay servidores de señalización en la configuración.</source>
-        <translation>There are no signaling servers in the settings.</translation>
+        <translation>Non ci sono server di segnalazione nelle impostazioni.</translation>
     </message>
     <message>
         <source>Dirección no válida: %1</source>
-        <translation>Invalid address: %1</translation>
+        <translation>Indirizzo non valido: %1</translation>
     </message>
     <message>
         <source>Se cerró la conexión.</source>
-        <translation>The connection was closed.</translation>
+        <translation>La connessione è stata chiusa.</translation>
     </message>
     <message>
         <source>No se pudo conectar con ningún servidor de señalización (%1).</source>
-        <translation>Couldn&apos;t connect to any signaling server (%1).</translation>
+        <translation>Impossibile connettersi a nessun server di segnalazione (%1).</translation>
     </message>
 </context>
 <context>
     <name>CollabController</name>
     <message>
         <source>Sesión colaborativa: participantes y sugerencias</source>
-        <translation>Collaborative session: participants and suggestions</translation>
+        <translation>Sessione collaborativa: partecipanti e suggerimenti</translation>
     </message>
     <message>
         <source>Sugerir cambios</source>
-        <translation>Suggest changes</translation>
+        <translation>Suggerisci modifiche</translation>
     </message>
     <message>
         <source>Envía al anfitrión lo que has cambiado para que lo acepte.</source>
-        <translation>Send what you changed to the host for approval.</translation>
+        <translation>Invia all’host ciò che hai cambiato perché lo approvi.</translation>
     </message>
     <message>
         <source>Descartar el borrador (vuelve a la imagen de la sesión)</source>
-        <translation>Discard the draft (back to the session&apos;s image)</translation>
+        <translation>Scarta la bozza (torna all’immagine della sessione)</translation>
     </message>
     <message>
         <source>Descartar el borrador</source>
-        <translation>Discard draft</translation>
+        <translation>Scarta la bozza</translation>
     </message>
     <message>
         <source>Se pierden los cambios que no has sugerido y su historial.</source>
-        <translation>The changes you haven&apos;t suggested and their history are lost.</translation>
+        <translation>Le modifiche che non hai suggerito e la loro cronologia andranno perse.</translation>
     </message>
     <message>
         <source>Descartar</source>
-        <translation>Discard</translation>
+        <translation>Scarta</translation>
     </message>
     <message>
         <source>Volver a la imagen de la sesión.</source>
-        <translation>Go back to the session&apos;s image.</translation>
+        <translation>Torna all’immagine della sessione.</translation>
     </message>
     <message>
         <source>Cancelar</source>
-        <translation>Cancel</translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Seguir con el borrador.</source>
-        <translation>Keep the draft.</translation>
+        <translation>Continua con la bozza.</translation>
     </message>
     <message>
         <source>Chat de la sesión</source>
-        <translation>Session chat</translation>
+        <translation>Chat della sessione</translation>
     </message>
     <message>
         <source>No estás en ninguna sesión.</source>
-        <translation>You are not in a session.</translation>
+        <translation>Non sei in nessuna sessione.</translation>
     </message>
     <message>
         <source>Conectando con %1…</source>
-        <translation>Connecting to %1…</translation>
+        <translation>Connessione a %1…</translation>
     </message>
     <message>
         <source>Esperando a que el anfitrión te deje entrar…</source>
-        <translation>Waiting for the host to let you in…</translation>
+        <translation>In attesa che l’host ti faccia entrare…</translation>
     </message>
     <message>
         <source>1 participante</source>
-        <translation>1 participant</translation>
+        <translation>1 partecipante</translation>
     </message>
     <message>
         <source>%1 participantes</source>
-        <translation>%1 participants</translation>
+        <translation>%1 partecipanti</translation>
     </message>
     <message>
         <source>En «%1» de %2 · %3 · %4</source>
-        <translation>In “%1” by %2 · %3 · %4</translation>
+        <translation>In «%1» di %2 · %3 · %4</translation>
     </message>
     <message>
         <source>en tiempo real</source>
-        <translation>real time</translation>
+        <translation>in tempo reale</translation>
     </message>
     <message>
         <source>con confirmaciones</source>
-        <translation>with confirmations</translation>
+        <translation>con conferme</translation>
     </message>
     <message>
         <source>Sesión colaborativa</source>
-        <translation>Collaborative session</translation>
+        <translation>Sessione collaborativa</translation>
     </message>
     <message>
         <source>No se pudo abrir la sesión en el puerto %1:
 %2
 
 Prueba con otro puerto en Configuración &gt; Colaboración.</source>
-        <translation>The session couldn&apos;t be opened on port %1:
+        <translation>Impossibile aprire la sessione sulla porta %1:
 %2
 
-Try another port in Settings &gt; Collaboration.</translation>
+Prova con un’altra porta in Impostazioni &gt; Collaborazione.</translation>
     </message>
     <message>
         <source>Sesión colaborativa abierta: %1</source>
-        <translation>Collaborative session open: %1</translation>
+        <translation>Sessione collaborativa aperta: %1</translation>
     </message>
     <message>
         <source>Abre o crea una imagen para compartirla.</source>
-        <translation>Open or create an image to share it.</translation>
+        <translation>Apri o crea un’immagine per condividerla.</translation>
     </message>
     <message>
         <source>Terminar la sesión</source>
-        <translation>End session</translation>
+        <translation>Termina la sessione</translation>
     </message>
     <message>
         <source>Salir de la sesión</source>
-        <translation>Leave session</translation>
+        <translation>Esci dalla sessione</translation>
     </message>
     <message>
         <source>Los invitados dejarán de estar conectados a tu imagen.</source>
-        <translation>Guests will no longer be connected to your image.</translation>
+        <translation>Gli ospiti non saranno più connessi alla tua immagine.</translation>
     </message>
     <message>
         <source>Dejarás de estar conectado. Puedes exportar una copia de la imagen antes de salir; lo que no hayas sugerido se pierde.</source>
-        <translation>You will be disconnected. You can export a copy of the image before leaving; whatever you haven&apos;t suggested is lost.</translation>
+        <translation>Verrai disconnesso. Puoi esportare una copia dell’immagine prima di uscire; ciò che non hai suggerito andrà perso.</translation>
     </message>
     <message>
         <source>Terminar</source>
-        <translation>End</translation>
+        <translation>Termina</translation>
     </message>
     <message>
         <source>Salir</source>
-        <translation>Leave</translation>
+        <translation>Esci</translation>
     </message>
     <message>
         <source>Cerrar la sesión para todos.</source>
-        <translation>Close the session for everyone.</translation>
+        <translation>Chiudi la sessione per tutti.</translation>
     </message>
     <message>
         <source>Salir de la sesión.</source>
-        <translation>Leave the session.</translation>
+        <translation>Esci dalla sessione.</translation>
     </message>
     <message>
         <source>Seguir en la sesión.</source>
-        <translation>Stay in the session.</translation>
+        <translation>Resta nella sessione.</translation>
     </message>
     <message>
         <source>Te uniste a «%1».</source>
-        <translation>You joined “%1”.</translation>
+        <translation>Ti sei unito a «%1».</translation>
     </message>
     <message>
         <source>La imagen sigue abierta: puedes guardarla como una copia.</source>
-        <translation>The image is still open: you can save it as a copy.</translation>
+        <translation>L’immagine è ancora aperta: puoi salvarla come copia.</translation>
     </message>
     <message>
         <source>La sesión colaborativa terminó.</source>
-        <translation>The collaborative session ended.</translation>
+        <translation>La sessione collaborativa è terminata.</translation>
     </message>
     <message>
         <source>Escribe un mensaje…</source>
-        <translation>Type a message…</translation>
+        <translation>Scrivi un messaggio…</translation>
     </message>
     <message>
         <source>Enviar</source>
-        <translation>Send</translation>
+        <translation>Invia</translation>
     </message>
     <message>
         <source>%1 quiere unirse a tu sesión (%2).</source>
-        <translation>%1 wants to join your session (%2).</translation>
+        <translation>%1 vuole unirsi alla tua sessione (%2).</translation>
     </message>
     <message>
         <source>Dejar entrar</source>
-        <translation>Let in</translation>
+        <translation>Fai entrare</translation>
     </message>
     <message>
         <source>Rechazar</source>
-        <translation>Reject</translation>
+        <translation>Rifiuta</translation>
     </message>
     <message>
         <source>%1 quiere unirse a tu sesión.</source>
-        <translation>%1 wants to join your session.</translation>
+        <translation>%1 vuole unirsi alla tua sessione.</translation>
     </message>
     <message>
         <source>1 sugerencia</source>
-        <translation>1 suggestion</translation>
+        <translation>1 suggerimento</translation>
     </message>
     <message>
         <source>%1 sugerencias</source>
-        <translation>%1 suggestions</translation>
+        <translation>%1 suggerimenti</translation>
     </message>
     <message>
         <source>Conectando…</source>
-        <translation>Connecting…</translation>
+        <translation>Connessione in corso…</translation>
     </message>
     <message>
         <source>Esperando al anfitrión…</source>
-        <translation>Waiting for the host…</translation>
+        <translation>In attesa dell’host…</translation>
     </message>
     <message numerus="yes">
         <source>Chat de la sesión (%n sin leer)</source>
         <translation>
-            <numerusform>Session chat (%n unread)</numerusform>
-            <numerusform>Session chat (%n unread)</numerusform>
+            <numerusform>Chat della sessione (%n da leggere)</numerusform>
+            <numerusform>Chat della sessione (%n da leggere)</numerusform>
         </translation>
     </message>
     <message>
         <source>Buscando la sesión…</source>
-        <translation>Looking for the session…</translation>
+        <translation>Ricerca della sessione in corso…</translation>
     </message>
     <message>
         <source>Hospedando «%1» por P2P · %2 · sin conexión con los servidores de señalización (se sigue intentando)</source>
-        <translation>Hosting “%1” over P2P · %2 · no connection to the signaling servers (still trying)</translation>
+        <translation>Ospitando «%1» via P2P · %2 · nessuna connessione con i server di segnalazione (tentativo in corso)</translation>
     </message>
     <message>
         <source>Hospedando «%1» por P2P · %2</source>
-        <translation>Hosting “%1” over P2P · %2</translation>
+        <translation>Ospitando «%1» via P2P · %2</translation>
     </message>
     <message>
         <source>Hospedando «%1» en la red local (puerto %2) · %3</source>
-        <translation>Hosting “%1” on the local network (port %2) · %3</translation>
+        <translation>Ospitando «%1» nella rete locale (porta %2) · %3</translation>
     </message>
     <message>
         <source>No se pudo abrir la sesión P2P:
 %1</source>
-        <translation>Couldn&apos;t open the P2P session:
+        <translation>Impossibile aprire la sessione P2P:
 %1</translation>
     </message>
 </context>
@@ -1295,97 +1297,97 @@ Try another port in Settings &gt; Collaboration.</translation>
     <name>ColorButton</name>
     <message>
         <source>Haz clic para elegir el color</source>
-        <translation>Click to choose the color</translation>
+        <translation>Fai clic per scegliere il colore</translation>
     </message>
     <message>
         <source>Elegir color</source>
-        <translation>Choose color</translation>
+        <translation>Scegli colore</translation>
     </message>
 </context>
 <context>
     <name>ColorPickerTool</name>
     <message>
         <source>Clic izquierdo: tomar el color principal · clic derecho: el secundario. Ctrl: muestrear la imagen en lugar de la capa (o al revés).</source>
-        <translation>Left click: pick the primary color · right click: the secondary color. Ctrl: sample the image instead of the layer (or the other way around).</translation>
+        <translation>Clic sinistro: prendi il colore principale · clic destro: il secondario. Ctrl: campiona l’immagine invece del livello (o viceversa).</translation>
     </message>
     <message>
         <source>Selector de color</source>
-        <translation>Color Picker</translation>
+        <translation>Selettore colore</translation>
     </message>
 </context>
 <context>
     <name>ColorProfileDialog</name>
     <message>
         <source>Ninguno (sRGB)</source>
-        <translation>None (sRGB)</translation>
+        <translation>Nessuno (sRGB)</translation>
     </message>
     <message>
         <source>Perfil personalizado</source>
-        <translation>Custom profile</translation>
+        <translation>Profilo personalizzato</translation>
     </message>
     <message>
         <source>Perfil de colores</source>
-        <translation>Color Profile</translation>
+        <translation>Profilo colore</translation>
     </message>
     <message>
         <source>Actual:</source>
-        <translation>Current:</translation>
+        <translation>Attuale:</translation>
     </message>
     <message>
         <source>Nuevo:</source>
-        <translation>New:</translation>
+        <translation>Nuovo:</translation>
     </message>
     <message>
         <source>Cargar un perfil de color (.icc, .icm)</source>
-        <translation>Load a color profile (.icc, .icm)</translation>
+        <translation>Carica un profilo colore (.icc, .icm)</translation>
     </message>
     <message>
         <source>Guardar el perfil elegido como archivo .icc</source>
-        <translation>Save the chosen profile as an .icc file</translation>
+        <translation>Salva il profilo scelto come file .icc</translation>
     </message>
     <message>
         <source>Cargar perfil de color</source>
-        <translation>Load color profile</translation>
+        <translation>Carica profilo colore</translation>
     </message>
     <message>
         <source>Perfiles de color (*.icc *.icm);;Todos los archivos (*)</source>
-        <translation>Color profiles (*.icc *.icm);;All files (*)</translation>
+        <translation>Profili colore (*.icc *.icm);;Tutti i file (*)</translation>
     </message>
     <message>
         <source>El archivo no contiene un perfil de color RGB válido.</source>
-        <translation>The file does not contain a valid RGB color profile.</translation>
+        <translation>Il file non contiene un profilo colore RGB valido.</translation>
     </message>
     <message>
         <source>Guardar perfil de color</source>
-        <translation>Save color profile</translation>
+        <translation>Salva profilo colore</translation>
     </message>
     <message>
         <source>Perfiles de color (*.icc)</source>
-        <translation>Color profiles (*.icc)</translation>
+        <translation>Profili colore (*.icc)</translation>
     </message>
     <message>
         <source>No se pudo guardar el perfil.</source>
-        <translation>The profile could not be saved.</translation>
+        <translation>Impossibile salvare il profilo.</translation>
     </message>
     <message>
         <source>Convertir</source>
-        <translation>Convert</translation>
+        <translation>Converti</translation>
     </message>
     <message>
         <source>Asignar</source>
-        <translation>Assign</translation>
+        <translation>Assegna</translation>
     </message>
     <message>
         <source>Cancelar</source>
-        <translation>Cancel</translation>
+        <translation>Annulla</translation>
     </message>
     <message>
         <source>Convierte los colores al perfil nuevo: los píxeles cambian y la imagen se ve igual.</source>
-        <translation>Converts the colors to the new profile: the pixels change and the image looks the same.</translation>
+        <translation>Converte i colori al nuovo profilo: i pixel cambiano e l’immagine sembra uguale.</translation>
     </message>
     <message>
         <source>Asigna el perfil nuevo sin tocar los píxeles: cambia cómo se interpretan sus colores.</source>
-        <translation>Assigns the new profile without touching the pixels: it changes how their colors are interpreted.</translation>
+        <translation>Assegna il nuovo profilo senza toccare i pixel: cambia come vengono interpretati i loro colori.</translation>
     </message>
 </context>
 <context>
@@ -1393,49 +1395,49 @@ Try another port in Settings &gt; Collaboration.</translation>
     <message>
         <source>Color principal (arriba) y secundario (abajo). La muesca marca la ranura activa (C).
 Doble clic para editarlos. X intercambia.</source>
-        <translation>Primary color (top) and secondary color (bottom). The notch marks the active slot (C).
-Double-click to edit them. X swaps them.</translation>
+        <translation>Colore principale (sopra) e secondario (sotto). La tacca segna lo slot attivo (C).
+Doppio clic per modificarli. X li scambia.</translation>
     </message>
 </context>
 <context>
     <name>ColorsPanel</name>
     <message>
         <source>Principal</source>
-        <translation>Primary</translation>
+        <translation>Principale</translation>
     </message>
     <message>
         <source>Secundario</source>
-        <translation>Secondary</translation>
+        <translation>Secondario</translation>
     </message>
     <message>
         <source>Ranura de color que se edita (C)</source>
-        <translation>Color slot being edited (C)</translation>
+        <translation>Slot colore in modifica (C)</translation>
     </message>
     <message>
         <source>Más »</source>
-        <translation>More »</translation>
+        <translation>Altro »</translation>
     </message>
     <message>
         <source>Clic izquierdo: ranura activa · derecho: inactiva
 Ctrl: solo tono · Alt: solo saturación · Mayús: radios de 15°</source>
-        <translation>Left click: active slot · right click: inactive slot
-Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
+        <translation>Clic sinistro: slot attivo · destro: inattivo
+Ctrl: solo tonalità · Alt: solo saturazione · Maiusc: raggi a 15°</translation>
     </message>
     <message>
         <source>Brillo</source>
-        <translation>Brightness</translation>
+        <translation>Luminosità</translation>
     </message>
     <message>
         <source>Añadir el color activo a la paleta: haz clic después en la muestra que quieras sustituir</source>
-        <translation>Add the active color to the palette: then click the swatch you want to replace</translation>
+        <translation>Aggiungi il colore attivo alla tavolozza: poi fai clic sul campione che vuoi sostituire</translation>
     </message>
     <message>
         <source>Paletas</source>
-        <translation>Palettes</translation>
+        <translation>Tavolozze</translation>
     </message>
     <message>
         <source>RRGGBB o RRGGBBAA</source>
-        <translation>RRGGBB or RRGGBBAA</translation>
+        <translation>RRGGBB o RRGGBBAA</translation>
     </message>
     <message>
         <source>R:</source>
@@ -1443,7 +1445,7 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>V:</source>
-        <translation>G:</translation>
+        <translation>V:</translation>
     </message>
     <message>
         <source>A:</source>
@@ -1451,11 +1453,11 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>M:</source>
-        <translation>H:</translation>
+        <translation>T:</translation>
     </message>
     <message>
         <source>MSV (HSV)</source>
-        <translation>HSV</translation>
+        <translation>TSV (HSV)</translation>
     </message>
     <message>
         <source>S:</source>
@@ -1468,7 +1470,7 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Opacidad (canal alfa)</source>
-        <translation>Opacity - Alpha</translation>
+        <translation>Opacità (canale alfa)</translation>
     </message>
     <message>
         <source>Hex:</source>
@@ -1476,92 +1478,92 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>« Menos</source>
-        <translation>« Less</translation>
+        <translation>« Meno</translation>
     </message>
     <message>
         <source>&lt;&lt; Menos</source>
-        <translation>&lt;&lt; Less</translation>
+        <translation>&lt;&lt; Meno</translation>
     </message>
     <message>
         <source>Más &gt;&gt;</source>
-        <translation>More &gt;&gt;</translation>
+        <translation>Altro &gt;&gt;</translation>
     </message>
     <message>
         <source>Color secundario</source>
-        <translation>Secondary color</translation>
+        <translation>Colore secondario</translation>
     </message>
     <message>
         <source>Color principal</source>
-        <translation>Primary color</translation>
+        <translation>Colore principale</translation>
     </message>
     <message>
         <source>No se pudo abrir la paleta «%1»:
 %2</source>
-        <translation>The palette “%1” could not be opened:
+        <translation>Impossibile aprire la tavolozza «%1»:
 %2</translation>
     </message>
     <message>
         <source>Guardar la paleta actual como…</source>
-        <translation>Save current palette as…</translation>
+        <translation>Salva la tavolozza attuale come…</translation>
     </message>
     <message>
         <source>Guardar la paleta</source>
-        <translation>Save palette</translation>
+        <translation>Salva la tavolozza</translation>
     </message>
     <message>
         <source>Nombre de la paleta:</source>
-        <translation>Palette name:</translation>
+        <translation>Nome della tavolozza:</translation>
     </message>
     <message>
         <source>No se pudo guardar la paleta:
 %1</source>
-        <translation>The palette could not be saved:
+        <translation>Impossibile salvare la tavolozza:
 %1</translation>
     </message>
     <message>
         <source>Abrir paleta desde archivo…</source>
-        <translation>Open palette from file…</translation>
+        <translation>Apri tavolozza da file…</translation>
     </message>
     <message>
         <source>Abrir paleta</source>
-        <translation>Open palette</translation>
+        <translation>Apri tavolozza</translation>
     </message>
     <message>
         <source>No se pudo abrir la paleta:
 %1</source>
-        <translation>The palette could not be opened:
+        <translation>Impossibile aprire la tavolozza:
 %1</translation>
     </message>
     <message>
         <source>Exportar la paleta…</source>
-        <translation>Export Palette…</translation>
+        <translation>Esporta la tavolozza…</translation>
     </message>
     <message>
         <source>Exportar la paleta</source>
-        <translation>Export Palette</translation>
+        <translation>Esporta la tavolozza</translation>
     </message>
     <message>
         <source>Arcoíris</source>
-        <translation>Rainbow</translation>
+        <translation>Arcobaleno</translation>
     </message>
     <message>
         <source>Pequeña</source>
-        <translation>Small</translation>
+        <translation>Piccola</translation>
     </message>
     <message>
         <source>Abrir la carpeta de paletas</source>
-        <translation>Open palettes folder</translation>
+        <translation>Apri la cartella delle tavolozze</translation>
     </message>
     <message>
         <source>Restablecer la paleta predeterminada</source>
-        <translation>Reset to default palette</translation>
+        <translation>Ripristina la tavolozza predefinita</translation>
     </message>
 </context>
 <context>
     <name>CurvesEditor</name>
     <message>
         <source>Luminosidad</source>
-        <translation>Luminosity</translation>
+        <translation>Luminosità</translation>
     </message>
     <message>
         <source>RGB</source>
@@ -1569,123 +1571,123 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Rojo</source>
-        <translation>Red</translation>
+        <translation>Rosso</translation>
     </message>
     <message>
         <source>Verde</source>
-        <translation>Green</translation>
+        <translation>Verde</translation>
     </message>
     <message>
         <source>Azul</source>
-        <translation>Blue</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>Restablecer</source>
-        <translation>Reset</translation>
+        <translation>Reimposta</translation>
     </message>
     <message>
         <source>Mapa de transferencia</source>
-        <translation>Transfer Map</translation>
+        <translation>Mappa di trasferimento</translation>
     </message>
     <message>
         <source>Sugerencia: pulse con el botón secundario del ratón para quitar puntos de control.</source>
-        <translation>Tip: right-click to remove control points.</translation>
+        <translation>Suggerimento: fai clic con il tasto destro del mouse per rimuovere i punti di controllo.</translation>
     </message>
 </context>
 <context>
     <name>Customization</name>
     <message>
         <source>Efectos</source>
-        <translation>Effects</translation>
+        <translation>Effetti</translation>
     </message>
     <message>
         <source>Ajustes</source>
-        <translation>Adjustments</translation>
+        <translation>Regolazioni</translation>
     </message>
 </context>
 <context>
     <name>DiscordPresence</name>
     <message>
         <source>El ID de la aplicación de Discord no es válido.</source>
-        <translation>The Discord application ID is not valid.</translation>
+        <translation>L’ID dell’applicazione Discord non è valido.</translation>
     </message>
     <message>
         <source>No se pudo escribir en el registro de Windows.</source>
-        <translation>Could not write to the Windows registry.</translation>
+        <translation>Impossibile scrivere nel registro di Windows.</translation>
     </message>
     <message>
         <source>No se encontró la carpeta de aplicaciones del usuario.</source>
-        <translation>The user&apos;s applications folder was not found.</translation>
+        <translation>La cartella delle applicazioni dell’utente non è stata trovata.</translation>
     </message>
     <message>
         <source>Desactivado</source>
-        <translation>Disabled</translation>
+        <translation>Disattivato</translation>
     </message>
     <message>
         <source>Sin configurar: falta el ID de la aplicación de Discord (discord.json o el campo de abajo).</source>
-        <translation>Not configured: the Discord application ID is missing (discord.json).</translation>
+        <translation>Non configurato: manca l’ID dell’applicazione Discord (discord.json o il campo qui sotto).</translation>
     </message>
     <message>
         <source>Discord no está abierto en este equipo; se volverá a intentar.</source>
-        <translation>Discord is not running on this computer; it will be tried again.</translation>
+        <translation>Discord non è aperto su questo computer; verrà riprovato.</translation>
     </message>
     <message>
         <source>Conectando con Discord…</source>
-        <translation>Connecting to Discord…</translation>
+        <translation>Connessione a Discord…</translation>
     </message>
     <message>
         <source>Conectado: Discord muestra tu actividad en Kaint.</source>
-        <translation>Connected: Discord shows your activity in Kaint.</translation>
+        <translation>Connesso: Discord mostra la tua attività in Kaint.</translation>
     </message>
     <message>
         <source>Discord rechazó la conexión: %1</source>
-        <translation>Discord refused the connection: %1</translation>
+        <translation>Discord ha rifiutato la connessione: %1</translation>
     </message>
     <message>
         <source>Conectado, pero Discord rechazó la actividad completa (se muestra una más sencilla): %1</source>
-        <translation>Connected, but Discord rejected the full activity (a simpler one is shown): %1</translation>
+        <translation>Connesso, ma Discord ha rifiutato l’attività completa (viene mostrata una più semplice): %1</translation>
     </message>
 </context>
 <context>
     <name>Document</name>
     <message>
         <source>Imagen nueva</source>
-        <translation>New Image</translation>
+        <translation>Nuova immagine</translation>
     </message>
     <message>
         <source>Fondo</source>
-        <translation>Background</translation>
+        <translation>Sfondo</translation>
     </message>
     <message>
         <source>Abrir imagen</source>
-        <translation>Open image</translation>
+        <translation>Apri immagine</translation>
     </message>
     <message>
         <source>Sin título</source>
-        <translation>Untitled</translation>
+        <translation>Senza titolo</translation>
     </message>
     <message>
         <source>Capa %1</source>
-        <translation>Layer %1</translation>
+        <translation>Livello %1</translation>
     </message>
 </context>
 <context>
     <name>EffectDialog</name>
     <message>
         <source>Ángulo</source>
-        <translation>Angle</translation>
+        <translation>Angolo</translation>
     </message>
     <message>
         <source>Dirección de la inclinación</source>
-        <translation>Tilt direction</translation>
+        <translation>Direzione dell’inclinazione</translation>
     </message>
     <message>
         <source>Inclinación</source>
-        <translation>Tilt</translation>
+        <translation>Inclinazione</translation>
     </message>
     <message>
         <source>Genera otro resultado aleatorio</source>
-        <translation>Generates another random result</translation>
+        <translation>Genera un altro risultato casuale</translation>
     </message>
     <message>
         <source>X</source>
@@ -1697,83 +1699,83 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Vista previa</source>
-        <translation>Preview</translation>
+        <translation>Anteprima</translation>
     </message>
     <message>
         <source>Ver en la imagen cómo queda el efecto mientras se cambian sus opciones.</source>
-        <translation>See how the effect looks on the image while you change its options.</translation>
+        <translation>Vedi nell’immagine come viene l’effetto mentre cambi le sue opzioni.</translation>
     </message>
 </context>
 <context>
     <name>EllipseSelectTool</name>
     <message>
         <source>Arrastra para seleccionar una elipse. Mayús: círculo. </source>
-        <translation>Drag to select an ellipse. Shift: circle. </translation>
+        <translation>Trascina per selezionare un’ellisse. Maiusc: cerchio. </translation>
     </message>
     <message>
         <source>Selección elíptica</source>
-        <translation>Ellipse Select</translation>
+        <translation>Selezione ellittica</translation>
     </message>
 </context>
 <context>
     <name>EncodedPreview</name>
     <message>
         <source>Ajustar</source>
-        <translation>Fit</translation>
+        <translation>Adatta</translation>
     </message>
     <message>
         <source>Vista previa:</source>
-        <translation>Preview:</translation>
+        <translation>Anteprima:</translation>
     </message>
     <message>
         <source>Tamaño del archivo: calculando…</source>
-        <translation>File size: calculating…</translation>
+        <translation>Dimensione del file: calcolo in corso…</translation>
     </message>
     <message>
         <source>Tamaño del archivo: %1</source>
-        <translation>File size: %1</translation>
+        <translation>Dimensione del file: %1</translation>
     </message>
     <message>
         <source>No se pudo codificar: %1</source>
-        <translation>Could not encode: %1</translation>
+        <translation>Impossibile codificare: %1</translation>
     </message>
     <message>
         <source>Fotograma %1 de %2</source>
-        <translation>Frame %1 of %2</translation>
+        <translation>Fotogramma %1 di %2</translation>
     </message>
     <message>
         <source>Pausa</source>
-        <translation>Pause</translation>
+        <translation>Pausa</translation>
     </message>
     <message>
         <source>Reproducir</source>
-        <translation>Play</translation>
+        <translation>Riproduci</translation>
     </message>
 </context>
 <context>
     <name>EraserTool</name>
     <message>
         <source>Goma de borrar</source>
-        <translation>Eraser</translation>
+        <translation>Gomma</translation>
     </message>
     <message>
         <source>Arrastra para borrar. La opacidad del color principal (clic derecho: secundario) regula la fuerza.</source>
-        <translation>Drag to erase. The opacity of the primary color (right click: secondary) sets the strength.</translation>
+        <translation>Trascina per cancellare. L’opacità del colore principale (clic destro: secondario) regola la forza.</translation>
     </message>
 </context>
 <context>
     <name>FloatingPanel</name>
     <message>
         <source>Cerrar</source>
-        <translation>Close</translation>
+        <translation>Chiudi</translation>
     </message>
     <message>
         <source>Maximizar</source>
-        <translation>Maximize</translation>
+        <translation>Massimizza</translation>
     </message>
     <message>
         <source>Restaurar</source>
-        <translation>Restore</translation>
+        <translation>Ripristina</translation>
     </message>
 </context>
 <context>
@@ -1784,23 +1786,23 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Pasa al estudio: la línea de tiempo con pistas, puntos clave y audio.</source>
-        <translation>Switch to the studio: the timeline with tracks, keyframes and audio.</translation>
+        <translation>Passa allo studio: la timeline con tracce, fotogrammi chiave e audio.</translation>
     </message>
     <message>
         <source>Editor de imágenes</source>
-        <translation>Image editor</translation>
+        <translation>Editor di immagini</translation>
     </message>
     <message>
         <source>Vuelve a editar esta imagen con las herramientas (cada fotograma es una capa).</source>
-        <translation>Go back to editing this image with the tools (each frame is a layer).</translation>
+        <translation>Torna a modificare questa immagine con gli strumenti (ogni fotogramma è un livello).</translation>
     </message>
     <message>
         <source>Exportar GIF...</source>
-        <translation>Export GIF...</translation>
+        <translation>Esporta GIF...</translation>
     </message>
     <message>
         <source>Guarda la animación como GIF, con la configuración de siempre (paleta, cuantización, efectos...). En la flecha, otros formatos: PNG animado, WebP animado y vídeo MP4 o WebM.</source>
-        <translation>Saves the animation as a GIF with the usual settings (palette, quantization, effects...). The arrow has other formats: animated PNG, animated WebP and MP4 or WebM video.</translation>
+        <translation>Salva l’animazione come GIF, con le impostazioni di sempre (tavolozza, quantizzazione, effetti...). Nella freccia, altri formati: PNG animato, WebP animato e video MP4 o WebM.</translation>
     </message>
     <message>
         <source>GIF...</source>
@@ -1808,107 +1810,107 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>PNG animado (APNG)...</source>
-        <translation>Animated PNG (APNG)...</translation>
+        <translation>PNG animato (APNG)...</translation>
     </message>
     <message>
         <source>WebP animado...</source>
-        <translation>Animated WebP...</translation>
+        <translation>WebP animato...</translation>
     </message>
     <message>
         <source>Vídeo MP4...</source>
-        <translation>MP4 video...</translation>
+        <translation>Video MP4...</translation>
     </message>
     <message>
         <source>Vídeo WebM...</source>
-        <translation>WebM video...</translation>
+        <translation>Video WebM...</translation>
     </message>
     <message>
         <source>Añadir fotogramas</source>
-        <translation>Add frames</translation>
+        <translation>Aggiungi fotogrammi</translation>
     </message>
     <message>
         <source>Desde archivos (imágenes, GIF o vídeo)...</source>
-        <translation>From files (images, GIF or video)...</translation>
+        <translation>Da file (immagini, GIF o video)...</translation>
     </message>
     <message>
         <source>Fotograma vacío</source>
-        <translation>Empty frame</translation>
+        <translation>Fotogramma vuoto</translation>
     </message>
     <message>
         <source>Copia del último</source>
-        <translation>Copy of the last one</translation>
+        <translation>Copia dell’ultimo</translation>
     </message>
     <message>
         <source>Activar u omitir varios fotogramas</source>
-        <translation>Toggle a range of frames</translation>
+        <translation>Attiva o salta più fotogrammi</translation>
     </message>
     <message>
         <source>Omitir rango</source>
-        <translation>Skip range</translation>
+        <translation>Salta intervallo</translation>
     </message>
     <message>
         <source>Activar rango</source>
-        <translation>Enable range</translation>
+        <translation>Attiva intervallo</translation>
     </message>
     <message>
         <source>Omitir cada N.º</source>
-        <translation>Skip every N-th</translation>
+        <translation>Salta ogni N°</translation>
     </message>
     <message>
         <source>Activar cada N.º</source>
-        <translation>Enable every N-th</translation>
+        <translation>Attiva ogni N°</translation>
     </message>
     <message>
         <source>Desde:</source>
-        <translation>From:</translation>
+        <translation>Da:</translation>
     </message>
     <message>
         <source>Hasta:</source>
-        <translation>To:</translation>
+        <translation>A:</translation>
     </message>
     <message>
         <source>Cada:</source>
-        <translation>Every:</translation>
+        <translation>Ogni:</translation>
     </message>
     <message>
         <source>Orden y velocidad</source>
-        <translation>Order and speed</translation>
+        <translation>Ordine e velocità</translation>
     </message>
     <message>
         <source>Invertir el orden</source>
-        <translation>Reverse order</translation>
+        <translation>Inverti l’ordine</translation>
     </message>
     <message>
         <source>El último fotograma pasa a ser el primero.</source>
-        <translation>The last frame becomes the first.</translation>
+        <translation>L’ultimo fotogramma diventa il primo.</translation>
     </message>
     <message>
         <source>Ida y vuelta</source>
-        <translation>Back and forth</translation>
+        <translation>Andata e ritorno</translation>
     </message>
     <message>
         <source>Añade los fotogramas al revés al final (sin repetir el último ni el primero): la animación va y vuelve, como un bumerán.</source>
-        <translation>Adds the frames in reverse at the end (without repeating the last or the first): the animation goes and comes back, like a boomerang.</translation>
+        <translation>Aggiunge i fotogrammi al contrario alla fine (senza ripetere l’ultimo né il primo): l’animazione va e torna, come un boomerang.</translation>
     </message>
     <message>
         <source>Más rápido (×2)</source>
-        <translation>Faster (×2)</translation>
+        <translation>Più veloce (×2)</translation>
     </message>
     <message>
         <source>La mitad de duración en cada fotograma (cada uno conserva su proporción).</source>
-        <translation>Half the duration for each frame (each one keeps its proportion).</translation>
+        <translation>La metà della durata per ogni fotogramma (ognuno mantiene la sua proporzione).</translation>
     </message>
     <message>
         <source>Más lento (×½)</source>
-        <translation>Slower (×½)</translation>
+        <translation>Più lento (×½)</translation>
     </message>
     <message>
         <source>El doble de duración en cada fotograma.</source>
-        <translation>Twice the duration for each frame.</translation>
+        <translation>Il doppio della durata per ogni fotogramma.</translation>
     </message>
     <message>
         <source>Opciones del GIF</source>
-        <translation>GIF options</translation>
+        <translation>Opzioni del GIF</translation>
     </message>
     <message>
         <source> ms</source>
@@ -1916,7 +1918,7 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Fotogramas por segundo...</source>
-        <translation>Frames per second...</translation>
+        <translation>Fotogrammi al secondo...</translation>
     </message>
     <message>
         <source>%1 fps</source>
@@ -1924,47 +1926,47 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>La misma duración para todos los fotogramas según los fotogramas por segundo. El GIF guarda como mucho 50 por segundo (20 ms); con más, los vídeos y el PNG animado los conservan.</source>
-        <translation>The same duration for every frame, from the frames per second. A GIF stores at most 50 per second (20 ms); videos and animated PNG keep higher rates.</translation>
+        <translation>La stessa durata per tutti i fotogrammi in base ai fotogrammi al secondo. Il GIF salva al massimo 50 al secondo (20 ms); con di più, i video e il PNG animato li mantengono.</translation>
     </message>
     <message>
         <source>Duración de los fotogramas</source>
-        <translation>Frame durations</translation>
+        <translation>Durata dei fotogrammi</translation>
     </message>
     <message>
         <source>Fotogramas por segundo</source>
-        <translation>Frames per Second</translation>
+        <translation>Fotogrammi al secondo</translation>
     </message>
     <message>
         <source>(cambiarla pone esta duración a todos los fotogramas)</source>
-        <translation>(changing it sets this duration for all frames)</translation>
+        <translation>(cambiandola imposta questa durata a tutti i fotogrammi)</translation>
     </message>
     <message>
         <source>Duración:</source>
-        <translation>Duration:</translation>
+        <translation>Durata:</translation>
     </message>
     <message>
         <source>(vacío: se repite sin fin)</source>
-        <translation>(empty: loops forever)</translation>
+        <translation>(vuoto: si ripete all’infinito)</translation>
     </message>
     <message>
         <source>Reproducciones:</source>
-        <translation>Plays:</translation>
+        <translation>Riproduzioni:</translation>
     </message>
     <message>
         <source>La paleta global, la cuantización y los efectos (fundido, no apilar) se eligen al exportar el GIF.</source>
-        <translation>The global palette, quantization and effects (crossfade, no stacking) are chosen when exporting the GIF.</translation>
+        <translation>La tavolozza globale, la quantizzazione e gli effetti (dissolvenza, non impilare) si scelgono quando si esporta il GIF.</translation>
     </message>
     <message>
         <source>Editor de GIF clásico: %1</source>
-        <translation>Classic GIF editor: %1</translation>
+        <translation>Editor GIF classico: %1</translation>
     </message>
     <message>
         <source>Editor de GIF clásico</source>
-        <translation>Classic GIF editor</translation>
+        <translation>Editor GIF classico</translation>
     </message>
     <message>
         <source>Editar el fotograma con las herramientas</source>
-        <translation>Edit the frame with the tools</translation>
+        <translation>Modifica il fotogramma con gli strumenti</translation>
     </message>
     <message>
         <source>ms</source>
@@ -1972,31 +1974,31 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Copiar</source>
-        <translation>Copy</translation>
+        <translation>Copia</translation>
     </message>
     <message>
         <source>Repite este fotograma justo después</source>
-        <translation>Repeats this frame right after it</translation>
+        <translation>Ripete questo fotogramma subito dopo</translation>
     </message>
     <message>
         <source>Mover este fotograma antes</source>
-        <translation>Move this frame earlier</translation>
+        <translation>Sposta questo fotogramma prima</translation>
     </message>
     <message>
         <source>Mover este fotograma después</source>
-        <translation>Move this frame later</translation>
+        <translation>Sposta questo fotogramma dopo</translation>
     </message>
     <message>
         <source>Quitar este fotograma</source>
-        <translation>Remove this frame</translation>
+        <translation>Rimuovi questo fotogramma</translation>
     </message>
     <message>
         <source>Omitir el fotograma</source>
-        <translation>Skip frame</translation>
+        <translation>Salta il fotogramma</translation>
     </message>
     <message>
         <source>Activar el fotograma</source>
-        <translation>Enable frame</translation>
+        <translation>Attiva il fotogramma</translation>
     </message>
     <message>
         <source>(%1 FPS)</source>
@@ -2004,43 +2006,43 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Se muestra: clic para ocultarlo</source>
-        <translation>Shown: click to hide it</translation>
+        <translation>Visibile: fai clic per nasconderlo</translation>
     </message>
     <message>
         <source>No se muestra: clic para mostrarlo</source>
-        <translation>Not shown: click to show it</translation>
+        <translation>Non visibile: fai clic per mostrarlo</translation>
     </message>
     <message>
         <source>Omitido: no va en el GIF</source>
-        <translation>Skipped: not included in the GIF</translation>
+        <translation>Saltato: non va nel GIF</translation>
     </message>
     <message>
         <source>Omitir</source>
-        <translation>Skip</translation>
+        <translation>Salta</translation>
     </message>
     <message>
         <source>Activar</source>
-        <translation>Enable</translation>
+        <translation>Attiva</translation>
     </message>
     <message>
         <source>Duración del fotograma</source>
-        <translation>Frame duration</translation>
+        <translation>Durata del fotogramma</translation>
     </message>
     <message>
         <source>Copiar el fotograma</source>
-        <translation>Copy frame</translation>
+        <translation>Copia il fotogramma</translation>
     </message>
     <message>
         <source>Quitar el fotograma</source>
-        <translation>Remove frame</translation>
+        <translation>Rimuovi il fotogramma</translation>
     </message>
     <message>
         <source>Mover el fotograma</source>
-        <translation>Move frame</translation>
+        <translation>Sposta il fotogramma</translation>
     </message>
     <message>
         <source>Fotograma %1</source>
-        <translation>Frame %1</translation>
+        <translation>Fotogramma %1</translation>
     </message>
     <message>
         <source>Vídeo (%1)</source>
@@ -2048,16 +2050,16 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>no es una imagen</source>
-        <translation>not an image</translation>
+        <translation>non è un’immagine</translation>
     </message>
     <message>
         <source>Añadir un fotograma</source>
-        <translation>Add a frame</translation>
+        <translation>Aggiungi un fotogramma</translation>
     </message>
     <message>
         <source>No se pudieron importar:
 %1</source>
-        <translation>Could not import:
+        <translation>Impossibile importare:
 %1</translation>
     </message>
 </context>
@@ -2065,23 +2067,23 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     <name>GifEditor</name>
     <message>
         <source>Sin fotogramas: arrastra imágenes o GIF a la línea de tiempo</source>
-        <translation>No frames: drag images or GIFs to the timeline</translation>
+        <translation>Nessun fotogramma: trascina immagini o GIF nella timeline</translation>
     </message>
     <message>
         <source>Arrastra aquí imágenes o GIF (de la biblioteca o de tus carpetas)</source>
-        <translation>Drag images or GIFs here (from the library or your folders)</translation>
+        <translation>Trascina qui immagini o GIF (dalla libreria o dalle tue cartelle)</translation>
     </message>
     <message>
         <source>Editor de imágenes</source>
-        <translation>Image editor</translation>
+        <translation>Editor di immagini</translation>
     </message>
     <message>
         <source>Vuelve a editar esta imagen con las herramientas (cada fotograma es una capa).</source>
-        <translation>Go back to editing this image with the tools (each frame is a layer).</translation>
+        <translation>Torna a modificare questa immagine con gli strumenti (ogni fotogramma è un livello).</translation>
     </message>
     <message>
         <source>Exportar GIF...</source>
-        <translation>Export GIF...</translation>
+        <translation>Esporta GIF...</translation>
     </message>
     <message>
         <source>Medios</source>
@@ -2089,74 +2091,74 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Importar...</source>
-        <translation>Import...</translation>
+        <translation>Importa...</translation>
     </message>
     <message>
         <source>Importar imágenes o GIF</source>
-        <translation>Import images or GIFs</translation>
+        <translation>Importa immagini o GIF</translation>
     </message>
     <message>
         <source>Añadir</source>
-        <translation>Add</translation>
+        <translation>Aggiungi</translation>
     </message>
     <message>
         <source>Primer fotograma (Inicio)</source>
-        <translation>First frame (Home)</translation>
+        <translation>Primo fotogramma (Inizio)</translation>
     </message>
     <message>
         <source>Fotograma anterior (←)</source>
-        <translation>Previous frame (←)</translation>
+        <translation>Fotogramma precedente (←)</translation>
     </message>
     <message>
         <source>Reproducir o pausar (Espacio)</source>
-        <translation>Play or pause (Space)</translation>
+        <translation>Riproduci o metti in pausa (Spazio)</translation>
     </message>
     <message>
         <source>Detener</source>
-        <translation>Stop</translation>
+        <translation>Ferma</translation>
     </message>
     <message>
         <source>Fotograma siguiente (→)</source>
-        <translation>Next frame (→)</translation>
+        <translation>Fotogramma successivo (→)</translation>
     </message>
     <message>
         <source>Último fotograma (Fin)</source>
-        <translation>Last frame (End)</translation>
+        <translation>Ultimo fotogramma (Fine)</translation>
     </message>
     <message>
         <source>Repetir</source>
-        <translation>Loop</translation>
+        <translation>Ripeti</translation>
     </message>
     <message>
         <source>Velocidad de la vista previa (no cambia el GIF)</source>
-        <translation>Preview speed (does not change the GIF)</translation>
+        <translation>Velocità dell’anteprima (non cambia il GIF)</translation>
     </message>
     <message>
         <source>Duplicar</source>
-        <translation>Duplicate</translation>
+        <translation>Duplica</translation>
     </message>
     <message>
         <source>Eliminar</source>
-        <translation>Delete</translation>
+        <translation>Elimina</translation>
     </message>
     <message>
         <source>Añadir pista</source>
-        <translation>Add track</translation>
+        <translation>Aggiungi traccia</translation>
     </message>
     <message>
         <source>Pista %1</source>
-        <translation>Track %1</translation>
+        <translation>Traccia %1</translation>
     </message>
     <message numerus="yes">
         <source>%n fotograma(s)</source>
         <translation>
-            <numerusform>%n frame</numerusform>
-            <numerusform>%n frames</numerusform>
+            <numerusform>%n fotogramma</numerusform>
+            <numerusform>%n fotogrammi</numerusform>
         </translation>
     </message>
     <message>
         <source>Guarda la animación como GIF, con la configuración de siempre (paleta, duración, repeticiones, efectos...). En la flecha, otros formatos: PNG animado, WebP animado y vídeo MP4 o WebM.</source>
-        <translation>Saves the animation as a GIF, with the usual settings (palette, duration, loops, effects...). In the arrow, other formats: animated PNG, animated WebP and MP4 or WebM video.</translation>
+        <translation>Salva l’animazione come GIF, con le impostazioni di sempre (tavolozza, durata, ripetizioni, effetti...). Nella freccia, altri formati: PNG animato, WebP animato e video MP4 o WebM.</translation>
     </message>
     <message>
         <source>GIF...</source>
@@ -2164,67 +2166,67 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>PNG animado (APNG)...</source>
-        <translation>Animated PNG (APNG)...</translation>
+        <translation>PNG animato (APNG)...</translation>
     </message>
     <message>
         <source>WebP animado...</source>
-        <translation>Animated WebP...</translation>
+        <translation>WebP animato...</translation>
     </message>
     <message>
         <source>Vídeo MP4...</source>
-        <translation>MP4 video...</translation>
+        <translation>Video MP4...</translation>
     </message>
     <message>
         <source>Vídeo WebM...</source>
-        <translation>WebM video...</translation>
+        <translation>Video WebM...</translation>
     </message>
     <message>
         <source>Añade los medios elegidos a la pista elegida, detrás del fotograma elegido.</source>
-        <translation>Adds the selected media to the selected track, after the selected frame.</translation>
+        <translation>Aggiunge i media scelti alla traccia scelta, dopo il fotogramma scelto.</translation>
     </message>
     <message>
         <source>Deshacer (Ctrl+Z)</source>
-        <translation>Undo (Ctrl+Z)</translation>
+        <translation>Annulla (Ctrl+Z)</translation>
     </message>
     <message>
         <source>Rehacer (Ctrl+Y)</source>
-        <translation>Redo (Ctrl+Y)</translation>
+        <translation>Ripeti (Ctrl+Y)</translation>
     </message>
     <message>
         <source>Copiar los fotogramas elegidos (Ctrl+C)</source>
-        <translation>Copy the selected frames (Ctrl+C)</translation>
+        <translation>Copia i fotogrammi scelti (Ctrl+C)</translation>
     </message>
     <message>
         <source>Pegar fotogramas o una imagen detrás de los elegidos (Ctrl+V)</source>
-        <translation>Paste frames or an image after the selected ones (Ctrl+V)</translation>
+        <translation>Incolla fotogrammi o un’immagine dopo quelli scelti (Ctrl+V)</translation>
     </message>
     <message>
         <source>Duplica los fotogramas elegidos (Ctrl+D)</source>
-        <translation>Duplicates the selected frames (Ctrl+D)</translation>
+        <translation>Duplica i fotogrammi scelti (Ctrl+D)</translation>
     </message>
     <message>
         <source>Quita los fotogramas elegidos (Supr)</source>
-        <translation>Removes the selected frames (Del)</translation>
+        <translation>Rimuove i fotogrammi scelti (Canc)</translation>
     </message>
     <message>
         <source>Ocultar o mostrar el fotograma (los ocultos no van en el GIF)</source>
-        <translation>Hide or show the frame (hidden ones are left out of the GIF)</translation>
+        <translation>Nascondi o mostra il fotogramma (quelli nascosti non vanno nel GIF)</translation>
     </message>
     <message>
         <source>Editar el fotograma con las herramientas</source>
-        <translation>Edit the frame with the tools</translation>
+        <translation>Modifica il fotogramma con gli strumenti</translation>
     </message>
     <message>
         <source>Punto clave</source>
-        <translation>Keyframe</translation>
+        <translation>Fotogramma chiave</translation>
     </message>
     <message>
         <source>Punto clave global: todos los valores (posición, escala, rotación y opacidad) en el cabezal; si ya hay uno ahí, lo quita (K)</source>
-        <translation>Global keyframe: every value (position, scale, rotation and opacity) at the playhead; if there is one there already, removes it (K)</translation>
+        <translation>Fotogramma chiave globale: tutti i valori (posizione, scala, rotazione e opacità) sulla testina; se ce n’è già uno lì, lo rimuove (K)</translation>
     </message>
     <message>
         <source>Duración:</source>
-        <translation>Duration:</translation>
+        <translation>Durata:</translation>
     </message>
     <message>
         <source> ms</source>
@@ -2232,51 +2234,51 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>A todos</source>
-        <translation>To all</translation>
+        <translation>A tutti</translation>
     </message>
     <message>
         <source>La misma duración para todos los fotogramas</source>
-        <translation>The same duration for every frame</translation>
+        <translation>La stessa durata per tutti i fotogrammi</translation>
     </message>
     <message>
         <source>Invertir</source>
-        <translation>Reverse</translation>
+        <translation>Inverti</translation>
     </message>
     <message>
         <source>Ida y vuelta</source>
-        <translation>Back and forth</translation>
+        <translation>Andata e ritorno</translation>
     </message>
     <message>
         <source>El último fotograma de la pista elegida pasa a ser el primero</source>
-        <translation>The last frame of the selected track becomes the first</translation>
+        <translation>L’ultimo fotogramma della traccia scelta diventa il primo</translation>
     </message>
     <message>
         <source>Haz clic en la imagen para transformarla: arrástrala para moverla y sus tiradores para cambiar su tamaño (o, con Deformar, cada esquina sola; con 3D, arrastrándola se inclina). Con puntos clave, se pone uno en el cabezal.</source>
-        <translation>Click the image to transform it: drag it to move it and drag its handles to resize it (or, with Warp, each corner on its own; with 3D, dragging tilts it). With keyframes, one is added at the playhead.</translation>
+        <translation>Fai clic sull’immagine per trasformarla: trascinala per spostarla e trascina le maniglie per ridimensionarla (oppure, con Deforma, ogni angolo da solo; con 3D, trascinandola si inclina). Con i fotogrammi chiave, se ne aggiunge uno sulla testina.</translation>
     </message>
     <message>
         <source>Cambiar el tamaño</source>
-        <translation>Resize</translation>
+        <translation>Cambia la dimensione</translation>
     </message>
     <message>
         <source>Girar la imagen</source>
-        <translation>Rotate the image</translation>
+        <translation>Ruota l’immagine</translation>
     </message>
     <message>
         <source>Deformar la imagen</source>
-        <translation>Warp the image</translation>
+        <translation>Deforma l’immagine</translation>
     </message>
     <message>
         <source>Girar en 3D</source>
-        <translation>Rotate in 3D</translation>
+        <translation>Ruota in 3D</translation>
     </message>
     <message>
         <source>Tamaño</source>
-        <translation>Size</translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Deformar</source>
-        <translation>Warp</translation>
+        <translation>Deforma</translation>
     </message>
     <message>
         <source>3D</source>
@@ -2284,11 +2286,11 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Arrastra aquí un audio (MP3, WAV, OGG...) para los vídeos exportados</source>
-        <translation>Drop audio here (MP3, WAV, OGG...) for exported videos</translation>
+        <translation>Trascina qui un audio (MP3, WAV, OGG...) per i video esportati</translation>
     </message>
     <message>
         <source>Silenciado</source>
-        <translation>Muted</translation>
+        <translation>Silenziato</translation>
     </message>
     <message>
         <source>AUDIO</source>
@@ -2300,71 +2302,71 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Pistas pequeñas</source>
-        <translation>Small tracks</translation>
+        <translation>Tracce piccole</translation>
     </message>
     <message>
         <source>Cambiar el nombre...</source>
-        <translation>Rename...</translation>
+        <translation>Rinomina...</translation>
     </message>
     <message>
         <source>Pequeña</source>
-        <translation>Small</translation>
+        <translation>Piccola</translation>
     </message>
     <message>
         <source>Mediana</source>
-        <translation>Medium</translation>
+        <translation>Media</translation>
     </message>
     <message>
         <source>Grande</source>
-        <translation>Large</translation>
+        <translation>Grande</translation>
     </message>
     <message>
         <source>Todas las pistas</source>
-        <translation>All tracks</translation>
+        <translation>Tutte le tracce</translation>
     </message>
     <message>
         <source>Pistas medianas</source>
-        <translation>Medium tracks</translation>
+        <translation>Tracce medie</translation>
     </message>
     <message>
         <source>Pistas grandes</source>
-        <translation>Large tracks</translation>
+        <translation>Tracce grandi</translation>
     </message>
     <message>
         <source>Silenciar el audio</source>
-        <translation>Mute audio</translation>
+        <translation>Silenzia l’audio</translation>
     </message>
     <message>
         <source>Activar el sonido</source>
-        <translation>Unmute</translation>
+        <translation>Attiva l’audio</translation>
     </message>
     <message>
         <source>Quitar el audio</source>
-        <translation>Remove audio</translation>
+        <translation>Rimuovi l’audio</translation>
     </message>
     <message>
         <source>Quitar el espacio</source>
-        <translation>Remove gap</translation>
+        <translation>Rimuovi lo spazio</translation>
     </message>
     <message>
         <source>Quitar el punto de volumen</source>
-        <translation>Remove volume keyframe</translation>
+        <translation>Rimuovi il punto di volume</translation>
     </message>
     <message>
         <source>Cambiar el volumen</source>
-        <translation>Change volume</translation>
+        <translation>Cambia il volume</translation>
     </message>
     <message>
         <source>Mover el audio</source>
-        <translation>Move audio</translation>
+        <translation>Sposta l’audio</translation>
     </message>
     <message>
         <source>Recortar el audio</source>
-        <translation>Trim audio</translation>
+        <translation>Ritaglia l’audio</translation>
     </message>
     <message>
         <source>Añadir un punto de volumen</source>
-        <translation>Add volume keyframe</translation>
+        <translation>Aggiungi un punto di volume</translation>
     </message>
     <message>
         <source>Volumen:</source>
@@ -2372,15 +2374,15 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Punto clave de volumen en el cabezal: con varios, el volumen cambia de uno a otro</source>
-        <translation>Volume keyframe at the playhead: with several, the volume goes from one to the next</translation>
+        <translation>Punto di volume sulla testina: con più punti, il volume passa da uno all’altro</translation>
     </message>
     <message>
         <source>Fundido de entrada:</source>
-        <translation>Fade in:</translation>
+        <translation>Dissolvenza in entrata:</translation>
     </message>
     <message>
         <source>Fundido de salida:</source>
-        <translation>Fade out:</translation>
+        <translation>Dissolvenza in uscita:</translation>
     </message>
     <message>
         <source> s</source>
@@ -2388,51 +2390,51 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Silenciar</source>
-        <translation>Mute</translation>
+        <translation>Silenzia</translation>
     </message>
     <message>
         <source>El audio va en los vídeos exportados (MP4 y WebM): el GIF no tiene sonido. Doble clic en el clip añade un punto de volumen; arrastra los puntos para cambiarlo.</source>
-        <translation>Audio goes into exported videos (MP4 and WebM): GIFs have no sound. Double-click the clip to add a volume keyframe; drag the keyframes to change it.</translation>
+        <translation>L’audio va nei video esportati (MP4 e WebM): il GIF non ha audio. Doppio clic sul clip aggiunge un punto di volume; trascina i punti per cambiarlo.</translation>
     </message>
     <message>
         <source>Empieza en %1 y suena %2 (de %3).</source>
-        <translation>Starts at %1 and plays for %2 (of %3).</translation>
+        <translation>Inizia a %1 e suona per %2 (di %3).</translation>
     </message>
     <message>
         <source>Cambiar el audio</source>
-        <translation>Change audio</translation>
+        <translation>Cambia l’audio</translation>
     </message>
     <message>
         <source>Clásico</source>
-        <translation>Classic</translation>
+        <translation>Classico</translation>
     </message>
     <message>
         <source>Pasa al editor de GIF clásico: los fotogramas uno por uno, en tarjetas.</source>
-        <translation>Switch to the classic GIF editor: the frames one by one, on cards.</translation>
+        <translation>Passa all’editor GIF classico: i fotogrammi uno a uno, su schede.</translation>
     </message>
     <message>
         <source>Medios e historial</source>
-        <translation>Media and history</translation>
+        <translation>Media e cronologia</translation>
     </message>
     <message>
         <source>Animación del fotograma elegido (puntos clave, escala, posición...)</source>
-        <translation>Animation of the selected frame (keyframes, scale, position...)</translation>
+        <translation>Animazione del fotogramma scelto (fotogrammi chiave, scala, posizione...)</translation>
     </message>
     <message>
         <source>Lienzo...</source>
-        <translation>Canvas...</translation>
+        <translation>Tela...</translation>
     </message>
     <message>
         <source>Cambia el tamaño del lienzo de la animación (el de todos los fotogramas).</source>
-        <translation>Changes the size of the animation canvas (the one of every frame).</translation>
+        <translation>Cambia la dimensione della tela dell’animazione (quella di tutti i fotogrammi).</translation>
     </message>
     <message>
         <source>Más</source>
-        <translation>More</translation>
+        <translation>Altro</translation>
     </message>
     <message>
         <source>Las imágenes abiertas en Kaint y las imágenes, GIF, vídeos y audios que importes. Arrástralos a la línea de tiempo (o haz doble clic: las imágenes van al final de la pista elegida y los audios, al cabezal).</source>
-        <translation>The images open in Kaint and the images, GIFs, videos and audio files you import. Drag them to the timeline (or double-click: images go to the end of the chosen track and audio goes to the playhead).</translation>
+        <translation>Le immagini aperte in Kaint e le immagini, GIF, video e audio che importi. Trascinali nella timeline (o doppio clic: le immagini vanno alla fine della traccia scelta e gli audio alla testina).</translation>
     </message>
     <message>
         <source>Vídeo (%1)</source>
@@ -2440,43 +2442,43 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Cuánto se ve el fotograma elegido (16 ms: 60 fotogramas por segundo; el GIF los guarda a 20 ms como mínimo, los vídeos y el PNG animado tal cual)</source>
-        <translation>How long the chosen frame is shown (16 ms: 60 frames per second; a GIF stores at least 20 ms, videos and animated PNG keep it as is)</translation>
+        <translation>Quanto si vede il fotogramma scelto (16 ms: 60 fotogrammi al secondo; il GIF li salva a un minimo di 20 ms, i video e il PNG animato così come sono)</translation>
     </message>
     <message>
         <source>Añade los fotogramas de la pista elegida al revés al final: la animación va y vuelve</source>
-        <translation>Adds the frames of the selected track in reverse at the end: the animation goes back and forth</translation>
+        <translation>Aggiunge i fotogrammi della traccia scelta al contrario alla fine: l’animazione va e torna</translation>
     </message>
     <message>
         <source>Pista</source>
-        <translation>Track</translation>
+        <translation>Traccia</translation>
     </message>
     <message>
         <source>Añade una pista encima de las demás (lo de las pistas de arriba se ve encima)</source>
-        <translation>Adds a track above the others (what is on the upper tracks is shown on top)</translation>
+        <translation>Aggiunge una traccia sopra le altre (ciò che sta sulle tracce sopra si vede sopra)</translation>
     </message>
     <message>
         <source>Texto</source>
-        <translation>Text</translation>
+        <translation>Testo</translation>
     </message>
     <message>
         <source>Añade un texto en una pista nueva, en el cabezal (títulos, subtítulos...)</source>
-        <translation>Adds a text on a new track at the playhead (titles, subtitles...)</translation>
+        <translation>Aggiunge un testo in una traccia nuova, sulla testina (titoli, sottotitoli...)</translation>
     </message>
     <message>
         <source>Dividir</source>
-        <translation>Divide</translation>
+        <translation>Dividi</translation>
     </message>
     <message>
         <source>Corta el clip de la pista elegida en dos por el cabezal (S)</source>
-        <translation>Cuts the clip of the selected track in two at the playhead (S)</translation>
+        <translation>Taglia il clip della traccia scelta in due sulla testina (S)</translation>
     </message>
     <message>
         <source>Efectos</source>
-        <translation>Effects</translation>
+        <translation>Effetti</translation>
     </message>
     <message>
         <source>Fundidos, filtros de color y modo de fusión de los clips elegidos</source>
-        <translation>Fades, color filters and blend mode of the selected clips</translation>
+        <translation>Dissolvenze, filtri colore e modalità di fusione dei clip scelti</translation>
     </message>
     <message>
         <source>Audio</source>
@@ -2484,11 +2486,11 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Añade un archivo de audio (MP3, WAV, OGG, FLAC...) para los vídeos exportados. También se puede arrastrar a la línea de tiempo.</source>
-        <translation>Adds an audio file (MP3, WAV, OGG, FLAC...) for exported videos. You can also drag it onto the timeline.</translation>
+        <translation>Aggiunge un file audio (MP3, WAV, OGG, FLAC...) per i video esportati. Si può anche trascinare nella timeline.</translation>
     </message>
     <message>
         <source>Imán: al mover un clip, un punto clave o un audio, se pega a las uniones (los bordes de los clips, el cabezal y el principio) al acercarse</source>
-        <translation>Magnet: when moving a clip, a keyframe or an audio clip, it sticks to the joins (clip edges, the playhead and the start) as it gets close</translation>
+        <translation>Calamita: quando sposti un clip, un fotogramma chiave o un audio, si aggancia alle giunzioni (i bordi dei clip, la testina e l’inizio) avvicinandosi</translation>
     </message>
     <message>
         <source>Zum:</source>
@@ -2496,191 +2498,191 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Zum de la línea de tiempo (también con Ctrl y la rueda)</source>
-        <translation>Timeline zoom (also with Ctrl and the wheel)</translation>
+        <translation>Zoom della timeline (anche con Ctrl e rotella)</translation>
     </message>
     <message>
         <source>Cerrar</source>
-        <translation>Close</translation>
+        <translation>Chiudi</translation>
     </message>
     <message>
         <source>Historial</source>
-        <translation>History</translation>
+        <translation>Cronologia</translation>
     </message>
     <message>
         <source>%1 (abierta)</source>
-        <translation>%1 (open)</translation>
+        <translation>%1 (aperta)</translation>
     </message>
     <message numerus="yes">
         <source>%1 (%n fotogramas)</source>
         <translation>
-            <numerusform>%1 (%n frame)</numerusform>
-            <numerusform>%1 (%n frames)</numerusform>
+            <numerusform>%1 (%n fotogramma)</numerusform>
+            <numerusform>%1 (%n fotogrammi)</numerusform>
         </translation>
     </message>
     <message>
         <source>no es una imagen</source>
-        <translation>not an image</translation>
+        <translation>non è un’immagine</translation>
     </message>
     <message>
         <source>Importar</source>
-        <translation>Import</translation>
+        <translation>Importa</translation>
     </message>
     <message>
         <source>No se pudieron importar:
 %1</source>
-        <translation>Could not import:
+        <translation>Impossibile importare:
 %1</translation>
     </message>
     <message>
         <source>Eliminar la pista</source>
-        <translation>Delete track</translation>
+        <translation>Elimina la traccia</translation>
     </message>
     <message numerus="yes">
         <source>¿Eliminar la pista %1 y sus %n fotograma(s)?</source>
         <translation>
-            <numerusform>Delete track %1 and its %n frame?</numerusform>
-            <numerusform>Delete track %1 and its %n frames?</numerusform>
+            <numerusform>Eliminare la traccia %1 e il suo %n fotogramma?</numerusform>
+            <numerusform>Eliminare la traccia %1 e i suoi %n fotogrammi?</numerusform>
         </translation>
     </message>
     <message>
         <source>Eliminar la pista %1</source>
-        <translation>Delete track %1</translation>
+        <translation>Elimina la traccia %1</translation>
     </message>
     <message>
         <source>Mostrar la pista %1</source>
-        <translation>Show track %1</translation>
+        <translation>Mostra la traccia %1</translation>
     </message>
     <message>
         <source>Ocultar la pista %1</source>
-        <translation>Hide track %1</translation>
+        <translation>Nascondi la traccia %1</translation>
     </message>
     <message>
         <source>Editor de GIF: %1</source>
-        <translation>GIF editor: %1</translation>
+        <translation>Editor GIF: %1</translation>
     </message>
     <message>
         <source>Editor de GIF</source>
-        <translation>GIF editor</translation>
+        <translation>Editor GIF</translation>
     </message>
     <message>
         <source>Fotograma %1 de %2</source>
-        <translation>Frame %1 of %2</translation>
+        <translation>Fotogramma %1 di %2</translation>
     </message>
     <message>
         <source>Vacío</source>
-        <translation>Empty</translation>
+        <translation>Vuoto</translation>
     </message>
     <message>
         <source>Fotograma %1</source>
-        <translation>Frame %1</translation>
+        <translation>Fotogramma %1</translation>
     </message>
     <message>
         <source>Añadir «%1»</source>
-        <translation>Add “%1”</translation>
+        <translation>Aggiungi «%1»</translation>
     </message>
     <message>
         <source>Añadir imágenes</source>
-        <translation>Add images</translation>
+        <translation>Aggiungi immagini</translation>
     </message>
     <message>
         <source>Mover fotograma</source>
-        <translation>Move frame</translation>
+        <translation>Sposta fotogramma</translation>
     </message>
     <message>
         <source>Mover a la pista %1</source>
-        <translation>Move to track %1</translation>
+        <translation>Sposta nella traccia %1</translation>
     </message>
     <message>
         <source>Duración del fotograma</source>
-        <translation>Frame duration</translation>
+        <translation>Durata del fotogramma</translation>
     </message>
     <message>
         <source>Duración de los fotogramas</source>
-        <translation>Frame durations</translation>
+        <translation>Durata dei fotogrammi</translation>
     </message>
     <message>
         <source>Duración de todos los fotogramas</source>
-        <translation>Duration of all frames</translation>
+        <translation>Durata di tutti i fotogrammi</translation>
     </message>
     <message>
         <source>Eliminar fotograma</source>
-        <translation>Delete frame</translation>
+        <translation>Elimina fotogramma</translation>
     </message>
     <message>
         <source>Duplicar fotograma</source>
-        <translation>Duplicate frame</translation>
+        <translation>Duplica fotogramma</translation>
     </message>
     <message>
         <source>Cambiar el texto</source>
-        <translation>Change Text</translation>
+        <translation>Cambia il testo</translation>
     </message>
     <message>
         <source>Quitar el punto clave global</source>
-        <translation>Remove global keyframe</translation>
+        <translation>Rimuovi il fotogramma chiave globale</translation>
     </message>
     <message>
         <source>Punto clave global</source>
-        <translation>Global keyframe</translation>
+        <translation>Fotogramma chiave globale</translation>
     </message>
     <message>
         <source>Mover punto clave</source>
-        <translation>Move Keyframe</translation>
+        <translation>Sposta fotogramma chiave</translation>
     </message>
     <message>
         <source>Quitar punto clave</source>
-        <translation>Remove Keyframe</translation>
+        <translation>Rimuovi fotogramma chiave</translation>
     </message>
     <message>
         <source>Forma del movimiento</source>
-        <translation>Keyframe Interpolation</translation>
+        <translation>Interpolazione del fotogramma chiave</translation>
     </message>
     <message>
         <source>Quitar el punto clave</source>
-        <translation>Remove the keyframe</translation>
+        <translation>Rimuovi il fotogramma chiave</translation>
     </message>
     <message>
         <source>Convertir la animación en fotogramas</source>
-        <translation>Convert Animation to Frames</translation>
+        <translation>Converti l’animazione in fotogrammi</translation>
     </message>
     <message>
         <source>Mover la imagen</source>
-        <translation>Move Image</translation>
+        <translation>Sposta l’immagine</translation>
     </message>
     <message>
         <source>Eliminar fotogramas</source>
-        <translation>Delete Frames</translation>
+        <translation>Elimina fotogrammi</translation>
     </message>
     <message>
         <source>Duplicar fotogramas</source>
-        <translation>Duplicate Frames</translation>
+        <translation>Duplica fotogrammi</translation>
     </message>
     <message>
         <source>Pegar fotograma</source>
-        <translation>Paste Frame</translation>
+        <translation>Incolla fotogramma</translation>
     </message>
     <message>
         <source>Pegar fotogramas</source>
-        <translation>Paste Frames</translation>
+        <translation>Incolla fotogrammi</translation>
     </message>
     <message>
         <source>Mostrar fotograma</source>
-        <translation>Show frame</translation>
+        <translation>Mostra fotogramma</translation>
     </message>
     <message>
         <source>Ocultar fotograma</source>
-        <translation>Hide frame</translation>
+        <translation>Nascondi fotogramma</translation>
     </message>
     <message>
         <source>Invertir el orden</source>
-        <translation>Reverse order</translation>
+        <translation>Inverti l’ordine</translation>
     </message>
     <message>
         <source>Duración del fotograma %1 (ms):</source>
-        <translation>Duration of frame %1 (ms):</translation>
+        <translation>Durata del fotogramma %1 (ms):</translation>
     </message>
     <message>
         <source>Añadir texto</source>
-        <translation>Add Text</translation>
+        <translation>Aggiungi testo</translation>
     </message>
     <message>
         <source> px</source>
@@ -2688,151 +2690,151 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Negrita</source>
-        <translation>Bold</translation>
+        <translation>Grassetto</translation>
     </message>
     <message>
         <source>Borde negro</source>
-        <translation>Black outline</translation>
+        <translation>Bordo nero</translation>
     </message>
     <message>
         <source>Color del texto</source>
-        <translation>Text Color</translation>
+        <translation>Colore del testo</translation>
     </message>
     <message>
         <source>Arriba</source>
-        <translation>Top</translation>
+        <translation>In alto</translation>
     </message>
     <message>
         <source>En el centro</source>
-        <translation>Center</translation>
+        <translation>Al centro</translation>
     </message>
     <message>
         <source>Abajo</source>
-        <translation>Bottom</translation>
+        <translation>In basso</translation>
     </message>
     <message>
         <source>Texto:</source>
-        <translation>Text:</translation>
+        <translation>Testo:</translation>
     </message>
     <message>
         <source>Tamaño:</source>
-        <translation>Size:</translation>
+        <translation>Dimensione:</translation>
     </message>
     <message>
         <source>Color:</source>
-        <translation>Color:</translation>
+        <translation>Colore:</translation>
     </message>
     <message>
         <source>Posición:</source>
-        <translation>Position:</translation>
+        <translation>Posizione:</translation>
     </message>
     <message>
         <source>Texto: %1</source>
-        <translation>Text: %1</translation>
+        <translation>Testo: %1</translation>
     </message>
     <message>
         <source>Dividir el clip</source>
-        <translation>Split Clip</translation>
+        <translation>Dividi il clip</translation>
     </message>
     <message>
         <source>Filtro de los clips</source>
-        <translation>Clip Filter</translation>
+        <translation>Filtro dei clip</translation>
     </message>
     <message>
         <source>Fundido</source>
-        <translation>Fade</translation>
+        <translation>Dissolvenza</translation>
     </message>
     <message>
         <source>Quitar los fundidos</source>
-        <translation>Remove Fades</translation>
+        <translation>Rimuovi le dissolvenze</translation>
     </message>
     <message>
         <source>Modo de fusión</source>
-        <translation>Blend mode</translation>
+        <translation>Modalità di fusione</translation>
     </message>
     <message>
         <source>Aparecer</source>
-        <translation>Fade in</translation>
+        <translation>Apparire</translation>
     </message>
     <message>
         <source>Desaparecer</source>
-        <translation>Fade out</translation>
+        <translation>Scomparire</translation>
     </message>
     <message>
         <source>Aparecer y desaparecer</source>
-        <translation>Fade in and out</translation>
+        <translation>Apparire e scomparire</translation>
     </message>
     <message>
         <source>Filtro</source>
-        <translation>Filter</translation>
+        <translation>Filtro</translation>
     </message>
     <message>
         <source>Blanco y negro</source>
-        <translation>Black and White</translation>
+        <translation>Bianco e nero</translation>
     </message>
     <message>
         <source>Sepia</source>
-        <translation>Sepia</translation>
+        <translation>Seppia</translation>
     </message>
     <message>
         <source>Invertir colores</source>
-        <translation>Invert Colors</translation>
+        <translation>Inverti i colori</translation>
     </message>
     <message>
         <source>Desenfocar</source>
-        <translation>Blur</translation>
+        <translation>Sfoca</translation>
     </message>
     <message>
         <source>Más brillo</source>
-        <translation>Brighter</translation>
+        <translation>Più luminoso</translation>
     </message>
     <message>
         <source>Menos brillo</source>
-        <translation>Darker</translation>
+        <translation>Meno luminoso</translation>
     </message>
     <message>
         <source>Más contraste</source>
-        <translation>More contrast</translation>
+        <translation>Più contrasto</translation>
     </message>
     <message>
         <source>Más saturación</source>
-        <translation>More saturation</translation>
+        <translation>Più saturazione</translation>
     </message>
     <message>
         <source>Cómo se mezcla el clip con lo de las pistas de debajo</source>
-        <translation>How the clip blends with the tracks below it</translation>
+        <translation>Come si fonde il clip con ciò che sta sulle tracce sotto</translation>
     </message>
     <message>
         <source>Cortar</source>
-        <translation>Cut</translation>
+        <translation>Taglia</translation>
     </message>
     <message>
         <source>Copiar</source>
-        <translation>Copy</translation>
+        <translation>Copia</translation>
     </message>
     <message>
         <source>Pegar detrás</source>
-        <translation>Paste After</translation>
+        <translation>Incolla dopo</translation>
     </message>
     <message>
         <source>Duración...</source>
-        <translation>Duration...</translation>
+        <translation>Durata...</translation>
     </message>
     <message>
         <source>Mostrar</source>
-        <translation>Show</translation>
+        <translation>Mostra</translation>
     </message>
     <message>
         <source>Ocultar</source>
-        <translation>Hide</translation>
+        <translation>Nascondi</translation>
     </message>
     <message>
         <source>Editar con las herramientas</source>
-        <translation>Edit with the tools</translation>
+        <translation>Modifica con gli strumenti</translation>
     </message>
     <message>
         <source>Añadir audio</source>
-        <translation>Add audio</translation>
+        <translation>Aggiungi audio</translation>
     </message>
     <message>
         <source>Audio (%1)</source>
@@ -2840,160 +2842,159 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Dividir en el cabezal</source>
-        <translation>Split at Playhead</translation>
+        <translation>Dividi sulla testina</translation>
     </message>
     <message>
         <source>El editor de GIF hace GIF animados y vídeos cortos.</source>
-        <translation>The GIF editor makes animated GIFs and short videos.</translation>
+        <translation>L’editor GIF crea GIF animati e brevi video.</translation>
     </message>
     <message>
         <source>Importa vídeos e imágenes, pon textos, corta los clips en el cabezal (S), añade fundidos, filtros y modos de fusión, pistas de audio y animación por puntos clave, y exporta a GIF, PNG animado, WebP o vídeo (MP4 o WebM).</source>
-        <translation>Import videos and images, add texts, cut clips at the playhead (S), add fades, filters and blend modes, audio tracks and keyframe animation, and export to GIF, animated PNG, WebP or video (MP4 or WebM).</translation>
+        <translation>Importa video e immagini, metti testi, taglia i clip sulla testina (S), aggiungi dissolvenze, filtri e modalità di fusione, tracce audio e animazione con fotogrammi chiave, ed esporta in GIF, PNG animato, WebP o video (MP4 o WebM).</translation>
     </message>
     <message>
         <source>Añadir audios</source>
-        <translation>Add audio files</translation>
+        <translation>Aggiungi audio</translation>
     </message>
     <message>
         <source>Punto de volumen en el cabezal</source>
-        <translation>Volume keyframe at the playhead</translation>
+        <translation>Punto di volume sulla testina</translation>
     </message>
     <message>
         <source>Quitar los puntos de volumen</source>
-        <translation>Remove volume keyframes</translation>
+        <translation>Rimuovi i punti di volume</translation>
     </message>
     <message>
         <source>Lineal</source>
-        <translation>Linear</translation>
+        <translation>Lineare</translation>
     </message>
     <message>
         <source>Curva</source>
-        <translation>Curve</translation>
+        <translation>Curva</translation>
     </message>
     <message>
         <source>Curva continua</source>
-        <translation>Continuous Curve</translation>
+        <translation>Curva continua</translation>
     </message>
     <message>
         <source>Congelar</source>
-        <translation>Freeze</translation>
+        <translation>Congela</translation>
     </message>
     <message>
         <source>Bézier (con asas)</source>
-        <translation>Bézier (with handles)</translation>
+        <translation>Bézier (con maniglie)</translation>
     </message>
     <message>
         <source>Entrada suave</source>
-        <translation>Ease In</translation>
+        <translation>Entrata morbida</translation>
     </message>
     <message>
         <source>Llega a este punto despacio</source>
-        <translation>Arrives at this point slowly</translation>
+        <translation>Arriva a questo punto lentamente</translation>
     </message>
     <message>
         <source>Salida suave</source>
-        <translation>Ease Out</translation>
+        <translation>Uscita morbida</translation>
     </message>
     <message>
         <source>Sale de este punto despacio</source>
-        <translation>Leaves this point slowly</translation>
+        <translation>Esce da questo punto lentamente</translation>
     </message>
     <message>
         <source>Sin puntos clave: pulsa el rombo de un valor para poner uno en el cabezal o haz doble clic aquí.</source>
-        <translation>No keyframes: click a value&apos;s diamond to set one at the playhead, or double-click here.</translation>
+        <translation>Senza fotogrammi chiave: fai clic sul rombo di un valore per metterne uno sulla testina oppure doppio clic qui.</translation>
     </message>
     <message>
         <source>Forma de la curva</source>
-        <translation>Curve Shape</translation>
+        <translation>Forma della curva</translation>
     </message>
     <message>
         <source>Quitar el punto</source>
-        <translation>Remove the point</translation>
+        <translation>Rimuovi il punto</translation>
     </message>
     <message>
         <source>Mover el tramo</source>
-        <translation>Move the segment</translation>
+        <translation>Sposta il tratto</translation>
     </message>
     <message>
         <source>Lo que dice el texto (Intro para aplicarlo; \n parte la línea)</source>
-        <translation>What the text says (Enter applies it; 
- breaks the line)</translation>
+        <translation>Cosa dice il testo (Invio per applicarlo; \n va a capo)</translation>
     </message>
     <message>
         <source>Fuente:</source>
-        <translation>Font:</translation>
+        <translation>Carattere:</translation>
     </message>
     <message>
         <source>Pone un punto clave con todos los valores (posición, escala, rotación y opacidad) en el cabezal, o lo quita si ya hay uno ahí (K)</source>
-        <translation>Adds a keyframe with every value (position, scale, rotation and opacity) at the playhead, or removes it if there is one there already (K)</translation>
+        <translation>Mette un fotogramma chiave con tutti i valori (posizione, scala, rotazione e opacità) sulla testina, o lo rimuove se ce n’è già uno lì (K)</translation>
     </message>
     <message>
         <source>Escala</source>
-        <translation>Scale</translation>
+        <translation>Scala</translation>
     </message>
     <message>
         <source>Proporcional</source>
-        <translation>Proportional</translation>
+        <translation>Proporzionale</translation>
     </message>
     <message>
         <source>Al cambiar la escala X o Y, la otra cambia igual</source>
-        <translation>Changing the X or Y scale changes the other one too</translation>
+        <translation>Cambiando la scala X o Y, anche l’altra cambia allo stesso modo</translation>
     </message>
     <message>
         <source>Escala proporcional</source>
-        <translation>Proportional Scale</translation>
+        <translation>Scala proporzionale</translation>
     </message>
     <message>
         <source>Posición</source>
-        <translation>Position</translation>
+        <translation>Posizione</translation>
     </message>
     <message>
         <source>Rotación</source>
-        <translation>Rotation</translation>
+        <translation>Rotazione</translation>
     </message>
     <message>
         <source>Giro 3D</source>
-        <translation>3D rotation</translation>
+        <translation>Rotazione 3D</translation>
     </message>
     <message>
         <source>Opacidad</source>
-        <translation>Opacity</translation>
+        <translation>Opacità</translation>
     </message>
     <message>
         <source>Gráfica:</source>
-        <translation>Graph:</translation>
+        <translation>Grafico:</translation>
     </message>
     <message>
         <source>Posición XY</source>
-        <translation>Position XY</translation>
+        <translation>Posizione XY</translation>
     </message>
     <message>
         <source>Posición X</source>
-        <translation>Position X</translation>
+        <translation>Posizione X</translation>
     </message>
     <message>
         <source>Posición Y</source>
-        <translation>Position Y</translation>
+        <translation>Posizione Y</translation>
     </message>
     <message>
         <source>Escala X</source>
-        <translation>Scale X</translation>
+        <translation>Scala X</translation>
     </message>
     <message>
         <source>Escala Y</source>
-        <translation>Scale Y</translation>
+        <translation>Scala Y</translation>
     </message>
     <message>
         <source>Giro 3D X</source>
-        <translation>3D rotation X</translation>
+        <translation>Rotazione 3D X</translation>
     </message>
     <message>
         <source>Giro 3D Y</source>
-        <translation>3D rotation Y</translation>
+        <translation>Rotazione 3D Y</translation>
     </message>
     <message>
         <source>Al exportar:</source>
-        <translation>When exporting:</translation>
+        <translation>Quando si esporta:</translation>
     </message>
     <message>
         <source>%1 fps</source>
@@ -3001,102 +3002,102 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Cuántas imágenes por segundo tiene el GIF mientras este fotograma se mueve</source>
-        <translation>How many images per second the GIF has while this frame moves</translation>
+        <translation>Quante immagini al secondo ha il GIF mentre questo fotogramma si muove</translation>
     </message>
     <message>
         <source>Fotogramas por segundo</source>
-        <translation>Frames per Second</translation>
+        <translation>Fotogrammi al secondo</translation>
     </message>
     <message>
         <source>Suavizar al girar o escalar</source>
-        <translation>Smooth when rotating or scaling</translation>
+        <translation>Smussa quando ruoti o ridimensioni</translation>
     </message>
     <message>
         <source>Sin marcar, la imagen conserva sus píxeles nítidos al girarla o escalarla (para el pixel art).</source>
-        <translation>Unchecked, the image keeps its crisp pixels when rotated or scaled (for pixel art).</translation>
+        <translation>Se non selezionato, l’immagine mantiene i suoi pixel nitidi quando la ruoti o la ridimensioni (per la pixel art).</translation>
     </message>
     <message>
         <source>Suavizar</source>
-        <translation>Smooth</translation>
+        <translation>Smussa</translation>
     </message>
     <message>
         <source>Restablecer</source>
-        <translation>Reset</translation>
+        <translation>Reimposta</translation>
     </message>
     <message>
         <source>Quita la animación de este fotograma</source>
-        <translation>Removes this frame&apos;s animation</translation>
+        <translation>Rimuove l’animazione di questo fotogramma</translation>
     </message>
     <message>
         <source>Quitar la animación</source>
-        <translation>Remove Animation</translation>
+        <translation>Rimuovi l’animazione</translation>
     </message>
     <message>
         <source>Convertir en fotogramas</source>
-        <translation>Convert to frames</translation>
+        <translation>Converti in fotogrammi</translation>
     </message>
     <message>
         <source>Sustituye este fotograma por los que salen de su animación (como al exportar), para editarlos uno a uno</source>
-        <translation>Replaces this frame with the ones its animation produces (as when exporting), to edit them one by one</translation>
+        <translation>Sostituisce questo fotogramma con quelli prodotti dalla sua animazione (come quando si esporta), per modificarli uno a uno</translation>
     </message>
     <message>
         <source>El rombo pone o quita un punto clave en el cabezal. Con puntos, cambiar un valor pone uno ahí. En la línea de tiempo, separa los rombos para que el movimiento dure más.</source>
-        <translation>The diamond sets or removes a keyframe at the playhead. With keyframes, changing a value sets one there. On the timeline, spread the diamonds apart for a longer motion.</translation>
+        <translation>Il rombo mette o toglie un fotogramma chiave sulla testina. Con i fotogrammi chiave, cambiare un valore ne mette uno lì. Nella timeline, separa i rombi perché il movimento duri di più.</translation>
     </message>
     <message>
         <source>Punto clave anterior</source>
-        <translation>Previous keyframe</translation>
+        <translation>Fotogramma chiave precedente</translation>
     </message>
     <message>
         <source>Pone o quita un punto clave en el cabezal</source>
-        <translation>Sets or removes a keyframe at the playhead</translation>
+        <translation>Mette o toglie un fotogramma chiave sulla testina</translation>
     </message>
     <message>
         <source>Punto clave siguiente</source>
-        <translation>Next keyframe</translation>
+        <translation>Fotogramma chiave successivo</translation>
     </message>
     <message>
         <source>Animación del fotograma %1</source>
-        <translation>Frame %1 animation</translation>
+        <translation>Animazione del fotogramma %1</translation>
     </message>
     <message>
         <source>Animación</source>
-        <translation>Animation</translation>
+        <translation>Animazione</translation>
     </message>
     <message>
         <source>Cambiar la animación</source>
-        <translation>Change Animation</translation>
+        <translation>Cambia l’animazione</translation>
     </message>
     <message>
         <source>Añadir punto clave</source>
-        <translation>Add Keyframe</translation>
+        <translation>Aggiungi fotogramma chiave</translation>
     </message>
     <message>
         <source>Cómo cambia el valor a lo largo del fotograma. Doble clic: un punto clave ahí. Arrastra un rombo para cambiar su valor o su momento, y la línea entre dos para curvarla (con Alt, para moverla entera); las asas de una curva Bézier la ajustan. Clic derecho: la forma de la curva.</source>
-        <translation>How the value changes over the frame. Double-click: a keyframe there. Drag a diamond to change its value or its time, and the line between two to bend it (with Alt, to move it whole); the handles of a Bézier curve adjust it. Right-click: the curve&apos;s shape.</translation>
+        <translation>Come cambia il valore lungo il fotogramma. Doppio clic: un fotogramma chiave lì. Trascina un rombo per cambiarne il valore o il momento, e la linea tra due per curvarla (con Alt, per spostarla intera); le maniglie di una curva Bézier la regolano. Clic destro: la forma della curva.</translation>
     </message>
     <message>
         <source>Peso aproximado del GIF exportado: %1 MB, %2 fotogramas, %3 s.</source>
-        <translation>Approximate size of the exported GIF: %1 MB, %2 frames, %3 s.</translation>
+        <translation>Peso approssimativo del GIF esportato: %1 MB, %2 fotogrammi, %3 s.</translation>
     </message>
     <message>
         <source>Pesa mucho: Discord no deja enviar más de 10 MB sin Nitro y tarda en cargar. Acorta la animación, reduce el tamaño de la imagen, usa menos fotogramas por segundo o expórtala como vídeo MP4.</source>
-        <translation>It&apos;s too heavy: Discord doesn&apos;t allow sending more than 10 MB without Nitro, and it takes long to load. Shorten the animation, reduce the image size, use fewer frames per second or export it as an MP4 video.</translation>
+        <translation>Pesa troppo: Discord non permette di inviare più di 10 MB senza Nitro e impiega molto a caricare. Accorcia l’animazione, riduci la dimensione dell’immagine, usa meno fotogrammi al secondo o esportala come video MP4.</translation>
     </message>
     <message>
         <source>Se acerca a los 10 MB (el límite de Discord sin Nitro).</source>
-        <translation>Getting close to 10 MB (Discord&apos;s limit without Nitro).</translation>
+        <translation>Si avvicina ai 10 MB (il limite di Discord senza Nitro).</translation>
     </message>
 </context>
 <context>
     <name>GifFramesDialog</name>
     <message>
         <source>Elegir los fotogramas</source>
-        <translation>Choose the frames</translation>
+        <translation>Scegli i fotogrammi</translation>
     </message>
     <message>
         <source>Elige los fotogramas de «%1» que quieres abrir (un clic marca o desmarca cada uno).</source>
-        <translation>Choose the frames of “%1” you want to open (a click checks or unchecks each one).</translation>
+        <translation>Scegli i fotogrammi di «%1» che vuoi aprire (un clic seleziona o deseleziona ognuno).</translation>
     </message>
     <message>
         <source>%1 · %2 ms</source>
@@ -3104,155 +3105,155 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Todos</source>
-        <translation>All</translation>
+        <translation>Tutti</translation>
     </message>
     <message>
         <source>Ninguno</source>
-        <translation>None</translation>
+        <translation>Nessuno</translation>
     </message>
     <message>
         <source>Invertir</source>
-        <translation>Invert</translation>
+        <translation>Inverti</translation>
     </message>
     <message>
         <source>Abrir como:</source>
-        <translation>Open as:</translation>
+        <translation>Apri come:</translation>
     </message>
     <message>
         <source>Capas de una imagen</source>
-        <translation>Layers of one image</translation>
+        <translation>Livelli di un’immagine</translation>
     </message>
     <message>
         <source>Una sola imagen con un fotograma en cada capa. Se puede guardar como GIF animado.</source>
-        <translation>A single image with one frame on each layer. It can be saved as an animated GIF.</translation>
+        <translation>Una sola immagine con un fotogramma su ogni livello. Si può salvare come GIF animato.</translation>
     </message>
     <message>
         <source>Imágenes aparte</source>
-        <translation>Separate images</translation>
+        <translation>Immagini separate</translation>
     </message>
     <message>
         <source>Cada fotograma se abre como una imagen.</source>
-        <translation>Each frame opens as an image.</translation>
+        <translation>Ogni fotogramma si apre come un’immagine.</translation>
     </message>
     <message>
         <source>Abrir</source>
-        <translation>Open</translation>
+        <translation>Apri</translation>
     </message>
     <message>
         <source>%1 de %2</source>
-        <translation>%1 of %2</translation>
+        <translation>%1 di %2</translation>
     </message>
 </context>
 <context>
     <name>GradientTool</name>
     <message>
         <source>Arrastra los extremos o el icono de mover; clic derecho en un extremo invierte los colores. Intro: terminar.</source>
-        <translation>Drag the endpoints or the move icon; right-click an endpoint to swap the colors. Enter: finish.</translation>
+        <translation>Trascina gli estremi o l’icona di spostamento; clic destro su un estremo inverte i colori. Invio: termina.</translation>
     </message>
     <message>
         <source>Arrastra para dibujar el degradado del color principal al secundario (clic derecho: al revés). Mayús: ángulos de 15°.</source>
-        <translation>Drag to draw the gradient from the primary color to the secondary color (right click: reversed). Shift: 15° angles.</translation>
+        <translation>Trascina per disegnare la sfumatura dal colore principale al secondario (clic destro: al contrario). Maiusc: angoli di 15°.</translation>
     </message>
     <message>
         <source>Mover degradado</source>
-        <translation>Move Gradient</translation>
+        <translation>Sposta sfumatura</translation>
     </message>
     <message>
         <source>Finalizar degradado</source>
-        <translation>Finish Gradient</translation>
+        <translation>Termina sfumatura</translation>
     </message>
     <message>
         <source>Degradado</source>
-        <translation>Gradient</translation>
+        <translation>Sfumatura</translation>
     </message>
 </context>
 <context>
     <name>HealingBrushTool</name>
     <message>
         <source>Pinta sobre lo que quieras arreglar: al soltar, la textura del origen toma el color y la luz de alrededor. Ctrl+clic: otro origen.</source>
-        <translation>Paint over what you want to fix: on release, the source texture takes on the surrounding color and lighting. Ctrl+click: another source.</translation>
+        <translation>Dipingi su ciò che vuoi sistemare: al rilascio, la trama dell’origine assume il colore e la luce circostanti. Ctrl+clic: un’altra origine.</translation>
     </message>
     <message>
         <source>Ctrl+clic para elegir de dónde tomar la textura y luego pinta sobre lo que quieras arreglar.</source>
-        <translation>Ctrl+click to choose where to take the texture from, then paint over what you want to fix.</translation>
+        <translation>Ctrl+clic per scegliere da dove prendere la trama e poi dipingi su ciò che vuoi sistemare.</translation>
     </message>
     <message>
         <source>Primero Ctrl+clic para elegir de dónde tomar la textura.</source>
-        <translation>First Ctrl+click to choose where to take the texture from.</translation>
+        <translation>Prima Ctrl+clic per scegliere da dove prendere la trama.</translation>
     </message>
     <message>
         <source>Pincel corrector</source>
-        <translation>Healing Brush</translation>
+        <translation>Pennello correttore</translation>
     </message>
 </context>
 <context>
     <name>HistoryPanel</name>
     <message>
         <source>Volver al principio</source>
-        <translation>Go to the beginning</translation>
+        <translation>Torna all’inizio</translation>
     </message>
     <message>
         <source>Avanzar hasta el final</source>
-        <translation>Go to the end</translation>
+        <translation>Vai alla fine</translation>
     </message>
 </context>
 <context>
     <name>IconPackEditor</name>
     <message>
         <source>Editor de paquetes de iconos</source>
-        <translation>Icon pack editor</translation>
+        <translation>Editor pacchetti di icone</translation>
     </message>
     <message>
         <source>Paquete:</source>
-        <translation>Pack:</translation>
+        <translation>Pacchetto:</translation>
     </message>
     <message>
         <source>Nuevo paquete</source>
-        <translation>New pack</translation>
+        <translation>Nuovo pacchetto</translation>
     </message>
     <message>
         <source>Mis iconos</source>
-        <translation>My icons</translation>
+        <translation>Le mie icone</translation>
     </message>
     <message>
         <source>Lo distingue de los demás paquetes: letras, números, «.», «_» y «-». Si se instala otro paquete con el mismo identificador, sustituye a este.</source>
-        <translation>Tells it apart from other packs: letters, numbers, “.”, “_” and “-”. If another pack with the same ID is installed, it replaces this one.</translation>
+        <translation>Lo distingue dagli altri pacchetti: lettere, numeri, «.», «_» e «-». Se si installa un altro pacchetto con lo stesso identificativo, sostituisce questo.</translation>
     </message>
     <message>
         <source>Nombre:</source>
-        <translation>Name:</translation>
+        <translation>Nome:</translation>
     </message>
     <message>
         <source>Identificador:</source>
-        <translation>ID:</translation>
+        <translation>Identificativo:</translation>
     </message>
     <message>
         <source>Autor:</source>
-        <translation>Author:</translation>
+        <translation>Autore:</translation>
     </message>
     <message>
         <source>Versión:</source>
-        <translation>Version:</translation>
+        <translation>Versione:</translation>
     </message>
     <message>
         <source>Descripción:</source>
-        <translation>Description:</translation>
+        <translation>Descrizione:</translation>
     </message>
     <message>
         <source>Buscar un icono…</source>
-        <translation>Search for an icon…</translation>
+        <translation>Cerca un’icona…</translation>
     </message>
     <message>
         <source>Todos</source>
-        <translation>All</translation>
+        <translation>Tutti</translation>
     </message>
     <message>
         <source>Cambiados</source>
-        <translation>Changed</translation>
+        <translation>Modificati</translation>
     </message>
     <message>
         <source>Sin cambiar</source>
-        <translation>Unchanged</translation>
+        <translation>Non modificati</translation>
     </message>
     <message>
         <source>Kaint</source>
@@ -3260,7 +3261,7 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Paquete</source>
-        <translation>Pack</translation>
+        <translation>Pacchetto</translation>
     </message>
     <message>
         <source>Archivo</source>
@@ -3268,75 +3269,75 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Se usa en</source>
-        <translation>Used in</translation>
+        <translation>Usato in</translation>
     </message>
     <message>
         <source>Arrastra imágenes aquí: sobre un icono para cambiarlo, o varias a la vez con el nombre de archivo de cada icono.</source>
-        <translation>Drag images here: onto an icon to change it, or several at once named after each icon’s file.</translation>
+        <translation>Trascina qui le immagini: su un’icona per cambiarla, oppure più immagini insieme con il nome file di ogni icona.</translation>
     </message>
     <message>
         <source>Elegir imagen…</source>
-        <translation>Choose image…</translation>
+        <translation>Scegli immagine…</translation>
     </message>
     <message>
         <source>Cambia el icono elegido por una imagen (PNG, WebP…). Las de más de 256 px se reducen.</source>
-        <translation>Replaces the chosen icon with an image (PNG, WebP…). Images larger than 256 px are scaled down.</translation>
+        <translation>Cambia l’icona scelta con un’immagine (PNG, WebP…). Quelle oltre 256 px vengono ridotte.</translation>
     </message>
     <message>
         <source>Pegar</source>
-        <translation>Paste</translation>
+        <translation>Incolla</translation>
     </message>
     <message>
         <source>Usa la imagen del portapapeles para los iconos elegidos.</source>
-        <translation>Uses the clipboard image for the chosen icons.</translation>
+        <translation>Usa l’immagine degli appunti per le icone scelte.</translation>
     </message>
     <message>
         <source>Usar el de Kaint</source>
-        <translation>Use Kaint’s</translation>
+        <translation>Usa quello di Kaint</translation>
     </message>
     <message>
         <source>Quita la imagen del paquete: vuelve a verse el icono de Kaint.</source>
-        <translation>Removes the pack image: Kaint’s icon is shown again.</translation>
+        <translation>Rimuove l’immagine del pacchetto: si torna a vedere l’icona di Kaint.</translation>
     </message>
     <message>
         <source>Guardar el de Kaint…</source>
-        <translation>Save Kaint’s…</translation>
+        <translation>Salva quello di Kaint…</translation>
     </message>
     <message>
         <source>Guarda el icono de Kaint como PNG para dibujar el tuyo encima (en Kaint o en otro programa).</source>
-        <translation>Saves Kaint’s icon as a PNG so you can draw yours over it (in Kaint or another program).</translation>
+        <translation>Salva l’icona di Kaint come PNG per disegnare la tua sopra (in Kaint o in un altro programma).</translation>
     </message>
     <message>
         <source>Importar imágenes…</source>
-        <translation>Import images…</translation>
+        <translation>Importa immagini…</translation>
     </message>
     <message>
         <source>Varias imágenes a la vez: cada una cambia el icono que tiene su mismo nombre de archivo (por ejemplo, menu_file_save_icon.png).</source>
-        <translation>Several images at once: each one changes the icon with the same file name (for example, menu_file_save_icon.png).</translation>
+        <translation>Più immagini insieme: ognuna cambia l’icona che ha lo stesso nome file (per esempio, menu_file_save_icon.png).</translation>
     </message>
     <message>
         <source>Importar imágenes</source>
-        <translation>Import images</translation>
+        <translation>Importa immagini</translation>
     </message>
     <message>
         <source>Imágenes (%1)</source>
-        <translation>Images (%1)</translation>
+        <translation>Immagini (%1)</translation>
     </message>
     <message>
         <source>Usar este paquete al guardarlo</source>
-        <translation>Use this pack when saving it</translation>
+        <translation>Usa questo pacchetto al salvataggio</translation>
     </message>
     <message>
         <source>Exportar ZIP…</source>
-        <translation>Export ZIP…</translation>
+        <translation>Esporta ZIP…</translation>
     </message>
     <message>
         <source>Guarda el paquete como un archivo .zip para compartirlo (se instala con Paquetes de iconos &gt; Añadir).</source>
-        <translation>Saves the pack as a .zip file to share it (it is installed with Icon packs &gt; Add).</translation>
+        <translation>Salva il pacchetto come file .zip per condividerlo (si installa con Pacchetti di icone &gt; Aggiungi).</translation>
     </message>
     <message>
         <source>Sin imagen: se ve el de Kaint.</source>
-        <translation>No image: Kaint’s is shown.</translation>
+        <translation>Nessuna immagine: si vede quello di Kaint.</translation>
     </message>
     <message>
         <source>%1 × %2 px</source>
@@ -3344,135 +3345,135 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>%1 de %2 · %3 cambiados</source>
-        <translation>%1 of %2 · %3 changed</translation>
+        <translation>%1 di %2 · %3 modificati</translation>
     </message>
     <message>
         <source>Elegir imagen</source>
-        <translation>Choose image</translation>
+        <translation>Scegli immagine</translation>
     </message>
     <message>
         <source>No se pudo abrir «%1».</source>
-        <translation>Could not open “%1”.</translation>
+        <translation>Impossibile aprire «%1».</translation>
     </message>
     <message>
         <source>Se usaron %1 imágenes. Estas no tienen el nombre de ningún icono (o no se pudieron abrir):
 %2</source>
-        <translation>%1 images were used. These don’t have the name of any icon (or could not be opened):
+        <translation>Sono state usate %1 immagini. Queste non hanno il nome di nessuna icona (o non si sono potute aprire):
 %2</translation>
     </message>
     <message>
         <source>El portapapeles no tiene ninguna imagen.</source>
-        <translation>The clipboard has no image.</translation>
+        <translation>Gli appunti non hanno nessuna immagine.</translation>
     </message>
     <message>
         <source>Guardar el icono de Kaint</source>
-        <translation>Save Kaint’s icon</translation>
+        <translation>Salva l’icona di Kaint</translation>
     </message>
     <message>
         <source>Imagen PNG (*.png)</source>
-        <translation>PNG image (*.png)</translation>
+        <translation>Immagine PNG (*.png)</translation>
     </message>
     <message>
         <source>No se pudo guardar «%1».</source>
-        <translation>Could not save “%1”.</translation>
+        <translation>Impossibile salvare «%1».</translation>
     </message>
     <message>
         <source>Exportar ZIP</source>
-        <translation>Export ZIP</translation>
+        <translation>Esporta ZIP</translation>
     </message>
     <message>
         <source>El identificador del paquete no es válido.</source>
-        <translation>The pack ID is not valid.</translation>
+        <translation>L’identificativo del pacchetto non è valido.</translation>
     </message>
     <message>
         <source>Exportar el paquete de iconos</source>
-        <translation>Export the icon pack</translation>
+        <translation>Esporta il pacchetto di icone</translation>
     </message>
     <message>
         <source>Paquetes de iconos (*.zip)</source>
-        <translation>Icon packs (*.zip)</translation>
+        <translation>Pacchetti di icone (*.zip)</translation>
     </message>
     <message>
         <source>Ponle un nombre al paquete.</source>
-        <translation>Give the pack a name.</translation>
+        <translation>Dai un nome al pacchetto.</translation>
     </message>
     <message>
         <source>El identificador del paquete no es válido: usa letras, números, «.», «_» y «-».</source>
-        <translation>The pack ID is not valid: use letters, numbers, “.”, “_” and “-”.</translation>
+        <translation>L’identificativo del pacchetto non è valido: usa lettere, numeri, «.», «_» e «-».</translation>
     </message>
     <message>
         <source>Ya hay un paquete instalado con el identificador «%1» («%2»). ¿Quieres sustituirlo?</source>
-        <translation>A pack with the ID “%1” (“%2”) is already installed. Do you want to replace it?</translation>
+        <translation>Esiste già un pacchetto installato con l’identificativo «%1» («%2»). Vuoi sostituirlo?</translation>
     </message>
     <message>
         <source>El paquete tiene cambios sin guardar. ¿Quieres guardarlos?</source>
-        <translation>The pack has unsaved changes. Do you want to save them?</translation>
+        <translation>Il pacchetto ha modifiche non salvate. Vuoi salvarle?</translation>
     </message>
 </context>
 <context>
     <name>IconPacks</name>
     <message>
         <source>Kaint (predeterminado)</source>
-        <translation>Kaint (default)</translation>
+        <translation>Kaint (predefinito)</translation>
     </message>
     <message>
         <source>Los iconos de siempre de Kaint.</source>
-        <translation>Kaint&apos;s own icons.</translation>
+        <translation>Le icone di sempre di Kaint.</translation>
     </message>
     <message>
         <source>No se pudo abrir el archivo.</source>
-        <translation>The file could not be opened.</translation>
+        <translation>Impossibile aprire il file.</translation>
     </message>
     <message>
         <source>El archivo es demasiado grande.</source>
-        <translation>The file is too large.</translation>
+        <translation>Il file è troppo grande.</translation>
     </message>
     <message>
         <source>No es un archivo ZIP válido.</source>
-        <translation>This is not a valid ZIP file.</translation>
+        <translation>Non è un file ZIP valido.</translation>
     </message>
     <message>
         <source>Falta asset-pack.json: no es un paquete de iconos.</source>
-        <translation>asset-pack.json is missing: this is not an icon pack.</translation>
+        <translation>Manca asset-pack.json: non è un pacchetto di icone.</translation>
     </message>
     <message>
         <source>El paquete usa una versión del formato que Kaint no conoce.</source>
-        <translation>The pack uses a format version Kaint doesn&apos;t know.</translation>
+        <translation>Il pacchetto usa una versione del formato che Kaint non conosce.</translation>
     </message>
     <message>
         <source>El identificador del paquete no es válido.</source>
-        <translation>The pack ID is not valid.</translation>
+        <translation>L’identificativo del pacchetto non è valido.</translation>
     </message>
     <message>
         <source>Ese es el identificador del paquete predeterminado.</source>
-        <translation>That is the ID of the default pack.</translation>
+        <translation>Quello è l’identificativo del pacchetto predefinito.</translation>
     </message>
     <message>
         <source>No se pudo crear la carpeta del paquete.</source>
-        <translation>The pack folder could not be created.</translation>
+        <translation>Impossibile creare la cartella del pacchetto.</translation>
     </message>
     <message>
         <source>No se pudo guardar el paquete.</source>
-        <translation>The pack could not be saved.</translation>
+        <translation>Impossibile salvare il pacchetto.</translation>
     </message>
     <message>
         <source>El paquete no trae ninguna imagen que Kaint pueda usar.</source>
-        <translation>The pack has no images Kaint can use.</translation>
+        <translation>Il pacchetto non ha nessuna immagine che Kaint possa usare.</translation>
     </message>
 </context>
 <context>
     <name>InlineColorEditor</name>
     <message>
         <source>Saturación</source>
-        <translation>Saturation</translation>
+        <translation>Saturazione</translation>
     </message>
     <message>
         <source>Brillo</source>
-        <translation>Brightness</translation>
+        <translation>Luminosità</translation>
     </message>
     <message>
         <source>Transparencia</source>
-        <translation>Transparency</translation>
+        <translation>Trasparenza</translation>
     </message>
     <message>
         <source>R:</source>
@@ -3480,7 +3481,7 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>V:</source>
-        <translation>G:</translation>
+        <translation>V:</translation>
     </message>
     <message>
         <source>A:</source>
@@ -3488,23 +3489,23 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
     <message>
         <source>Rojo</source>
-        <translation>Red</translation>
+        <translation>Rosso</translation>
     </message>
     <message>
         <source>Verde</source>
-        <translation>Green</translation>
+        <translation>Verde</translation>
     </message>
     <message>
         <source>Azul</source>
-        <translation>Blue</translation>
+        <translation>Blu</translation>
     </message>
     <message>
         <source>Transparencia (alfa)</source>
-        <translation>Transparency (alpha)</translation>
+        <translation>Trasparenza (alfa)</translation>
     </message>
     <message>
         <source>Restablecer</source>
-        <translation>Reset</translation>
+        <translation>Reimposta</translation>
     </message>
     <message>
         <source>A:</source>

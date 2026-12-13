@@ -1580,6 +1580,11 @@ if (( DO_TAR )); then
 </plist>
 EOF
         deployqt=$(command -v macdeployqt 2>/dev/null || true)
+        # Un Qt propio (CMAKE_PREFIX_PATH, p. ej. el oficial de aqtinstall en un Mac Intel, que
+        # Homebrew ya no soporta): su macdeployqt, aunque no esté en el PATH.
+        if [[ -z "$deployqt" && -n "${CMAKE_PREFIX_PATH:-}" && -x "${CMAKE_PREFIX_PATH%%:*}/bin/macdeployqt" ]]; then
+            deployqt="${CMAKE_PREFIX_PATH%%:*}/bin/macdeployqt"
+        fi
         if [[ -z "$deployqt" ]] && command -v brew >/dev/null 2>&1 && [[ -x "$(brew --prefix qt)/bin/macdeployqt" ]]; then
             deployqt="$(brew --prefix qt)/bin/macdeployqt"
         fi

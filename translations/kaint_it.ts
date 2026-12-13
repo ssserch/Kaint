@@ -21,7 +21,7 @@
     </message>
     <message>
         <source>Traducido al español por SSSerch</source>
-        <translation>Traduzione italiana di SSSerch</translation>
+        <translation>Tradotto in italiano da giallorosso84</translation>
     </message>
     <message>
         <source>Desconocido</source>

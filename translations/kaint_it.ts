@@ -4989,603 +4989,603 @@ Vuoi sostituirli?</translation>
     </message>
     <message>
         <source>Girar 90° en sentido horario</source>
-        <translation>Rotate 90° Clockwise</translation>
+        <translation>Ruota di 90° in senso orario</translation>
     </message>
     <message>
         <source>Girar 180°</source>
-        <translation>Rotate 180°</translation>
+        <translation>Ruota di 180°</translation>
     </message>
     <message>
         <source>Girar 90° en sentido antihorario</source>
-        <translation>Rotate 90° Counter-clockwise</translation>
+        <translation>Ruota di 90° in senso antiorario</translation>
     </message>
     <message>
         <source>Convertir perfil de colores</source>
-        <translation>Convert color profile</translation>
+        <translation>Converti profilo colore</translation>
     </message>
     <message>
         <source>Asignar perfil de colores</source>
-        <translation>Assign color profile</translation>
+        <translation>Assegna profilo colore</translation>
     </message>
     <message>
         <source>Duración de los fotogramas</source>
-        <translation>Frame durations</translation>
+        <translation>Durata dei fotogrammi</translation>
     </message>
     <message>
         <source>Acoplar</source>
-        <translation>Flatten</translation>
+        <translation>Appiattisci</translation>
     </message>
     <message>
         <source>Sitio web de &amp;Kaint</source>
-        <translation>&amp;Kaint Website</translation>
+        <translation>Sito web di &amp;Kaint</translation>
     </message>
     <message>
         <source>&amp;Donar</source>
-        <translation>&amp;Donate</translation>
+        <translation>&amp;Dona</translation>
     </message>
     <message>
         <source>&amp;Complementos</source>
-        <translation>&amp;Plugins</translation>
+        <translation>&amp;Plugin</translation>
     </message>
     <message>
         <source>&amp;Enviar comentarios o informe de errores...</source>
-        <translation>&amp;Send Feedback or Bug Report...</translation>
+        <translation>&amp;Invia commenti o segnalazione di errori...</translation>
     </message>
     <message>
         <source>&amp;Acerca de</source>
-        <translation>&amp;About</translation>
+        <translation>&amp;Informazioni</translation>
     </message>
     <message>
         <source>Para guardar en este formato de archivo primero tiene que acoplar la imagen, lo que la reducirá a una única capa.</source>
-        <translation>Saving to this file format requires flattening the image, which will reduce it to a single layer.</translation>
+        <translation>Per salvare in questo formato di file devi prima appiattire l’immagine, che verrà ridotta a un unico livello.</translation>
     </message>
     <message>
         <source>Se acoplará la imagen y, a continuación, se guardará. El acoplamiento queda en el historial, pero el archivo tendrá una sola capa.</source>
-        <translation>The image will be flattened and then saved. The flatten step stays in the history, but the file will have a single layer.</translation>
+        <translation>L’immagine verrà appiattita e poi salvata. Il passaggio di appiattimento resta nella cronologia, ma il file avrà un solo livello.</translation>
     </message>
     <message>
         <source>Cancelar la acción de guardado.</source>
-        <translation>Cancel the save operation.</translation>
+        <translation>Annulla l’azione di salvataggio.</translation>
     </message>
     <message>
         <source>Agregar nueva capa</source>
-        <translation>Add New Layer</translation>
+        <translation>Aggiungi nuovo livello</translation>
     </message>
     <message>
         <source>Eliminar la capa</source>
-        <translation>Delete Layer</translation>
+        <translation>Elimina il livello</translation>
     </message>
     <message>
         <source>%1 copia</source>
-        <translation>%1 copy</translation>
+        <translation>%1 copia</translation>
     </message>
     <message>
         <source>Duplicar la capa</source>
-        <translation>Duplicate Layer</translation>
+        <translation>Duplica il livello</translation>
     </message>
     <message>
         <source>Combinar capa con la inferior</source>
-        <translation>Merge Layer Down</translation>
+        <translation>Unisci il livello con quello sotto</translation>
     </message>
     <message>
         <source>Importar desde archivo</source>
-        <translation>Import From File</translation>
+        <translation>Importa da file</translation>
     </message>
     <message>
         <source>No se pudo importar</source>
-        <translation>Could not import</translation>
+        <translation>Impossibile importare</translation>
     </message>
     <message>
         <source>Voltear capa horizontalmente</source>
-        <translation>Flip Layer Horizontal</translation>
+        <translation>Capovolgi il livello orizzontalmente</translation>
     </message>
     <message>
         <source>Voltear capa verticalmente</source>
-        <translation>Flip Layer Vertical</translation>
+        <translation>Capovolgi il livello verticalmente</translation>
     </message>
     <message>
         <source>Girar capa 180°</source>
-        <translation>Rotate Layer 180°</translation>
+        <translation>Ruota il livello di 180°</translation>
     </message>
     <message>
         <source>Subir capa</source>
-        <translation>Move Layer Up</translation>
+        <translation>Alza il livello</translation>
     </message>
     <message>
         <source>Bajar capa</source>
-        <translation>Move Layer Down</translation>
+        <translation>Abbassa il livello</translation>
     </message>
     <message>
         <source>Visibilidad de las capas</source>
-        <translation>Layer visibility</translation>
+        <translation>Visibilità dei livelli</translation>
     </message>
     <message>
         <source>Propiedades de la capa</source>
-        <translation>Layer Properties</translation>
+        <translation>Proprietà del livello</translation>
     </message>
     <message>
         <source>Visibilidad de la capa</source>
-        <translation>Layer visibility</translation>
+        <translation>Visibilità del livello</translation>
     </message>
     <message>
         <source>Capa 3D</source>
-        <translation>3D Layer</translation>
+        <translation>Livello 3D</translation>
     </message>
     <message>
         <source>Los efectos y ajustes no se aplican a una capa 3D. Para usarlos, conviértela antes con «Renderizar como imagen» (en la barra 3D de arriba).</source>
-        <translation>Effects and adjustments don’t apply to a 3D layer. To use them, convert it first with “Render as Image” (in the 3D bar at the top).</translation>
+        <translation>Gli effetti e le regolazioni non si applicano a un livello 3D. Per usarli, convertilo prima con «Renderizza come immagine» (nella barra 3D in alto).</translation>
     </message>
     <message>
         <source>El efecto no se pudo aplicar:
 %1</source>
-        <translation>The effect could not be applied:
+        <translation>Impossibile applicare l’effetto:
 %1</translation>
     </message>
     <message>
         <source>Repetir «%1»</source>
-        <translation>Repeat “%1”</translation>
+        <translation>Ripeti «%1»</translation>
     </message>
     <message numerus="yes">
         <source>El historial superaba %1 MB: se descartaron los %n pasos más antiguos.</source>
         <translation>
-            <numerusform>The history went over %1 MB: the oldest step was discarded.</numerusform>
-            <numerusform>The history went over %1 MB: the %n oldest steps were discarded.</numerusform>
+            <numerusform>La cronologia superava %1 MB: è stato scartato il passaggio più vecchio.</numerusform>
+            <numerusform>La cronologia superava %1 MB: sono stati scartati i %n passaggi più vecchi.</numerusform>
         </translation>
     </message>
     <message>
         <source>Actualizaciones</source>
-        <translation>Updates</translation>
+        <translation>Aggiornamenti</translation>
     </message>
     <message>
         <source>Tienes Kaint %1. Todavía no hay versiones publicadas en %2.</source>
-        <translation>You have Kaint %1. There are no published versions at %2 yet.</translation>
+        <translation>Hai Kaint %1. Non ci sono ancora versioni pubblicate in %2.</translation>
     </message>
     <message>
         <source>No se pudo comprobar si hay actualizaciones:
 %1</source>
-        <translation>Could not check for updates:
+        <translation>Impossibile verificare se ci sono aggiornamenti:
 %1</translation>
     </message>
     <message>
         <source>Kaint está actualizado (versión %1).</source>
-        <translation>Kaint is up to date (version %1).</translation>
+        <translation>Kaint è aggiornato (versione %1).</translation>
     </message>
     <message>
         <source>Hay una versión nueva de Kaint: %1 (tienes la %2).</source>
-        <translation>There is a new version of Kaint: %1 (you have %2).</translation>
+        <translation>C’è una nuova versione di Kaint: %1 (hai la %2).</translation>
     </message>
     <message>
         <source>Ver la versión nueva</source>
-        <translation>See the new version</translation>
+        <translation>Vedi la nuova versione</translation>
     </message>
     <message>
         <source>Cerrar</source>
-        <translation>Close</translation>
+        <translation>Chiudi</translation>
     </message>
     <message>
         <source>No volver a recordar</source>
-        <translation>Don’t remind me again</translation>
+        <translation>Non ricordare più</translation>
     </message>
     <message>
         <source>Se puede volver a activar en Configuración &gt; Actualizaciones.</source>
-        <translation>It can be turned back on in Settings &gt; Updates.</translation>
+        <translation>Si può riattivare in Impostazioni &gt; Aggiornamenti.</translation>
     </message>
     <message>
         <source>Arrastrar y soltar</source>
-        <translation>Drag and Drop</translation>
+        <translation>Trascina e rilascia</translation>
     </message>
     <message>
         <source>¿Qué quiere hacer con el archivo?</source>
-        <translation>What would you like to do with the file?</translation>
+        <translation>Cosa vuoi fare con il file?</translation>
     </message>
     <message>
         <source>¿Qué quiere hacer con los archivos?</source>
-        <translation>What would you like to do with the files?</translation>
+        <translation>Cosa vuoi fare con i file?</translation>
     </message>
     <message>
         <source>Abrir el archivo</source>
-        <translation>Open the file</translation>
+        <translation>Apri il file</translation>
     </message>
     <message>
         <source>Abrir los archivos</source>
-        <translation>Open the files</translation>
+        <translation>Apri i file</translation>
     </message>
     <message>
         <source>Abre la imagen.</source>
-        <translation>Opens the image.</translation>
+        <translation>Apre l’immagine.</translation>
     </message>
     <message>
         <source>Abre las imágenes.</source>
-        <translation>Opens the images.</translation>
+        <translation>Apre le immagini.</translation>
     </message>
     <message>
         <source>Agregar capa</source>
-        <translation>Add layer</translation>
+        <translation>Aggiungi livello</translation>
     </message>
     <message>
         <source>Agregar capas</source>
-        <translation>Add layers</translation>
+        <translation>Aggiungi livelli</translation>
     </message>
     <message>
         <source>Carga la imagen y la agrega como una nueva capa en la imagen actual.</source>
-        <translation>Loads the image and adds it as a new layer in the current image.</translation>
+        <translation>Carica l’immagine e la aggiunge come nuovo livello nell’immagine corrente.</translation>
     </message>
     <message>
         <source>Carga las imágenes y las agrega como capas nuevas en la imagen actual.</source>
-        <translation>Loads the images and adds them as new layers in the current image.</translation>
+        <translation>Carica le immagini e le aggiunge come nuovi livelli nell’immagine corrente.</translation>
     </message>
     <message>
         <source>Guardar to&amp;dos...</source>
-        <translation>Save All &amp;As...</translation>
+        <translation>Salva &amp;tutti...</translation>
     </message>
     <message>
         <source>«%1»: %2</source>
-        <translation>“%1”: %2</translation>
+        <translation>«%1»: %2</translation>
     </message>
     <message>
         <source>No se pudieron guardar:
 
 %1</source>
-        <translation>Could not save:
+        <translation>Impossibile salvare:
 
 %1</translation>
     </message>
     <message>
         <source>&amp;Unirse a una sesión...</source>
-        <translation>&amp;Join a session...</translation>
+        <translation>&amp;Unisciti a una sessione...</translation>
     </message>
     <message>
         <source>&amp;Ventana de la sesión...</source>
-        <translation>Session &amp;window...</translation>
+        <translation>&amp;Finestra della sessione...</translation>
     </message>
     <message>
         <source>&amp;Salir de la sesión</source>
-        <translation>&amp;Leave session</translation>
+        <translation>&amp;Esci dalla sessione</translation>
     </message>
     <message>
         <source>&amp;Configuración de colaboración...</source>
-        <translation>Collaboration &amp;settings...</translation>
+        <translation>&amp;Impostazioni di collaborazione...</translation>
     </message>
     <message>
         <source>C&amp;olaboración</source>
-        <translation>C&amp;ollaboration</translation>
+        <translation>C&amp;ollaborazione</translation>
     </message>
     <message>
         <source>Exportar una copia</source>
-        <translation>Export a copy</translation>
+        <translation>Esporta una copia</translation>
     </message>
     <message>
         <source>Copia exportada en %1. La imagen de la sesión la guarda el anfitrión.</source>
-        <translation>Copy exported to %1. The host saves the session&apos;s image.</translation>
+        <translation>Copia esportata in %1. L’immagine della sessione la salva l’host.</translation>
     </message>
     <message>
         <source>&amp;Terminar la sesión</source>
-        <translation>&amp;End session</translation>
+        <translation>&amp;Termina la sessione</translation>
     </message>
     <message>
         <source>&amp;Hospedar la imagen actual</source>
-        <translation>&amp;Host the current image</translation>
+        <translation>&amp;Ospita l’immagine corrente</translation>
     </message>
     <message>
         <source>&amp;Unirse con un código...</source>
-        <translation>&amp;Join with a code...</translation>
+        <translation>&amp;Unisciti con un codice...</translation>
     </message>
     <message>
         <source>&amp;Configuración P2P...</source>
-        <translation>P2P &amp;settings...</translation>
+        <translation>&amp;Impostazioni P2P...</translation>
     </message>
     <message>
         <source>C&amp;onfiguración LAN...</source>
-        <translation>LAN s&amp;ettings...</translation>
+        <translation>C&amp;onfigurazione LAN...</translation>
     </message>
     <message>
         <source>&amp;P2P (por Internet)</source>
-        <translation>&amp;P2P (over the Internet)</translation>
+        <translation>&amp;P2P (via Internet)</translation>
     </message>
     <message>
         <source>&amp;Red local (LAN)</source>
-        <translation>&amp;Local network (LAN)</translation>
+        <translation>&amp;Rete locale (LAN)</translation>
     </message>
     <message>
         <source>&amp;Historial de la sesión...</source>
-        <translation>Session &amp;history...</translation>
+        <translation>&amp;Cronologia della sessione...</translation>
     </message>
     <message>
         <source>El historial del anfitrión: volver a una versión anterior para todos</source>
-        <translation>The host’s history: go back to an earlier version for everyone</translation>
+        <translation>La cronologia dell’host: torna a una versione precedente per tutti</translation>
     </message>
     <message>
         <source>Como una sola imagen</source>
-        <translation>As a single image</translation>
+        <translation>Come un’unica immagine</translation>
     </message>
     <message>
         <source>Solo el primer fotograma, como una imagen normal (sin animación).</source>
-        <translation>Only the first frame, as a normal image (no animation).</translation>
+        <translation>Solo il primo fotogramma, come un’immagine normale (senza animazione).</translation>
     </message>
     <message>
         <source>Elegir los fotogramas…</source>
-        <translation>Choose the frames…</translation>
+        <translation>Scegli i fotogrammi…</translation>
     </message>
     <message>
         <source>Elige qué fotogramas abrir y si se abren como capas o como imágenes.</source>
-        <translation>Choose which frames to open and whether they open as layers or as images.</translation>
+        <translation>Scegli quali fotogrammi aprire e se si aprono come livelli o come immagini.</translation>
     </message>
     <message>
         <source>Abrir «%1»</source>
-        <translation>Open “%1”</translation>
+        <translation>Apri «%1»</translation>
     </message>
     <message>
         <source>No existe el menú «%1».</source>
-        <translation>There is no menu “%1”.</translation>
+        <translation>Non esiste il menu «%1».</translation>
     </message>
     <message>
         <source>No existe el efecto «%1».</source>
-        <translation>There is no effect “%1”.</translation>
+        <translation>Non esiste l’effetto «%1».</translation>
     </message>
 </context>
 <context>
     <name>MediaControls</name>
     <message>
         <source>Anterior</source>
-        <translation>Previous</translation>
+        <translation>Precedente</translation>
     </message>
     <message>
         <source>Reproducir o pausar</source>
-        <translation>Play or pause</translation>
+        <translation>Riproduci o metti in pausa</translation>
     </message>
     <message>
         <source>Siguiente</source>
-        <translation>Next</translation>
+        <translation>Successivo</translation>
     </message>
     <message>
         <source>En pausa</source>
-        <translation>Paused</translation>
+        <translation>In pausa</translation>
     </message>
 </context>
 <context>
     <name>MoveSelectedTool</name>
     <message>
         <source>Arrastra la selección para moverla. Arrastre los controles para cambiar el tamaño. Arrastra con el botón derecho del ratón, o justo fuera del borde, para rotar.</source>
-        <translation>Drag the selection to move it. Drag the handles to resize it. Drag with the right mouse button, or just outside the edge, to rotate.</translation>
+        <translation>Trascina la selezione per spostarla. Trascina i controlli per cambiarne la dimensione. Trascina con il tasto destro del mouse, o appena fuori dal bordo, per ruotare.</translation>
     </message>
     <message>
         <source>Seleccionar todo</source>
-        <translation>Select All</translation>
+        <translation>Seleziona tutto</translation>
     </message>
     <message>
         <source>Ángulo: %1°</source>
-        <translation>Angle: %1°</translation>
+        <translation>Angolo: %1°</translation>
     </message>
     <message>
         <source>Mover píxeles</source>
-        <translation>Move Pixels</translation>
+        <translation>Sposta pixel</translation>
     </message>
 </context>
 <context>
     <name>MoveSelectionTool</name>
     <message>
         <source>Arrastra la selección para moverla. Arrastre los controles para cambiar el tamaño. Arrastra con el botón derecho del ratón, o justo fuera del borde, para rotar.</source>
-        <translation>Drag the selection to move it. Drag the handles to resize it. Drag with the right mouse button, or just outside the edge, to rotate.</translation>
+        <translation>Trascina la selezione per spostarla. Trascina i controlli per cambiarne la dimensione. Trascina con il tasto destro del mouse, o appena fuori dal bordo, per ruotare.</translation>
     </message>
     <message>
         <source>Seleccionar todo</source>
-        <translation>Select All</translation>
+        <translation>Seleziona tutto</translation>
     </message>
     <message>
         <source>Ángulo: %1°</source>
-        <translation>Angle: %1°</translation>
+        <translation>Angolo: %1°</translation>
     </message>
     <message>
         <source>Mover selección</source>
-        <translation>Move Selection</translation>
+        <translation>Sposta selezione</translation>
     </message>
 </context>
 <context>
     <name>NewImageDialog</name>
     <message>
         <source>Imagen nueva</source>
-        <translation>New Image</translation>
+        <translation>Nuova immagine</translation>
     </message>
     <message>
         <source>Blanco</source>
-        <translation>White</translation>
+        <translation>Bianco</translation>
     </message>
     <message>
         <source>Color secundario</source>
-        <translation>Secondary color</translation>
+        <translation>Colore secondario</translation>
     </message>
     <message>
         <source>Transparente</source>
-        <translation>Transparent</translation>
+        <translation>Trasparente</translation>
     </message>
     <message>
         <source>Fondo:</source>
-        <translation>Background:</translation>
+        <translation>Sfondo:</translation>
     </message>
     <message>
         <source>Nuevo tamaño: %1</source>
-        <translation>New size: %1</translation>
+        <translation>Nuova dimensione: %1</translation>
     </message>
 </context>
 <context>
     <name>ObjectSelectionTool</name>
     <message>
         <source>Rodea un objeto con un recuadro, o haz clic en el que se resalta, para seleccionarlo.</source>
-        <translation>Draw a box around an object, or click the highlighted one, to select it.</translation>
+        <translation>Circonda un oggetto con un riquadro, o fai clic su quello evidenziato, per selezionarlo.</translation>
     </message>
     <message>
         <source>No se encontró ningún objeto.</source>
-        <translation>No object was found.</translation>
+        <translation>Nessun oggetto trovato.</translation>
     </message>
     <message>
         <source>No se encontró un sujeto destacado.</source>
-        <translation>No prominent subject was found.</translation>
+        <translation>Nessun soggetto in evidenza trovato.</translation>
     </message>
     <message>
         <source>Selección de objetos</source>
-        <translation>Object Selection</translation>
+        <translation>Selezione oggetti</translation>
     </message>
 </context>
 <context>
     <name>PaintBucketTool</name>
     <message>
         <source>Cambia la tolerancia o los colores, o arrastra el punto de origen. Intro: terminar.</source>
-        <translation>Change the tolerance or the colors, or drag the origin point. Enter: finish.</translation>
+        <translation>Cambia la tolleranza o i colori, o trascina il punto di origine. Invio: termina.</translation>
     </message>
     <message>
         <source>Clic izquierdo: rellenar con el color principal · clic derecho: con el secundario. Mayús: modo global. Ctrl: muestrear la imagen en vez de la capa (o al revés).</source>
-        <translation>Left click: fill with the primary color · right click: with the secondary color. Shift: global mode. Ctrl: sample the image instead of the layer (or the other way round).</translation>
+        <translation>Clic sinistro: riempi con il colore principale · clic destro: con il secondario. Maiusc: modalità globale. Ctrl: campiona l’immagine invece del livello (o viceversa).</translation>
     </message>
     <message>
         <source>Editar cubo de pintura</source>
-        <translation>Edit Paint Bucket</translation>
+        <translation>Modifica secchiello</translation>
     </message>
     <message>
         <source>Finalizar cubo de pintura</source>
-        <translation>Finish Paint Bucket</translation>
+        <translation>Termina secchiello</translation>
     </message>
     <message>
         <source>Cubo de pintura</source>
-        <translation>Paint Bucket</translation>
+        <translation>Secchiello</translation>
     </message>
 </context>
 <context>
     <name>PaletteWidget</name>
     <message>
         <source>Clic izquierdo: ranura activa · clic derecho: ranura inactiva</source>
-        <translation>Left click: active slot · right click: inactive slot</translation>
+        <translation>Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>%1
 Clic izquierdo: ranura activa · clic derecho: ranura inactiva</source>
         <translation>%1
-Left click: active slot · right click: inactive slot</translation>
+Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
 </context>
 <context>
     <name>PanTool</name>
     <message>
         <source>Mano</source>
-        <translation>Pan</translation>
+        <translation>Mano</translation>
     </message>
     <message>
         <source>Arrastra para desplazar la vista. También: botón central o barra espaciadora.</source>
-        <translation>Drag to scroll the view. Also: middle button or space bar.</translation>
+        <translation>Trascina per spostare la vista. Anche: tasto centrale o barra spaziatrice.</translation>
     </message>
 </context>
 <context>
     <name>PatchTool</name>
     <message>
         <source>Selecciona una zona y arrástrala hasta lo que la rellenará según el contenido.</source>
-        <translation>Select an area and drag it to what will fill it content-aware.</translation>
+        <translation>Seleziona una zona e trascinala fino a ciò che la riempirà in base al contenuto.</translation>
     </message>
     <message>
         <source>Selecciona una zona y arrástrala hasta lo que quieras reparar con ella.</source>
-        <translation>Select an area and drag it onto what you want to repair with it.</translation>
+        <translation>Seleziona una zona e trascinala fino a ciò che vuoi riparare con essa.</translation>
     </message>
     <message>
         <source>Selecciona lo que quieras reparar y arrástralo hasta la textura que lo sustituirá.</source>
-        <translation>Select what you want to repair and drag it to the texture that will replace it.</translation>
+        <translation>Seleziona ciò che vuoi riparare e trascinalo fino alla trama che lo sostituirà.</translation>
     </message>
     <message>
         <source>Parche</source>
-        <translation>Patch</translation>
+        <translation>Toppa</translation>
     </message>
 </context>
 <context>
     <name>PdnBridge</name>
     <message>
         <source>Kaint se compiló sin el sistema de complementos .NET (hace falta el SDK de .NET al compilar).</source>
-        <translation>Kaint was built without the .NET plugin system (the .NET SDK is needed when building).</translation>
+        <translation>Kaint è stato compilato senza il sistema di plugin .NET (serve l’SDK di .NET in fase di compilazione).</translation>
     </message>
     <message>
         <source>El sistema de complementos .NET necesita el runtime de .NET 10 (sudo pacman -S dotnet-runtime o sudo apt install dotnet-runtime-10.0).</source>
-        <translation>The .NET plugin system needs the .NET 10 runtime (sudo pacman -S dotnet-runtime or sudo apt install dotnet-runtime-10.0).</translation>
+        <translation>Il sistema di plugin .NET ha bisogno del runtime .NET 10 (sudo pacman -S dotnet-runtime o sudo apt install dotnet-runtime-10.0).</translation>
     </message>
     <message>
         <source>El sistema de complementos Wine necesita wine (sudo pacman -S wine o sudo apt install wine). También puedes elegir OpenD2D en Configuración → Complementos.</source>
-        <translation>The Wine plugin system needs wine (sudo pacman -S wine or sudo apt install wine). You can also choose OpenD2D in Settings → Plugins.</translation>
+        <translation>Il sistema di plugin Wine ha bisogno di wine (sudo pacman -S wine o sudo apt install wine). Puoi anche scegliere OpenD2D in Impostazioni → Plugin.</translation>
     </message>
     <message>
         <source>Los complementos de Paint.NET necesitan mono (sudo pacman -S mono libgdiplus).</source>
-        <translation>Paint.NET plugins need mono (sudo pacman -S mono libgdiplus).</translation>
+        <translation>I plugin di Paint.NET hanno bisogno di mono (sudo pacman -S mono libgdiplus).</translation>
     </message>
     <message>
         <source>Kaint se compiló sin la capa de compatibilidad con Paint.NET (hace falta un compilador de C# al compilar).</source>
-        <translation>Kaint was built without the Paint.NET compatibility layer (a C# compiler is needed at build time).</translation>
+        <translation>Kaint è stato compilato senza il livello di compatibilità con Paint.NET (serve un compilatore C# in fase di compilazione).</translation>
     </message>
     <message>
         <source>El complemento no responde.</source>
-        <translation>The plugin is not responding.</translation>
+        <translation>Il plugin non risponde.</translation>
     </message>
     <message>
         <source>El proceso de compatibilidad con Paint.NET terminó inesperadamente.</source>
-        <translation>The Paint.NET compatibility process ended unexpectedly.</translation>
+        <translation>Il processo di compatibilità con Paint.NET è terminato inaspettatamente.</translation>
     </message>
     <message>
         <source>No se pudo comunicar con el proceso de compatibilidad.</source>
-        <translation>Could not communicate with the compatibility process.</translation>
+        <translation>Impossibile comunicare con il processo di compatibilità.</translation>
     </message>
     <message>
         <source>El complemento no devolvió una imagen.</source>
-        <translation>The plugin didn&apos;t return an image.</translation>
+        <translation>Il plugin non ha restituito un’immagine.</translation>
     </message>
 </context>
 <context>
     <name>PdnEffect</name>
     <message>
         <source>La próxima vez este efecto se abrirá con %1.</source>
-        <translation>Next time this effect will open with %1.</translation>
+        <translation>La prossima volta questo effetto si aprirà con %1.</translation>
     </message>
 </context>
 <context>
     <name>PencilTool</name>
     <message>
         <source>Lápiz</source>
-        <translation>Pencil</translation>
+        <translation>Matita</translation>
     </message>
     <message>
         <source>Dibuja píxeles sueltos con el color principal (clic derecho: secundario), ideal para pixel art.</source>
-        <translation>Draws single pixels with the primary color (right click: secondary), ideal for pixel art.</translation>
+        <translation>Disegna singoli pixel con il colore principale (clic destro: secondario), ideale per la pixel art.</translation>
     </message>
 </context>
 <context>
     <name>PluginCatalogDialog</name>
     <message>
         <source>El catálogo o el complemento pasa del tamaño máximo.</source>
-        <translation>The catalog or the plugin is larger than the maximum size.</translation>
+        <translation>Il catalogo o il plugin supera la dimensione massima.</translation>
     </message>
     <message>
         <source>No se pudo descargar (HTTP %1).</source>
-        <translation>Could not download it (HTTP %1).</translation>
+        <translation>Impossibile scaricare (HTTP %1).</translation>
     </message>
     <message>
         <source>Complementos de paint.js del catálogo que usa la versión web de Kaint (Kaint.HTML). Se ejecutan sin acceso a tus archivos ni a internet. Los que abren una ventana propia hecha para el navegador solo funcionan en la versión web.</source>
-        <translation>paint.js plugins from the catalog used by the web version of Kaint (Kaint.HTML). They run with no access to your files or the internet. Those that open their own window made for the browser only work in the web version.</translation>
+        <translation>Plugin paint.js del catalogo usato dalla versione web di Kaint (Kaint.HTML). Funzionano senza accesso ai tuoi file né a internet. Quelli che aprono una propria finestra fatta per il browser funzionano solo nella versione web.</translation>
     </message>
     <message>
         <source>Complementos de efectos de Paint.NET (.dll) que funcionan en Kaint, con su capa de compatibilidad (en Windows, con el .NET Framework; en Linux, macOS y FreeBSD, con el sistema de complementos elegido: OpenD2D o Wine).</source>
-        <translation>Paint.NET effect plugins (.dll) that work in Kaint, with its compatibility layer (on Windows, with the .NET Framework; on Linux, macOS and FreeBSD, with the chosen plugin system: OpenD2D or Wine).</translation>
+        <translation>Plugin effetti di Paint.NET (.dll) che funzionano in Kaint, con il suo livello di compatibilità (su Windows, con .NET Framework; su Linux, macOS e FreeBSD, con il sistema di plugin scelto: OpenD2D o Wine).</translation>
     </message>
     <message>
         <source>Cargando el catálogo…</source>
-        <translation>Loading the catalog…</translation>
+        <translation>Caricamento del catalogo in corso…</translation>
     </message>
     <message>
         <source>Cerrar</source>
-        <translation>Close</translation>
+        <translation>Chiudi</translation>
     </message>
     <message>
         <source>El formato del catálogo no es compatible.</source>
-        <translation>The catalog format is not supported.</translation>
+        <translation>Il formato del catalogo non è compatibile.</translation>
     </message>
     <message>
         <source>El catálogo está vacío.</source>
-        <translation>The catalog is empty.</translation>
+        <translation>Il catalogo è vuoto.</translation>
     </message>
     <message>
         <source>Explorar complementos</source>
-        <translation>Browse Plugins</translation>
+        <translation>Sfoglia i plugin</translation>
     </message>
     <message>
         <source>Esta es una lista limitada de complementos elegidos y probados para Kaint. Cada uno es obra de su autor, que sale junto a su nombre. Puedes instalar otros desde Configuración &gt; Complementos &gt; Añadir…</source>

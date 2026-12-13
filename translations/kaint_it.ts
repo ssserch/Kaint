@@ -8492,23 +8492,23 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Cursor de X11</source>
-        <translation>X11 cursor</translation>
+        <translation>Cursore X11</translation>
     </message>
     <message>
         <source>DCX (PCX de varias páginas)</source>
-        <translation>DCX (multi-page PCX)</translation>
+        <translation>DCX (PCX multipagina)</translation>
     </message>
     <message>
         <source>PDF (cada página en una capa)</source>
-        <translation>PDF (each page on a layer)</translation>
+        <translation>PDF (ogni pagina su un livello)</translation>
     </message>
     <message>
         <source>Krita (imagen combinada)</source>
-        <translation>Krita (merged image)</translation>
+        <translation>Krita (immagine unita)</translation>
     </message>
     <message>
         <source>GIMP (imagen combinada)</source>
-        <translation>GIMP (merged image)</translation>
+        <translation>GIMP (immagine unita)</translation>
     </message>
     <message>
         <source>OpenEXR</source>
@@ -8524,11 +8524,11 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Icono de macOS</source>
-        <translation>macOS icon</translation>
+        <translation>Icona macOS</translation>
     </message>
     <message>
         <source>Cursor animado de Windows</source>
-        <translation>Windows animated cursor</translation>
+        <translation>Cursore animato di Windows</translation>
     </message>
     <message>
         <source>Sun Raster</source>
@@ -8544,7 +8544,7 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>SVG (como imagen)</source>
-        <translation>SVG (as an image)</translation>
+        <translation>SVG (come immagine)</translation>
     </message>
     <message>
         <source>Amiga IFF</source>
@@ -8560,7 +8560,7 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>RAW de cámara</source>
-        <translation>Camera RAW</translation>
+        <translation>RAW fotocamera</translation>
     </message>
     <message>
         <source>XPM</source>
@@ -8576,15 +8576,15 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Paint.NET con capas</source>
-        <translation>Paint.NET with layers</translation>
+        <translation>Paint.NET con livelli</translation>
     </message>
     <message>
         <source>OpenRaster con capas</source>
-        <translation>OpenRaster with layers</translation>
+        <translation>OpenRaster con livelli</translation>
     </message>
     <message>
         <source>Documento grande de Photoshop con capas</source>
-        <translation>Photoshop large document with layers</translation>
+        <translation>Documento grande di Photoshop con livelli</translation>
     </message>
     <message>
         <source>PDF</source>
@@ -8596,179 +8596,179 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>PostScript encapsulado</source>
-        <translation>Encapsulated PostScript</translation>
+        <translation>PostScript incapsulato</translation>
     </message>
     <message>
         <source>Código fuente C</source>
-        <translation>C source code</translation>
+        <translation>Codice sorgente C</translation>
     </message>
     <message>
         <source>Cabecera C</source>
-        <translation>C header</translation>
+        <translation>Intestazione C</translation>
     </message>
     <message>
         <source>Tabla HTML</source>
-        <translation>HTML table</translation>
+        <translation>Tabella HTML</translation>
     </message>
     <message>
         <source>Archivos comprimidos (%1)</source>
-        <translation>Archives (%1)</translation>
+        <translation>Archivi compressi (%1)</translation>
     </message>
     <message>
         <source>Modelos 3D (%1)</source>
-        <translation>3D models (%1)</translation>
+        <translation>Modelli 3D (%1)</translation>
     </message>
     <message>
         <source>Todos los tipos de imagen (%1)</source>
-        <translation>All image types (%1)</translation>
+        <translation>Tutti i tipi di immagine (%1)</translation>
     </message>
     <message>
         <source>Complementos de paint.js (*.paintjs)</source>
-        <translation>paint.js plugins (*.paintjs)</translation>
+        <translation>Plugin paint.js (*.paintjs)</translation>
     </message>
     <message>
         <source>Todos los archivos (*)</source>
-        <translation>All files (*)</translation>
+        <translation>Tutti i file (*)</translation>
     </message>
     <message>
         <source>No se pudo leer el PDF (puede que tenga contraseña).</source>
-        <translation>Could not read the PDF (it may be password-protected).</translation>
+        <translation>Impossibile leggere il PDF (potrebbe avere una password).</translation>
     </message>
     <message>
         <source>El PDF tiene contraseña.</source>
-        <translation>The PDF is password-protected.</translation>
+        <translation>Il PDF ha una password.</translation>
     </message>
     <message>
         <source>No se pudo leer el PDF.</source>
-        <translation>Could not read the PDF.</translation>
+        <translation>Impossibile leggere il PDF.</translation>
     </message>
     <message>
         <source>Página %1</source>
-        <translation>Page %1</translation>
+        <translation>Pagina %1</translation>
     </message>
     <message>
         <source>Esta versión de Kaint no abre PDF (se compiló sin Qt PDF).</source>
-        <translation>This version of Kaint cannot open PDF files (it was built without Qt PDF).</translation>
+        <translation>Questa versione di Kaint non apre i PDF (è stata compilata senza Qt PDF).</translation>
     </message>
     <message>
         <source>Fondo</source>
-        <translation>Background</translation>
+        <translation>Sfondo</translation>
     </message>
     <message>
         <source>Fotograma 1</source>
-        <translation>Frame 1</translation>
+        <translation>Fotogramma 1</translation>
     </message>
     <message>
         <source>Fotograma %1</source>
-        <translation>Frame %1</translation>
+        <translation>Fotogramma %1</translation>
     </message>
     <message>
         <source>No se pudo comprimir la imagen.</source>
-        <translation>The image could not be compressed.</translation>
+        <translation>Impossibile comprimere l’immagine.</translation>
     </message>
     <message>
         <source>No se pudo crear el PDF.</source>
-        <translation>Could not create the PDF.</translation>
+        <translation>Impossibile creare il PDF.</translation>
     </message>
     <message>
         <source>TGA admite imágenes de hasta 65535 × 65535 píxeles.</source>
-        <translation>TGA supports images up to 65535 × 65535 pixels.</translation>
+        <translation>TGA supporta immagini fino a 65535 × 65535 pixel.</translation>
     </message>
     <message>
         <source>Este formato admite imágenes de hasta 65535 × 65535 píxeles.</source>
-        <translation>This format supports images up to 65535 × 65535 pixels.</translation>
+        <translation>Questo formato supporta immagini fino a 65535 × 65535 pixel.</translation>
     </message>
     <message>
         <source>El archivo no es un OpenRaster válido.</source>
-        <translation>The file is not a valid OpenRaster file.</translation>
+        <translation>Il file non è un OpenRaster valido.</translation>
     </message>
     <message>
         <source>stack.xml no es válido: %1</source>
-        <translation>stack.xml is not valid: %1</translation>
+        <translation>stack.xml non è valido: %1</translation>
     </message>
     <message>
         <source>Capa %1</source>
-        <translation>Layer %1</translation>
+        <translation>Livello %1</translation>
     </message>
     <message>
         <source>Abrir imagen</source>
-        <translation>Open image</translation>
+        <translation>Apri immagine</translation>
     </message>
     <message>
         <source>El archivo está incompleto.</source>
-        <translation>The file is incomplete.</translation>
+        <translation>Il file è incompleto.</translation>
     </message>
     <message>
         <source>Tipo primitivo desconocido (%1).</source>
-        <translation>Unknown primitive type (%1).</translation>
+        <translation>Tipo primitivo sconosciuto (%1).</translation>
     </message>
     <message>
         <source>Referencia a una clase desconocida.</source>
-        <translation>Reference to an unknown class.</translation>
+        <translation>Riferimento a una classe sconosciuta.</translation>
     </message>
     <message>
         <source>Registro desconocido (%1) en la serialización.</source>
-        <translation>Unknown record (%1) in the serialization.</translation>
+        <translation>Record sconosciuto (%1) nella serializzazione.</translation>
     </message>
     <message>
         <source>Faltan los píxeles de una capa.</source>
-        <translation>The pixels of a layer are missing.</translation>
+        <translation>Mancano i pixel di un livello.</translation>
     </message>
     <message>
         <source>Formato de píxeles desconocido.</source>
-        <translation>Unknown pixel format.</translation>
+        <translation>Formato pixel sconosciuto.</translation>
     </message>
     <message>
         <source>Los píxeles de una capa están dañados.</source>
-        <translation>The pixels of a layer are damaged.</translation>
+        <translation>I pixel di un livello sono danneggiati.</translation>
     </message>
     <message>
         <source>No se pudieron descomprimir los píxeles de una capa.</source>
-        <translation>The pixels of a layer could not be decompressed.</translation>
+        <translation>Impossibile decomprimere i pixel di un livello.</translation>
     </message>
     <message>
         <source>No se pudo descomprimir el archivo.</source>
-        <translation>The file could not be decompressed.</translation>
+        <translation>Impossibile decomprimere il file.</translation>
     </message>
     <message>
         <source>No es una imagen de Paint.NET válida.</source>
-        <translation>It is not a valid Paint.NET image.</translation>
+        <translation>Non è un’immagine Paint.NET valida.</translation>
     </message>
     <message>
         <source>Tamaño de imagen no válido.</source>
-        <translation>Invalid image size.</translation>
+        <translation>Dimensione immagine non valida.</translation>
     </message>
     <message>
         <source>La imagen no tiene capas.</source>
-        <translation>The image has no layers.</translation>
+        <translation>L’immagine non ha livelli.</translation>
     </message>
     <message>
         <source>Una capa no tiene píxeles (¿capa de un tipo desconocido?).</source>
-        <translation>A layer has no pixels (a layer of an unknown type?).</translation>
+        <translation>Un livello non ha pixel (livello di tipo sconosciuto?).</translation>
     </message>
     <message>
         <source>Las dimensiones de una capa no coinciden con las de la imagen.</source>
-        <translation>The size of a layer does not match the image.</translation>
+        <translation>Le dimensioni di un livello non corrispondono a quelle dell’immagine.</translation>
     </message>
     <message>
         <source>No se pudieron comprimir los píxeles.</source>
-        <translation>Could not compress the pixels.</translation>
+        <translation>Impossibile comprimere i pixel.</translation>
     </message>
     <message>
         <source>La cabecera del archivo es demasiado grande.</source>
-        <translation>The file header is too large.</translation>
+        <translation>L’intestazione del file è troppo grande.</translation>
     </message>
     <message>
         <source>Bicúbico (suave)</source>
-        <translation>Bicubic (smooth)</translation>
+        <translation>Bicubico (morbido)</translation>
     </message>
     <message>
         <source>Bilineal (baja calidad)</source>
-        <translation>Bilinear (low quality)</translation>
+        <translation>Bilineare (bassa qualità)</translation>
     </message>
     <message>
         <source>Adaptativo (nítido)</source>
-        <translation>Adaptive (sharp)</translation>
+        <translation>Adattivo (nitido)</translation>
     </message>
     <message>
         <source>Lanczos</source>
@@ -8780,398 +8780,398 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Vecino más cercano</source>
-        <translation>Nearest neighbor</translation>
+        <translation>Vicino più prossimo</translation>
     </message>
     <message>
         <source>Complementos</source>
-        <translation>Plugins</translation>
+        <translation>Plugin</translation>
     </message>
     <message>
         <source>El manifiesto del complemento es demasiado grande.</source>
-        <translation>The plugin manifest is too large.</translation>
+        <translation>Il manifesto del plugin è troppo grande.</translation>
     </message>
     <message>
         <source>El manifiesto del complemento no es JSON válido: %1</source>
-        <translation>The plugin manifest is not valid JSON: %1</translation>
+        <translation>Il manifesto del plugin non è JSON valido: %1</translation>
     </message>
     <message>
         <source>El identificador «%1» del complemento no vale: usa de 1 a 64 letras, números, puntos, guiones o guiones bajos.</source>
-        <translation>The plugin ID “%1” is not valid: use 1 to 64 letters, digits, dots, hyphens or underscores.</translation>
+        <translation>L’identificativo «%1» del plugin non è valido: usa da 1 a 64 lettere, numeri, punti, trattini o trattini bassi.</translation>
     </message>
     <message>
         <source>El nombre del complemento debe tener de 1 a 64 caracteres.</source>
-        <translation>The plugin name must be 1 to 64 characters long.</translation>
+        <translation>Il nome del plugin deve avere da 1 a 64 caratteri.</translation>
     </message>
     <message>
         <source>Solo se admiten complementos de tipo «filter».</source>
-        <translation>Only plugins of kind “filter” are supported.</translation>
+        <translation>Sono supportati solo plugin di tipo «filter».</translation>
     </message>
     <message>
         <source>El margen («overlap») del complemento pasa de %1 píxeles.</source>
-        <translation>The plugin’s margin (“overlap”) exceeds %1 pixels.</translation>
+        <translation>Il margine («overlap») del plugin supera %1 pixel.</translation>
     </message>
     <message>
         <source>El complemento declara demasiados parámetros.</source>
-        <translation>The plugin declares too many parameters.</translation>
+        <translation>Il plugin dichiara troppi parametri.</translation>
     </message>
     <message>
         <source>El parámetro «%1» del complemento tiene un rango que no vale.</source>
-        <translation>The plugin parameter “%1” has an invalid range.</translation>
+        <translation>Il parametro «%1» del plugin ha un intervallo non valido.</translation>
     </message>
     <message>
         <source>El parámetro «%1» del complemento no tiene opciones válidas.</source>
-        <translation>The plugin parameter “%1” has no valid options.</translation>
+        <translation>Il parametro «%1» del plugin non ha opzioni valide.</translation>
     </message>
     <message>
         <source>El parámetro «%1» del complemento es de un tipo desconocido.</source>
-        <translation>The plugin parameter “%1” is of an unknown type.</translation>
+        <translation>Il parametro «%1» del plugin è di tipo sconosciuto.</translation>
     </message>
     <message>
         <source>La imagen no cabe en la memoria del complemento.</source>
-        <translation>The image does not fit in the plugin’s memory.</translation>
+        <translation>L’immagine non entra nella memoria del plugin.</translation>
     </message>
     <message>
         <source>El complemento se quedó sin memoria (pc_alloc devolvió 0).</source>
-        <translation>The plugin ran out of memory (pc_alloc returned 0).</translation>
+        <translation>Il plugin ha esaurito la memoria (pc_alloc ha restituito 0).</translation>
     </message>
     <message>
         <source>pc_alloc devolvió un bloque fuera de la memoria del complemento.</source>
-        <translation>pc_alloc returned a block outside the plugin’s memory.</translation>
+        <translation>pc_alloc ha restituito un blocco fuori dalla memoria del plugin.</translation>
     </message>
     <message>
         <source>El complemento devolvió el código de error %1.</source>
-        <translation>The plugin returned error code %1.</translation>
+        <translation>Il plugin ha restituito il codice di errore %1.</translation>
     </message>
     <message>
         <source>Los píxeles ya no están en la memoria del complemento.</source>
-        <translation>The pixels are no longer in the plugin’s memory.</translation>
+        <translation>I pixel non sono più nella memoria del plugin.</translation>
     </message>
     <message>
         <source>El módulo pasa de 32 MB.</source>
-        <translation>The module is larger than 32 MB.</translation>
+        <translation>Il modulo supera 32 MB.</translation>
     </message>
     <message>
         <source>El módulo importa %1, pero los complementos no tienen acceso a nada de fuera (ni archivos, ni red, ni reloj).</source>
-        <translation>The module imports %1, but plugins get no access to anything outside (no files, network or clock).</translation>
+        <translation>Il modulo importa %1, ma i plugin non hanno accesso a nulla di esterno (né file, né rete, né orologio).</translation>
     </message>
     <message>
         <source>No es un complemento de filtros de PhotoCraft: falta la función %1.</source>
-        <translation>This is not a PhotoCraft filter plugin: the function %1 is missing.</translation>
+        <translation>Non è un plugin di filtri PhotoCraft: manca la funzione %1.</translation>
     </message>
     <message>
         <source>Usa la versión %1 de la interfaz de complementos; Kaint admite la %2.</source>
-        <translation>It uses version %1 of the plugin interface; Kaint supports version %2.</translation>
+        <translation>Usa la versione %1 dell’interfaccia dei plugin; Kaint supporta la %2.</translation>
     </message>
     <message>
         <source>pc_manifest señala fuera de la memoria del complemento.</source>
-        <translation>pc_manifest points outside the plugin’s memory.</translation>
+        <translation>pc_manifest punta fuori dalla memoria del plugin.</translation>
     </message>
     <message>
         <source>Línea de la tabla que no se entiende: %1</source>
-        <translation>Table line that cannot be read: %1</translation>
+        <translation>Riga della tabella non comprensibile: %1</translation>
     </message>
     <message>
         <source>La tabla de color no tiene el tamaño que dice (%1).</source>
-        <translation>The color table does not have the size it declares (%1).</translation>
+        <translation>La tabella dei colori non ha la dimensione dichiarata (%1).</translation>
     </message>
     <message>
         <source>La tabla .3dl no tiene el tamaño de su malla.</source>
-        <translation>The .3dl table does not match the size of its mesh.</translation>
+        <translation>La tabella .3dl non ha la dimensione della sua griglia.</translation>
     </message>
     <message>
         <source>No se pudo leer la tabla de color.</source>
-        <translation>The color table could not be read.</translation>
+        <translation>Impossibile leggere la tabella dei colori.</translation>
     </message>
     <message>
         <source>Tabla de color %1 de %2 puntos por canal.</source>
-        <translation>%1 color table with %2 points per channel.</translation>
+        <translation>Tabella dei colori %1 da %2 punti per canale.</translation>
     </message>
     <message>
         <source>El archivo .xmp no es XML válido: %1</source>
-        <translation>The .xmp file is not valid XML: %1</translation>
+        <translation>Il file .xmp non è XML valido: %1</translation>
     </message>
     <message>
         <source>El archivo .xmp no tiene ajustes de revelado (crs:).</source>
-        <translation>The .xmp file has no develop settings (crs:).</translation>
+        <translation>Il file .xmp non ha impostazioni di sviluppo (crs:).</translation>
     </message>
     <message>
         <source>No se pudo leer el ajuste de revelado.</source>
-        <translation>The develop preset could not be read.</translation>
+        <translation>Impossibile leggere l’impostazione di sviluppo.</translation>
     </message>
     <message numerus="yes">
         <source>Ajuste de revelado con %n valor(es).</source>
         <translation>
-            <numerusform>Develop preset with %n setting.</numerusform>
-            <numerusform>Develop preset with %n settings.</numerusform>
+            <numerusform>Impostazione di sviluppo con %n valore.</numerusform>
+            <numerusform>Impostazione di sviluppo con %n valori.</numerusform>
         </translation>
     </message>
     <message>
         <source>El módulo WebAssembly no es válido (%1).</source>
-        <translation>The WebAssembly module is not valid (%1).</translation>
+        <translation>Il modulo WebAssembly non è valido (%1).</translation>
     </message>
     <message>
         <source>El complemento se detuvo con un error: %1.</source>
-        <translation>The plugin stopped with an error: %1.</translation>
+        <translation>Il plugin si è fermato con un errore: %1.</translation>
     </message>
     <message>
         <source>El complemento usa SIMD de WebAssembly, que Kaint no admite.</source>
-        <translation>The plugin uses WebAssembly SIMD, which Kaint does not support.</translation>
+        <translation>Il plugin usa SIMD di WebAssembly, che Kaint non supporta.</translation>
     </message>
     <message>
         <source>El complemento usa memoria compartida o de 64 bits, que Kaint no admite.</source>
-        <translation>The plugin uses shared or 64-bit memory, which Kaint does not support.</translation>
+        <translation>Il plugin usa memoria condivisa o a 64 bit, che Kaint non supporta.</translation>
     </message>
     <message>
         <source>El complemento usa varias memorias, que Kaint no admite.</source>
-        <translation>The plugin uses several memories, which Kaint does not support.</translation>
+        <translation>Il plugin usa più memorie, che Kaint non supporta.</translation>
     </message>
     <message>
         <source>No es un módulo WebAssembly (.wasm).</source>
-        <translation>This is not a WebAssembly module (.wasm).</translation>
+        <translation>Non è un modulo WebAssembly (.wasm).</translation>
     </message>
     <message>
         <source>Versión de WebAssembly no admitida.</source>
-        <translation>Unsupported WebAssembly version.</translation>
+        <translation>Versione di WebAssembly non supportata.</translation>
     </message>
     <message>
         <source>El complemento usa una parte de WebAssembly que Kaint no admite (sección %1).</source>
-        <translation>The plugin uses a part of WebAssembly that Kaint does not support (section %1).</translation>
+        <translation>Il plugin usa una parte di WebAssembly che Kaint non supporta (sezione %1).</translation>
     </message>
     <message>
         <source>El complemento superó su presupuesto de instrucciones.</source>
-        <translation>The plugin exceeded its instruction budget.</translation>
+        <translation>Il plugin ha superato il suo budget di istruzioni.</translation>
     </message>
     <message>
         <source>Cancelado.</source>
-        <translation>Cancelled.</translation>
+        <translation>Annullato.</translation>
     </message>
     <message>
         <source>El complemento tardó demasiado.</source>
-        <translation>The plugin took too long.</translation>
+        <translation>Il plugin ha impiegato troppo tempo.</translation>
     </message>
     <message>
         <source>El complemento importa %1, pero los complementos no tienen acceso a nada de fuera.</source>
-        <translation>The plugin imports %1, but plugins get no access to anything outside.</translation>
+        <translation>Il plugin importa %1, ma i plugin non hanno accesso a nulla di esterno.</translation>
     </message>
     <message>
         <source>El complemento necesita más memoria de la permitida.</source>
-        <translation>The plugin needs more memory than allowed.</translation>
+        <translation>Il plugin ha bisogno di più memoria di quella consentita.</translation>
     </message>
     <message>
         <source>El complemento no exporta la función %1.</source>
-        <translation>The plugin does not export the function %1.</translation>
+        <translation>Il plugin non esporta la funzione %1.</translation>
     </message>
     <message>
         <source>La función %1 del complemento no tiene los parámetros esperados.</source>
-        <translation>The plugin function %1 does not have the expected parameters.</translation>
+        <translation>La funzione %1 del plugin non ha i parametri attesi.</translation>
     </message>
     <message>
         <source>El complemento se quedó sin memoria.</source>
-        <translation>The plugin ran out of memory.</translation>
+        <translation>Il plugin ha esaurito la memoria.</translation>
     </message>
     <message>
         <source>El archivo TGA no es válido o está dañado.</source>
-        <translation>The TGA file is not valid or is damaged.</translation>
+        <translation>Il file TGA non è valido o è danneggiato.</translation>
     </message>
     <message>
         <source>Este tipo de archivo TGA no se puede abrir.</source>
-        <translation>This kind of TGA file can&apos;t be opened.</translation>
+        <translation>Questo tipo di file TGA non può essere aperto.</translation>
     </message>
     <message>
         <source>La imagen es demasiado grande.</source>
-        <translation>The image is too large.</translation>
+        <translation>L’immagine è troppo grande.</translation>
     </message>
     <message>
         <source>El archivo DDS no es válido o está dañado.</source>
-        <translation>The DDS file is not valid or is damaged.</translation>
+        <translation>Il file DDS non è valido o è danneggiato.</translation>
     </message>
     <message>
         <source>Este tipo de archivo DDS no se puede abrir.</source>
-        <translation>This kind of DDS file can&apos;t be opened.</translation>
+        <translation>Questo tipo di file DDS non può essere aperto.</translation>
     </message>
     <message>
         <source>El archivo QOI no es válido o está dañado.</source>
-        <translation>The QOI file is not valid or is damaged.</translation>
+        <translation>Il file QOI non è valido o è danneggiato.</translation>
     </message>
     <message>
         <source>El archivo PCX está dañado o no es compatible.</source>
-        <translation>The PCX file is damaged or not supported.</translation>
+        <translation>Il file PCX è danneggiato o non è compatibile.</translation>
     </message>
     <message>
         <source>El archivo SGI está dañado o no es compatible.</source>
-        <translation>The SGI file is damaged or not supported.</translation>
+        <translation>Il file SGI è danneggiato o non è compatibile.</translation>
     </message>
     <message>
         <source>El archivo farbfeld está dañado.</source>
-        <translation>The farbfeld file is damaged.</translation>
+        <translation>Il file farbfeld è danneggiato.</translation>
     </message>
     <message>
         <source>El archivo PAM está dañado o no es compatible.</source>
-        <translation>The PAM file is damaged or not supported.</translation>
+        <translation>Il file PAM è danneggiato o non è compatibile.</translation>
     </message>
     <message>
         <source>Un complemento no puede ocupar más de 5 MB.</source>
-        <translation>A plugin cannot be larger than 5 MB.</translation>
+        <translation>Un plugin non può occupare più di 5 MB.</translation>
     </message>
     <message>
         <source>No es un archivo ZIP válido.</source>
-        <translation>This is not a valid ZIP file.</translation>
+        <translation>Non è un file ZIP valido.</translation>
     </message>
     <message>
         <source>Archivo no válido en el complemento: %1</source>
-        <translation>Invalid file in the plugin: %1</translation>
+        <translation>File non valido nel plugin: %1</translation>
     </message>
     <message>
         <source>El complemento debe tener plugin.json y plugin.js en la raíz.</source>
-        <translation>The plugin must have plugin.json and plugin.js at its root.</translation>
+        <translation>Il plugin deve avere plugin.json e plugin.js nella radice.</translation>
     </message>
     <message>
         <source>plugin.json no es válido: %1</source>
-        <translation>plugin.json is not valid: %1</translation>
+        <translation>plugin.json non è valido: %1</translation>
     </message>
     <message>
         <source>Esta versión de Kaint admite la versión %1 de la API de complementos.</source>
-        <translation>This version of Kaint supports version %1 of the plugin API.</translation>
+        <translation>Questa versione di Kaint supporta la versione %1 dell’API dei plugin.</translation>
     </message>
     <message>
         <source>%1 no es válido.</source>
-        <translation>%1 is not valid.</translation>
+        <translation>%1 non è valido.</translation>
     </message>
     <message>
         <source>El identificador del complemento</source>
-        <translation>The plugin identifier</translation>
+        <translation>L’identificativo del plugin</translation>
     </message>
     <message>
         <source>Desconocido</source>
-        <translation>Unknown</translation>
+        <translation>Sconosciuto</translation>
     </message>
     <message>
         <source>Falta la imagen del complemento: %1</source>
-        <translation>The plugin image is missing: %1</translation>
+        <translation>Manca l’immagine del plugin: %1</translation>
     </message>
     <message>
         <source>El complemento tardó demasiado y se detuvo.</source>
-        <translation>The plugin took too long and was stopped.</translation>
+        <translation>Il plugin ha impiegato troppo tempo e si è fermato.</translation>
     </message>
     <message>
         <source>El complemento se quedó esperando algo que solo da un navegador web.</source>
-        <translation>The plugin was left waiting for something only a web browser provides.</translation>
+        <translation>Il plugin è rimasto in attesa di qualcosa che solo un browser web fornisce.</translation>
     </message>
     <message>
         <source>No se pudo preparar el motor de JavaScript.</source>
-        <translation>Could not set up the JavaScript engine.</translation>
+        <translation>Impossibile preparare il motore JavaScript.</translation>
     </message>
     <message>
         <source>No se pudo ejecutar %1.</source>
-        <translation>Could not run %1.</translation>
+        <translation>Impossibile eseguire %1.</translation>
     </message>
     <message>
         <source>%1 debe llamar a paintDotJs.registerPlugin() una vez.</source>
-        <translation>%1 must call paintDotJs.registerPlugin() once.</translation>
+        <translation>%1 deve chiamare paintDotJs.registerPlugin() una volta.</translation>
     </message>
     <message>
         <source>Control sin clave (key).</source>
-        <translation>Control without a key.</translation>
+        <translation>Controllo senza chiave (key).</translation>
     </message>
     <message>
         <source>Control desconocido: %1</source>
-        <translation>Unknown control: %1</translation>
+        <translation>Controllo sconosciuto: %1</translation>
     </message>
     <message>
         <source>«%1» abre una ventana propia hecha para el navegador, que la versión de escritorio de Kaint no puede mostrar. Úsalo en la versión web de Kaint.</source>
-        <translation>“%1” opens its own window made for the browser, which the desktop version of Kaint cannot show. Use it in the web version of Kaint.</translation>
+        <translation>«%1» apre una propria finestra fatta per il browser, che la versione desktop di Kaint non può mostrare. Usalo nella versione web di Kaint.</translation>
     </message>
     <message>
         <source>El complemento ya no tiene el efecto %1.</source>
-        <translation>The plugin no longer has the %1 effect.</translation>
+        <translation>Il plugin non ha più l’effetto %1.</translation>
     </message>
     <message>
         <source>El complemento se detuvo.</source>
-        <translation>The plugin stopped.</translation>
+        <translation>Il plugin si è fermato.</translation>
     </message>
     <message>
         <source>%1: render() devolvió un valor que no vale.</source>
-        <translation>%1: render() returned a value that is not valid.</translation>
+        <translation>%1: render() ha restituito un valore non valido.</translation>
     </message>
     <message>
         <source>El identificador del efecto</source>
-        <translation>The effect identifier</translation>
+        <translation>L’identificativo dell’effetto</translation>
     </message>
     <message>
         <source>El efecto %1 debe definir render() o renderPixel().</source>
-        <translation>The %1 effect must define render() or renderPixel().</translation>
+        <translation>L’effetto %1 deve definire render() o renderPixel().</translation>
     </message>
     <message>
         <source>El identificador del formato</source>
-        <translation>The file type identifier</translation>
+        <translation>L’identificativo del formato</translation>
     </message>
     <message>
         <source>El formato %1 debe definir decode() o encode().</source>
-        <translation>The %1 file type must define decode() or encode().</translation>
+        <translation>Il formato %1 deve definire decode() o encode().</translation>
     </message>
     <message>
         <source>El formato %1 no tiene extensiones válidas.</source>
-        <translation>The %1 file type has no valid extensions.</translation>
+        <translation>Il formato %1 non ha estensioni valide.</translation>
     </message>
     <message>
         <source>Un complemento debe añadir al menos un efecto o un formato.</source>
-        <translation>A plugin must add at least one effect or file type.</translation>
+        <translation>Un plugin deve aggiungere almeno un effetto o un formato.</translation>
     </message>
     <message>
         <source>El complemento de este formato ya no está activado.</source>
-        <translation>The plugin for this file type is no longer enabled.</translation>
+        <translation>Il plugin di questo formato non è più attivato.</translation>
     </message>
     <message>
         <source>El archivo es demasiado grande.</source>
-        <translation>The file is too large.</translation>
+        <translation>Il file è troppo grande.</translation>
     </message>
     <message>
         <source>El complemento no devolvió ninguna capa.</source>
-        <translation>The plugin returned no layers.</translation>
+        <translation>Il plugin non ha restituito nessun livello.</translation>
     </message>
     <message>
         <source>encode() no devolvió datos.</source>
-        <translation>encode() returned no data.</translation>
+        <translation>encode() non ha restituito dati.</translation>
     </message>
     <message>
         <source>Leve</source>
-        <translation>Light</translation>
+        <translation>Lieve</translation>
     </message>
     <message>
         <source>Solo hacia arriba</source>
-        <translation>Up only</translation>
+        <translation>Solo verso l’alto</translation>
     </message>
     <message>
         <source>Solo hacia abajo</source>
-        <translation>Down only</translation>
+        <translation>Solo verso il basso</translation>
     </message>
     <message>
         <source>Atravesado</source>
-        <translation>Through</translation>
+        <translation>Attraversato</translation>
     </message>
     <message>
         <source>Libre</source>
-        <translation>Open</translation>
+        <translation>Libero</translation>
     </message>
     <message>
         <source>Con permiso del anfitrión</source>
-        <translation>With the host&apos;s permission</translation>
+        <translation>Con il permesso dell’host</translation>
     </message>
     <message>
         <source>Con contraseña</source>
-        <translation>With password</translation>
+        <translation>Con password</translation>
     </message>
     <message>
         <source>Equipos autorizados</source>
-        <translation>Authorized computers</translation>
+        <translation>Computer autorizzati</translation>
     </message>
     <message>
         <source>Kaint para la web</source>
-        <translation>Kaint for the web</translation>
+        <translation>Kaint per il web</translation>
     </message>
     <message>
         <source>Copiar</source>
-        <translation>Copy</translation>
+        <translation>Copia</translation>
     </message>
     <message>
         <source>Invitado</source>

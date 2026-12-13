@@ -597,7 +597,7 @@
     <name>Collab::HistoryDialog</name>
     <message>
         <source>Historial de la sesión</source>
-        <translation>Histórico da sessão</translation>
+        <translation>Cronologia della sessione</translation>
     </message>
     <message>
         <source>Volver a esta versión</source>

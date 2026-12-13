@@ -98,7 +98,10 @@ public:
             return {28, 17};
         case PanelFrame::Plain: break;
         }
-        const int side = windows10Chrome() ? std::max(19, fontMetrics().height() + 4) : fontMetrics().height() + 2;
+        // Paint.NET: 19 px con la letra normal (Segoe UI 9).
+        const int side = paintNetChrome()    ? std::max(19, fontMetrics().height() + 3)
+                         : windows10Chrome() ? std::max(19, fontMetrics().height() + 4)
+                                             : fontMetrics().height() + 2;
         return {side, side};
     }
 
@@ -149,10 +152,8 @@ protected:
         }
         const QColor bg = isDown() ? s.panelClose.darker(115) : underMouse() ? s.panelClose.lighter(118) : s.panelClose;
         if (windows10Chrome()) {
-            // Como en Paint.NET: cuadrado rojo apenas redondeado con una «x» blanca en negrita.
-            p.setPen(Qt::NoPen);
-            p.setBrush(bg);
-            p.drawRoundedRect(QRectF(rect()), 2, 2);
+            // Como en Paint.NET: cuadrado rojo con una «x» blanca en negrita.
+            p.fillRect(rect(), bg);
             QFont f = font();
             f.setBold(true);
             f.setPixelSize(std::max(10, height() / 2));
@@ -504,7 +505,7 @@ void FloatingPanel::applyChrome()
     const QVariant layoutState = fit ? fit->layoutState() : QVariant();
     const QSize contentBefore = m_content->size();
     // paint.js: 5 px arriba, abajo y a la izquierda del título; el botón de cerrar casi en el borde.
-    // Paint.NET: una cabecera algo más baja, con el título a 8 px.
+    // Paint.NET: 31 px de alto con su botón de 19, el título a 8 px y la X casi en el borde.
     auto* titleLayout = static_cast<QBoxLayout*>(m_titleBar->layout());
     if (panelFrame() == PanelFrame::Luna)
         titleLayout->setContentsMargins(6, 3, 4, 3);
@@ -517,14 +518,19 @@ void FloatingPanel::applyChrome()
     else if (panelFrame() == PanelFrame::Aero)
         titleLayout->setContentsMargins(8, 4, 6, 3);
     else if (Theme::paintNetLook())
-        titleLayout->setContentsMargins(8, 3, 3, 3);
+        titleLayout->setContentsMargins(8, 4, 1, 4);
     else if (windows10())
         titleLayout->setContentsMargins(6, 5, 2, 5);
     else
         titleLayout->setContentsMargins(7, 1, 1, 1);
     const bool hangingClose = hangingPanelClose();
-    titleLayout->setAlignment(m_close, hangingClose ? Qt::AlignTop : Qt::Alignment());
-    m_title->setContentsMargins(0, hangingClose ? 3 : 0, 0, 0);
+    // Paint.NET: el título centrado y la X algo más abajo (a 8 px de arriba y a 4 de abajo).
+    const bool lowClose = paintNetChrome();
+    titleLayout->setAlignment(m_close, hangingClose ? Qt::AlignTop : lowClose ? Qt::AlignBottom : Qt::Alignment());
+    if (m_maximize)
+        titleLayout->setAlignment(m_maximize, lowClose ? Qt::AlignBottom : Qt::AlignVCenter);
+    m_title->setMinimumHeight(lowClose ? m_close->sizeHint().height() + 4 : 0);
+    m_title->setContentsMargins(0, hangingClose ? 3 : 0, 0, lowClose ? 2 : 0);
     m_close->updateGeometry();
     titleLayout->invalidate();
     QEvent relayout(QEvent::StyleChange);
@@ -1158,7 +1164,8 @@ void FloatingPanel::setMaximizable(bool on)
         m_maximize->setCheckable(true);
         m_maximize->setToolTip(tr("Maximizar"));
         auto* titleLayout = static_cast<QBoxLayout*>(m_titleBar->layout());
-        titleLayout->insertWidget(titleLayout->indexOf(m_close), m_maximize, 0, Qt::AlignVCenter);
+        titleLayout->insertWidget(titleLayout->indexOf(m_close), m_maximize, 0,
+                                  paintNetChrome() ? Qt::AlignBottom : Qt::AlignVCenter);
         connect(m_maximize, &QAbstractButton::clicked, this, [this] { setMaximized(!m_maximized); });
     }
     if (m_maximize)

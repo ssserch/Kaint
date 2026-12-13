@@ -8,10 +8,12 @@
 class QComboBox;
 class QHBoxLayout;
 class QLineEdit;
+class QMenu;
 class QPushButton;
 class QSpinBox;
 class QToolButton;
 class QVBoxLayout;
+class PaintNetColorArea;
 
 // Ventana Colores de Paint.NET: muestras principal/secundario, rueda de tono, brillo y paleta
 // (32 colores; 96 en la vista ampliada) con "Añadir color" y el menú de paletas. Como en
@@ -46,6 +48,10 @@ private:
     void updateAddIcon();
     void setExpanded(bool on);
     void applyLook();
+    // Con el aspecto de Paint.NET, las muestras, «Más >>», la rueda y los botones de la paleta van
+    // colocados como allí (PaintNetColorArea); si no, en las filas y columnas de Kaint.
+    void setPaintNetLayout(bool on);
+    void updatePaletteMenuIcon();
     double minimumScale() const;
     int expandedColorCount() const;
 
@@ -54,6 +60,10 @@ private:
     QHBoxLayout* m_topRow;
     QVBoxLayout* m_swatchColumn;
     QVBoxLayout* m_wheelColumn;
+    QHBoxLayout* m_middle;
+    QHBoxLayout* m_paletteRow;
+    PaintNetColorArea* m_area;
+    bool m_paintNetLayout = false;
     QComboBox* m_target;
     QPushButton* m_more;
     ColorSwatches* m_swatches;
@@ -64,6 +74,7 @@ private:
     QList<std::pair<ColorSlider*, QSpinBox*>> m_channels;
     QToolButton* m_addColor;
     QToolButton* m_paletteMenu;
+    QMenu* m_paletteList;
     PaletteWidget* m_palette;
     bool m_showTranslucent = true;
 };

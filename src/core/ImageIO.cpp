@@ -9,6 +9,7 @@
 
 #include "core/Document.h"
 #include "core/ExtraFormats.h"
+#include "core/FfmpegImage.h"
 #include "core/Gif.h"
 #include "core/Ora.h"
 #include "core/PngWriter.h"
@@ -289,6 +290,19 @@ bool wicWrites(const QString& suffix)
     return formats.contains(suffix) && !qtWrites(suffix) && Wic::canWrite(suffix);
 }
 
+// Con el programa FFmpeg (el que va junto a Kaint en Windows), lo que no pueden ni Qt, ni los códecs
+// propios, ni Windows: AVIF y JPEG XL en Windows 10, OpenEXR y JPEG 2000 sin kimageformats... Para leer,
+// también cuando Windows dice que puede pero le falta el códec (AVIF sin la extensión AV1).
+bool ffmpegReads(const QString& suffix)
+{
+    return !qtReads(suffix) && !ModernFormats::canRead(suffix) && FfmpegImage::canRead(suffix);
+}
+
+bool ffmpegWrites(const QString& suffix)
+{
+    return !ModernFormats::canWrite(suffix) && !qtWrites(suffix) && !wicWrites(suffix) && FfmpegImage::canWrite(suffix);
+}
+
 // Formatos que Kaint también lee por su cuenta (ExtraFormats), aunque Qt no pueda.
 bool ownReader(const QString& suffix)
 {
@@ -512,6 +526,10 @@ QStringList supportedReadSuffixes()
     for (const char* s : {"webp", "avif", "jxl", "heic", "heif"})
         if (ModernFormats::canRead(QLatin1String(s)) && !list.contains(QLatin1String(s)))
             list.append(QLatin1String(s));
+    // Y con FFmpeg (solo se le pregunta por los que falten).
+    for (const char* s : {"avif", "heic", "jxl", "exr", "jp2"})
+        if (!list.contains(QLatin1String(s)) && FfmpegImage::canRead(QLatin1String(s)))
+            list.append(QLatin1String(s));
     for (const PaintJs::FileType& t : PaintJs::fileTypes())
         if (t.canRead)
             for (const QString& e : t.extensions)
@@ -567,7 +585,8 @@ QString saveFilter(QString* defaultFilter)
     QStringList filters;
     for (const FormatInfo& f : kSaveFormats) {
         const QByteArray suffix(f.suffix);
-        if (!ownWriter(suffix) && !writable.contains(writerFormat(QLatin1String(f.suffix))) && !wicWrites(QLatin1String(f.suffix)))
+        if (!ownWriter(suffix) && !writable.contains(writerFormat(QLatin1String(f.suffix))) && !wicWrites(QLatin1String(f.suffix))
+            && !ffmpegWrites(QLatin1String(f.suffix)))
             continue;
         const QString filter = QStringLiteral("%1 (%2)").arg(QObject::tr(f.label), QLatin1String(f.patterns));
         if (suffix == "png" && defaultFilter)
@@ -594,7 +613,7 @@ bool isWritable(const QString& path)
     const QByteArray suffix = suffixOf(path).toLatin1();
     if (ownWriter(suffix) || pluginType(path, true))
         return true;
-    return qtWrites(suffixOf(path)) || wicWrites(suffixOf(path));
+    return qtWrites(suffixOf(path)) || wicWrites(suffixOf(path)) || ffmpegWrites(suffixOf(path));
 }
 
 bool isAnimation(const QString& path)
@@ -622,7 +641,9 @@ bool supportsAlpha(const QString& path)
                                     QStringLiteral("pgm"), QStringLiteral("pbm"),  QStringLiteral("cin"), QStringLiteral("fits"),
                                     QStringLiteral("pfm"), QStringLiteral("hdr"),  QStringLiteral("iff"),
                                     QStringLiteral("xwd"), QStringLiteral("pix"),  QStringLiteral("mac"), QStringLiteral("ps"),
-                                    QStringLiteral("eps"), QStringLiteral("h"),    QStringLiteral("dcm")};
+                                    QStringLiteral("eps"), QStringLiteral("h"),    QStringLiteral("dcm"),
+                                    // Blanco y negro: lo transparente, sobre blanco (si no, salía negro).
+                                    QStringLiteral("xbm"), QStringLiteral("wbmp")};
     return !opaque.contains(suffixOf(path));
 }
 
@@ -657,10 +678,31 @@ QImage readImage(const QString& path, QString* error)
         if (!image.isNull())
             return image;
         if (wic) {
+            // Windows tiene el lector, pero le falta el códec (un AVIF sin la extensión AV1, un HEIC sin
+            // la de HEVC): con FFmpeg, si está.
+            if (ffmpegReads(suffix)) {
+                const QImage viaFfmpeg = FfmpegImage::decode(suffix, data, nullptr);
+                if (!viaFfmpeg.isNull())
+                    return viaFfmpeg;
+            }
             if (error)
                 *error = ownError;
             return {};
         }
+    }
+    if (ffmpegReads(suffix)) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            if (error)
+                *error = file.errorString();
+            return {};
+        }
+        const QImage image = FfmpegImage::decode(suffix, file.readAll(), &ownError);
+        if (!image.isNull())
+            return image;
+        if (error)
+            *error = ownError;
+        return {};
     }
     QImageReader reader(path);
     reader.setAutoTransform(true);
@@ -686,7 +728,7 @@ QImage readImage(const QString& path, QString* error)
         *error = ownError.isEmpty() ? reader.errorString() : ownError;
         // Los formatos nuevos que dependen de los complementos del sistema: qué falta.
         static const QStringList modern{QStringLiteral("avif"), QStringLiteral("heic"), QStringLiteral("jxl"), QStringLiteral("jxr")};
-        if (modern.contains(suffix) && !qtReads(suffix) && !Wic::canRead(suffix)) {
+        if (modern.contains(suffix) && !qtReads(suffix) && !Wic::canRead(suffix) && !FfmpegImage::canRead(suffix)) {
 #ifdef Q_OS_WIN
             *error = QObject::tr("Windows no tiene el códec de este formato. Instala la extensión de imagen correspondiente "
                                  "desde Microsoft Store (HEIF, HEVC, AV1 o JPEG XL).");
@@ -714,8 +756,13 @@ QImage decode(const QByteArray& data, const QString& path)
         if (!modern.isNull())
             return modern;
     }
-    if (wicReads(suffix))
-        return Wic::decode(data, nullptr);
+    if (wicReads(suffix)) {
+        const QImage wic = Wic::decode(data, nullptr);
+        if (!wic.isNull() || !ffmpegReads(suffix))
+            return wic;
+    }
+    if (ffmpegReads(suffix))
+        return FfmpegImage::decode(suffix, data, nullptr);
     QImage image;
     image.loadFromData(data, writerFormat(suffix).constData());
     if (image.isNull())
@@ -1207,6 +1254,37 @@ QImage prepare(const QImage& flattened, const QString& path, const SaveOptions& 
     if (depth == 8)
         return reorderPalette(toIndexed8(flattened, options.dither, options.alphaThreshold, false, options.quantization),
                               options.paletteOrder);
+    // XPM: transparencia de 1 bit, con el umbral de alfa, como el GIF (Qt solo dejaba transparente el
+    // alfa 0: lo semitransparente salía opaco, con su color sin mezclar).
+    if (suffix == QLatin1String("xpm")) {
+        QImage out = flattened.convertToFormat(QImage::Format_ARGB32);
+        for (int y = 0; y < out.height(); ++y) {
+            QRgb* row = reinterpret_cast<QRgb*>(out.scanLine(y));
+            for (int x = 0; x < out.width(); ++x)
+                row[x] = qAlpha(row[x]) < options.alphaThreshold ? 0u : row[x] | 0xff000000u;
+        }
+        return out;
+    }
+    // Icono de macOS: solo cuadrados de 16 a 1024 píxeles de lado potencia de dos (Qt deformaba los
+    // demás, y uno de 37 × 23 quedaba en 16 × 16): la imagen, centrada en el cuadrado más pequeño que
+    // la contenga (y reducida si pasa de 1024).
+    if (suffix == QLatin1String("icns")) {
+        QImage image = flattened.convertToFormat(QImage::Format_ARGB32);
+        if (std::max(image.width(), image.height()) > 1024)
+            image = image.scaled(1024, 1024, Qt::KeepAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32);
+        int side = 16;
+        while (side < std::max(image.width(), image.height()))
+            side *= 2;
+        if (image.size() == QSize(side, side))
+            return image;
+        QImage square(side, side, QImage::Format_ARGB32);
+        square.fill(0u);
+        const int left = (side - image.width()) / 2, top = (side - image.height()) / 2;
+        for (int y = 0; y < image.height(); ++y)
+            std::copy_n(reinterpret_cast<const QRgb*>(image.constScanLine(y)), image.width(),
+                        reinterpret_cast<QRgb*>(square.scanLine(top + y)) + left);
+        return square;
+    }
     // BMP de 1, 2 y 4 bits (2, 4 y 16 colores, sin transparencia) y de 16 (X1R5G5B5).
     if (suffix == QLatin1String("bmp") && (depth == 1 || depth == 2 || depth == 4 || depth == 16)) {
         QImage opaque(flattened.size(), QImage::Format_RGB32);
@@ -1277,6 +1355,8 @@ QByteArray encode(const QImage& prepared, const QString& path, const SaveOptions
         return ModernFormats::encode(format, prepared, options.quality, error);
     if (wicWrites(format))
         return Wic::encode(prepared, format, options.quality, error);
+    if (ffmpegWrites(format))
+        return FfmpegImage::encode(format, prepared, options.quality, error);
     if (gimpMulti(format.toLatin1()) || gimpExport(format.toLatin1())) {
         const QByteArray own = encodeOwn(format, prepared, QFileInfo(path).completeBaseName());
         if (own.isEmpty() && error)

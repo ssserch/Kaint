@@ -18,6 +18,10 @@ public:
     // Tono en el sentido de las agujas del reloj (el amarillo abajo), como la rueda de Paint.NET 5;
     // si no, al revés (el amarillo arriba).
     void setClockwise(bool on);
+    // El marcador fino de Paint.NET (un círculo negro de 1 píxel) en vez del negro y blanco.
+    void setThinMarker(bool on);
+    // Margen alrededor de la rueda (para el marcador en el borde).
+    static constexpr int kInset = 3;
     QColor color() const { return m_color; }
     QSize sizeHint() const override { return {150, 150}; }
     bool hasHeightForWidth() const override { return true; }
@@ -43,6 +47,7 @@ private:
     Qt::MouseButton m_button = Qt::NoButton;
     QImage m_wheel;
     bool m_clockwise = false;
+    bool m_thinMarker = false;
 };
 
 // Deslizador con el degradado del canal que controla de fondo.
@@ -139,6 +144,10 @@ public:
     int visibleCount() const { return m_visible; }
     void setAddMode(bool on);
     bool addMode() const { return m_addMode; }
+    // Tamaño de cada muestra en el tamaño recomendado (13; 12 con el aspecto de Paint.NET, como allí).
+    void setBaseCell(int cell);
+    // Tamaño de las muestras con este ancho (van pegadas, a 2 píxeles del borde).
+    static int cellForWidth(int width);
     QSize sizeHint() const override;
     bool hasHeightForWidth() const override { return true; }
     int heightForWidth(int w) const override;
@@ -160,6 +169,7 @@ private:
 
     QList<QColor> m_colors;
     int m_visible = 32;
+    int m_baseCell = 13;
     bool m_addMode = false;
     bool m_blinkOn = false;
     int m_blinkTimer = 0;

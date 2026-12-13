@@ -2911,8 +2911,9 @@ void MainWindow::createPanels()
                                           QPoint(8, 8), QSize(230, 260));
 
     m_colors = new ColorsPanel;
+    // Con el aspecto de Paint.NET, de fábrica, a su tamaño recomendado: el de Paint.NET al 100 %.
     m_colorsPanel = m_workspace->addPanel(QStringLiteral("colors"), tr("Colores"), m_colors, Corner::BottomLeft,
-                                          QPoint(8, 8), QSize(230, 330));
+                                          QPoint(8, 8), Theme::paintNetLook() ? QSize() : QSize(230, 330));
     connect(m_colors, &ColorsPanel::layoutChanged, this, [this](double scale) {
         m_colors->layout()->invalidate();
         m_colors->layout()->activate();

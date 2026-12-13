@@ -2,6 +2,7 @@
 
 #include "app/Animations.h"
 #include "app/Icons.h"
+#include "app/Theme.h"
 
 #include <QHelpEvent>
 #include <QMouseEvent>
@@ -79,7 +80,7 @@ ColorWheel::ColorWheel(QWidget* parent)
 
 QRectF ColorWheel::wheelRect() const
 {
-    const qreal side = std::min(width(), height()) - 6;
+    const qreal side = std::min(width(), height()) - 2 * kInset;
     return QRectF((width() - side) / 2.0, (height() - side) / 2.0, side, side);
 }
 
@@ -143,10 +144,24 @@ void ColorWheel::paintWheel(QPainter& p)
     const qreal dist = m_color.hsvSaturationF() * radius;
     const QPointF marker = r.center() + QPointF(std::cos(angle) * dist, (m_clockwise ? 1 : -1) * std::sin(angle) * dist);
     p.setBrush(Qt::NoBrush);
+    if (m_thinMarker) {
+        // Paint.NET: un círculo negro fino, sin relleno.
+        p.setPen(QPen(Qt::black, 1));
+        p.drawEllipse(marker, 4, 4);
+        return;
+    }
     p.setPen(QPen(Qt::black, 1.5));
     p.drawEllipse(marker, 5, 5);
     p.setPen(QPen(Qt::white, 1.5));
     p.drawEllipse(marker, 3.5, 3.5);
+}
+
+void ColorWheel::setThinMarker(bool on)
+{
+    if (on == m_thinMarker)
+        return;
+    m_thinMarker = on;
+    update();
 }
 
 void ColorWheel::pickAt(const QPointF& pos, Qt::KeyboardModifiers mods)
@@ -426,6 +441,7 @@ QRectF ColorSwatches::resetRect() const { return QRectF(1, 39, 16, 16); }
 void ColorSwatches::paintEvent(QPaintEvent*)
 {
     QPainter p(this);
+    const bool paintNet = Theme::paintNetLook();
     // Como en Paint.NET: la ranura activa lleva marco negro, blanco y negro y un pico blanco
     // recortado abajo en el centro. El principal sin activar conserva el marco blanco, más fino
     // y sin pico; el secundario sin activar, solo un marco negro fino. level va de 0 (sin
@@ -434,7 +450,9 @@ void ColorSwatches::paintEvent(QPaintEvent*)
     // dentro y asoma el pico a tres cuartos de su tamaño.
     auto swatch = [&](const QRectF& r, const QColor& c, qreal activeLevel, qreal hot, bool framed) {
         const qreal level = std::max(activeLevel, 0.75 * hot);       // tamaño del pico
-        const qreal ring = framed ? 1 + activeLevel : std::max(2 * activeLevel, hot);  // anillo blanco
+        // (Con el aspecto de Paint.NET, el anillo blanco de la activa es de 1 píxel, como en el suyo.)
+        const qreal ring = paintNet ? (framed ? 1 : std::max(activeLevel, hot))
+                                    : framed ? 1 + activeLevel : std::max(2 * activeLevel, hot);  // anillo blanco
         const qreal line = framed ? 1 : std::max(activeLevel, hot);  // marco negro de dentro
         p.setRenderHint(QPainter::Antialiasing, level > 0);
         p.fillRect(r, Qt::black);
@@ -484,14 +502,15 @@ void ColorSwatches::paintEvent(QPaintEvent*)
     p.setRenderHint(QPainter::Antialiasing);
     Icons::named(QStringLiteral("color-swap")).paint(&p, swapRect().toAlignedRect());
 
-    // Mini muestras negro y blanco para restablecer, con borde gris.
-    p.setRenderHint(QPainter::Antialiasing, false);
+    // Mini muestras para restablecer, como las de Paint.NET: el negro (el principal) delante, arriba
+    // a la izquierda, y el blanco detrás; de 10 × 10 con el borde gris de esquinas suaves.
+    p.setRenderHint(QPainter::Antialiasing);
     const QRectF rr = resetRect();
-    p.setPen(QColor(120, 120, 120));
-    p.setBrush(Qt::black);
-    p.drawRect(QRectF(rr.left(), rr.top(), 10, 10));
+    p.setPen(QPen(QColor(0x6d, 0x6e, 0x71), 1));
     p.setBrush(Qt::white);
-    p.drawRect(QRectF(rr.left() + 5, rr.top() + 5, 10, 10));
+    p.drawRoundedRect(QRectF(rr.left() + 4.5, rr.top() + 4.5, 9, 9), 1, 1);
+    p.setBrush(Qt::black);
+    p.drawRoundedRect(QRectF(rr.left() + 0.5, rr.top() + 0.5, 9, 9), 1, 1);
 }
 
 void ColorSwatches::mousePressEvent(QMouseEvent* e)
@@ -571,14 +590,27 @@ int PaletteWidget::columns() const
     return 16;
 }
 
+int PaletteWidget::cellForWidth(int width)
+{
+    return std::clamp((width - 4) / 16, 6, 18);
+}
+
 int PaletteWidget::cellSize() const
 {
-    return std::clamp((width() - 4) / columns(), 6, 18);
+    return cellForWidth(width());
+}
+
+void PaletteWidget::setBaseCell(int cell)
+{
+    if (cell == m_baseCell)
+        return;
+    m_baseCell = cell;
+    updateGeometry();
 }
 
 QSize PaletteWidget::sizeHint() const
 {
-    return {16 * 13 + 4, heightForWidth(16 * 13 + 4)};
+    return {16 * m_baseCell + 4, heightForWidth(16 * m_baseCell + 4)};
 }
 
 int PaletteWidget::heightForWidth(int w) const

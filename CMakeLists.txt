@@ -186,6 +186,7 @@ add_library(kaintcore STATIC
     src/core/Audio.cpp
     src/core/QuickShape.cpp
     src/core/ModernFormats.cpp
+    src/core/FfmpegImage.cpp
     src/core/ImageIO.cpp
     src/core/LayerEdit.cpp
     src/core/Ora.cpp

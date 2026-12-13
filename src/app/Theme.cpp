@@ -1790,7 +1790,7 @@ QTabBar#ImageStrip::tab:selected { background: %1; border-color: %2; }
 QTabBar#ImageStrip::tab:hover:!selected { background: %7; border-color: %8; }
 QComboBox#ZoomBox { background: transparent; border: 1px solid transparent; }
 QComboBox#ZoomBox:hover { border-color: %3; }
-QPushButton#ColorsMoreButton { background: #e1e1e1; color: #000000; border: 1px solid %2; border-radius: 0px; padding: 2px 8px; }
+QPushButton#ColorsMoreButton { background: #e1e1e1; color: #000000; border: 2px solid %2; border-radius: 0px; padding: 0px 7px 1px 7px; }
 QPushButton#ColorsMoreButton:hover { background: #e5f1fb; }
 QPushButton#ColorsMoreButton:pressed, QPushButton#ColorsMoreButton:checked { background: #cce4f7; }
 QWidget#PanelButtons { background: %4; border-top: 1px solid %5; }
@@ -2534,6 +2534,9 @@ void apply(Scheme scheme)
             // de la selección, para que no se confundan).
             g_active.hover = g_active.dark ? QColor(0x28, 0x45, 0x5d) : QColor(0xd4, 0xe5, 0xf3);
         }
+        // El botón de cerrar de sus ventanas, el mismo rojo con el tema claro y con el oscuro.
+        if (scheme == Scheme::System || scheme == Scheme::Light || scheme == Scheme::Dark)
+            g_active.panelClose = QColor(0xc7, 0x50, 0x50);
     }
     // El color de selección propio (temas Claro y Oscuro): el fondo de lo elegido; el borde, más
     // oscuro (claro) o más claro (oscuro), y lo de bajo el puntero, a medio camino del fondo de las

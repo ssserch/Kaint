@@ -186,6 +186,7 @@ echo MinGW:  %MINGW_BIN%
 set "PATH=%MINGW_BIN%;%CMAKE_BIN%;%NINJA_DIR%;%QT_DIR%\bin;%PATH%"
 call :find_ccache
 call :find_multimedia
+call :find_qtpdf
 call :find_ffmpeg x64
 
 rem --- Compilación ------------------------------------------------------------
@@ -294,6 +295,29 @@ if not exist "%TOOLCHAIN%\aqt.exe" curl -L --fail -o "%TOOLCHAIN%\aqt.exe" "%AQT
 if not exist "%TOOLCHAIN%\aqt.exe" exit /b 0
 pushd "%TOOLCHAIN%"
 "%TOOLCHAIN%\aqt.exe" install-qt windows desktop %QT_VERSION% win64_mingw -m qtmultimedia --noarchives --outputdir "%TOOLCHAIN%"
+popd
+exit /b 0
+
+rem --- Qt PDF (abrir PDF: cada página en una capa) -------------------------------------
+rem Como Qt Multimedia: las herramientas descargadas antes no lo traían y se añade a esa Qt. Sin él,
+rem Kaint se compila igual y guarda PDF, pero no los abre (en Linux lo hace con Qt PDF o Poppler).
+:find_qtpdf
+if exist "%QT_DIR%\lib\cmake\Qt6Pdf\Qt6PdfConfig.cmake" exit /b 0
+if /i not "%QT_DIR%"=="%TOOLCHAIN%\%QT_VERSION%\mingw_64" (
+    echo Aviso: esta Qt no tiene Qt PDF ^(sin él, Kaint guarda PDF pero no los abre^).
+    exit /b 0
+)
+echo.
+echo Falta Qt PDF: sin él, Kaint guarda PDF pero no los abre.
+echo Se puede descargar ahora en %TOOLCHAIN% (unos 10 MB).
+if not "%ASSUME_YES%"=="1" (
+    choice /c SN /m "¿Descargarlo"
+    if errorlevel 2 exit /b 0
+)
+if not exist "%TOOLCHAIN%\aqt.exe" curl -L --fail -o "%TOOLCHAIN%\aqt.exe" "%AQT_URL%"
+if not exist "%TOOLCHAIN%\aqt.exe" exit /b 0
+pushd "%TOOLCHAIN%"
+"%TOOLCHAIN%\aqt.exe" install-qt windows desktop %QT_VERSION% win64_mingw -m qtpdf --noarchives --outputdir "%TOOLCHAIN%"
 popd
 exit /b 0
 
@@ -791,7 +815,7 @@ if not exist "%TOOLCHAIN%\aqt.exe" (
 set "AQT=%TOOLCHAIN%\aqt.exe"
 pushd "%TOOLCHAIN%"
 echo Descargando Qt %QT_VERSION% (MinGW)...
-"%AQT%" install-qt windows desktop %QT_VERSION% win64_mingw -m qtimageformats qtmultimedia --outputdir "%TOOLCHAIN%" || (popd & exit /b 1)
+"%AQT%" install-qt windows desktop %QT_VERSION% win64_mingw -m qtimageformats qtmultimedia qtpdf --outputdir "%TOOLCHAIN%" || (popd & exit /b 1)
 echo Descargando MinGW, CMake y Ninja...
 "%AQT%" install-tool windows desktop tools_%MINGW_TOOL% qt.tools.win64_%MINGW_TOOL% --outputdir "%TOOLCHAIN%" || (popd & exit /b 1)
 "%AQT%" install-tool windows desktop tools_cmake qt.tools.cmake --outputdir "%TOOLCHAIN%" || (popd & exit /b 1)

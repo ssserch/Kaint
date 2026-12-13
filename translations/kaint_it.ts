@@ -7040,23 +7040,23 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Reticulación</source>
-        <translation>Reticulation</translation>
+        <translation>Reticolazione</translation>
     </message>
     <message>
         <source>Sello</source>
-        <translation>Stamp</translation>
+        <translation>Timbro</translation>
     </message>
     <message>
         <source>Bordes rasgados</source>
-        <translation>Torn Edges</translation>
+        <translation>Bordi strappati</translation>
     </message>
     <message>
         <source>Papel húmedo</source>
-        <translation>Water Paper</translation>
+        <translation>Carta bagnata</translation>
     </message>
     <message>
         <source>Bordes brillantes</source>
-        <translation>Glowing Edges</translation>
+        <translation>Bordi luminosi</translation>
     </message>
     <message>
         <source>Craquelado</source>
@@ -7064,11 +7064,11 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Granulado</source>
-        <translation>Grain</translation>
+        <translation>Grana</translation>
     </message>
     <message>
         <source>Azulejos de mosaico</source>
-        <translation>Mosaic Tiles</translation>
+        <translation>Piastrelle di mosaico</translation>
     </message>
     <message>
         <source>Patchwork</source>
@@ -7076,419 +7076,419 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Vidriera</source>
-        <translation>Stained Glass</translation>
+        <translation>Vetrata</translation>
     </message>
     <message>
         <source>Texturizador</source>
-        <translation>Texturizer</translation>
+        <translation>Texturizzatore</translation>
     </message>
     <message>
         <source>Ancho del lápiz</source>
-        <translation>Pencil width</translation>
+        <translation>Larghezza della matita</translation>
     </message>
     <message>
         <source>Presión del trazo</source>
-        <translation>Stroke pressure</translation>
+        <translation>Pressione del tratto</translation>
     </message>
     <message>
         <source>Brillo del papel</source>
-        <translation>Paper brightness</translation>
+        <translation>Luminosità della carta</translation>
     </message>
     <message>
         <source>Número de niveles</source>
-        <translation>Number of levels</translation>
+        <translation>Numero di livelli</translation>
     </message>
     <message>
         <source>Simplicidad de los bordes</source>
-        <translation>Edge simplicity</translation>
+        <translation>Semplicità dei bordi</translation>
     </message>
     <message>
         <source>Fidelidad de los bordes</source>
-        <translation>Edge fidelity</translation>
+        <translation>Fedeltà dei bordi</translation>
     </message>
     <message>
         <source>Tamaño del pincel</source>
-        <translation>Brush size</translation>
+        <translation>Dimensione del pennello</translation>
     </message>
     <message>
         <source>Detalle del pincel</source>
-        <translation>Brush detail</translation>
+        <translation>Dettaglio del pennello</translation>
     </message>
     <message>
         <source>Textura</source>
-        <translation>Texture</translation>
+        <translation>Trama</translation>
     </message>
     <message>
         <source>Grano</source>
-        <translation>Grain</translation>
+        <translation>Grana</translation>
     </message>
     <message>
         <source>Área de iluminación</source>
-        <translation>Highlight area</translation>
+        <translation>Area di illuminazione</translation>
     </message>
     <message>
         <source>Tamaño del resplandor</source>
-        <translation>Glow size</translation>
+        <translation>Dimensione del bagliore</translation>
     </message>
     <message>
         <source>Brillo del resplandor</source>
-        <translation>Glow brightness</translation>
+        <translation>Luminosità del bagliore</translation>
     </message>
     <message>
         <source>Nitidez</source>
-        <translation>Sharpness</translation>
+        <translation>Nitidezza</translation>
     </message>
     <message>
         <source>Tipo de pincel</source>
-        <translation>Brush type</translation>
+        <translation>Tipo di pennello</translation>
     </message>
     <message>
         <source>Tamaño del trazo</source>
-        <translation>Stroke size</translation>
+        <translation>Dimensione del tratto</translation>
     </message>
     <message>
         <source>Detalle del trazo</source>
-        <translation>Stroke detail</translation>
+        <translation>Dettaglio del tratto</translation>
     </message>
     <message>
         <source>Suavidad</source>
-        <translation>Smoothness</translation>
+        <translation>Morbidezza</translation>
     </message>
     <message>
         <source>Intensidad de las iluminaciones</source>
-        <translation>Highlight strength</translation>
+        <translation>Intensità delle luci</translation>
     </message>
     <message>
         <source>Grosor de los bordes</source>
-        <translation>Edge thickness</translation>
+        <translation>Spessore dei bordi</translation>
     </message>
     <message>
         <source>Intensidad de los bordes</source>
-        <translation>Edge intensity</translation>
+        <translation>Intensità dei bordi</translation>
     </message>
     <message>
         <source>Longitud del trazo</source>
-        <translation>Stroke length</translation>
+        <translation>Lunghezza del tratto</translation>
     </message>
     <message>
         <source>Luz</source>
-        <translation>Light</translation>
+        <translation>Luce</translation>
     </message>
     <message>
         <source>Definición</source>
-        <translation>Definition</translation>
+        <translation>Definizione</translation>
     </message>
     <message>
         <source>Cobertura de la textura</source>
-        <translation>Texture coverage</translation>
+        <translation>Copertura della trama</translation>
     </message>
     <message>
         <source>Intensidad de las sombras</source>
-        <translation>Shadow intensity</translation>
+        <translation>Intensità delle ombre</translation>
     </message>
     <message>
         <source>Ancho de los bordes</source>
-        <translation>Edge width</translation>
+        <translation>Larghezza dei bordi</translation>
     </message>
     <message>
         <source>Brillo de los bordes</source>
-        <translation>Edge brightness</translation>
+        <translation>Luminosità dei bordi</translation>
     </message>
     <message>
         <source>Equilibrio de la dirección</source>
-        <translation>Direction balance</translation>
+        <translation>Bilanciamento della direzione</translation>
     </message>
     <message>
         <source>Equilibrio</source>
-        <translation>Balance</translation>
+        <translation>Bilanciamento</translation>
     </message>
     <message>
         <source>Intensidad del negro</source>
-        <translation>Black intensity</translation>
+        <translation>Intensità del nero</translation>
     </message>
     <message>
         <source>Intensidad del blanco</source>
-        <translation>White intensity</translation>
+        <translation>Intensità del bianco</translation>
     </message>
     <message>
         <source>Intensidad oscura</source>
-        <translation>Dark intensity</translation>
+        <translation>Intensità scura</translation>
     </message>
     <message>
         <source>Intensidad de la luz</source>
-        <translation>Light intensity</translation>
+        <translation>Intensità della luce</translation>
     </message>
     <message>
         <source>Radio de pulverización</source>
-        <translation>Spray radius</translation>
+        <translation>Raggio di spruzzo</translation>
     </message>
     <message>
         <source>Dirección del trazo</source>
-        <translation>Stroke direction</translation>
+        <translation>Direzione del tratto</translation>
     </message>
     <message>
         <source>Ancho del trazo</source>
-        <translation>Stroke width</translation>
+        <translation>Larghezza del tratto</translation>
     </message>
     <message>
         <source>Cantidad de resplandor</source>
-        <translation>Glow amount</translation>
+        <translation>Quantità di bagliore</translation>
     </message>
     <message>
         <source>Cantidad de claridad</source>
-        <translation>Clear amount</translation>
+        <translation>Quantità di chiarezza</translation>
     </message>
     <message>
         <source>Distorsión</source>
-        <translation>Distortion</translation>
+        <translation>Distorsione</translation>
     </message>
     <message>
         <source>Tamaño del rizo</source>
-        <translation>Ripple size</translation>
+        <translation>Dimensione dell’increspatura</translation>
     </message>
     <message>
         <source>Magnitud del rizo</source>
-        <translation>Ripple magnitude</translation>
+        <translation>Ampiezza dell’increspatura</translation>
     </message>
     <message>
         <source>Área de carboncillo</source>
-        <translation>Charcoal area</translation>
+        <translation>Area di carboncino</translation>
     </message>
     <message>
         <source>Área de tiza</source>
-        <translation>Chalk area</translation>
+        <translation>Area di gesso</translation>
     </message>
     <message>
         <source>Grosor del carboncillo</source>
-        <translation>Charcoal thickness</translation>
+        <translation>Spessore del carboncino</translation>
     </message>
     <message>
         <source>Equilibrio claro/oscuro</source>
-        <translation>Light/dark balance</translation>
+        <translation>Bilanciamento chiaro/scuro</translation>
     </message>
     <message>
         <source>Nivel del primer plano</source>
-        <translation>Foreground level</translation>
+        <translation>Livello di primo piano</translation>
     </message>
     <message>
         <source>Nivel del fondo</source>
-        <translation>Background level</translation>
+        <translation>Livello di sfondo</translation>
     </message>
     <message>
         <source>Tipo de trama</source>
-        <translation>Pattern type</translation>
+        <translation>Tipo di trama</translation>
     </message>
     <message>
         <source>Equilibrio de la imagen</source>
-        <translation>Image balance</translation>
+        <translation>Bilanciamento dell’immagine</translation>
     </message>
     <message>
         <source>Oscuridad</source>
-        <translation>Darkness</translation>
+        <translation>Oscurità</translation>
     </message>
     <message>
         <source>Longitud de las fibras</source>
-        <translation>Fiber length</translation>
+        <translation>Lunghezza delle fibre</translation>
     </message>
     <message>
         <source>Separación de las grietas</source>
-        <translation>Crack spacing</translation>
+        <translation>Spaziatura delle crepe</translation>
     </message>
     <message>
         <source>Profundidad de las grietas</source>
-        <translation>Crack depth</translation>
+        <translation>Profondità delle crepe</translation>
     </message>
     <message>
         <source>Brillo de las grietas</source>
-        <translation>Crack brightness</translation>
+        <translation>Luminosità delle crepe</translation>
     </message>
     <message>
         <source>Tipo de grano</source>
-        <translation>Grain type</translation>
+        <translation>Tipo di grana</translation>
     </message>
     <message>
         <source>Tamaño de los azulejos</source>
-        <translation>Tile size</translation>
+        <translation>Dimensione delle piastrelle</translation>
     </message>
     <message>
         <source>Ancho de la lechada</source>
-        <translation>Grout width</translation>
+        <translation>Larghezza della malta</translation>
     </message>
     <message>
         <source>Aclarar la lechada</source>
-        <translation>Lighten grout</translation>
+        <translation>Schiarisci la malta</translation>
     </message>
     <message>
         <source>Tamaño de los cuadrados</source>
-        <translation>Square size</translation>
+        <translation>Dimensione dei quadrati</translation>
     </message>
     <message>
         <source>Tamaño de las celdas</source>
-        <translation>Cell size</translation>
+        <translation>Dimensione delle celle</translation>
     </message>
     <message>
         <source>Grosor del borde</source>
-        <translation>Border thickness</translation>
+        <translation>Spessore del bordo</translation>
     </message>
     <message>
         <source>Simple</source>
-        <translation>Simple</translation>
+        <translation>Semplice</translation>
     </message>
     <message>
         <source>Claro y rugoso</source>
-        <translation>Light rough</translation>
+        <translation>Chiaro e ruvido</translation>
     </message>
     <message>
         <source>Oscuro y rugoso</source>
-        <translation>Dark rough</translation>
+        <translation>Scuro e ruvido</translation>
     </message>
     <message>
         <source>Ancho y nítido</source>
-        <translation>Wide sharp</translation>
+        <translation>Largo e nitido</translation>
     </message>
     <message>
         <source>Ancho y borroso</source>
-        <translation>Wide blurry</translation>
+        <translation>Largo e sfocato</translation>
     </message>
     <message>
         <source>Chispas</source>
-        <translation>Sparkle</translation>
+        <translation>Scintille</translation>
     </message>
     <message>
         <source>Lienzo</source>
-        <translation>Canvas</translation>
+        <translation>Tela</translation>
     </message>
     <message>
         <source>Ladrillo</source>
-        <translation>Brick</translation>
+        <translation>Mattone</translation>
     </message>
     <message>
         <source>Arpillera</source>
-        <translation>Burlap</translation>
+        <translation>Tela di iuta</translation>
     </message>
     <message>
         <source>Arenisca</source>
-        <translation>Sandstone</translation>
+        <translation>Arenaria</translation>
     </message>
     <message>
         <source>Escarchado</source>
-        <translation>Frosted</translation>
+        <translation>Ghiacciato</translation>
     </message>
     <message>
         <source>Bloques</source>
-        <translation>Blocks</translation>
+        <translation>Blocchi</translation>
     </message>
     <message>
         <source>Lentes pequeñas</source>
-        <translation>Tiny lens</translation>
+        <translation>Lenti piccole</translation>
     </message>
     <message>
         <source>Abajo a la izquierda</source>
-        <translation>Bottom left</translation>
+        <translation>In basso a sinistra</translation>
     </message>
     <message>
         <source>Izquierda</source>
-        <translation>Left</translation>
+        <translation>Sinistra</translation>
     </message>
     <message>
         <source>Arriba a la izquierda</source>
-        <translation>Top left</translation>
+        <translation>In alto a sinistra</translation>
     </message>
     <message>
         <source>Arriba a la derecha</source>
-        <translation>Top right</translation>
+        <translation>In alto a destra</translation>
     </message>
     <message>
         <source>Derecha</source>
-        <translation>Right</translation>
+        <translation>Destra</translation>
     </message>
     <message>
         <source>Abajo a la derecha</source>
-        <translation>Bottom right</translation>
+        <translation>In basso a destra</translation>
     </message>
     <message>
         <source>Diagonal derecha</source>
-        <translation>Right diagonal</translation>
+        <translation>Diagonale destra</translation>
     </message>
     <message>
         <source>Diagonal izquierda</source>
-        <translation>Left diagonal</translation>
+        <translation>Diagonale sinistra</translation>
     </message>
     <message>
         <source>Punto</source>
-        <translation>Dot</translation>
+        <translation>Punto</translation>
     </message>
     <message>
         <source>Línea</source>
-        <translation>Line</translation>
+        <translation>Linea</translation>
     </message>
     <message>
         <source>Suave</source>
-        <translation>Soft</translation>
+        <translation>Morbido</translation>
     </message>
     <message>
         <source>Salpicado</source>
-        <translation>Sprinkles</translation>
+        <translation>Schizzato</translation>
     </message>
     <message>
         <source>Agrupado</source>
-        <translation>Clumped</translation>
+        <translation>Raggruppato</translation>
     </message>
     <message>
         <source>Contrastado</source>
-        <translation>Contrasty</translation>
+        <translation>Contrastato</translation>
     </message>
     <message>
         <source>Ampliado</source>
-        <translation>Enlarged</translation>
+        <translation>Ingrandito</translation>
     </message>
     <message>
         <source>Punteado</source>
-        <translation>Stippled</translation>
+        <translation>Punteggiato</translation>
     </message>
     <message>
         <source>Moteado</source>
-        <translation>Speckle</translation>
+        <translation>Macchiato</translation>
     </message>
     <message>
         <source>Primer plano</source>
-        <translation>Foreground</translation>
+        <translation>Primo piano</translation>
     </message>
     <message>
         <source>Papel</source>
-        <translation>Paper</translation>
+        <translation>Carta</translation>
     </message>
     <message>
         <source>Color del resplandor</source>
-        <translation>Glow color</translation>
+        <translation>Colore del bagliore</translation>
     </message>
     <message>
         <source>Granularidad</source>
-        <translation>Coarseness</translation>
+        <translation>Granulosità</translation>
     </message>
     <message>
         <source>Forma del Kernel</source>
-        <translation>Kernel shape</translation>
+        <translation>Forma del kernel</translation>
     </message>
     <message>
         <source>Círculo</source>
-        <translation>Circle</translation>
+        <translation>Cerchio</translation>
     </message>
     <message>
         <source>Cuadrado</source>
-        <translation>Square</translation>
+        <translation>Quadrato</translation>
     </message>
     <message>
         <source>Boceto a lápiz</source>
-        <translation>Pencil Sketch</translation>
+        <translation>Schizzo a matita</translation>
     </message>
     <message>
         <source>Espesor del lápiz</source>
-        <translation>Pencil tip size</translation>
+        <translation>Spessore della matita</translation>
     </message>
     <message>
         <source>Intervalo</source>
-        <translation>Range</translation>
+        <translation>Intervallo</translation>
     </message>
     <message>
         <source>Bokeh</source>
@@ -7496,35 +7496,35 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Potenciar Gamma</source>
-        <translation>Gamma Boost</translation>
+        <translation>Aumenta Gamma</translation>
     </message>
     <message>
         <source>Calidad</source>
-        <translation>Quality</translation>
+        <translation>Qualità</translation>
     </message>
     <message>
         <source>Fragmento</source>
-        <translation>Fragment</translation>
+        <translation>Frammento</translation>
     </message>
     <message>
         <source>Cantidad de fragmentos</source>
-        <translation>Fragment count</translation>
+        <translation>Numero di frammenti</translation>
     </message>
     <message>
         <source>Distancia</source>
-        <translation>Distance</translation>
+        <translation>Distanza</translation>
     </message>
     <message>
         <source>Rotación</source>
-        <translation>Rotation</translation>
+        <translation>Rotazione</translation>
     </message>
     <message>
         <source>Desenfoque gaussiano</source>
-        <translation>Gaussian Blur</translation>
+        <translation>Sfocatura gaussiana</translation>
     </message>
     <message>
         <source>Desenfoque por mediana</source>
-        <translation>Median</translation>
+        <translation>Mediana</translation>
     </message>
     <message>
         <source>Percentil</source>
@@ -7532,63 +7532,63 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Desenfoque de movimiento</source>
-        <translation>Motion Blur</translation>
+        <translation>Sfocatura di movimento</translation>
     </message>
     <message>
         <source>Ángulo</source>
-        <translation>Angle</translation>
+        <translation>Angolo</translation>
     </message>
     <message>
         <source>Centrado</source>
-        <translation>Centered</translation>
+        <translation>Centrato</translation>
     </message>
     <message>
         <source>Desenfoque radial</source>
-        <translation>Radial Blur</translation>
+        <translation>Sfocatura radiale</translation>
     </message>
     <message>
         <source>Centrar</source>
-        <translation>Center</translation>
+        <translation>Centra</translation>
     </message>
     <message>
         <source>Boceto borroso</source>
-        <translation>Sketch Blur</translation>
+        <translation>Schizzo sfocato</translation>
     </message>
     <message>
         <source>Suavizado</source>
-        <translation>Smoothness</translation>
+        <translation>Smussatura</translation>
     </message>
     <message>
         <source>Desenfoque cuadrado</source>
-        <translation>Square Blur</translation>
+        <translation>Sfocatura quadrata</translation>
     </message>
     <message>
         <source>Desenfoque de superficie</source>
-        <translation>Surface Blur</translation>
+        <translation>Sfocatura di superficie</translation>
     </message>
     <message>
         <source>Umbral</source>
-        <translation>Threshold</translation>
+        <translation>Soglia</translation>
     </message>
     <message>
         <source>Desenfoque de zum</source>
-        <translation>Zoom Blur</translation>
+        <translation>Sfocatura zoom</translation>
     </message>
     <message>
         <source>Enfoque</source>
-        <translation>Focus</translation>
+        <translation>Fuoco</translation>
     </message>
     <message>
         <source>Cuantización / Dithering</source>
-        <translation>Quantization / Dithering</translation>
+        <translation>Quantizzazione / Dithering</translation>
     </message>
     <message>
         <source>Algoritmo</source>
-        <translation>Algorithm</translation>
+        <translation>Algoritmo</translation>
     </message>
     <message>
         <source>Corte a la mediana</source>
-        <translation>Median Cut</translation>
+        <translation>Taglio mediano</translation>
     </message>
     <message>
         <source>Octree</source>
@@ -7596,259 +7596,259 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Colores</source>
-        <translation>Colors</translation>
+        <translation>Colori</translation>
     </message>
     <message>
         <source>Nivel de tramado</source>
-        <translation>Dithering level</translation>
+        <translation>Livello di dithering</translation>
     </message>
     <message>
         <source>Umbral de transparencia</source>
-        <translation>Transparency threshold</translation>
+        <translation>Soglia di trasparenza</translation>
     </message>
     <message>
         <source>Los píxeles que tengan un valor del canal alfa menor que el umbral serán totalmente transparentes.</source>
-        <translation>Pixels with an alpha value below the threshold will be fully transparent.</translation>
+        <translation>I pixel con un valore del canale alfa inferiore alla soglia saranno completamente trasparenti.</translation>
     </message>
     <message>
         <source>Abultar</source>
-        <translation>Bulge</translation>
+        <translation>Gonfia</translation>
     </message>
     <message>
         <source>Cristalizar</source>
-        <translation>Crystallize</translation>
+        <translation>Cristallizza</translation>
     </message>
     <message>
         <source>Tamaño de celda</source>
-        <translation>Cell size</translation>
+        <translation>Dimensione cella</translation>
     </message>
     <message>
         <source>Abolladuras</source>
-        <translation>Dents</translation>
+        <translation>Ammaccature</translation>
     </message>
     <message>
         <source>Cambiar tamaño</source>
-        <translation>Scale</translation>
+        <translation>Scala</translation>
     </message>
     <message>
         <source>Refracción</source>
-        <translation>Refraction</translation>
+        <translation>Rifrazione</translation>
     </message>
     <message>
         <source>Detalle</source>
-        <translation>Detail</translation>
+        <translation>Dettaglio</translation>
     </message>
     <message>
         <source>Turbulencia</source>
-        <translation>Tension</translation>
+        <translation>Turbolenza</translation>
     </message>
     <message>
         <source>Cristal esmerilado</source>
-        <translation>Frosted Glass</translation>
+        <translation>Vetro smerigliato</translation>
     </message>
     <message>
         <source>Radio de dispersión máximo</source>
-        <translation>Maximum scatter radius</translation>
+        <translation>Raggio di dispersione massimo</translation>
     </message>
     <message>
         <source>Radio de dispersión mínimo</source>
-        <translation>Minimum scatter radius</translation>
+        <translation>Raggio di dispersione minimo</translation>
     </message>
     <message>
         <source>Difusión</source>
-        <translation>Smoothness</translation>
+        <translation>Diffusione</translation>
     </message>
     <message>
         <source>Morfología</source>
-        <translation>Morphology</translation>
+        <translation>Morfologia</translation>
     </message>
     <message>
         <source>Anchura</source>
-        <translation>Width</translation>
+        <translation>Larghezza</translation>
     </message>
     <message>
         <source>Altura</source>
-        <translation>Height</translation>
+        <translation>Altezza</translation>
     </message>
     <message>
         <source>Modo</source>
-        <translation>Mode</translation>
+        <translation>Modalità</translation>
     </message>
     <message>
         <source>Dilatar</source>
-        <translation>Dilate</translation>
+        <translation>Dilata</translation>
     </message>
     <message>
         <source>Erosionar</source>
-        <translation>Erode</translation>
+        <translation>Erodi</translation>
     </message>
     <message>
         <source>Pixelado</source>
-        <translation>Pixelate</translation>
+        <translation>Pixelato</translation>
     </message>
     <message>
         <source>Ancla</source>
-        <translation>Anchor</translation>
+        <translation>Ancora</translation>
     </message>
     <message>
         <source>Reducir a escala</source>
-        <translation>Downscale</translation>
+        <translation>Riduci in scala</translation>
     </message>
     <message>
         <source>Anisotrópico</source>
-        <translation>Anisotropic</translation>
+        <translation>Anisotropico</translation>
     </message>
     <message>
         <source>Bicúbico (calidad alta)</source>
-        <translation>Bicubic (high quality)</translation>
+        <translation>Bicubico (alta qualità)</translation>
     </message>
     <message>
         <source>Multimuestra bilineal</source>
-        <translation>Bilinear multisample</translation>
+        <translation>Multicampione bilineare</translation>
     </message>
     <message>
         <source>Bicúbico</source>
-        <translation>Bicubic</translation>
+        <translation>Bicubico</translation>
     </message>
     <message>
         <source>Bilineal</source>
-        <translation>Bilinear</translation>
+        <translation>Bilineare</translation>
     </message>
     <message>
         <source>Vecino más próximo</source>
-        <translation>Nearest neighbor</translation>
+        <translation>Vicino più prossimo</translation>
     </message>
     <message>
         <source>Aumentar a escala</source>
-        <translation>Upscale</translation>
+        <translation>Aumenta in scala</translation>
     </message>
     <message>
         <source>Inversión polar</source>
-        <translation>Polar Inversion</translation>
+        <translation>Inversione polare</translation>
     </message>
     <message>
         <source>Escala</source>
-        <translation>Scale</translation>
+        <translation>Scala</translation>
     </message>
     <message>
         <source>Desplazamiento</source>
-        <translation>Offset</translation>
+        <translation>Spostamento</translation>
     </message>
     <message>
         <source>Reflejo en mosaico</source>
-        <translation>Tile Reflection</translation>
+        <translation>Riflesso a mosaico</translation>
     </message>
     <message>
         <source>Tamaño del mosaico</source>
-        <translation>Tile size</translation>
+        <translation>Dimensione del mosaico</translation>
     </message>
     <message>
         <source>Curvatura</source>
-        <translation>Curvature</translation>
+        <translation>Curvatura</translation>
     </message>
     <message>
         <source>Giro</source>
-        <translation>Twist</translation>
+        <translation>Torsione</translation>
     </message>
     <message>
         <source>Cantidad y dirección</source>
-        <translation>Amount and direction</translation>
+        <translation>Quantità e direzione</translation>
     </message>
     <message>
         <source>Tamaño</source>
-        <translation>Size</translation>
+        <translation>Dimensione</translation>
     </message>
     <message>
         <source>Aleatorizar</source>
-        <translation>Randomize</translation>
+        <translation>Randomizza</translation>
     </message>
     <message>
         <source>Sujetar</source>
-        <translation>Clamp</translation>
+        <translation>Blocca</translation>
     </message>
     <message>
         <source>Ajuste</source>
-        <translation>Wrap</translation>
+        <translation>Avvolgi</translation>
     </message>
     <message>
         <source>Color principal</source>
-        <translation>Primary color</translation>
+        <translation>Colore principale</translation>
     </message>
     <message>
         <source>Color secundario</source>
-        <translation>Secondary color</translation>
+        <translation>Colore secondario</translation>
     </message>
     <message>
         <source>Transparente</source>
-        <translation>Transparent</translation>
+        <translation>Trasparente</translation>
     </message>
     <message>
         <source>Original</source>
-        <translation>Original</translation>
+        <translation>Originale</translation>
     </message>
     <message>
         <source>Modo de fusión</source>
-        <translation>Blend mode</translation>
+        <translation>Modalità di fusione</translation>
     </message>
     <message>
         <source>Comportamiento de borde</source>
-        <translation>Edge behavior</translation>
+        <translation>Comportamento dei bordi</translation>
     </message>
     <message>
         <source>Artístico</source>
-        <translation>Artistic</translation>
+        <translation>Artistico</translation>
     </message>
     <message>
         <source>Desenfoques</source>
-        <translation>Blurs</translation>
+        <translation>Sfocature</translation>
     </message>
     <message>
         <source>Distorsionar</source>
-        <translation>Distort</translation>
+        <translation>Distorci</translation>
     </message>
     <message>
         <source>Ruido</source>
-        <translation>Noise</translation>
+        <translation>Rumore</translation>
     </message>
     <message>
         <source>Objeto</source>
-        <translation>Object</translation>
+        <translation>Oggetto</translation>
     </message>
     <message>
         <source>Fotografía</source>
-        <translation>Photo</translation>
+        <translation>Fotografia</translation>
     </message>
     <message>
         <source>Representación</source>
-        <translation>Render</translation>
+        <translation>Rendering</translation>
     </message>
     <message>
         <source>Estilizado</source>
-        <translation>Stylize</translation>
+        <translation>Stilizzato</translation>
     </message>
     <message>
         <source>Capa</source>
-        <translation>Layer</translation>
+        <translation>Livello</translation>
     </message>
     <message>
         <source>Trazos de pincel</source>
-        <translation>Brush Strokes</translation>
+        <translation>Tratti di pennello</translation>
     </message>
     <message>
         <source>Bosquejo</source>
-        <translation>Sketch</translation>
+        <translation>Schizzo</translation>
     </message>
     <message>
         <source>Rellenar</source>
-        <translation>Fill</translation>
+        <translation>Riempi</translation>
     </message>
     <message>
         <source>Giro y zum</source>
-        <translation>Rotate / Zoom</translation>
+        <translation>Ruota e zoom</translation>
     </message>
     <message>
         <source>Rotación y giro</source>
-        <translation>Pan and rotate</translation>
+        <translation>Sposta e ruota</translation>
     </message>
     <message>
         <source>Zum</source>
@@ -7856,255 +7856,255 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Modo de mosaico</source>
-        <translation>Tiling mode</translation>
+        <translation>Modalità mosaico</translation>
     </message>
     <message>
         <source>Ninguno</source>
-        <translation>None</translation>
+        <translation>Nessuno</translation>
     </message>
     <message>
         <source>Repetir</source>
-        <translation>Repeat</translation>
+        <translation>Ripeti</translation>
     </message>
     <message>
         <source>Agregar ruido</source>
-        <translation>Add Noise</translation>
+        <translation>Aggiungi rumore</translation>
     </message>
     <message>
         <source>Saturación de colores</source>
-        <translation>Color saturation</translation>
+        <translation>Saturazione dei colori</translation>
     </message>
     <message>
         <source>Cobertura</source>
-        <translation>Coverage</translation>
+        <translation>Copertura</translation>
     </message>
     <message>
         <source>Reducción de ruido</source>
-        <translation>Reduce Noise</translation>
+        <translation>Riduzione del rumore</translation>
     </message>
     <message>
         <source>Eliminar ojos rojos</source>
-        <translation>Red Eye Removal</translation>
+        <translation>Rimuovi occhi rossi</translation>
     </message>
     <message>
         <source>Fuerza</source>
-        <translation>Strength</translation>
+        <translation>Forza</translation>
     </message>
     <message>
         <source>Para obtener mejores resultados, utilice primero las herramientas de selección para seleccionar cada ojo.</source>
-        <translation>For best results, first use the selection tools to select each eye.</translation>
+        <translation>Per risultati migliori, usa prima gli strumenti di selezione per selezionare ogni occhio.</translation>
     </message>
     <message>
         <source>Enfocar</source>
-        <translation>Sharpen</translation>
+        <translation>Metti a fuoco</translation>
     </message>
     <message>
         <source>Cantidad</source>
-        <translation>Amount</translation>
+        <translation>Quantità</translation>
     </message>
     <message>
         <source>Suavizado de retrato</source>
-        <translation>Soften Portrait</translation>
+        <translation>Ammorbidisci ritratto</translation>
     </message>
     <message>
         <source>Iluminación</source>
-        <translation>Lighting</translation>
+        <translation>Illuminazione</translation>
     </message>
     <message>
         <source>Enderezar</source>
-        <translation>Straighten</translation>
+        <translation>Raddrizza</translation>
     </message>
     <message>
         <source>Viñeta</source>
-        <translation>Vignette</translation>
+        <translation>Vignetta</translation>
     </message>
     <message>
         <source>Sombra paralela</source>
-        <translation>Drop Shadow</translation>
+        <translation>Ombra esterna</translation>
     </message>
     <message>
         <source>Radio de sombra</source>
-        <translation>Shadow radius</translation>
+        <translation>Raggio dell’ombra</translation>
     </message>
     <message>
         <source>Opacidad</source>
-        <translation>Opacity</translation>
+        <translation>Opacità</translation>
     </message>
     <message>
         <source>Solo proyectar sombra</source>
-        <translation>Shadow only</translation>
+        <translation>Solo ombra</translation>
     </message>
     <message>
         <source>Este efecto requiere una capa con transparencia. Asegúrese de que el objeto para el que desea una sombra paralela esté en su propia capa.</source>
-        <translation>This effect requires a layer with transparency. Make sure the object you want a drop shadow for is on its own layer.</translation>
+        <translation>Questo effetto richiede un livello con trasparenza. Assicurati che l’oggetto per cui vuoi un’ombra esterna sia su un livello proprio.</translation>
     </message>
     <message>
         <source>Aspereza</source>
-        <translation>Roughness</translation>
+        <translation>Ruvidezza</translation>
     </message>
     <message>
         <source>Color 1</source>
-        <translation>Color 1</translation>
+        <translation>Colore 1</translation>
     </message>
     <message>
         <source>Color 2</source>
-        <translation>Color 2</translation>
+        <translation>Colore 2</translation>
     </message>
     <message>
         <source>Nubes</source>
-        <translation>Clouds</translation>
+        <translation>Nuvole</translation>
     </message>
     <message>
         <source>Fractal Julia</source>
-        <translation>Julia Fractal</translation>
+        <translation>Frattale di Julia</translation>
     </message>
     <message>
         <source>Factor</source>
-        <translation>Factor</translation>
+        <translation>Fattore</translation>
     </message>
     <message>
         <source>Fractal Mandelbrot</source>
-        <translation>Mandelbrot Fractal</translation>
+        <translation>Frattale di Mandelbrot</translation>
     </message>
     <message>
         <source>Octavas</source>
-        <translation>Octaves</translation>
+        <translation>Ottave</translation>
     </message>
     <message>
         <source>Período</source>
-        <translation>Period</translation>
+        <translation>Periodo</translation>
     </message>
     <message>
         <source>Suma Fractal</source>
-        <translation>Fractal Sum</translation>
+        <translation>Somma frattale</translation>
     </message>
     <message>
         <source>Sobre (Normal)</source>
-        <translation>Over (Normal)</translation>
+        <translation>Sopra (Normale)</translation>
     </message>
     <message>
         <source>Por debajo</source>
-        <translation>Behind</translation>
+        <translation>Dietro</translation>
     </message>
     <message>
         <source>Disolver</source>
-        <translation>Dissolve</translation>
+        <translation>Dissolvi</translation>
     </message>
     <message>
         <source>Subexposición lineal</source>
-        <translation>Linear Burn</translation>
+        <translation>Bruciatura lineare</translation>
     </message>
     <message>
         <source>Color más oscuro</source>
-        <translation>Darker Color</translation>
+        <translation>Colore più scuro</translation>
     </message>
     <message>
         <source>Color más claro</source>
-        <translation>Lighter Color</translation>
+        <translation>Colore più chiaro</translation>
     </message>
     <message>
         <source>Sobreexposición lineal</source>
-        <translation>Linear Dodge</translation>
+        <translation>Schiarimento lineare</translation>
     </message>
     <message>
         <source>Luz tenue</source>
-        <translation>Soft Light</translation>
+        <translation>Luce soffusa</translation>
     </message>
     <message>
         <source>Luz dura</source>
-        <translation>Hard Light</translation>
+        <translation>Luce dura</translation>
     </message>
     <message>
         <source>Luz intensa</source>
-        <translation>Vivid Light</translation>
+        <translation>Luce vivida</translation>
     </message>
     <message>
         <source>Luz lineal</source>
-        <translation>Linear Light</translation>
+        <translation>Luce lineare</translation>
     </message>
     <message>
         <source>Luz focal</source>
-        <translation>Pin Light</translation>
+        <translation>Luce puntiforme</translation>
     </message>
     <message>
         <source>Mezcla dura</source>
-        <translation>Hard Mix</translation>
+        <translation>Miscela dura</translation>
     </message>
     <message>
         <source>Exclusión</source>
-        <translation>Exclusion</translation>
+        <translation>Esclusione</translation>
     </message>
     <message>
         <source>Luminosidad</source>
-        <translation>Luminosity</translation>
+        <translation>Luminosità</translation>
     </message>
     <message>
         <source>Restar</source>
-        <translation>Subtract</translation>
+        <translation>Sottrai</translation>
     </message>
     <message>
         <source>División</source>
-        <translation>Division</translation>
+        <translation>Divisione</translation>
     </message>
     <message>
         <source>Mínimo</source>
-        <translation>Minimum</translation>
+        <translation>Minimo</translation>
     </message>
     <message>
         <source>Máximo</source>
-        <translation>Maximum</translation>
+        <translation>Massimo</translation>
     </message>
     <message>
         <source>En</source>
-        <translation>In</translation>
+        <translation>Dentro</translation>
     </message>
     <message>
         <source>Destino en</source>
-        <translation>Destination In</translation>
+        <translation>Destinazione dentro</translation>
     </message>
     <message>
         <source>Afuera</source>
-        <translation>Out</translation>
+        <translation>Fuori</translation>
     </message>
     <message>
         <source>Salida de destino</source>
-        <translation>Destination Out</translation>
+        <translation>Destinazione fuori</translation>
     </message>
     <message>
         <source>Encima</source>
-        <translation>Atop</translation>
+        <translation>Sopra</translation>
     </message>
     <message>
         <source>Destino en la cima</source>
-        <translation>Destination Atop</translation>
+        <translation>Destinazione sopra</translation>
     </message>
     <message>
         <source>Más</source>
-        <translation>Plus</translation>
+        <translation>Più</translation>
     </message>
     <message>
         <source>Invertir máscara</source>
-        <translation>Mask Invert</translation>
+        <translation>Inverti maschera</translation>
     </message>
     <message>
         <source>Xor (8 bits)</source>
-        <translation>Xor (8-bit)</translation>
+        <translation>Xor (8 bit)</translation>
     </message>
     <message>
         <source>Xor (16 bits)</source>
-        <translation>Xor (16-bit)</translation>
+        <translation>Xor (16 bit)</translation>
     </message>
     <message>
         <source>Xor (compuesto)</source>
-        <translation>Xor (composite)</translation>
+        <translation>Xor (composito)</translation>
     </message>
     <message>
         <source>Detección de bordes</source>
-        <translation>Edge Detect</translation>
+        <translation>Rilevamento bordi</translation>
     </message>
     <message>
         <source>Desenfoque</source>
-        <translation>Blur</translation>
+        <translation>Sfocatura</translation>
     </message>
     <message>
         <source>Sobel</source>
@@ -8120,247 +8120,247 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Bordes superpuestos</source>
-        <translation>Overlay edges</translation>
+        <translation>Bordi sovrapposti</translation>
     </message>
     <message>
         <source>Relieve</source>
-        <translation>Emboss</translation>
+        <translation>Rilievo</translation>
     </message>
     <message>
         <source>Contorno</source>
-        <translation>Outline</translation>
+        <translation>Contorno</translation>
     </message>
     <message>
         <source>Grosor</source>
-        <translation>Thickness</translation>
+        <translation>Spessore</translation>
     </message>
     <message>
         <source>Realce</source>
-        <translation>Relief</translation>
+        <translation>Rilievo</translation>
     </message>
     <message>
         <source>Color sólido</source>
-        <translation>Solid Color</translation>
+        <translation>Colore pieno</translation>
     </message>
     <message>
         <source>Horizontal</source>
-        <translation>Horizontal</translation>
+        <translation>Orizzontale</translation>
     </message>
     <message>
         <source>Vertical</source>
-        <translation>Vertical</translation>
+        <translation>Verticale</translation>
     </message>
     <message>
         <source>Diagonal 135°</source>
-        <translation>Diagonal 135°</translation>
+        <translation>Diagonale 135°</translation>
     </message>
     <message>
         <source>Diagonal 45°</source>
-        <translation>Diagonal 45°</translation>
+        <translation>Diagonale 45°</translation>
     </message>
     <message>
         <source>Máx.</source>
-        <translation>Cross</translation>
+        <translation>Croce</translation>
     </message>
     <message>
         <source>Cruzado diagonal</source>
-        <translation>Diagonal Cross</translation>
+        <translation>Croce diagonale</translation>
     </message>
     <message>
         <source>Porcentaje 05</source>
-        <translation>Percent 05</translation>
+        <translation>Percentuale 05</translation>
     </message>
     <message>
         <source>Porcentaje 10</source>
-        <translation>Percent 10</translation>
+        <translation>Percentuale 10</translation>
     </message>
     <message>
         <source>Porcentaje 20</source>
-        <translation>Percent 20</translation>
+        <translation>Percentuale 20</translation>
     </message>
     <message>
         <source>Porcentaje 25</source>
-        <translation>Percent 25</translation>
+        <translation>Percentuale 25</translation>
     </message>
     <message>
         <source>Porcentaje 30</source>
-        <translation>Percent 30</translation>
+        <translation>Percentuale 30</translation>
     </message>
     <message>
         <source>Porcentaje 40</source>
-        <translation>Percent 40</translation>
+        <translation>Percentuale 40</translation>
     </message>
     <message>
         <source>Porcentaje 50</source>
-        <translation>Percent 50</translation>
+        <translation>Percentuale 50</translation>
     </message>
     <message>
         <source>Porcentaje 60</source>
-        <translation>Percent 60</translation>
+        <translation>Percentuale 60</translation>
     </message>
     <message>
         <source>Porcentaje 70</source>
-        <translation>Percent 70</translation>
+        <translation>Percentuale 70</translation>
     </message>
     <message>
         <source>Porcentaje 75</source>
-        <translation>Percent 75</translation>
+        <translation>Percentuale 75</translation>
     </message>
     <message>
         <source>Porcentaje 80</source>
-        <translation>Percent 80</translation>
+        <translation>Percentuale 80</translation>
     </message>
     <message>
         <source>Porcentaje 90</source>
-        <translation>Percent 90</translation>
+        <translation>Percentuale 90</translation>
     </message>
     <message>
         <source>Diagonal clara 135°</source>
-        <translation>Light Diagonal 135°</translation>
+        <translation>Diagonale chiara 135°</translation>
     </message>
     <message>
         <source>Diagonal clara 45°</source>
-        <translation>Light Diagonal 45°</translation>
+        <translation>Diagonale chiara 45°</translation>
     </message>
     <message>
         <source>Diagonal oscura 135°</source>
-        <translation>Dark Diagonal 135°</translation>
+        <translation>Diagonale scura 135°</translation>
     </message>
     <message>
         <source>Diagonal oscura 45°</source>
-        <translation>Dark Diagonal 45°</translation>
+        <translation>Diagonale scura 45°</translation>
     </message>
     <message>
         <source>Diagonal ancha 135°</source>
-        <translation>Wide Diagonal 135°</translation>
+        <translation>Diagonale larga 135°</translation>
     </message>
     <message>
         <source>Diagonal ancha 45°</source>
-        <translation>Wide Diagonal 45°</translation>
+        <translation>Diagonale larga 45°</translation>
     </message>
     <message>
         <source>Vertical clara</source>
-        <translation>Light Vertical</translation>
+        <translation>Verticale chiara</translation>
     </message>
     <message>
         <source>Horizontal clara</source>
-        <translation>Light Horizontal</translation>
+        <translation>Orizzontale chiara</translation>
     </message>
     <message>
         <source>Vertical estrecha</source>
-        <translation>Narrow Vertical</translation>
+        <translation>Verticale stretta</translation>
     </message>
     <message>
         <source>Horizontal estrecha</source>
-        <translation>Narrow Horizontal</translation>
+        <translation>Orizzontale stretta</translation>
     </message>
     <message>
         <source>Vertical oscura</source>
-        <translation>Dark Vertical</translation>
+        <translation>Verticale scura</translation>
     </message>
     <message>
         <source>Horizontal oscura</source>
-        <translation>Dark Horizontal</translation>
+        <translation>Orizzontale scura</translation>
     </message>
     <message>
         <source>Diagonal 135° discontinua</source>
-        <translation>Dashed Diagonal 135°</translation>
+        <translation>Diagonale 135° tratteggiata</translation>
     </message>
     <message>
         <source>Diagonal 45° discontinua</source>
-        <translation>Dashed Diagonal 45°</translation>
+        <translation>Diagonale 45° tratteggiata</translation>
     </message>
     <message>
         <source>Horizontal discontinua</source>
-        <translation>Dashed Horizontal</translation>
+        <translation>Orizzontale tratteggiata</translation>
     </message>
     <message>
         <source>Vertical discontinua</source>
-        <translation>Dashed Vertical</translation>
+        <translation>Verticale tratteggiata</translation>
     </message>
     <message>
         <source>Confeti pequeño</source>
-        <translation>Small Confetti</translation>
+        <translation>Confetti piccoli</translation>
     </message>
     <message>
         <source>Confeti grande</source>
-        <translation>Large Confetti</translation>
+        <translation>Confetti grandi</translation>
     </message>
     <message>
         <source>Zigzag</source>
-        <translation>Zig Zag</translation>
+        <translation>Zigzag</translation>
     </message>
     <message>
         <source>Onda</source>
-        <translation>Wave</translation>
+        <translation>Onda</translation>
     </message>
     <message>
         <source>Ladrillo diagonal</source>
-        <translation>Diagonal Brick</translation>
+        <translation>Mattone diagonale</translation>
     </message>
     <message>
         <source>Ladrillo horizontal</source>
-        <translation>Horizontal Brick</translation>
+        <translation>Mattone orizzontale</translation>
     </message>
     <message>
         <source>Tejido</source>
-        <translation>Weave</translation>
+        <translation>Tessuto</translation>
     </message>
     <message>
         <source>Tartán</source>
-        <translation>Plaid</translation>
+        <translation>Tartan</translation>
     </message>
     <message>
         <source>Cuadrícula punteada</source>
-        <translation>Dotted Grid</translation>
+        <translation>Griglia punteggiata</translation>
     </message>
     <message>
         <source>Rombo punteado</source>
-        <translation>Dotted Diamond</translation>
+        <translation>Rombo punteggiato</translation>
     </message>
     <message>
         <source>Guijarro</source>
-        <translation>Shingle</translation>
+        <translation>Ghiaia</translation>
     </message>
     <message>
         <source>Enrejado</source>
-        <translation>Trellis</translation>
+        <translation>Graticcio</translation>
     </message>
     <message>
         <source>Esfera</source>
-        <translation>Sphere</translation>
+        <translation>Sfera</translation>
     </message>
     <message>
         <source>Cuadrícula pequeña</source>
-        <translation>Small Grid</translation>
+        <translation>Griglia piccola</translation>
     </message>
     <message>
         <source>Tablero de ajedrez pequeño</source>
-        <translation>Small Checker Board</translation>
+        <translation>Scacchiera piccola</translation>
     </message>
     <message>
         <source>Tablero de ajedrez grande</source>
-        <translation>Large Checker Board</translation>
+        <translation>Scacchiera grande</translation>
     </message>
     <message>
         <source>Rombo contorneado</source>
-        <translation>Outlined Diamond</translation>
+        <translation>Rombo con contorno</translation>
     </message>
     <message>
         <source>Rombo relleno</source>
-        <translation>Solid Diamond</translation>
+        <translation>Rombo pieno</translation>
     </message>
     <message>
         <source>No hay fotogramas que guardar.</source>
-        <translation>There are no frames to save.</translation>
+        <translation>Non ci sono fotogrammi da salvare.</translation>
     </message>
     <message>
         <source>El formato GIF no admite imágenes de más de 65535 píxeles.</source>
-        <translation>The GIF format does not support images larger than 65535 pixels.</translation>
+        <translation>Il formato GIF non supporta immagini più grandi di 65535 pixel.</translation>
     </message>
     <message>
         <source>No hay tamaños que guardar en el icono.</source>
-        <translation>There are no sizes to save in the icon.</translation>
+        <translation>Non ci sono dimensioni da salvare nell’icona.</translation>
     </message>
     <message>
         <source>Paint.NET</source>
@@ -8396,7 +8396,7 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Superficie de DirectDraw (DDS)</source>
-        <translation>DirectDraw Surface (DDS)</translation>
+        <translation>Superficie DirectDraw (DDS)</translation>
     </message>
     <message>
         <source>TIFF</source>
@@ -8420,11 +8420,11 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Icono de Windows</source>
-        <translation>Windows Icon</translation>
+        <translation>Icona di Windows</translation>
     </message>
     <message>
         <source>Cursor de Windows</source>
-        <translation>Windows cursor</translation>
+        <translation>Cursore di Windows</translation>
     </message>
     <message>
         <source>QOI</source>
@@ -8436,7 +8436,7 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>PAM (Netpbm con transparencia)</source>
-        <translation>PAM (Netpbm with transparency)</translation>
+        <translation>PAM (Netpbm con trasparenza)</translation>
     </message>
     <message>
         <source>PCX (Paintbrush)</source>
@@ -8452,7 +8452,7 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>DPX (cine digital)</source>
-        <translation>DPX (digital cinema)</translation>
+        <translation>DPX (cinema digitale)</translation>
     </message>
     <message>
         <source>Cineon</source>
@@ -8460,11 +8460,11 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>FITS (astronomía)</source>
-        <translation>FITS (astronomy)</translation>
+        <translation>FITS (astronomia)</translation>
     </message>
     <message>
         <source>DICOM (imagen médica)</source>
-        <translation>DICOM (medical image)</translation>
+        <translation>DICOM (immagine medica)</translation>
     </message>
     <message>
         <source>X Window Dump</source>
@@ -8476,11 +8476,11 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Pincel de GIMP</source>
-        <translation>GIMP brush</translation>
+        <translation>Pennello di GIMP</translation>
     </message>
     <message>
         <source>Patrón de GIMP</source>
-        <translation>GIMP pattern</translation>
+        <translation>Motivo di GIMP</translation>
     </message>
     <message>
         <source>KISS CEL</source>

@@ -269,7 +269,6 @@
         <translation>Non mostrare di nuovo</translation>
     </message>
     <message>
-    <message>
         <source>Entendido</source>
         <translation>Capito</translation>
     </message>

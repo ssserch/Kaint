@@ -9175,211 +9175,211 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Invitado</source>
-        <translation>Guest</translation>
+        <translation>Ospite</translation>
     </message>
     <message>
         <source>Sesión de %1</source>
-        <translation>%1&apos;s session</translation>
+        <translation>Sessione di %1</translation>
     </message>
     <message>
         <source>Invitado %1</source>
-        <translation>Guest %1</translation>
+        <translation>Ospite %1</translation>
     </message>
     <message>
         <source>El archivo está incompleto o dañado.</source>
-        <translation>The file is incomplete or damaged.</translation>
+        <translation>Il file è incompleto o danneggiato.</translation>
     </message>
     <message>
         <source>Una capa es demasiado grande.</source>
-        <translation>A layer is too large.</translation>
+        <translation>Un livello è troppo grande.</translation>
     </message>
     <message>
         <source>El archivo usa una compresión desconocida.</source>
-        <translation>The file uses an unknown compression.</translation>
+        <translation>Il file usa una compressione sconosciuta.</translation>
     </message>
     <message>
         <source>Luz suave</source>
-        <translation>Soft Light</translation>
+        <translation>Luce soffusa</translation>
     </message>
     <message>
         <source>Luz fuerte</source>
-        <translation>Hard Light</translation>
+        <translation>Luce forte</translation>
     </message>
     <message>
         <source>Mezcla definida</source>
-        <translation>Hard Mix</translation>
+        <translation>Miscela dura</translation>
     </message>
     <message>
         <source>Dividir</source>
-        <translation>Divide</translation>
+        <translation>Dividi</translation>
     </message>
     <message>
         <source>Tono</source>
-        <translation>Hue</translation>
+        <translation>Tonalità</translation>
     </message>
     <message>
         <source>No es un documento de Photoshop válido.</source>
-        <translation>It is not a valid Photoshop document.</translation>
+        <translation>Non è un documento Photoshop valido.</translation>
     </message>
     <message>
         <source>Versión de Photoshop desconocida.</source>
-        <translation>Unknown Photoshop version.</translation>
+        <translation>Versione di Photoshop sconosciuta.</translation>
     </message>
     <message>
         <source>La imagen es demasiado grande para Kaint (%1 × %2 píxeles).</source>
-        <translation>The image is too large for Kaint (%1 × %2 pixels).</translation>
+        <translation>L’immagine è troppo grande per Kaint (%1 × %2 pixel).</translation>
     </message>
     <message>
         <source>Profundidad de color no admitida (%1 bits).</source>
-        <translation>Unsupported color depth (%1 bits).</translation>
+        <translation>Profondità di colore non supportata (%1 bit).</translation>
     </message>
     <message>
         <source>Kaint no abre documentos de Photoshop en CMYK. Pásalo a RGB en Photoshop.</source>
-        <translation>Kaint does not open CMYK Photoshop documents. Convert it to RGB in Photoshop.</translation>
+        <translation>Kaint non apre documenti Photoshop in CMYK. Convertilo in RGB in Photoshop.</translation>
     </message>
     <message>
         <source>Kaint no abre documentos de Photoshop en color Lab. Pásalo a RGB en Photoshop.</source>
-        <translation>Kaint does not open Lab color Photoshop documents. Convert it to RGB in Photoshop.</translation>
+        <translation>Kaint non apre documenti Photoshop in colore Lab. Convertilo in RGB in Photoshop.</translation>
     </message>
     <message>
         <source>Kaint no abre documentos de Photoshop multicanal. Pásalo a RGB en Photoshop.</source>
-        <translation>Kaint does not open multichannel Photoshop documents. Convert it to RGB in Photoshop.</translation>
+        <translation>Kaint non apre documenti Photoshop multicanale. Convertilo in RGB in Photoshop.</translation>
     </message>
     <message>
         <source>No hay memoria suficiente para abrir la imagen.</source>
-        <translation>There is not enough memory to open the image.</translation>
+        <translation>Memoria insufficiente per aprire l’immagine.</translation>
     </message>
     <message>
         <source>tiene %1 bits por canal y Kaint trabaja con 8</source>
-        <translation>it has %1 bits per channel and Kaint works with 8</translation>
+        <translation>ha %1 bit per canale e Kaint lavora con 8</translation>
     </message>
     <message>
         <source>está en escala de grises y se pasó a RGB</source>
-        <translation>it is grayscale and was converted to RGB</translation>
+        <translation>è in scala di grigi ed è stato convertito in RGB</translation>
     </message>
     <message>
         <source>tiene una paleta de colores indexados y se pasó a RGB</source>
-        <translation>it has an indexed color palette and was converted to RGB</translation>
+        <translation>ha una tavolozza di colori indicizzati ed è stato convertito in RGB</translation>
     </message>
     <message>
         <source>es un mapa de bits en blanco y negro y se pasó a RGB</source>
-        <translation>it is a black and white bitmap and was converted to RGB</translation>
+        <translation>è una bitmap in bianco e nero ed è stata convertita in RGB</translation>
     </message>
     <message>
         <source>grupos con opacidad, máscara, efectos o modo de fusión propios</source>
-        <translation>groups with their own opacity, mask, effects or blend mode</translation>
+        <translation>gruppi con opacità, maschera, effetti o modalità di fusione propri</translation>
     </message>
     <message>
         <source>tenía grupos de capas, que Kaint no tiene (sus capas se conservan)</source>
-        <translation>it had layer groups, which Kaint does not have (their layers are kept)</translation>
+        <translation>aveva gruppi di livelli, che Kaint non ha (i loro livelli vengono conservati)</translation>
     </message>
     <message>
         <source>capas ocultas con modos de fusión que Kaint no tiene pasaron a Normal</source>
-        <translation>hidden layers with blend modes that Kaint does not have were set to Normal</translation>
+        <translation>i livelli nascosti con modalità di fusione che Kaint non ha sono stati impostati su Normale</translation>
     </message>
     <message>
         <source>máscaras de recorte</source>
-        <translation>clipping masks</translation>
+        <translation>maschere di ritaglio</translation>
     </message>
     <message>
         <source>efectos de capa (sombras, trazos, resplandores…)</source>
-        <translation>layer effects (shadows, strokes, glows…)</translation>
+        <translation>effetti di livello (ombre, tratti, bagliori…)</translation>
     </message>
     <message>
         <source>máscaras vectoriales o capas de forma</source>
-        <translation>vector masks or shape layers</translation>
+        <translation>maschere vettoriali o livelli di forma</translation>
     </message>
     <message>
         <source>capas de ajuste o de relleno</source>
-        <translation>adjustment or fill layers</translation>
+        <translation>livelli di regolazione o di riempimento</translation>
     </message>
     <message>
         <source>capas que calan a las de debajo</source>
-        <translation>layers that knock out the ones below</translation>
+        <translation>livelli che forano quelli sottostanti</translation>
     </message>
     <message>
         <source>máscaras de capa difuminadas</source>
-        <translation>feathered layer masks</translation>
+        <translation>maschere di livello sfumate</translation>
     </message>
     <message>
         <source>el modo de fusión «%1»</source>
-        <translation>the “%1” blend mode</translation>
+        <translation>la modalità di fusione «%1»</translation>
     </message>
     <message>
         <source>tiene canales alfa o de tinta plana, que no se conservan</source>
-        <translation>it has alpha or spot color channels, which are not kept</translation>
+        <translation>ha canali alfa o di tinta piatta, che non vengono conservati</translation>
     </message>
     <message>
         <source>Este documento de Photoshop usa cosas que las capas de Kaint no pueden representar sin cambiar su aspecto:</source>
-        <translation>This Photoshop document uses things that Kaint&apos;s layers cannot represent without changing how it looks:</translation>
+        <translation>Questo documento Photoshop usa cose che i livelli di Kaint non possono rappresentare senza cambiarne l’aspetto:</translation>
     </message>
     <message>
         <source>Se abrió la imagen combinada que guarda el archivo, en una sola capa.</source>
-        <translation>The merged image stored in the file was opened, as a single layer.</translation>
+        <translation>È stata aperta l’immagine unita salvata nel file, su un unico livello.</translation>
     </message>
     <message>
         <source>Además, el documento:</source>
-        <translation>Also, the document:</translation>
+        <translation>Inoltre, il documento:</translation>
     </message>
     <message>
         <source>Al abrir este documento de Photoshop, Kaint tuvo que convertirlo porque:</source>
-        <translation>When opening this Photoshop document, Kaint had to convert it because:</translation>
+        <translation>All’apertura di questo documento Photoshop, Kaint ha dovuto convertirlo perché:</translation>
     </message>
     <message>
         <source>Se abre como una imagen nueva: al guardar se pide un nombre y el archivo original no se pisa.</source>
-        <translation>It opens as a new image: saving asks for a name, so the original file is not overwritten.</translation>
+        <translation>Si apre come una nuova immagine: al salvataggio viene chiesto un nome e il file originale non viene sovrascritto.</translation>
     </message>
     <message>
         <source>No se pudo leer la imagen combinada del documento.</source>
-        <translation>The merged image of the document could not be read.</translation>
+        <translation>Impossibile leggere l’immagine unita del documento.</translation>
     </message>
     <message>
         <source>usa cosas de Photoshop que Kaint no tiene (%1), que se ignoraron</source>
-        <translation>it uses Photoshop features that Kaint does not have (%1), which were ignored</translation>
+        <translation>usa funzioni di Photoshop che Kaint non ha (%1), che sono state ignorate</translation>
     </message>
     <message>
         <source>tenía máscaras de capa, que se aplicaron a la transparencia</source>
-        <translation>it had layer masks, which were applied to the transparency</translation>
+        <translation>aveva maschere di livello, che sono state applicate alla trasparenza</translation>
     </message>
     <message>
         <source>tenía máscaras de capa desactivadas, que no se conservan</source>
-        <translation>it had disabled layer masks, which are not kept</translation>
+        <translation>aveva maschere di livello disattivate, che non vengono conservate</translation>
     </message>
     <message>
         <source>tenía partes de capas fuera del lienzo, que se recortaron</source>
-        <translation>it had parts of layers outside the canvas, which were cropped</translation>
+        <translation>aveva parti di livelli fuori dalla tela, che sono state ritagliate</translation>
     </message>
     <message>
         <source>tenía texto u objetos inteligentes, que quedan como píxeles</source>
-        <translation>it had text or smart objects, which become pixels</translation>
+        <translation>aveva testo o oggetti avanzati, che restano come pixel</translation>
     </message>
     <message>
         <source>la opacidad de relleno se combinó con la opacidad de la capa</source>
-        <translation>the fill opacity was combined with the layer opacity</translation>
+        <translation>l’opacità di riempimento è stata combinata con l’opacità del livello</translation>
     </message>
     <message>
         <source>PSD admite imágenes de hasta 30000 × 30000 píxeles. Guárdala como PSB (documento grande de Photoshop), PDN u ORA para conservar las capas.</source>
-        <translation>PSD supports images up to 30000 × 30000 pixels. Save it as PSB (Photoshop large document), PDN or ORA to keep the layers.</translation>
+        <translation>PSD supporta immagini fino a 30000 × 30000 pixel. Salvala come PSB (documento grande di Photoshop), PDN o ORA per conservare i livelli.</translation>
     </message>
     <message>
         <source>PSB admite imágenes de hasta 300000 × 300000 píxeles.</source>
-        <translation>PSB supports images up to 300000 × 300000 pixels.</translation>
+        <translation>PSB supporta immagini fino a 300000 × 300000 pixel.</translation>
     </message>
     <message>
         <source>La capa «%1» usa el modo de fusión «%2», que Photoshop no tiene. Cámbialo en sus propiedades o guarda la imagen como PDN u ORA.</source>
-        <translation>The “%1” layer uses the “%2” blend mode, which Photoshop does not have. Change it in its properties or save the image as PDN or ORA.</translation>
+        <translation>Il livello «%1» usa la modalità di fusione «%2», che Photoshop non ha. Cambiala nelle sue proprietà oppure salva l’immagine come PDN o ORA.</translation>
     </message>
     <message>
         <source>Windows no tiene el códec de este formato. Instala la extensión de imagen correspondiente desde Microsoft Store (HEIF, HEVC, AV1 o JPEG XL).</source>
-        <translation>Windows does not have the codec for this format. Install the matching image extension from the Microsoft Store (HEIF, HEVC, AV1 or JPEG XL).</translation>
+        <translation>Windows non ha il codec di questo formato. Installa l’estensione immagine corrispondente da Microsoft Store (HEIF, HEVC, AV1 o JPEG XL).</translation>
     </message>
     <message>
         <source>Windows tiene el lector de HEIF, pero le falta el códec de vídeo de esta imagen: «Extensiones de vídeo HEVC» para HEIC o «Extensión de vídeo AV1» para AVIF, en Microsoft Store.</source>
-        <translation>Windows has the HEIF reader, but it lacks the video codec of this image: “HEVC Video Extensions” for HEIC or “AV1 Video Extension” for AVIF, in the Microsoft Store.</translation>
+        <translation>Windows ha il lettore HEIF, ma gli manca il codec video di questa immagine: «Estensioni video HEVC» per HEIC o «Estensione video AV1» per AVIF, in Microsoft Store.</translation>
     </message>
     <message>
         <source>Error de Windows %1.</source>
-        <translation>Windows error %1.</translation>
+        <translation>Errore di Windows %1.</translation>
     </message>
     <message>
         <source>Photoshop</source>
@@ -9387,141 +9387,141 @@ Clic sinistro: slot attivo · clic destro: slot inattivo</translation>
     </message>
     <message>
         <source>Photoshop con capas</source>
-        <translation>Photoshop with layers</translation>
+        <translation>Photoshop con livelli</translation>
     </message>
     <message>
         <source>Para abrir este formato hace falta kimageformats (el paquete de complementos de imagen de KDE para Qt 6).</source>
-        <translation>Opening this format needs kimageformats (KDE&apos;s image plugin package for Qt 6).</translation>
+        <translation>Per aprire questo formato serve kimageformats (il pacchetto di plugin immagine di KDE per Qt 6).</translation>
     </message>
     <message>
         <source>Detección de bordes clásica</source>
-        <translation>Classic Edge Detect</translation>
+        <translation>Rilevamento bordi classico</translation>
     </message>
     <message>
         <source>Nitidez clásica</source>
-        <translation>Classic Sharpen</translation>
+        <translation>Nitidezza classica</translation>
     </message>
     <message>
         <source>Colores complementarios</source>
-        <translation>Complementary Colors</translation>
+        <translation>Colori complementari</translation>
     </message>
     <message>
         <source>Blanco y negro+</source>
-        <translation>Black and White+</translation>
+        <translation>Bianco e nero+</translation>
     </message>
     <message>
         <source>Promedio</source>
-        <translation>Average</translation>
+        <translation>Media</translation>
     </message>
     <message>
         <source>Desaturar</source>
-        <translation>Desaturate</translation>
+        <translation>Desatura</translation>
     </message>
     <message>
         <source>Canal rojo</source>
-        <translation>Red channel</translation>
+        <translation>Canale rosso</translation>
     </message>
     <message>
         <source>Canal verde</source>
-        <translation>Green channel</translation>
+        <translation>Canale verde</translation>
     </message>
     <message>
         <source>Canal azul</source>
-        <translation>Blue channel</translation>
+        <translation>Canale blu</translation>
     </message>
     <message>
         <source>Ajustes combinados</source>
-        <translation>Combined Adjustments</translation>
+        <translation>Regolazioni combinate</translation>
     </message>
     <message>
         <source>Sombra paralela+</source>
-        <translation>Drop Shadow+</translation>
+        <translation>Ombra esterna+</translation>
     </message>
     <message>
         <source>Desplazamiento horizontal</source>
-        <translation>Horizontal offset</translation>
+        <translation>Spostamento orizzontale</translation>
     </message>
     <message>
         <source>Desplazamiento vertical</source>
-        <translation>Vertical offset</translation>
+        <translation>Spostamento verticale</translation>
     </message>
     <message>
         <source>Solo la sombra</source>
-        <translation>Shadow only</translation>
+        <translation>Solo ombra</translation>
     </message>
     <message>
         <source>Nivelar el horizonte</source>
-        <translation>Level Horizon</translation>
+        <translation>Livella l’orizzonte</translation>
     </message>
     <message>
         <source>Ampliar para rellenar</source>
-        <translation>Zoom to fill</translation>
+        <translation>Ingrandisci per riempire</translation>
     </message>
     <message>
         <source>No es un idioma de Kaint (.kaintlang).</source>
-        <translation>This is not a Kaint language (.kaintlang).</translation>
+        <translation>Non è una lingua di Kaint (.kaintlang).</translation>
     </message>
     <message>
         <source>Idioma personalizado</source>
-        <translation>Custom language</translation>
+        <translation>Lingua personalizzata</translation>
     </message>
     <message>
         <source>La zona es demasiado grande (más de 16 millones de píxeles).</source>
-        <translation>The area is too large (more than 16 million pixels).</translation>
+        <translation>La zona è troppo grande (più di 16 milioni di pixel).</translation>
     </message>
     <message>
         <source>La selección es demasiado grande para el parche.</source>
-        <translation>The selection is too large to patch.</translation>
+        <translation>La selezione è troppo grande per la toppa.</translation>
     </message>
     <message>
         <source>Arrastra la selección hasta la zona de la que tomar.</source>
-        <translation>Drag the selection to the area to sample from.</translation>
+        <translation>Trascina la selezione fino alla zona da cui campionare.</translation>
     </message>
     <message>
         <source>El parche arrastrado tiene que quedar dentro de la imagen.</source>
-        <translation>The dragged patch must stay inside the image.</translation>
+        <translation>La toppa trascinata deve restare dentro l’immagine.</translation>
     </message>
     <message>
         <source>No es un WebP válido.</source>
-        <translation>Not a valid WebP.</translation>
+        <translation>Non è un WebP valido.</translation>
     </message>
     <message>
         <source>No se pudo leer el WebP.</source>
-        <translation>Couldn&apos;t read the WebP.</translation>
+        <translation>Impossibile leggere il WebP.</translation>
     </message>
     <message>
         <source>No se pudo comprimir el WebP.</source>
-        <translation>Couldn&apos;t compress the WebP.</translation>
+        <translation>Impossibile comprimere il WebP.</translation>
     </message>
     <message>
         <source>No se pudo leer el AVIF: %1</source>
-        <translation>Couldn&apos;t read the AVIF: %1</translation>
+        <translation>Impossibile leggere l’AVIF: %1</translation>
     </message>
     <message>
         <source>No se pudo comprimir el AVIF: %1</source>
-        <translation>Couldn&apos;t compress the AVIF: %1</translation>
+        <translation>Impossibile comprimere l’AVIF: %1</translation>
     </message>
     <message>
         <source>No se pudo leer el JPEG XL.</source>
-        <translation>Couldn&apos;t read the JPEG XL.</translation>
+        <translation>Impossibile leggere il JPEG XL.</translation>
     </message>
     <message>
         <source>No se pudo comprimir el JPEG XL.</source>
-        <translation>Couldn&apos;t compress the JPEG XL.</translation>
+        <translation>Impossibile comprimere il JPEG XL.</translation>
     </message>
     <message>
         <source>No se pudo leer el HEIC: %1</source>
-        <translation>Couldn&apos;t read the HEIC: %1</translation>
+        <translation>Impossibile leggere l’HEIC: %1</translation>
     </message>
     <message>
         <source>Kaint se compiló sin libwebpmux.</source>
-        <translation>Kaint was built without libwebpmux.</translation>
+        <translation>Kaint è stato compilato senza libwebpmux.</translation>
     </message>
     <message>
         <source>Windows no pudo leer el vídeo: %1
 Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
-        <translation>Windows couldn&apos;t read the video: %1
-With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
+        <translation>Windows non ha potuto leggere il video: %1
+Con FFmpeg (https://ffmpeg.org) accanto a Kaint si aprono più formati.</translation>
     </message>
     <message>
         <source>Bayer 2x2</source>
@@ -9541,83 +9541,83 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
     <message>
         <source>Espiral 4x4</source>
-        <translation>Spiral 4x4</translation>
+        <translation>Spirale 4x4</translation>
     </message>
     <message>
         <source>Espiral 8x8</source>
-        <translation>Spiral 8x8</translation>
+        <translation>Spirale 8x8</translation>
     </message>
     <message>
         <source>Espiral doble 4x4</source>
-        <translation>Double spiral 4x4</translation>
+        <translation>Doppia spirale 4x4</translation>
     </message>
     <message>
         <source>Espiral doble 8x8</source>
-        <translation>Double spiral 8x8</translation>
+        <translation>Doppia spirale 8x8</translation>
     </message>
     <message>
         <source>Ruido azul 16x16</source>
-        <translation>Blue noise 16x16</translation>
+        <translation>Rumore blu 16x16</translation>
     </message>
     <message>
         <source>Ruido azul 32x32</source>
-        <translation>Blue noise 32x32</translation>
+        <translation>Rumore blu 32x32</translation>
     </message>
     <message>
         <source>Ruido azul 64x64</source>
-        <translation>Blue noise 64x64</translation>
+        <translation>Rumore blu 64x64</translation>
     </message>
     <message>
         <source>Ruido blanco 8x8</source>
-        <translation>White noise 8x8</translation>
+        <translation>Rumore bianco 8x8</translation>
     </message>
     <message>
         <source>Ruido blanco 16x16</source>
-        <translation>White noise 16x16</translation>
+        <translation>Rumore bianco 16x16</translation>
     </message>
     <message>
         <source>Ruido blanco 32x32</source>
-        <translation>White noise 32x32</translation>
+        <translation>Rumore bianco 32x32</translation>
     </message>
     <message>
         <source>Ruido blanco 64x64</source>
-        <translation>White noise 64x64</translation>
+        <translation>Rumore bianco 64x64</translation>
     </message>
     <message>
         <source>Octágono y cuadrado</source>
-        <translation>Octagon and square</translation>
+        <translation>Ottagono e quadrato</translation>
     </message>
     <message>
         <source>El Cairo</source>
-        <translation>Cairo</translation>
+        <translation>Il Cairo</translation>
     </message>
     <message>
         <source>Cuadrado romo</source>
-        <translation>Snub square</translation>
+        <translation>Quadrato smussato</translation>
     </message>
     <message>
         <source>Espiga</source>
-        <translation>Herringbone</translation>
+        <translation>Lisca di pesce</translation>
     </message>
     <message>
         <source>Trenzado</source>
-        <translation>Basketweave</translation>
+        <translation>Intreccio</translation>
     </message>
     <message>
         <source>Escamas de pez</source>
-        <translation>Fish scales</translation>
+        <translation>Squame di pesce</translation>
     </message>
     <message>
         <source>Anfiteatro</source>
-        <translation>Amphitheater</translation>
+        <translation>Anfiteatro</translation>
     </message>
     <message>
         <source>Sillería</source>
-        <translation>Ashlar</translation>
+        <translation>Conci</translation>
     </message>
     <message>
         <source>Pitagórico</source>
-        <translation>Pythagorean</translation>
+        <translation>Pitagorico</translation>
     </message>
     <message>
         <source>Versalles</source>
@@ -9637,11 +9637,11 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
     <message>
         <source>Cubos en perspectiva</source>
-        <translation>Perspective cubes</translation>
+        <translation>Cubi in prospettiva</translation>
     </message>
     <message>
         <source>Adoquines</source>
-        <translation>Cobblestones</translation>
+        <translation>Ciottoli</translation>
     </message>
     <message>
         <source>Penrose</source>
@@ -9649,151 +9649,151 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
     <message>
         <source>Esferizar</source>
-        <translation>Spherize</translation>
+        <translation>Sferizza</translation>
     </message>
     <message>
         <source>Lóbulos</source>
-        <translation>Lobes</translation>
+        <translation>Lobi</translation>
     </message>
     <message>
         <source>Amortiguación</source>
-        <translation>Damping</translation>
+        <translation>Smorzamento</translation>
     </message>
     <message>
         <source>Ondas</source>
-        <translation>Waves</translation>
+        <translation>Onde</translation>
     </message>
     <message>
         <source>Patrón</source>
-        <translation>Pattern</translation>
+        <translation>Motivo</translation>
     </message>
     <message>
         <source>Lineal</source>
-        <translation>Linear</translation>
+        <translation>Lineare</translation>
     </message>
     <message>
         <source>Radial</source>
-        <translation>Radial</translation>
+        <translation>Radiale</translation>
     </message>
     <message>
         <source>Compresión lineal</source>
-        <translation>Linear compression</translation>
+        <translation>Compressione lineare</translation>
     </message>
     <message>
         <source>Tangencial</source>
-        <translation>Tangential</translation>
+        <translation>Tangenziale</translation>
     </message>
     <message>
         <source>Anillos cuadrados</source>
-        <translation>Square rings</translation>
+        <translation>Anelli quadrati</translation>
     </message>
     <message>
         <source>Anillos de rombo</source>
-        <translation>Diamond rings</translation>
+        <translation>Anelli a rombo</translation>
     </message>
     <message>
         <source>Cruzado</source>
-        <translation>Crossed</translation>
+        <translation>Incrociato</translation>
     </message>
     <message>
         <source>Angular</source>
-        <translation>Angular</translation>
+        <translation>Angolare</translation>
     </message>
     <message>
         <source>Espiral</source>
-        <translation>Spiral</translation>
+        <translation>Spirale</translation>
     </message>
     <message>
         <source>Desde los bordes</source>
-        <translation>From the edges</translation>
+        <translation>Dai bordi</translation>
     </message>
     <message>
         <source>Forma de onda</source>
-        <translation>Waveform</translation>
+        <translation>Forma d’onda</translation>
     </message>
     <message>
         <source>Senoidal</source>
-        <translation>Sine</translation>
+        <translation>Sinusoidale</translation>
     </message>
     <message>
         <source>Triangular</source>
-        <translation>Triangle</translation>
+        <translation>Triangolare</translation>
     </message>
     <message>
         <source>Diente de sierra</source>
-        <translation>Sawtooth</translation>
+        <translation>Dente di sega</translation>
     </message>
     <message>
         <source>Cuadrada</source>
-        <translation>Square</translation>
+        <translation>Quadrata</translation>
     </message>
     <message>
         <source>Semicírculo</source>
-        <translation>Semicircle</translation>
+        <translation>Semicerchio</translation>
     </message>
     <message>
         <source>Armónicos</source>
-        <translation>Harmonics</translation>
+        <translation>Armoniche</translation>
     </message>
     <message>
         <source>Senoidal escalonada</source>
-        <translation>Stepped sine</translation>
+        <translation>Sinusoidale a gradini</translation>
     </message>
     <message>
         <source>Amplitud</source>
-        <translation>Amplitude</translation>
+        <translation>Ampiezza</translation>
     </message>
     <message>
         <source>Longitud de onda</source>
-        <translation>Wavelength</translation>
+        <translation>Lunghezza d’onda</translation>
     </message>
     <message>
         <source>Fase</source>
-        <translation>Phase</translation>
+        <translation>Fase</translation>
     </message>
     <message>
         <source>Tramado ordenado</source>
-        <translation>Ordered Dithering</translation>
+        <translation>Dithering ordinato</translation>
     </message>
     <message>
         <source>Matriz</source>
-        <translation>Matrix</translation>
+        <translation>Matrice</translation>
     </message>
     <message>
         <source>Semitono</source>
-        <translation>Halftone</translation>
+        <translation>Mezzitoni</translation>
     </message>
     <message>
         <source>Puntos</source>
-        <translation>Dots</translation>
+        <translation>Punti</translation>
     </message>
     <message>
         <source>Trama cruzada</source>
-        <translation>Crosshatch</translation>
+        <translation>Trama incrociata</translation>
     </message>
     <message>
         <source>Líneas</source>
-        <translation>Lines</translation>
+        <translation>Linee</translation>
     </message>
     <message>
         <source>Generación de negro</source>
-        <translation>Black generation</translation>
+        <translation>Generazione del nero</translation>
     </message>
     <message>
         <source>Linograbado</source>
-        <translation>Linocut</translation>
+        <translation>Linoleografia</translation>
     </message>
     <message>
         <source>Modo de línea</source>
-        <translation>Line mode</translation>
+        <translation>Modalità linea</translation>
     </message>
     <message>
         <source>Paralelas</source>
-        <translation>Parallel</translation>
+        <translation>Parallele</translation>
     </message>
     <message>
         <source>Espaciado de líneas</source>
-        <translation>Line spacing</translation>
+        <translation>Spaziatura linee</translation>
     </message>
     <message>
         <source>Gamma</source>
@@ -9801,119 +9801,119 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
     <message>
         <source>Color de tinta</source>
-        <translation>Ink color</translation>
+        <translation>Colore inchiostro</translation>
     </message>
     <message>
         <source>Color de papel</source>
-        <translation>Paper color</translation>
+        <translation>Colore carta</translation>
     </message>
     <message>
         <source>Mosaico</source>
-        <translation>Mosaic</translation>
+        <translation>Mosaico</translation>
     </message>
     <message>
         <source>Ajustes</source>
-        <translation>Settings</translation>
+        <translation>Impostazioni</translation>
     </message>
     <message>
         <source>Color de lechada</source>
-        <translation>Grout color</translation>
+        <translation>Colore malta</translation>
     </message>
     <message>
         <source>Forma de tesela</source>
-        <translation>Tile shape</translation>
+        <translation>Forma tessera</translation>
     </message>
     <message>
         <source>Tamaño de tesela</source>
-        <translation>Tile size</translation>
+        <translation>Dimensione tessera</translation>
     </message>
     <message>
         <source>Profundidad de bisel</source>
-        <translation>Bevel depth</translation>
+        <translation>Profondità smusso</translation>
     </message>
     <message>
         <source>Ancho de lechada</source>
-        <translation>Grout width</translation>
+        <translation>Larghezza malta</translation>
     </message>
     <message>
         <source>Color de tesela</source>
-        <translation>Tile color</translation>
+        <translation>Colore tessera</translation>
     </message>
     <message>
         <source>Píxel central</source>
-        <translation>Center pixel</translation>
+        <translation>Pixel centrale</translation>
     </message>
     <message>
         <source>Ángulo de luz</source>
-        <translation>Light angle</translation>
+        <translation>Angolo luce</translation>
     </message>
     <message>
         <source>Variación de luminosidad</source>
-        <translation>Brightness variation</translation>
+        <translation>Variazione luminosità</translation>
     </message>
     <message>
         <source>Variación de posición</source>
-        <translation>Position variation</translation>
+        <translation>Variazione posizione</translation>
     </message>
     <message>
         <source>Color de fondo</source>
-        <translation>Background color</translation>
+        <translation>Colore sfondo</translation>
     </message>
     <message>
         <source>Puntillismo</source>
-        <translation>Pointillism</translation>
+        <translation>Puntinismo</translation>
     </message>
     <message>
         <source>% de relleno de celda</source>
-        <translation>Cell fill %</translation>
+        <translation>% di riempimento cella</translation>
     </message>
     <message>
         <source>Respuesta tonal</source>
-        <translation>Tonal response</translation>
+        <translation>Risposta tonale</translation>
     </message>
     <message>
         <source>Variación de colocación</source>
-        <translation>Placement variation</translation>
+        <translation>Variazione posizionamento</translation>
     </message>
     <message>
         <source>Variación de color</source>
-        <translation>Color variation</translation>
+        <translation>Variazione colore</translation>
     </message>
     <message>
         <source>Color de celda</source>
-        <translation>Cell color</translation>
+        <translation>Colore cella</translation>
     </message>
     <message>
         <source>% de ancho de borde</source>
-        <translation>Border width %</translation>
+        <translation>% di larghezza bordo</translation>
     </message>
     <message>
         <source>Color del emplomado</source>
-        <translation>Lead color</translation>
+        <translation>Colore piombo</translation>
     </message>
     <message>
         <source>Vecino más próximo (suavizado)</source>
-        <translation>Nearest Neighbor (Antialiased)</translation>
+        <translation>Vicino più prossimo (smussato)</translation>
     </message>
     <message>
         <source>En la captura, en vez de la ventana: un menú abierto (menu:effects, menu:adjustments, menu:effects/Artístico...), el diálogo de un efecto (effect:linocut...) o la tira de imágenes (strip: la primera sin guardar, la segunda y la última de una sesión colaborativa).</source>
-        <translation>In the screenshot, instead of the window: an open menu (menu:effects, menu:adjustments, menu:effects/Artístico...), an effect&apos;s dialog (effect:linocut...) or the image strip (strip: the first image unsaved, the second and the last from a collaborative session).</translation>
+        <translation>Nello screenshot, invece della finestra: un menu aperto (menu:effects, menu:adjustments, menu:effects/Artistico...), la finestra di dialogo di un effetto (effect:linocut...) o la striscia di immagini (strip: la prima non salvata, la seconda e l’ultima di una sessione collaborativa).</translation>
     </message>
     <message>
         <source>Paletas (*.txt *.gpl *.aco *.act *.ase)</source>
-        <translation>Palettes (*.txt *.gpl *.aco *.act *.ase)</translation>
+        <translation>Tavolozze (*.txt *.gpl *.aco *.act *.ase)</translation>
     </message>
     <message>
         <source>Paletas de Paint.NET (*.txt)</source>
-        <translation>Paint.NET palettes (*.txt)</translation>
+        <translation>Tavolozze Paint.NET (*.txt)</translation>
     </message>
     <message>
         <source>Paletas de GIMP (*.gpl)</source>
-        <translation>GIMP palettes (*.gpl)</translation>
+        <translation>Tavolozze GIMP (*.gpl)</translation>
     </message>
     <message>
         <source>Muestras de Photoshop (*.aco *.act)</source>
-        <translation>Photoshop swatches (*.aco *.act)</translation>
+        <translation>Campioni Photoshop (*.aco *.act)</translation>
     </message>
     <message>
         <source>Adobe Swatch Exchange (*.ase)</source>
@@ -9921,285 +9921,285 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
     <message>
         <source>Muestras de Photoshop (*.aco)</source>
-        <translation>Photoshop swatches (*.aco)</translation>
+        <translation>Campioni Photoshop (*.aco)</translation>
     </message>
     <message>
         <source>Tabla de colores de Photoshop (*.act)</source>
-        <translation>Photoshop color table (*.act)</translation>
+        <translation>Tabella colori Photoshop (*.act)</translation>
     </message>
     <message>
         <source>El archivo no tiene colores que Kaint sepa leer.</source>
-        <translation>The file has no colors that Kaint can read.</translation>
+        <translation>Il file non ha colori che Kaint sappia leggere.</translation>
     </message>
     <message>
         <source>El archivo comprimido está dañado.</source>
-        <translation>The archive is damaged.</translation>
+        <translation>L’archivio è danneggiato.</translation>
     </message>
     <message>
         <source>El archivo DPX está dañado.</source>
-        <translation>The DPX file is damaged.</translation>
+        <translation>Il file DPX è danneggiato.</translation>
     </message>
     <message>
         <source>No es un archivo DPX.</source>
-        <translation>It isn’t a DPX file.</translation>
+        <translation>Non è un file DPX.</translation>
     </message>
     <message>
         <source>Este DPX está comprimido y Kaint no lo puede leer.</source>
-        <translation>This DPX is compressed and Kaint can’t read it.</translation>
+        <translation>Questo DPX è compresso e Kaint non può leggerlo.</translation>
     </message>
     <message>
         <source>Kaint no sabe leer este tipo de DPX.</source>
-        <translation>Kaint can’t read this kind of DPX.</translation>
+        <translation>Kaint non sa leggere questo tipo di DPX.</translation>
     </message>
     <message>
         <source>El archivo Cineon está dañado.</source>
-        <translation>The Cineon file is damaged.</translation>
+        <translation>Il file Cineon è danneggiato.</translation>
     </message>
     <message>
         <source>No es un archivo Cineon.</source>
-        <translation>It isn’t a Cineon file.</translation>
+        <translation>Non è un file Cineon.</translation>
     </message>
     <message>
         <source>Kaint no sabe leer este tipo de Cineon.</source>
-        <translation>Kaint can’t read this kind of Cineon.</translation>
+        <translation>Kaint non sa leggere questo tipo di Cineon.</translation>
     </message>
     <message>
         <source>No es un archivo FITS.</source>
-        <translation>It isn’t a FITS file.</translation>
+        <translation>Non è un file FITS.</translation>
     </message>
     <message>
         <source>El archivo FITS está dañado.</source>
-        <translation>The FITS file is damaged.</translation>
+        <translation>Il file FITS è danneggiato.</translation>
     </message>
     <message>
         <source>Kaint no sabe leer este tipo de FITS.</source>
-        <translation>Kaint can’t read this kind of FITS.</translation>
+        <translation>Kaint non sa leggere questo tipo di FITS.</translation>
     </message>
     <message>
         <source>No es un archivo PFM.</source>
-        <translation>It isn’t a PFM file.</translation>
+        <translation>Non è un file PFM.</translation>
     </message>
     <message>
         <source>El archivo PFM está dañado.</source>
-        <translation>The PFM file is damaged.</translation>
+        <translation>Il file PFM è danneggiato.</translation>
     </message>
     <message>
         <source>No es un archivo Radiance HDR.</source>
-        <translation>It isn’t a Radiance HDR file.</translation>
+        <translation>Non è un file Radiance HDR.</translation>
     </message>
     <message>
         <source>El archivo Radiance HDR está dañado.</source>
-        <translation>The Radiance HDR file is damaged.</translation>
+        <translation>Il file Radiance HDR è danneggiato.</translation>
     </message>
     <message>
         <source>No es una imagen IFF (ILBM o PBM).</source>
-        <translation>It isn’t an IFF image (ILBM or PBM).</translation>
+        <translation>Non è un’immagine IFF (ILBM o PBM).</translation>
     </message>
     <message>
         <source>La imagen IFF está dañada.</source>
-        <translation>The IFF image is damaged.</translation>
+        <translation>L’immagine IFF è danneggiata.</translation>
     </message>
     <message>
         <source>El archivo DICOM no tiene imagen.</source>
-        <translation>The DICOM file has no image.</translation>
+        <translation>Il file DICOM non ha immagine.</translation>
     </message>
     <message>
         <source>No es un archivo DICOM.</source>
-        <translation>It isn’t a DICOM file.</translation>
+        <translation>Non è un file DICOM.</translation>
     </message>
     <message>
         <source>El archivo DICOM está dañado.</source>
-        <translation>The DICOM file is damaged.</translation>
+        <translation>Il file DICOM è danneggiato.</translation>
     </message>
     <message>
         <source>Este DICOM está comprimido de una forma que Kaint no sabe leer.</source>
-        <translation>This DICOM is compressed in a way Kaint can’t read.</translation>
+        <translation>Questo DICOM è compresso in un modo che Kaint non sa leggere.</translation>
     </message>
     <message>
         <source>Modelos 3D</source>
-        <translation>3D models</translation>
+        <translation>Modelli 3D</translation>
     </message>
     <message>
         <source>No se encontró la textura «%1».</source>
-        <translation>The texture “%1” was not found.</translation>
+        <translation>Trama «%1» non trovata.</translation>
     </message>
     <message>
         <source>No se encontró «%1» (los materiales): ábrelo junto con el modelo.</source>
-        <translation>“%1” (the materials) was not found: open it together with the model.</translation>
+        <translation>«%1» (i materiali) non trovato: aprilo insieme al modello.</translation>
     </message>
     <message>
         <source>El archivo GLB está incompleto.</source>
-        <translation>The GLB file is incomplete.</translation>
+        <translation>Il file GLB è incompleto.</translation>
     </message>
     <message>
         <source>El glTF no es válido (%1).</source>
-        <translation>The glTF isn’t valid (%1).</translation>
+        <translation>Il glTF non è valido (%1).</translation>
     </message>
     <message>
         <source>No se encontró «%1» (los datos del modelo): ábrelo junto con el modelo.</source>
-        <translation>“%1” (the model data) was not found: open it together with the model.</translation>
+        <translation>«%1» (i dati del modello) non trovato: aprilo insieme al modello.</translation>
     </message>
     <message>
         <source>El archivo FBX está incompleto.</source>
-        <translation>The FBX file is incomplete.</translation>
+        <translation>Il file FBX è incompleto.</translation>
     </message>
     <message>
         <source>No es un archivo FBX que Kaint entienda.</source>
-        <translation>It isn’t an FBX file that Kaint understands.</translation>
+        <translation>Non è un file FBX che Kaint capisca.</translation>
     </message>
     <message>
         <source>Un .mtl solo tiene los materiales: abre el .obj (con el .mtl a su lado o junto con él).</source>
-        <translation>An .mtl only has the materials: open the .obj (with the .mtl next to it or together with it).</translation>
+        <translation>Un .mtl ha solo i materiali: apri l’.obj (con l’.mtl accanto o insieme a esso).</translation>
     </message>
     <message>
         <source>Kaint no abre modelos .%1.</source>
-        <translation>Kaint doesn’t open .%1 models.</translation>
+        <translation>Kaint non apre modelli .%1.</translation>
     </message>
     <message>
         <source>El archivo no tiene ninguna malla que dibujar.</source>
-        <translation>The file has no mesh to draw.</translation>
+        <translation>Il file non ha nessuna mesh da disegnare.</translation>
     </message>
     <message>
         <source>Modelo 3D</source>
-        <translation>3D Model</translation>
+        <translation>Modello 3D</translation>
     </message>
     <message>
         <source>«%1» se abrió, pero:
 
 %2</source>
-        <translation>“%1” was opened, but:
+        <translation>«%1» è stato aperto, ma:
 
 %2</translation>
     </message>
     <message>
         <source>El archivo %1 está dañado o no es compatible.</source>
-        <translation>The %1 file is damaged or not supported.</translation>
+        <translation>Il file %1 è danneggiato o non è compatibile.</translation>
     </message>
     <message>
         <source>pincel de GIMP</source>
-        <translation>GIMP brush</translation>
+        <translation>pennello di GIMP</translation>
     </message>
     <message>
         <source>patrón de GIMP</source>
-        <translation>GIMP pattern</translation>
+        <translation>motivo di GIMP</translation>
     </message>
     <message>
         <source>Este formato admite imágenes de hasta 32767 × 32767 píxeles.</source>
-        <translation>This format supports images up to 32767 × 32767 pixels.</translation>
+        <translation>Questo formato supporta immagini fino a 32767 × 32767 pixel.</translation>
     </message>
     <message>
         <source>cursor de X11</source>
-        <translation>X11 cursor</translation>
+        <translation>cursore X11</translation>
     </message>
     <message>
         <source>cursor animado de Windows</source>
-        <translation>Windows animated cursor</translation>
+        <translation>cursore animato di Windows</translation>
     </message>
     <message>
         <source>Para abrir este PostScript hace falta Ghostscript.</source>
-        <translation>Opening this PostScript file needs Ghostscript.</translation>
+        <translation>Per aprire questo PostScript serve Ghostscript.</translation>
     </message>
 </context>
 <context>
     <name>QPrintPreviewDialog</name>
     <message>
         <source>Page setup</source>
-        <translation>Page setup</translation>
+        <translation>Impostazione pagina</translation>
     </message>
 </context>
 <context>
     <name>QuickSearch</name>
     <message>
         <source>Buscar en los menús (Ctrl+K)</source>
-        <translation>Search the menus (Ctrl+K)</translation>
+        <translation>Cerca nei menu (Ctrl+K)</translation>
     </message>
     <message>
         <source>Nada coincide con la búsqueda.</source>
-        <translation>Nothing matches the search.</translation>
+        <translation>Nulla corrisponde alla ricerca.</translation>
     </message>
     <message>
         <source>Buscar…</source>
-        <translation>Search…</translation>
+        <translation>Cerca…</translation>
     </message>
 </context>
 <context>
     <name>QuickShape</name>
     <message>
         <source>Línea</source>
-        <translation>Line</translation>
+        <translation>Linea</translation>
     </message>
     <message>
         <source>Elipse</source>
-        <translation>Ellipse</translation>
+        <translation>Ellisse</translation>
     </message>
     <message>
         <source>Círculo</source>
-        <translation>Circle</translation>
+        <translation>Cerchio</translation>
     </message>
     <message>
         <source>Rectángulo</source>
-        <translation>Rectangle</translation>
+        <translation>Rettangolo</translation>
     </message>
     <message>
         <source>Triángulo</source>
-        <translation>Triangle</translation>
+        <translation>Triangolo</translation>
     </message>
     <message>
         <source>Polígono</source>
-        <translation>Polygon</translation>
+        <translation>Poligono</translation>
     </message>
 </context>
 <context>
     <name>RecolorTool</name>
     <message>
         <source>Pinta para cambiar los tonos parecidos al del primer clic por el color principal (clic derecho: secundario).</source>
-        <translation>Paint to change the colors similar to the first one you clicked into the primary color (right click: secondary).</translation>
+        <translation>Dipingi per cambiare le tonalità simili a quella del primo clic con il colore principale (clic destro: secondario).</translation>
     </message>
     <message>
         <source>Clic izquierdo: cambia los tonos parecidos al color secundario por el principal · clic derecho: al revés.</source>
-        <translation>Left click: changes the colors similar to the secondary color into the primary color · right click: the other way around.</translation>
+        <translation>Clic sinistro: cambia le tonalità simili al colore secondario con il principale · clic destro: viceversa.</translation>
     </message>
     <message>
         <source>Volver a colorear</source>
-        <translation>Recolor</translation>
+        <translation>Ricolora</translation>
     </message>
 </context>
 <context>
     <name>RectSelectTool</name>
     <message>
         <source>Arrastra para seleccionar un rectángulo. Mayús: cuadrado. </source>
-        <translation>Drag to select a rectangle. Shift: square. </translation>
+        <translation>Trascina per selezionare un rettangolo. Maiusc: quadrato. </translation>
     </message>
     <message>
         <source>Selección rectangular</source>
-        <translation>Rectangle Select</translation>
+        <translation>Selezione rettangolare</translation>
     </message>
 </context>
 <context>
     <name>ReduceColorsDialog</name>
     <message>
         <source>Reducir colores</source>
-        <translation>Reduce Colors</translation>
+        <translation>Riduci colori</translation>
     </message>
     <message>
         <source>2 colores (1 bit)</source>
-        <translation>2 colors (1 bit)</translation>
+        <translation>2 colori (1 bit)</translation>
     </message>
     <message>
         <source>4 colores (2 bits)</source>
-        <translation>4 colors (2 bits)</translation>
+        <translation>4 colori (2 bit)</translation>
     </message>
     <message>
         <source>16 colores (4 bits)</source>
-        <translation>16 colors (4 bits)</translation>
+        <translation>16 colori (4 bit)</translation>
     </message>
     <message>
         <source>256 colores (8 bits)</source>
-        <translation>256 colors (8 bits)</translation>
+        <translation>256 colori (8 bit)</translation>
     </message>
     <message>
         <source>Colores:</source>
-        <translation>Colors:</translation>
+        <translation>Colori:</translation>
     </message>
     <message>
         <source>Octree</source>
@@ -10207,15 +10207,15 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
     <message>
         <source>Corte a la mediana</source>
-        <translation>Median Cut</translation>
+        <translation>Taglio mediano</translation>
     </message>
     <message>
         <source>Paleta:</source>
-        <translation>Palette:</translation>
+        <translation>Tavolozza:</translation>
     </message>
     <message>
         <source>0, sin tramado (colores planos, como el pixel art); hasta 8, más tramado.</source>
-        <translation>0, no dithering (flat colors, like pixel art); up to 8, more dithering.</translation>
+        <translation>0, senza dithering (colori piatti, come la pixel art); fino a 8, più dithering.</translation>
     </message>
     <message>
         <source>Tramado:</source>
@@ -10223,126 +10223,126 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
     </message>
     <message>
         <source>Ordenar por brillo</source>
-        <translation>Sort by brightness</translation>
+        <translation>Ordina per luminosità</translation>
     </message>
     <message>
         <source>Ordenar por matiz</source>
-        <translation>Sort by hue</translation>
+        <translation>Ordina per tonalità</translation>
     </message>
     <message>
         <source>Un clic en un color de la paleta lo cambia por otro; arrastra un color sobre otro para cambiarlos de sitio (el primero es el índice 0, el transparente de los tiles). Al guardar como BMP, PNG o GIF de 8 bits o menos, se usan estos colores en este orden.</source>
-        <translation>Click a palette color to change it for another; drag a color onto another to swap them (the first one is index 0, the transparent one of tiles). When saving as BMP, PNG or GIF with 8 bits or less, these colors are used in this order.</translation>
+        <translation>Un clic su un colore della tavolozza lo cambia con un altro; trascina un colore su un altro per scambiarli di posto (il primo è l’indice 0, il trasparente dei tile). Al salvataggio come BMP, PNG o GIF a 8 bit o meno, vengono usati questi colori in questo ordine.</translation>
     </message>
     <message>
         <source>1 color</source>
-        <translation>1 color</translation>
+        <translation>1 colore</translation>
     </message>
     <message>
         <source>%1 colores</source>
-        <translation>%1 colors</translation>
+        <translation>%1 colori</translation>
     </message>
     <message>
         <source>Color de la paleta</source>
-        <translation>Palette color</translation>
+        <translation>Colore della tavolozza</translation>
     </message>
 </context>
 <context>
     <name>RemoveTool</name>
     <message>
         <source>Pinta encima o alrededor de lo que quieras quitar; Intro lo quita (Esc descarta los trazos).</source>
-        <translation>Paint over or around what you want to remove; Enter removes it (Esc discards the strokes).</translation>
+        <translation>Dipingi sopra o intorno a ciò che vuoi rimuovere; Invio lo rimuove (Esc scarta i tratti).</translation>
     </message>
     <message>
         <source>Pinta encima o alrededor de lo que quieras quitar: al soltar se rellena con lo de alrededor.</source>
-        <translation>Paint over or around what you want to remove: on release it is filled from its surroundings.</translation>
+        <translation>Dipingi sopra o intorno a ciò che vuoi rimuovere: al rilascio viene riempito con ciò che lo circonda.</translation>
     </message>
     <message>
         <source>La zona es demasiado grande para quitarla.</source>
-        <translation>The area is too large to remove.</translation>
+        <translation>La zona è troppo grande da rimuovere.</translation>
     </message>
     <message>
         <source>Quitar</source>
-        <translation>Remove</translation>
+        <translation>Rimuovi</translation>
     </message>
 </context>
 <context>
     <name>ResizeImageDialog</name>
     <message>
         <source>Cambiar el tamaño</source>
-        <translation>Resize</translation>
+        <translation>Cambia dimensione</translation>
     </message>
     <message>
         <source>Corrección gamma (en luz lineal)</source>
-        <translation>Gamma correction (linear light)</translation>
+        <translation>Correzione gamma (in luce lineare)</translation>
     </message>
     <message>
         <source>Calcula el remuestreo en luz lineal: los detalles finos conservan su brillo</source>
-        <translation>Resamples in linear light: fine details keep their brightness</translation>
+        <translation>Calcola il ricampionamento in luce lineare: i dettagli fini conservano la loro luminosità</translation>
     </message>
     <message>
         <source>Remuestreo:</source>
-        <translation>Resampling:</translation>
+        <translation>Ricampionamento:</translation>
     </message>
     <message>
         <source>Tamaño actual: %1 × %2 · nuevo:</source>
-        <translation>Current size: %1 × %2 · new:</translation>
+        <translation>Dimensione attuale: %1 × %2 · nuova:</translation>
     </message>
     <message>
         <source>%1 × %2 (%3 por capa)</source>
-        <translation>%1 × %2 (%3 per layer)</translation>
+        <translation>%1 × %2 (%3 per livello)</translation>
     </message>
 </context>
 <context>
     <name>RetouchBrushTool</name>
     <message>
         <source>Desenfocar</source>
-        <translation>Blur</translation>
+        <translation>Sfoca</translation>
     </message>
     <message>
         <source>Enfocar</source>
-        <translation>Sharpen</translation>
+        <translation>Metti a fuoco</translation>
     </message>
     <message>
         <source>Sobreexponer</source>
-        <translation>Dodge</translation>
+        <translation>Schiarisci</translation>
     </message>
     <message>
         <source>Subexponer</source>
-        <translation>Burn</translation>
+        <translation>Scurisci</translation>
     </message>
     <message>
         <source>Pinta encima para desenfocar lo que hay debajo (otra pasada, más desenfoque).</source>
-        <translation>Paint over to blur what is underneath (another pass, more blur).</translation>
+        <translation>Dipingi sopra per sfocare ciò che sta sotto (un’altra passata, più sfocatura).</translation>
     </message>
     <message>
         <source>Pinta encima para enfocar lo que hay debajo: resalta los bordes.</source>
-        <translation>Paint over to sharpen what is underneath: it brings out the edges.</translation>
+        <translation>Dipingi sopra per mettere a fuoco ciò che sta sotto: evidenzia i bordi.</translation>
     </message>
     <message>
         <source>Pinta encima para aclarar lo que hay debajo.</source>
-        <translation>Paint over to lighten what is underneath.</translation>
+        <translation>Dipingi sopra per schiarire ciò che sta sotto.</translation>
     </message>
     <message>
         <source>Pinta encima para oscurecer lo que hay debajo.</source>
-        <translation>Paint over to darken what is underneath.</translation>
+        <translation>Dipingi sopra per scurire ciò che sta sotto.</translation>
     </message>
 </context>
 <context>
     <name>RollBallControl</name>
     <message>
         <source>Arrastra para inclinar; con el botón derecho (o Mayús) para girar</source>
-        <translation>Drag to tilt; with the right button (or Shift) to rotate</translation>
+        <translation>Trascina per inclinare; con il tasto destro (o Maiusc) per ruotare</translation>
     </message>
 </context>
 <context>
     <name>SaveAllDialog</name>
     <message>
         <source>Arrastra para cambiar el orden</source>
-        <translation>Drag to change the order</translation>
+        <translation>Trascina per cambiare l’ordine</translation>
     </message>
     <message>
         <source>Guardar esta imagen</source>
-        <translation>Save this image</translation>
+        <translation>Salva questa immagine</translation>
     </message>
     <message>
         <source>Guardar todos</source>

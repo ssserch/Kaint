@@ -3738,6 +3738,14 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Drag on the canvas to draw a 3D tube. Drag the white dots (the nodes) to move them (with Shift, forward or back); a click outside them lets go of the stroke and Ctrl+click on a stroke picks it again.</translation>
     </message>
     <message>
+        <source>Arrastra los nodos (los puntos blancos) para moverlos, con Mayús hacia delante o hacia atrás; un clic fuera de ellos suelta el trazo.</source>
+        <translation>Drag the nodes (the white dots) to move them, with Shift forward or back; a click outside them lets go of the stroke.</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para dibujar un tubo en 3D; Ctrl+clic en un trazo lo vuelve a elegir.</source>
+        <translation>Drag on the canvas to draw a 3D tube; Ctrl+click on a stroke picks it again.</translation>
+    </message>
+    <message>
         <source>Textura…</source>
         <translation>Texture…</translation>
     </message>

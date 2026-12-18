@@ -11,7 +11,7 @@
 #include <QProcessEnvironment>
 #include <QSaveFile>
 #include <QSettings>
-#include <QTemporaryFile>
+#include <QTemporaryDir>
 #include <QStandardPaths>
 
 #include <algorithm>
@@ -1407,16 +1407,19 @@ QJsonObject PdnBridge::inspect(const QString& path, QString* error)
 QImage PdnBridge::openFile(const QString& assembly, int index, const QString& file, QString* error)
 {
     std::lock_guard lock(m_mutex);
-    QTemporaryFile raw(QDir::tempPath() + QStringLiteral("/kaint-pdn-XXXXXX.bgra"));
-    if (!raw.open()) {
+    // Los píxeles, en un archivo normal de una carpeta temporal: en Windows, un QTemporaryFile sigue
+    // abierto después de close() y el sistema de complementos no podía escribirlo ni leerlo («being used
+    // by another process»), así que abrir y guardar con un formato de Paint.NET fallaban siempre.
+    QTemporaryDir rawDir(QDir::tempPath() + QStringLiteral("/kaint-pdn-XXXXXX"));
+    if (!rawDir.isValid()) {
         if (error)
-            *error = raw.errorString();
+            *error = rawDir.errorString();
         return {};
     }
-    raw.close();
+    const QString rawPath = rawDir.filePath(QStringLiteral("pixels.bgra"));
     const QJsonObject req{{QStringLiteral("cmd"), QStringLiteral("fileOpen")}, {QStringLiteral("path"), hostSidePath(assembly)},
                           {QStringLiteral("index"), index}, {QStringLiteral("file"), hostSidePath(file)},
-                          {QStringLiteral("out"), hostSidePath(raw.fileName())}};
+                          {QStringLiteral("out"), hostSidePath(rawPath)}};
     const QJsonObject reply = request(req, startTimeoutMs(), error);
     if (reply.isEmpty())
         return {};
@@ -1427,7 +1430,7 @@ QImage PdnBridge::openFile(const QString& assembly, int index, const QString& fi
     }
     const int w = reply.value(QStringLiteral("width")).toInt();
     const int h = reply.value(QStringLiteral("height")).toInt();
-    QFile in(raw.fileName());
+    QFile in(rawPath);
     if (w <= 0 || h <= 0 || !in.open(QIODevice::ReadOnly) || in.size() < qint64(w) * h * 4) {
         if (error)
             *error = QCoreApplication::translate("PdnBridge", "El complemento no devolvió una imagen.");
@@ -1443,10 +1446,12 @@ bool PdnBridge::saveFile(const QString& assembly, int index, const QImage& image
 {
     std::lock_guard lock(m_mutex);
     const QImage argb = image.convertToFormat(QImage::Format_ARGB32);
-    QTemporaryFile raw(QDir::tempPath() + QStringLiteral("/kaint-pdn-XXXXXX.bgra"));
-    if (!raw.open()) {
+    // (Un archivo normal y no un QTemporaryFile: ver openFile.)
+    QTemporaryDir rawDir(QDir::tempPath() + QStringLiteral("/kaint-pdn-XXXXXX"));
+    QFile raw(rawDir.filePath(QStringLiteral("pixels.bgra")));
+    if (!rawDir.isValid() || !raw.open(QIODevice::WriteOnly)) {
         if (error)
-            *error = raw.errorString();
+            *error = rawDir.isValid() ? raw.errorString() : rawDir.errorString();
         return false;
     }
     for (int y = 0; y < argb.height(); ++y)

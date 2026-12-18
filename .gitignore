@@ -49,3 +49,6 @@ build-gentoo-cache/
 .claude/
 build-gentoo/
 Kaint.sln
+# Lo que deja compilar a mano el complemento de prueba (la compilación de Kaint lo pone en la carpeta de compilación)
+tests/pdnfiletype/bin/
+tests/pdnfiletype/obj/

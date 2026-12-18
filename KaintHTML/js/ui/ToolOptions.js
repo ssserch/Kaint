@@ -850,6 +850,9 @@ export class ToolOptionsPanel extends ToolOptions {
     rebuild() {
         this.element.replaceChildren();
         this.controls = [];
+        // (Sin esto, cada cambio rehacía todo el panel, y la ventana del suavizado se cerraba nada
+        // más elegir una opción: su botón ya no estaba.)
+        this.advancedShown = !!this.model.tools.advancedBrush;
         const used = new Set(this.app.tools.tools.flatMap((t) => t.options));
         for (const [name, options] of sections()) {
             const shown = options.filter((o) => used.has(o));

@@ -83,6 +83,8 @@ public:
 
     void saveState() const;
     void restoreState(Corner defaultCorner, QPoint defaultOffset, QSize defaultSize);
+    // Si sigue en el sitio de fábrica (nadie la ha movido).
+    bool atDefaultPlace() const { return m_corner == m_defaultCorner && m_offset == m_defaultOffset; }
     void resetToDefault();
     void setTranslucent(bool on);
     // Como en Paint.NET: con la translucidez solo sobre la imagen, la ventana se vuelve

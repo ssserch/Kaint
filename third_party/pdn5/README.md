@@ -26,6 +26,9 @@ Kaint's .NET plugin system (`src/pdnhost5`, `PdnBridge.dll`) is built on top of 
 - `bridge/Gate.cs`: adds `Gate.AllowAll`. Kaint does not prompt for each permission, so gated calls are
   allowed, as with its mono host. `KAINT_PDN_GATE=1` turns the gate back on.
 - `bridge/NativeResolver.cs`: also looks for OpenD2D's libraries in `KAINT_OPEND2D`.
-- `bridge/PluginHost.cs`: `RenderJob.IsWhole` and `RenderJob.Parts`, so Kaint can render a classic
-  effect's strips on several threads.
+- `bridge/PluginHost.cs`
+  - `RenderJob.IsWhole` and `RenderJob.Parts`, so Kaint can render a classic effect's strips on several
+    threads.
+  - `PluginLoadContext.Resolve` also looks for a plugin's libraries one folder down, as Kaint's
+    .NET Framework host does (PolyGlitch keeps its library in `DspToolbox/`).
 - `assemblies/WindowsExtensions/WindowsExtensions.csproj`: the signing key path now points to `keys/`.

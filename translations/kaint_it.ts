@@ -3737,6 +3737,14 @@ Ctrl: solo tonalità · Alt: solo saturazione · Maiusc: raggi a 15°</translati
         <translation>Trascina sulla tela per disegnare un tubo in 3D. Trascina i punti bianchi (i nodi) per spostarli (con Maiusc, avanti o indietro); un clic fuori da essi rilascia il tratto e Ctrl+clic su un tratto lo riseleziona.</translation>
     </message>
     <message>
+        <source>Arrastra los nodos (los puntos blancos) para moverlos, con Mayús hacia delante o hacia atrás; un clic fuera de ellos suelta el trazo.</source>
+        <translation>Trascina i nodi (i punti bianchi) per spostarli, con Maiusc avanti o indietro; un clic fuori da essi rilascia il tratto.</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para dibujar un tubo en 3D; Ctrl+clic en un trazo lo vuelve a elegir.</source>
+        <translation>Trascina sulla tela per disegnare un tubo in 3D; Ctrl+clic su un tratto lo riseleziona.</translation>
+    </message>
+    <message>
         <source>Textura…</source>
         <translation>Trama…</translation>
     </message>

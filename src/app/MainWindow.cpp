@@ -2722,6 +2722,7 @@ void MainWindow::createToolBars()
         updateActions();
     });
     connect(m_layer3d, &Layer3D::overlayChanged, m_canvas->viewport(), qOverload<>(&QWidget::update));
+    connect(m_layer3d, &Layer3D::hintChanged, this, &MainWindow::refreshHint);
     connect(m_tools, &ToolManager::toolChanged, m_layer3d, [this](Tool* tool) {
         m_layer3d->setEngaged(false);
         // El Pincel en una capa 3D, con el Pincel 3D instalado: dibuja en 3D (y solo él).
@@ -3001,9 +3002,21 @@ void MainWindow::createPanels()
         auto* brush = new FloatingPanel(QStringLiteral("brush3d"), tr("Pincel 3D"), m_layer3d->brushPanel(), m_workspace);
         brush->restoreState(Corner::TopRight, QPoint(8, 260), QSize(250, 330));
         brush->hide();
-        connect(m_layer3d, &Layer3D::brushPanelWanted, brush, [brush](bool on) {
+        connect(m_layer3d, &Layer3D::brushPanelWanted, brush, [this, brush](bool on) {
             if (on) {
                 brush->reposition();
+                // De fábrica sale debajo de Historial; con poco alto (1600×900) tapaba la cabecera de Capas y la
+                // fila de la capa 3D. Entonces va a la izquierda de las dos (y ahí se queda).
+                const QRect layers = m_layersPanel->isHidden() ? QRect() : m_layersPanel->geometry();
+                if (brush->atDefaultPlace() && !(m_mobilePanels && m_mobilePanels->isActive())
+                    && brush->geometry().intersects(layers)) {
+                    int left = layers.left();
+                    if (!m_historyPanel->isHidden())
+                        left = std::min(left, m_historyPanel->geometry().left());
+                    const QRect a = brush->workArea();
+                    brush->setAnchor(FloatingPanel::TopRight,
+                                     QPoint(a.right() + 1 - left + 8, brush->geometry().top() - a.top()));
+                }
                 brush->showAnimated();
             } else {
                 brush->hide();

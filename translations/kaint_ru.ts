@@ -3741,6 +3741,14 @@ Ctrl: только тон · Alt: только насыщенность · Shift
         <translation>Проведите по холсту, чтобы нарисовать трубку в 3D. Перетаскивайте белые точки (узлы), чтобы двигать их (с Shift — вперёд или назад); щелчок вне них отпускает штрих, а Ctrl+щелчок по штриху снова выбирает его.</translation>
     </message>
     <message>
+        <source>Arrastra los nodos (los puntos blancos) para moverlos, con Mayús hacia delante o hacia atrás; un clic fuera de ellos suelta el trazo.</source>
+        <translation>Перетаскивайте узлы (белые точки), чтобы двигать их, с Shift — вперёд или назад; щелчок вне них отпускает штрих.</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para dibujar un tubo en 3D; Ctrl+clic en un trazo lo vuelve a elegir.</source>
+        <translation>Проведите по холсту, чтобы нарисовать трубку в 3D; Ctrl+щелчок по штриху снова выбирает его.</translation>
+    </message>
+    <message>
         <source>Textura…</source>
         <translation>Текстура…</translation>
     </message>

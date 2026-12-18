@@ -1733,8 +1733,8 @@ static void testGifAndIco()
         QFile f(icoPath);
         CHECK(f.open(QIODevice::WriteOnly) && f.write(ico) == ico.size());
     }
-    QImageReader reader(icoPath);
-    CHECK(reader.imageCount() == 3);
+    // (El lector, cerrado antes de guardar encima: en Windows no se puede sustituir un archivo abierto.)
+    CHECK(QImageReader(icoPath).imageCount() == 3);
     std::unique_ptr<Document> icon(ImageIO::load(icoPath, &error));
     CHECK(icon && icon->size() == QSize(256, 256) && icon->layerCount() == 3);
     if (icon) {

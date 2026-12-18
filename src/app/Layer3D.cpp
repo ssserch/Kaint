@@ -126,7 +126,13 @@ bool Layer3D::compatible(ToolId id)
 
 QString Layer3D::hint() const
 {
-    const QAction* mode = brushMode() ? m_brush : m_move->isChecked() ? m_move : m_size->isChecked() ? m_size : m_rotate;
+    // El Pincel 3D, con lo de su botón en dos partes: entero no cabía en la barra de estado (con 1600 de
+    // ancho se cortaba en «Ctrl+»).
+    if (brushMode())
+        return m_hintChosen ? tr("Arrastra los nodos (los puntos blancos) para moverlos, con Mayús hacia delante o hacia "
+                                 "atrás; un clic fuera de ellos suelta el trazo.")
+                            : tr("Arrastra en el lienzo para dibujar un tubo en 3D; Ctrl+clic en un trazo lo vuelve a elegir.");
+    const QAction* mode = m_move->isChecked() ? m_move : m_size->isChecked() ? m_size : m_rotate;
     return mode->toolTip();
 }
 
@@ -816,11 +822,15 @@ Scene3D::Stroke Layer3D::brushStyle() const
 
 void Layer3D::syncBrushControls()
 {
-    if (!m_panel)
-        return;
     Layer* l = layer();
     const int count = l ? int(l->props.scene3d->strokes.size()) : 0;
     const bool chosen = l && m_selected >= 0 && m_selected < count;
+    if (chosen != m_hintChosen) {
+        m_hintChosen = chosen;
+        emit hintChanged();
+    }
+    if (!m_panel)
+        return;
     m_deleteStroke->setEnabled(chosen);
     m_deleteAll->setEnabled(count > 0);
     m_selectedLabel->setText(chosen ? tr("Trazo elegido (%n nodos): lo que cambies aquí se le aplica.", nullptr,

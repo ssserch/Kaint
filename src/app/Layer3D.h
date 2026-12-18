@@ -107,6 +107,8 @@ signals:
     void brushPanelWanted(bool on);
     // Hay que volver a dibujar lo de encima del lienzo (los nodos).
     void overlayChanged();
+    // Cambió lo que dice hint() (con el Pincel 3D, al elegir un trazo o soltarlo).
+    void hintChanged();
 
 private:
     void refresh();
@@ -179,6 +181,7 @@ private:
     QTransform m_imageToView;
     int m_selected = -1;                                // el trazo elegido
     std::shared_ptr<const Scene3D::Scene> m_selectedIn; // en esta escena
+    bool m_hintChosen = false;                          // si hint() habla del trazo elegido
     enum class BrushDrag { None, Draw, Node, Depth } m_brushDrag = BrushDrag::None;
     std::vector<QPointF> m_points; // lo que se dibuja (en la imagen)
     int m_node = -1;

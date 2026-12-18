@@ -512,9 +512,16 @@ namespace Kaint.PdnHost5
             {
                 if (rects.Length > 0)
                 {
-                    // Una sola llamada: el reparto "None" de Paint.NET 5, o SingleRenderCall de 4.x (el bit 4).
+                    // Una sola llamada: el reparto "None" de Paint.NET 5, o SingleRenderCall de 4.x.
                     ulong flags = (ulong)effect.Options.Flags;
-                    if (effect.Options.RenderingSchedule == EffectRenderingSchedule.None || (flags & 4) != 0)
+                    // SingleRenderCall: el bit 4, o 0x4000000000000000 en los complementos de la 4.3 en adelante.
+                    // Como en Paint.NET y en el anfitrión de .NET Framework, un solo rectángulo con todo. Antes no se
+                    // leía el segundo valor, y Low Pass de PolyGlitch (su bucle de filas llega a rect.Height, no a
+                    // rect.Bottom) fallaba en cuanto la imagen pasaba de 64 píxeles de alto.
+                    const ulong singleRenderCall = 4 | 0x4000000000000000;
+                    if ((flags & singleRenderCall) != 0)
+                        effect.Render(token, dst, src, new[] { Rectangle.Union(rects[0], rects[^1]) }, 0, 1);
+                    else if (effect.Options.RenderingSchedule == EffectRenderingSchedule.None)
                         effect.Render(token, dst, src, rects, 0, rects.Length);
                     else
                     {
@@ -584,8 +591,9 @@ namespace Kaint.PdnHost5
             Work();
             foreach (Thread t in workers)
                 t.Join();
+            // Con su propia pila: un "throw failure" a secas hacía que todo fallo de un complemento apuntara aquí.
             if (failure is not null)
-                throw failure;
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         }
 
         // Una franja en un arreglo propio, como la pasa Paint.NET 5: hay complementos que con una sola

@@ -112,7 +112,22 @@ internal sealed class PluginLoadContext(string pluginDir) : AssemblyLoadContext(
         if (pluginDir.Length == 0)
             return Installed.TryGetValue(name.Name, out byte[]? dll) ? LoadFromStream(new MemoryStream(PluginHost.Prepared(dll))) : null;
         string p = Path.Combine(pluginDir, name.Name + ".dll");
-        return File.Exists(p) ? PluginHost.LoadFile(this, p) : null;
+        if (File.Exists(p)) return PluginHost.LoadFile(this, p);
+        // Kaint: some packs keep their libraries in a subfolder beside the plug-in (PolyGlitch's
+        // DspToolbox/CodeArtEng.DspToolbox.dll, as Browse Plugins installs it): look one level down too, as
+        // Kaint's .NET Framework host does (AddProbeDir). Before, such an effect failed here and only ran
+        // after Kaint fell back to that host.
+        try
+        {
+            foreach (string sub in Directory.EnumerateDirectories(pluginDir))
+            {
+                string inSub = Path.Combine(sub, name.Name + ".dll");
+                if (File.Exists(inSub)) return PluginHost.LoadFile(this, inSub);
+            }
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return null;
     }
 
     protected override IntPtr LoadUnmanagedDll(string unmanagedDllName)

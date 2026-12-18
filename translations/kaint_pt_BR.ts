@@ -3738,6 +3738,14 @@ Ctrl: somente matiz · Alt: somente saturação · Shift: divisões de 15°</tra
         <translation>Arraste na tela para desenhar um tubo em 3D. Arraste os pontos brancos (os nós) para movê-los (com Shift, para frente ou para trás); um clique fora deles solta o traço e Ctrl+clique em um traço o escolhe de novo.</translation>
     </message>
     <message>
+        <source>Arrastra los nodos (los puntos blancos) para moverlos, con Mayús hacia delante o hacia atrás; un clic fuera de ellos suelta el trazo.</source>
+        <translation>Arraste os nós (os pontos brancos) para movê-los, com Shift para frente ou para trás; um clique fora deles solta o traço.</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para dibujar un tubo en 3D; Ctrl+clic en un trazo lo vuelve a elegir.</source>
+        <translation>Arraste na tela para desenhar um tubo em 3D; Ctrl+clique em um traço o escolhe de novo.</translation>
+    </message>
+    <message>
         <source>Textura…</source>
         <translation>Textura…</translation>
     </message>

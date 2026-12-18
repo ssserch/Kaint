@@ -18,6 +18,7 @@
 #include <optional>
 
 class Document;
+class GpuCanvasViewport;
 class Tool;
 struct ToolEvent;
 
@@ -236,6 +237,11 @@ private:
     Document* m_doc = nullptr;
     Tool* m_tool = nullptr;
     QImage m_composite;
+    // Configuración › Gráficos: el área de dibujo con OpenGL (nulo si el lienzo va con el procesador).
+    GpuCanvasViewport* m_gpu = nullptr;
+    // Lo que hace paintEvent (con la GPU, lo llama paintGL del área de dibujo, con su dispositivo):
+    // 'area' es lo que se repinta.
+    void paintView(QPaintDevice* target, const QRect& area);
     QColorTransform m_toDisplay;
     qreal m_zoom = 1.0;
     qreal m_rotation = 0;

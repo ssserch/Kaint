@@ -65,6 +65,45 @@ private:
     QPointF m_value;
 };
 
+// Puntos que se arrastran sobre una miniatura de la imagen (Deformación de perspectiva y de
+// marioneta). Las coordenadas van de 0 a 1 en la zona del efecto. Con las esquinas, cuatro puntos y
+// la rejilla deformada; con los alfileres, un clic pone uno, arrastrarlo deforma y el clic derecho
+// (o el doble clic) lo quita.
+class WarpPointsControl : public QWidget {
+    Q_OBJECT
+public:
+    enum class Mode { Corners, Pins };
+    explicit WarpPointsControl(Mode mode, QWidget* parent = nullptr);
+    void setImage(const QImage& thumbnail);
+    QVariantList value() const;
+    void setValue(const QVariantList& v);
+    QSize sizeHint() const override { return {280, 210}; }
+    QSize minimumSizeHint() const override { return {160, 120}; }
+
+signals:
+    void valueChanged(const QVariantList& v);
+
+protected:
+    void paintEvent(QPaintEvent* e) override;
+    void mousePressEvent(QMouseEvent* e) override;
+    void mouseMoveEvent(QMouseEvent* e) override;
+    void mouseReleaseEvent(QMouseEvent* e) override;
+    void mouseDoubleClickEvent(QMouseEvent* e) override;
+
+private:
+    QRectF imageRect() const;
+    QPointF toWidget(const QPointF& n) const;
+    QPointF toNormalized(const QPointF& w) const;
+    // El punto bajo 'pos' (con los alfileres, solo los de destino: los impares), o -1.
+    int hitTest(const QPointF& pos) const;
+    void removePin(int index);
+
+    Mode m_mode;
+    QImage m_image;
+    QList<QPointF> m_points;
+    int m_drag = -1;
+};
+
 // Globo de "Rotación y giro" (control RollBallAndSliders de Paint.NET): muestra en 3D el
 // ángulo y la inclinación.
 class RollBallControl : public QWidget {

@@ -249,6 +249,9 @@ function withWin7Glass(colors, glass, dark) {
 
 // El cristal de los marcos de las ventanas (como Theme::glassColor de Kaint): el de siempre,
 // llevado al tono del color de las ventanas.
+export function glassFrameColor(glass, dark) {
+    return glassFrame(glass, dark);
+}
 function glassFrame(glass, dark) {
     const base = dark ? Win7DarkColors.glass : Win7Colors.glass;
     const variant = dark ? "#1c2430" : "#4580c4";
@@ -259,8 +262,11 @@ function glassFrame(glass, dark) {
 export function resolveScheme(scheme, systemDark) {
     if (scheme === 11 || scheme === 12)
         return { base: scheme === 12 ? "dark" : "light", colors: win8Colors(scheme === 12, Settings.get("win8Color")), win8: true };
+    // (1.3.1: también con el color de las ventanas de Configuración, como en Kaint: antes el Basic no
+    // lo tomaba y la opción no salía.)
     if (scheme === 13 || scheme === 14)
-        return { base: scheme === 14 ? "dark" : "light", colors: scheme === 14 ? Win7BasicDarkColors : Win7BasicColors, win7: true, basic: true };
+        return { base: scheme === 14 ? "dark" : "light", colors: withWin7Glass(scheme === 14 ? Win7BasicDarkColors : Win7BasicColors, Settings.get("win7Glass"), scheme === 14),
+                 win7: true, basic: true };
     if (LinuxSchemes[scheme]) {
         const dark = scheme >= 23 ? DarkSchemes.has(scheme) : scheme % 2 === 0, desktop = LinuxSchemes[scheme];
         return { base: dark ? "dark" : "light", colors: linuxColors(desktop, dark), linux: desktop };

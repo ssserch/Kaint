@@ -14,7 +14,7 @@ import { download } from "../core/ImageIO.js";
 import { Plugins } from "../plugins/Plugins.js";
 import { UserFonts } from "../UserFonts.js";
 import { REPOSITORY, VERSION } from "../version.js";
-import { baseColors, ColorRoles, customColors, listedScheme, Presets, readDesign, resolveScheme, themeChoices, themeFromJson, themeToJson, Win7WindowColors, Win8DefaultColor,
+import { baseColors, ColorRoles, CustomBases, customColors, glassFrameColor, listedScheme, Presets, readDesign, resolveScheme, themeChoices, themeFromJson, themeToJson, Win7WindowColors, Win8DefaultColor,
          Win8StartColors, Win8WindowColors } from "./Themes.js";
 import { BackgroundAccept, BackgroundDefaults, backgroundAlignment, backgroundType, clearBackground, isVideoFile, loadBackgroundFile, storeBackground } from "./Background.js";
 import { unzip, zip } from "../core/Zip.js";
@@ -900,9 +900,27 @@ export async function settingsDialog(app = null, startPage = "interface") {
     let show = null;
     const pages = [
         ["interface", "settings-interface", tr("Interfaz de usuario"), async () => {
-            const scheme = select(themeChoices(tr),
-                                  listedScheme(Number(Settings.get("colorScheme")) || 0));
-            scheme.addEventListener("change", () => {
+            // Los temas de Kaint y, debajo del personalizado, los propios (Mis temas), como en Kaint.
+            const schemeOptions = () => [...themeChoices(tr), ...loadOwnThemes().map((t) => [`own:${t.id}`, t.name])];
+            const currentSchemeValue = () => {
+                const own = activeOwnTheme();
+                return own ? `own:${own.id}` : String(listedScheme(Number(Settings.get("colorScheme")) || 0));
+            };
+            const scheme = select(schemeOptions(), currentSchemeValue());
+            const refillSchemes = () => {
+                scheme.replaceChildren(...schemeOptions().map(([v, t]) => el("option", { value: v, textContent: plain(t) })));
+                scheme.value = currentSchemeValue();
+            };
+            scheme.addEventListener("change", async () => {
+                if (scheme.value.startsWith("own:")) {
+                    const t = loadOwnThemes().find((x) => `own:${x.id}` === scheme.value);
+                    if (t) {
+                        await applyOwnTheme(t);
+                        Settings.set("colorScheme", 5);
+                    }
+                    refillSchemes();
+                    return;
+                }
                 // Los temas de Windows 7 traen los bordes redondeados (se pueden volver a poner rectos).
                 const win7 = (s) => s === 7 || s === 10 || s === 13 || s === 14;
                 const before = Number(Settings.get("colorScheme")) || 0;
@@ -934,17 +952,25 @@ export async function settingsDialog(app = null, startPage = "interface") {
             });
             const customize = button(tr("Personalizar…"), tr("Editar el tema personalizado."), async () => {
                 Settings.set("colorScheme", 5);
-                scheme.value = "5";
+                refillSchemes();
+                const before = JSON.stringify(Settings.get("customTheme") || null);
                 await customThemeDialog();
+                // Con colores propios, el personalizado deja de ser el tema guardado que se eligió.
+                if (JSON.stringify(Settings.get("customTheme") || null) !== before)
+                    Settings.set("activeOwnTheme", null);
+                refillSchemes();
             });
             const allThemes = button(tr("Todos los temas…"), tr("Los temas de Kaint con una vista previa de cada uno, y tus temas guardados (usar, duplicar, cambiar el nombre, borrar, importar y exportar)."), async () => {
                 const chosen = await themeGalleryDialog(Number(Settings.get("colorScheme")) || 0);
+                // (Se pudieron guardar, borrar o importar temas propios.)
+                refillSchemes();
                 if (chosen === null || chosen === undefined)
                     return;
                 scheme.value = String(listedScheme(chosen));
                 scheme.dispatchEvent(new Event("change"));
                 if (chosen === 5)
                     Settings.set("colorScheme", 5);
+                refillSchemes();
             });
             const languageOptions = () => [["en", "English"], ["es", "Español"], ["pt-BR", "Português (Brasil)"],
                                            ...CustomLanguages.list().map((l) => [`custom:${l.id}`, l.name])];
@@ -1130,10 +1156,10 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 themeWin8Row.style.display = resolveScheme(Number(Settings.get("colorScheme")) || 0).win8 ? "" : "none";
                 themeWin7Row.style.display = resolveScheme(Number(Settings.get("colorScheme")) || 0).win7 ? "" : "none";
                 // (También el personalizado con base Windows 7 u oscuro; si en Personalizar… tiene un
-                // cristal propio, manda ese.)
-                // (Windows 7 Basic tiene el suyo, opaco.)
+                // cristal propio, manda ese.) 1.3.1: también con Windows 7 Basic (su marco opaco toma el
+                // color, como en Kaint); antes no salía y no se podía cambiar.
                 const resolved = resolveScheme(Number(Settings.get("colorScheme")) || 0);
-                themeGlassRow.style.display = resolved.win7 && !resolved.basic ? "" : "none";
+                themeGlassRow.style.display = resolved.win7 ? "" : "none";
             };
             syncThemeWin7();
             window.addEventListener("kaint-settings", (e) => (e.detail?.key === "colorScheme" || e.detail?.key === "customTheme") && syncThemeWin7());
@@ -1807,9 +1833,16 @@ function saveOwnThemes(list) {
 // Miniatura de la ventana de Kaint con los colores 'c' (como ThemeGalleryDialog::preview): una
 // ventana de verdad (menús, botones, paneles, listas y controles con su texto) con las variables de
 // color del tema, dibujada al doble de tamaño y reducida.
-function themePreview(c, { radius = 0, mac = false, classic = false, dark = false } = {}) {
+// 1.3.1: con el estilo del tema ('style': win7, basic, xp, win8), como se ve al usarlo (antes la de
+// Windows 7 era plana: sin el cristal de los marcos, la X roja ni la franja de arriba de cristal).
+function themePreview(c, { radius = 0, mac = false, classic = false, dark = false, style = {} } = {}) {
     const v = (key, fallback) => (c[key] && /^#[0-9a-f]{6}$/i.test(c[key]) ? c[key] : fallback);
-    const root = el("div", { className: "theme-sample" + (classic ? " classic" : "") + (dark ? " dark" : "") });
+    const styles = [style.win7 && "win7", style.win7 && style.basic && "win7basic", style.xp && "xp", style.win8 && "win8"].filter(Boolean);
+    const root = el("div", { className: ["theme-sample", classic && "classic", dark && "dark", ...styles].filter(Boolean).join(" ") });
+    if (style.glassFrame)
+        root.style.setProperty("--glass-frame", style.glassFrame);
+    if (style.win8)
+        root.style.setProperty("--win8", style.win8);
     const fallback = { window: "#f0f0f0", text: dark ? "#ffffff" : "#000000", border: "#999999", accent: "#0078d7", base: dark ? "#2b2b2b" : "#ffffff",
                        button: dark ? "#3c3c3c" : "#e1e1e1", workspace: "#808080", panelClose: "#c42b1c" };
     for (const [key, cssVar] of ColorRoles) {
@@ -1835,8 +1868,11 @@ function themePreview(c, { radius = 0, mac = false, classic = false, dark = fals
     const menus = el("div", { className: "ts-menus" }, ["&Archivo", "&Edición", "&Ver", "&Imagen", "&Capas"].map((m) => el("span", { textContent: plain(tr(m)) })));
     const tools = el("div", { className: "ts-toolbar" }, ["document-new", "document-open", "document-save", "edit-cut", "edit-copy", "edit-paste", "edit-undo", "edit-redo"]
                      .map((name) => el("span", { className: "ts-tool" }, [icon(name, 16)])));
-    const panel = (name, body, cls = "") => el("div", { className: `ts-panel ${cls}` }, [
-        el("div", { className: "ts-panel-title" }, [el("span", { textContent: name }), el("i", { textContent: "✕" })]), body]);
+    const panel = (name, body, cls = "") => {
+        body.classList.add("ts-body");
+        return el("div", { className: `ts-panel ${cls}` }, [
+            el("div", { className: "ts-panel-title" }, [el("span", { textContent: name }), el("i", { textContent: "✕" })]), body]);
+    };
     const toolGrid = el("div", { className: "ts-tools" }, ["rectangleselect", "moveselectedpixels", "lassoselect", "zoom", "magicwand", "paintbucket",
                                                          "paintbrush", "eraser", "pencil", "colorpicker"]
                         .map((name, i) => el("span", { className: "ts-tool" + (i === 6 ? " checked" : "") }, [icon(name, 16)])));
@@ -1860,18 +1896,53 @@ function themePreview(c, { radius = 0, mac = false, classic = false, dark = fals
     return el("div", { className: "theme-sample-frame" }, [root]);
 }
 
+// El estilo del tema resuelto para la miniatura: el de Windows 7 con el cristal de sus marcos del tono
+// del color de las ventanas (como applyThemeColors), XP y Windows 8.
+function previewStyle(r) {
+    const dark = r.base === "dark";
+    const glass = r.colors?.glass;
+    return { win7: !!r.win7, basic: !!r.basic, xp: !!r.xp, win8: r.win8 ? r.colors?.win8 || Win8DefaultColor : null,
+             glassFrame: r.win7 && glass && !r.basic ? glassFrameColor(glass, dark) : null };
+}
+
 function schemePreview(id) {
     const r = resolveScheme(id, matchMedia?.("(prefers-color-scheme: dark)")?.matches);
     const base = Presets[r.base] || Presets.dark;
     const design = id === 5 ? readDesign(Settings.get("customTheme")?.design || {}) : null;
-    return themePreview({ ...base, ...(r.colors || {}) }, { radius: design ? design.radius : r.linux ? 6 : 0, mac: r.linux === "macos",
-                                                          classic: r.base === "win98", dark: r.base === "dark" });
+    return themePreview({ ...base, ...(r.colors || {}) }, { radius: design ? design.radius : r.win7 ? 6 : r.linux ? 6 : 0, mac: r.linux === "macos",
+                                                          classic: r.base === "win98", dark: r.base === "dark", style: previewStyle(r) });
 }
 
 function ownThemePreview(theme) {
     const colors = customColors(theme.base, theme.colors || {});
     const b = Presets[(theme.base || "").startsWith("win98") ? "win98" : theme.base?.includes("dark") ? "dark" : "light"];
-    return themePreview({ ...b, ...colors }, { radius: readDesign(theme.design || {}).radius, classic: (theme.base || "").startsWith("win98") });
+    const base = CustomBases[theme.base] || {};
+    const r = { base: base.base || "dark", colors, win7: !!base.win7, xp: !!base.xp, win8: !!base.win8 };
+    if (r.win8)
+        r.colors = { ...colors, win8: colors.menuBar || Win8DefaultColor };
+    return themePreview({ ...b, ...colors }, { radius: readDesign(theme.design || {}).radius, classic: (theme.base || "").startsWith("win98"),
+                                              dark: r.base === "dark", style: previewStyle(r) });
+}
+
+// Pasa el tema propio 't' al personalizado (como «Usar»): sus colores, su diseño y su fondo. Lo
+// usan Todos los temas y la lista «Tema:» de Configuración (1.3.1: antes los temas propios solo se
+// podían elegir desde Todos los temas).
+async function applyOwnTheme(t) {
+    if (t.media) {
+        const blob = await (await fetch(t.media)).blob();
+        const image = await storeBackground(new File([blob], t.mediaName || "background.png", { type: blob.type }));
+        Settings.set("customTheme", { ...t.theme, image: { ...BackgroundDefaults, ...(t.theme.image || {}), ...image } });
+    } else {
+        await clearBackground();
+        Settings.set("customTheme", { ...t.theme, image: null });
+    }
+    Settings.set("activeOwnTheme", t.id);
+}
+
+// El tema propio que es ahora el personalizado (o null), mientras el personalizado sea el activo.
+function activeOwnTheme() {
+    const id = Settings.get("activeOwnTheme");
+    return Number(Settings.get("colorScheme")) === 5 && id ? loadOwnThemes().find((t) => t.id === id) || null : null;
 }
 
 async function themeGalleryDialog(current) {
@@ -1931,14 +2002,7 @@ async function themeGalleryDialog(current) {
         const t = current_();
         if (!t)
             return;
-        if (t.media) {
-            const blob = await (await fetch(t.media)).blob();
-            const image = await storeBackground(new File([blob], t.mediaName || "background.png", { type: blob.type }));
-            Settings.set("customTheme", { ...t.theme, image: { ...BackgroundDefaults, ...(t.theme.image || {}), ...image } });
-        } else {
-            await clearBackground();
-            Settings.set("customTheme", { ...t.theme, image: null });
-        }
+        await applyOwnTheme(t);
         chosen = 5;
         dlg.close(5);
     };

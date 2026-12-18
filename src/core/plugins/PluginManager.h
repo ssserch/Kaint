@@ -68,6 +68,9 @@ public:
     // Copia complementos (.so o .dll, y sus bibliotecas de apoyo) a la carpeta del usuario.
     QStringList install(const QStringList& files, bool replace, QStringList* errors = nullptr);
     QStringList installedAlready(const QStringList& files) const;
+    // El nombre de un archivo, también el de un documento de Android (content://, lo que da su
+    // selector en kaint.app): su nombre visible, el que lleva la extensión.
+    static QString displayFileName(const QString& path);
 
     // --- Arrastrar archivos y carpetas a Configuración > Complementos ---
     // Si un archivo es un complemento que Kaint puede cargar, sin instalarlo: Compatible, una

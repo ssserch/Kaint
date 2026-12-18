@@ -174,6 +174,20 @@ protected:
     }
 };
 
+// Dónde se guarda cada ventana flotante. El tema KDE pinta con el estilo de Plasma, que mide los
+// controles de otra manera: la escala de Colores (y las columnas de Herramientas) guardada con uno
+// no sirve para el otro, y al salir de KDE la ventana de Colores crecía muchísimo (1.3.1). Con KDE
+// se guarda aparte.
+QString panelGroup(const QString& id)
+{
+    return (Theme::current() == Theme::Scheme::Kde ? QStringLiteral("panels-kde/") : QStringLiteral("panels/")) + id;
+}
+
+QString otherPanelGroup(const QString& id)
+{
+    return (Theme::current() == Theme::Scheme::Kde ? QStringLiteral("panels/") : QStringLiteral("panels-kde/")) + id;
+}
+
 } // namespace
 
 namespace {
@@ -1145,7 +1159,7 @@ void FloatingPanel::saveState() const
     if (!m_docked)
         p.visible = !isHidden();
     QSettings s;
-    s.beginGroup(QStringLiteral("panels/") + m_id);
+    s.beginGroup(panelGroup(m_id));
     s.setValue(QStringLiteral("corner"), int(p.corner));
     s.setValue(QStringLiteral("offset"), p.offset);
     s.setValue(QStringLiteral("size"), p.size);
@@ -1272,10 +1286,12 @@ void FloatingPanel::restoreState(Corner defaultCorner, QPoint defaultOffset, QSi
     m_defaultSize = defaultSize;
     ensurePolished();
     QSettings s;
-    s.beginGroup(QStringLiteral("panels/") + m_id);
-    QSize size = s.value(QStringLiteral("size")).toSize();
+    // La primera vez con KDE (o sin él), el sitio y si se ve, los del otro; el tamaño, el de fábrica.
+    const bool own = s.contains(panelGroup(m_id) + QStringLiteral("/corner"));
+    s.beginGroup(own ? panelGroup(m_id) : otherPanelGroup(m_id));
+    QSize size = own ? s.value(QStringLiteral("size")).toSize() : QSize();
     if (const auto* fit = dynamic_cast<const PanelContent*>(m_content)) {
-        const QSize fromLayout = fit->sizeForLayout(s.value(QStringLiteral("layout")));
+        const QSize fromLayout = own ? fit->sizeForLayout(s.value(QStringLiteral("layout"))) : QSize();
         size = fromLayout.isValid() ? fromLayout + chromeSize() : QSize();
     }
     if (!size.isValid())

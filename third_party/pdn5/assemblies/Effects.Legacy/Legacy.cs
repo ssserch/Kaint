@@ -158,6 +158,9 @@ public abstract class LegacyEffect : PropertyBasedEffect
         long W(int i) => 16 * (Math.Min(i, k - 1 - i) + 1);
         int x0 = Math.Max(rect.Left - r, 0), x1 = Math.Min(rect.Right + r, src.Width);
         var col = new long[x1 - x0, 6]; // per column: Σw, Σw·a, Σwp, Σwp·b, Σwp·g, Σwp·r
+        // Kaint: allocated once; a stackalloc inside the loops grew the stack by 48 bytes a pixel until it
+        // overflowed (Oil Painting+ blurs the whole image in OnSetRenderInfo).
+        Span<long> n = stackalloc long[6];
         for (int y = rect.Top; y < rect.Bottom; y++)
         {
             Array.Clear(col);
@@ -173,7 +176,7 @@ public abstract class LegacyEffect : PropertyBasedEffect
                 }
             for (int x = rect.Left; x < rect.Right; x++)
             {
-                Span<long> n = stackalloc long[6];
+                n.Clear();
                 for (int l = 0; l < k; l++)
                 {
                     int sx = x + l - r;

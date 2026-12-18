@@ -32,12 +32,14 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSettings>
 #include <QSlider>
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QToolBar>
 #include <QToolButton>
 #include <QUuid>
+#include <QTimer>
 #include <QVBoxLayout>
 
 namespace {
@@ -88,6 +90,63 @@ QColor valid(const QColor& c, const QColor& fallback)
     return c.isValid() ? c : fallback;
 }
 
+QColor mix(const QColor& a, const QColor& b, qreal t)
+{
+    return QColor::fromRgbF(a.redF() + (b.redF() - a.redF()) * t, a.greenF() + (b.greenF() - a.greenF()) * t,
+                            a.blueF() + (b.blueF() - a.blueF()) * t);
+}
+
+// Windows 7 con cristal (Aero): el marco de la ventana y de los paneles, como los pinta WindowFrame.
+bool aeroGlass(const Theme::Spec& s)
+{
+    return s.win7 && !s.classic && !s.basic;
+}
+
+QColor glassColor(const Theme::Spec& s)
+{
+    return valid(s.glass, QColor(0x7e, 0xa7, 0xd6));
+}
+
+// La ventana de ejemplo: con Windows 7, rodeada del cristal (arriba, la barra de título; a los lados
+// y abajo, el borde) con su línea oscura y su brillo, como la de verdad.
+class SampleWindow : public QWidget {
+public:
+    explicit SampleWindow(const Theme::Spec& spec)
+        : m_spec(spec)
+    {
+    }
+    QWidget* content = nullptr;
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        if (!aeroGlass(m_spec))
+            return;
+        QPainter p(this);
+        const QColor glass = glassColor(m_spec);
+        QLinearGradient g(0, 0, 0, height());
+        g.setColorAt(0, mix(glass, Qt::white, 0.42));
+        g.setColorAt(30.0 / height(), glass.darker(112));
+        g.setColorAt(1, glass.darker(112));
+        p.fillRect(rect(), g);
+        // Los lados, más claros (el cristal sobre el fondo).
+        p.setPen(QColor(255, 255, 255, 150));
+        p.drawRect(QRectF(rect()).adjusted(1.5, 1.5, -1.5, -1.5));
+        p.setPen(glass.darker(260));
+        p.drawRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
+        if (content) {
+            const QRectF inner = QRectF(content->geometry()).adjusted(-0.5, -0.5, 0.5, 0.5);
+            p.setPen(QColor(255, 255, 255, 170));
+            p.drawRect(inner.adjusted(-1, -1, 1, 1));
+            p.setPen(glass.darker(260));
+            p.drawRect(inner);
+        }
+    }
+
+private:
+    Theme::Spec m_spec;
+};
+
 // La barra de título de la ventana de ejemplo, como la pinta el tema (Windows 98, XP, 7, 8, macOS...).
 class SampleTitle : public QWidget {
 public:
@@ -115,8 +174,8 @@ protected:
             bottom = QColor(61, 149, 255);
             text = Qt::white;
         } else if (s.win7) {
-            top = valid(s.glass, top).lighter(130);
-            bottom = valid(s.glass, top);
+            // (El cristal lo pinta la ventana de ejemplo: aquí, solo el texto y los botones.)
+            top = bottom = Qt::transparent;
         } else if (s.metro) {
             top = bottom = valid(s.accent, top);
             text = top.lightness() > 150 ? Qt::black : Qt::white;
@@ -144,10 +203,45 @@ protected:
         }
         Icons::app().paint(&p, QRect(6, (h - 16) / 2, 16, 16));
         p.drawText(QRect(28, 0, width() - 120, h), Qt::AlignVCenter | (s.metro ? Qt::AlignHCenter : Qt::AlignLeft), QStringLiteral("Kaint"));
+        if (s.win7 && !s.classic) {
+            // Windows 7: minimizar y maximizar juntos y cerrar más ancho (rojo), colgando del borde de arriba.
+            const QColor glass = glassColor(s);
+            const qreal bh = 17, right = width() - 6;
+            const QRectF close(right - 40, 0, 40, bh), max(close.left() - 24, 0, 24, bh), min(max.left() - 24, 0, 24, bh);
+            QPainterPath group;
+            group.addRoundedRect(QRectF(min.left(), -4, close.right() - min.left(), bh + 4), 3, 3);
+            p.save();
+            p.setClipPath(group);
+            QLinearGradient light(0, 0, 0, bh);
+            light.setColorAt(0, mix(glass, Qt::white, 0.75));
+            light.setColorAt(1, mix(glass, Qt::white, 0.35));
+            p.fillRect(min.united(max), light);
+            QLinearGradient red(0, 0, 0, bh);
+            red.setColorAt(0, QColor(0xe8, 0x9a, 0x86));
+            red.setColorAt(0.5, QColor(0xc7, 0x4f, 0x37));
+            red.setColorAt(1, QColor(0xd7, 0x6a, 0x4c));
+            p.fillRect(close, red);
+            p.setPen(glass.darker(220));
+            p.drawLine(QPointF(max.left() + 0.5, 0), QPointF(max.left() + 0.5, bh));
+            p.drawLine(QPointF(close.left() + 0.5, 0), QPointF(close.left() + 0.5, bh));
+            p.restore();
+            p.setPen(QPen(glass.darker(260), 1));
+            p.setBrush(Qt::NoBrush);
+            p.drawPath(group.translated(0.5, 0.5));
+            const QColor glyph(0x25, 0x35, 0x4d);
+            p.setPen(QPen(glyph, 1.4));
+            p.drawLine(min.center() + QPointF(-4, 3), min.center() + QPointF(4, 3));
+            p.drawRect(QRectF(max.center() - QPointF(4, 3.5), QSizeF(8, 7)));
+            p.setPen(QPen(Qt::white, 1.8));
+            const QPointF c = close.center();
+            p.drawLine(c + QPointF(-4, -3.5), c + QPointF(4, 3.5));
+            p.drawLine(c + QPointF(-4, 3.5), c + QPointF(4, -3.5));
+            return;
+        }
         // Los botones: minimizar, maximizar y cerrar.
-        const int bw = s.classic ? 16 : s.xp || s.win7 ? 22 : 30, bh = s.classic ? 14 : s.xp || s.win7 ? 18 : h;
+        const int bw = s.classic ? 16 : s.xp ? 22 : 30, bh = s.classic ? 14 : s.xp ? 18 : h;
         for (int i = 0; i < 3; ++i) {
-            const QRectF b(width() - (i + 1) * (bw + (s.classic || s.xp || s.win7 ? 2 : 0)) - 2, (h - bh) / 2.0, bw, bh);
+            const QRectF b(width() - (i + 1) * (bw + (s.classic || s.xp ? 2 : 0)) - 2, (h - bh) / 2.0, bw, bh);
             if (s.classic) {
                 p.fillRect(b, QColor(192, 192, 192));
                 p.setPen(Qt::white);
@@ -156,8 +250,8 @@ protected:
                 p.setPen(QColor(64, 64, 64));
                 p.drawLine(b.bottomLeft(), b.bottomRight());
                 p.drawLine(b.topRight(), b.bottomRight());
-            } else if (s.xp || s.win7) {
-                const QColor fill = i == 0 ? QColor(0xc8, 0x45, 0x2e) : s.xp ? QColor(0x2a, 0x70, 0xf0) : valid(s.glass, top).lighter(140);
+            } else if (s.xp) {
+                const QColor fill = i == 0 ? QColor(0xc8, 0x45, 0x2e) : QColor(0x2a, 0x70, 0xf0);
                 p.setPen(QPen(QColor(255, 255, 255, 170), 1));
                 p.setBrush(fill);
                 p.drawRoundedRect(b.adjusted(0.5, 0.5, -0.5, -0.5), 3, 3);
@@ -225,6 +319,39 @@ QFrame* samplePanel(const Theme::Spec& s, const QString& title, QWidget* parent,
     auto* v = new QVBoxLayout(frame);
     v->setContentsMargins(1, 1, 1, 4);
     v->setSpacing(3);
+    if (aeroGlass(s)) {
+        // Windows 7: el panel con su marco de cristal, el título encima y el botón rojo de cerrar.
+        const QColor glass = glassColor(s);
+        frame->setStyleSheet(QStringLiteral("QFrame#samplePanel { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, "
+                                            "stop:1 %2); border: 1px solid %3; border-radius: 4px; }")
+                                 .arg(mix(glass, Qt::white, 0.3).name(), glass.darker(106).name(), glass.darker(260).name()));
+        v->setContentsMargins(3, 1, 3, 3);
+        v->setSpacing(1);
+        auto* row = new QHBoxLayout;
+        row->setContentsMargins(2, 0, 0, 0);
+        auto* label = new QLabel(title, frame);
+        label->setStyleSheet(QStringLiteral("QLabel { background: transparent; border: none; color: %1; }")
+                                 .arg(valid(s.panelTitleText, s.text).name()));
+        row->addWidget(label, 1);
+        auto* close = new QLabel(QStringLiteral("x"), frame);
+        close->setAlignment(Qt::AlignCenter);
+        close->setFixedSize(22, 13);
+        close->setStyleSheet(QStringLiteral("QLabel { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #e89a86, stop:0.5 #c74f37, "
+                                            "stop:1 #d76a4c); border: 1px solid %1; border-radius: 3px; color: white; font-weight: bold; "
+                                            "font-size: 9px; padding: 0px; }")
+                                 .arg(glass.darker(260).name()));
+        row->addWidget(close);
+        v->addLayout(row);
+        auto* inner = new QWidget(frame);
+        inner->setObjectName(QStringLiteral("samplePanelInner"));
+        inner->setAttribute(Qt::WA_StyledBackground);
+        inner->setStyleSheet(QStringLiteral("QWidget#samplePanelInner { background: %1; border: 1px solid %2; }")
+                                 .arg(valid(s.panel, s.window).name(), glass.darker(200).name()));
+        inner->setLayout(content);
+        content->setContentsMargins(4, 3, 4, 3);
+        v->addWidget(inner, 1);
+        return frame;
+    }
     auto* bar = new QLabel(title, frame);
     bar->setStyleSheet(QStringLiteral("QLabel { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 %1, stop:1 %2); color: %3; "
                                       "padding: 2px 4px; border: none; font-weight: %4; }")
@@ -244,7 +371,7 @@ QPixmap ThemeGalleryDialog::preview(const Theme::Spec& spec, QSize size)
 {
     // Una ventana de ejemplo de verdad (menús, botones, una lista, casillas...) con la paleta y la
     // hoja de estilo del tema, dibujada fuera de la pantalla y reducida.
-    QWidget sample;
+    SampleWindow sample(spec);
     sample.setAttribute(Qt::WA_DontShowOnScreen);
     sample.setPalette(Theme::palette(spec));
     sample.setAutoFillBackground(true);
@@ -256,10 +383,19 @@ QPixmap ThemeGalleryDialog::preview(const Theme::Spec& spec, QSize size)
     // (El color del texto, también en las casillas y etiquetas: si no, se quedaría el del tema activo.)
     sample.setStyleSheet(Theme::styleSheet(spec)
                          + QStringLiteral("\nQCheckBox, QRadioButton, QLabel { color: %1; }").arg(spec.text.name()));
-    auto* root = new QVBoxLayout(&sample);
-    root->setContentsMargins(1, 1, 1, 1);
+    auto* outer = new QVBoxLayout(&sample);
+    const bool glass = aeroGlass(spec);
+    outer->setContentsMargins(glass ? QMargins(6, 0, 6, 6) : QMargins(1, 1, 1, 1));
+    outer->setSpacing(glass ? 1 : 0);
+    outer->addWidget(new SampleTitle(spec, &sample));
+    // Lo de debajo de la barra de título (con Windows 7, dentro del cristal).
+    auto* content = new QWidget(&sample);
+    content->setAutoFillBackground(true);
+    sample.content = content;
+    outer->addWidget(content, 1);
+    auto* root = new QVBoxLayout(content);
+    root->setContentsMargins(0, 0, 0, 0);
     root->setSpacing(0);
-    root->addWidget(new SampleTitle(spec, &sample));
     auto* menus = new QMenuBar(&sample);
     for (const char* name : {"&Archivo", "&Edición", "&Ver", "&Imagen", "&Capas"})
         menus->addMenu(QCoreApplication::translate("MainWindow", name));
@@ -477,6 +613,14 @@ ThemeGalleryDialog::ThemeGalleryDialog(int currentScheme, QWidget* parent)
     resize(size);
     if (m_builtIn->currentItem())
         m_builtIn->scrollToItem(m_builtIn->currentItem());
+    // Otra vez al mostrarse: antes, la lista aún no ha repartido las miniaturas y el tema actual
+    // podía quedar fuera de la vista.
+    QTimer::singleShot(0, m_builtIn, [list = m_builtIn] {
+        if (!list->currentItem())
+            return;
+        list->doItemsLayout();
+        list->scrollToItem(list->currentItem(), QAbstractItemView::PositionAtCenter);
+    });
 }
 
 QString ThemeGalleryDialog::libraryDir()
@@ -484,7 +628,34 @@ QString ThemeGalleryDialog::libraryDir()
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/themes");
 }
 
-QList<ThemeGalleryDialog::Own> ThemeGalleryDialog::loadOwn() const
+QString ThemeGalleryDialog::activeOwnFile()
+{
+    const QString file = QSettings().value(QStringLiteral("settings/activeOwnTheme")).toString();
+    return !file.isEmpty() && QFileInfo::exists(file) ? file : QString();
+}
+
+void ThemeGalleryDialog::setActiveOwnFile(const QString& file)
+{
+    QSettings settings;
+    if (file.isEmpty())
+        settings.remove(QStringLiteral("settings/activeOwnTheme"));
+    else
+        settings.setValue(QStringLiteral("settings/activeOwnTheme"), file);
+}
+
+bool ThemeGalleryDialog::useOwnFile(const QString& file)
+{
+    for (const Own& own : loadOwn())
+        if (own.file == file) {
+            Theme::setCustom(own.spec);
+            Theme::saveCustom(own.spec);
+            setActiveOwnFile(own.file);
+            return true;
+        }
+    return false;
+}
+
+QList<ThemeGalleryDialog::Own> ThemeGalleryDialog::loadOwn()
 {
     QList<Own> out;
     const QDir dir(libraryDir());
@@ -553,6 +724,7 @@ void ThemeGalleryDialog::useOwn()
         return;
     Theme::setCustom(own->spec);
     Theme::saveCustom(own->spec);
+    setActiveOwnFile(own->file);
     m_chosen = int(Theme::Scheme::Custom);
     accept();
 }

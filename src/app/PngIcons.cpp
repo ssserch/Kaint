@@ -111,7 +111,7 @@ const QHash<QString, QString>& files()
         {QStringLiteral("settings-canvas"), QStringLiteral("settings_canvas_24")},
         {QStringLiteral("settings-tools"), QStringLiteral("settings_tools_24")},
         {QStringLiteral("settings-tablet"), QStringLiteral("settings_pen_and_tablet_24")},
-        {QStringLiteral("settings-performance"), QStringLiteral("settings_graphics_24")},
+        {QStringLiteral("settings-graphics"), QStringLiteral("settings_graphics_24")},
         {QStringLiteral("settings-plugins"), QStringLiteral("settings_plugins_24")},
         {QStringLiteral("settings-updates"), QStringLiteral("settings_updates_24")},
         {QStringLiteral("settings-diagnostics"), QStringLiteral("settings_diagnostics_24")},

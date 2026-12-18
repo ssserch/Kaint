@@ -1695,6 +1695,22 @@ Ctrl: somente matiz · Alt: somente saturação · Shift: divisões de 15°</tra
         <translation>Y</translation>
     </message>
     <message>
+        <source>Clic: poner un alfiler. Arrastrarlo deforma la imagen alrededor; los demás la sujetan. Clic derecho o doble clic: quitarlo.</source>
+        <translation>Clique: colocar um alfinete. Arrastá-lo deforma a imagem ao redor; os outros a seguram. Clique direito ou duplo clique: removê-lo.</translation>
+    </message>
+    <message>
+        <source>Arrastra las cuatro esquinas adonde deban ir las de la imagen.</source>
+        <translation>Arraste os quatro cantos para onde devem ir os cantos da imagem.</translation>
+    </message>
+    <message>
+        <source>Quitar los alfileres</source>
+        <translation>Remover os alfinetes</translation>
+    </message>
+    <message>
+        <source>Restablecer</source>
+        <translation>Redefinir</translation>
+    </message>
+    <message>
         <source>Vista previa</source>
         <translation>Visualização</translation>
     </message>
@@ -3166,6 +3182,33 @@ Ctrl: somente matiz · Alt: somente saturação · Shift: divisões de 15°</tra
     </message>
 </context>
 <context>
+    <name>Graphics</name>
+    <message>
+        <source>Sin pantalla real (captura de muestra).</source>
+        <translation>Sem tela real (captura de exemplo).</translation>
+    </message>
+    <message>
+        <source>No se pudo crear un contexto de OpenGL.</source>
+        <translation>Não foi possível criar um contexto OpenGL.</translation>
+    </message>
+    <message>
+        <source>No se pudo activar OpenGL.</source>
+        <translation>Não foi possível ativar o OpenGL.</translation>
+    </message>
+    <message>
+        <source>OpenGL %1 es demasiado antiguo (hace falta 2.0).</source>
+        <translation>O OpenGL %1 é antigo demais (é preciso o 2.0).</translation>
+    </message>
+    <message>
+        <source>OpenGL funciona por software (%1), sin la GPU.</source>
+        <translation>O OpenGL funciona por software (%1), sem a GPU.</translation>
+    </message>
+    <message>
+        <source>Kaint se compiló sin OpenGL.</source>
+        <translation>O Kaint foi compilado sem OpenGL.</translation>
+    </message>
+</context>
+<context>
     <name>HealingBrushTool</name>
     <message>
         <source>Pinta sobre lo que quieras arreglar: al soltar, la textura del origen toma el color y la luz de alrededor. Ctrl+clic: otro origen.</source>
@@ -4366,6 +4409,26 @@ Opacidade: %2 · Mesclagem: %3</translation>
         <translation>A pasta “%1” não existe.</translation>
     </message>
     <message>
+        <source>Exportar como</source>
+        <translation>Exportar como</translation>
+    </message>
+    <message>
+        <source>Elige el formato del archivo. Después, Android pregunta dónde guardarlo.</source>
+        <translation>Escolha o formato do arquivo. Depois, o Android pergunta onde salvá-lo.</translation>
+    </message>
+    <message>
+        <source>recomendado</source>
+        <translation>recomendado</translation>
+    </message>
+    <message>
+        <source>La imagen tiene varias capas: solo los formatos «con capas» las conservan; los demás guardan la imagen acoplada.</source>
+        <translation>A imagem tem várias camadas: só os formatos “com camadas” as mantêm; os outros salvam a imagem achatada.</translation>
+    </message>
+    <message>
+        <source>Siguiente</source>
+        <translation>Próxima</translation>
+    </message>
+    <message>
         <source>Exportar GIF</source>
         <translation>Exportar GIF</translation>
     </message>
@@ -5497,8 +5560,16 @@ Clique esquerdo: espaço ativo · clique direito: espaço inativo</translation>
         <translation>O Kaint foi compilado sem o sistema de complementos .NET (é preciso o SDK do .NET ao compilar).</translation>
     </message>
     <message>
-        <source>El sistema de complementos .NET necesita el runtime de .NET 10 (sudo pacman -S dotnet-runtime o sudo apt install dotnet-runtime-10.0).</source>
-        <translation>O sistema de complementos .NET precisa do runtime do .NET 10 (sudo pacman -S dotnet-runtime ou sudo apt install dotnet-runtime-10.0).</translation>
+        <source>Los complementos de Paint.NET (.dll) necesitan .NET, que no hay en Android. En kaint.app funcionan los de PhotoCraft (.wasm), los looks de LightCraft (.cube, .3dl y .xmp) y los de paint.js (.paintjs).</source>
+        <translation>Os complementos do Paint.NET (.dll) precisam do .NET, que não existe no Android. No kaint.app funcionam os do PhotoCraft (.wasm), os looks do LightCraft (.cube, .3dl e .xmp) e os do paint.js (.paintjs).</translation>
+    </message>
+    <message>
+        <source>El sistema de complementos .NET necesita el runtime de .NET 10 o posterior (sudo pacman -S dotnet-runtime o sudo apt install dotnet-runtime-10.0).</source>
+        <translation>O sistema de complementos .NET precisa do runtime do .NET 10 ou posterior (sudo pacman -S dotnet-runtime ou sudo apt install dotnet-runtime-10.0).</translation>
+    </message>
+    <message>
+        <source>El sistema de complementos .NET necesita .NET 10 o posterior, y solo está instalado .NET %1 (sudo pacman -S dotnet-runtime o sudo apt install dotnet-runtime-10.0).</source>
+        <translation>O sistema de complementos .NET precisa do .NET 10 ou posterior, e só o .NET %1 está instalado (sudo pacman -S dotnet-runtime ou sudo apt install dotnet-runtime-10.0).</translation>
     </message>
     <message>
         <source>El sistema de complementos Wine necesita wine (sudo pacman -S wine o sudo apt install wine). También puedes elegir OpenD2D en Configuración → Complementos.</source>
@@ -5519,6 +5590,10 @@ Clique esquerdo: espaço ativo · clique direito: espaço inativo</translation>
     <message>
         <source>El proceso de compatibilidad con Paint.NET terminó inesperadamente.</source>
         <translation>O processo de compatibilidade com o Paint.NET foi encerrado inesperadamente.</translation>
+    </message>
+    <message>
+        <source>Motivo: %1</source>
+        <translation>Motivo: %1</translation>
     </message>
     <message>
         <source>No se pudo comunicar con el proceso de compatibilidad.</source>
@@ -6505,8 +6580,8 @@ Clique esquerdo: espaço ativo · clique direito: espaço inativo</translation>
         <translation>Estilo da interface na captura de tela (kaint ou paintnet).</translation>
     </message>
     <message>
-        <source>Idioma de la captura (en, es o pt_BR).</source>
-        <translation>Idioma da captura (en, es ou pt_BR).</translation>
+        <source>Idioma de la captura (en, es, pt_BR, it o ru).</source>
+        <translation>Idioma da captura (en, es, pt_BR, it ou ru).</translation>
     </message>
     <message>
         <source>Reglas en la captura (yes o no).</source>
@@ -6551,6 +6626,10 @@ Clique esquerdo: espaço ativo · clique direito: espaço inativo</translation>
     <message>
         <source>Recreación de Windows en la captura (10 u 11).</source>
         <translation>Recriação do Windows na captura de tela (10 ou 11).</translation>
+    </message>
+    <message>
+        <source>En la captura, en vez de la ventana: un menú abierto (menu:effects, menu:adjustments, menu:effects/Artístico...), el diálogo de un efecto (effect:linocut...) o la tira de imágenes (strip: la primera sin guardar, la segunda y la última de una sesión colaborativa) o una página de Configuración (settings:4...).</source>
+        <translation>Na captura, em vez da janela: um menu aberto (menu:effects, menu:adjustments, menu:effects/Artístico...), a janela de um efeito (effect:linocut...), a faixa de imagens (strip: a primeira sem salvar, a segunda e a última de uma sessão colaborativa) ou uma página das Configurações (settings:4...).</translation>
     </message>
     <message>
         <source>Barra de título de Windows 10 dibujada por Kaint en la captura (yes o no).</source>
@@ -7691,6 +7770,42 @@ Clique esquerdo: espaço ativo · clique direito: espaço inativo</translation>
     <message>
         <source>Reducir a escala</source>
         <translation>Reduzir escala</translation>
+    </message>
+    <message>
+        <source>Deformación de perspectiva</source>
+        <translation>Deformação de perspectiva</translation>
+    </message>
+    <message>
+        <source>Esquinas</source>
+        <translation>Cantos</translation>
+    </message>
+    <message>
+        <source>Fuera de la forma</source>
+        <translation>Fora da forma</translation>
+    </message>
+    <message>
+        <source>La imagen original</source>
+        <translation>A imagem original</translation>
+    </message>
+    <message>
+        <source>Deformación de marioneta</source>
+        <translation>Deformação de marionete</translation>
+    </message>
+    <message>
+        <source>Alfileres</source>
+        <translation>Alfinetes</translation>
+    </message>
+    <message>
+        <source>Deformación</source>
+        <translation>Deformação</translation>
+    </message>
+    <message>
+        <source>Rígida</source>
+        <translation>Rígida</translation>
+    </message>
+    <message>
+        <source>Semejante (también cambia el tamaño)</source>
+        <translation>Semelhante (também muda o tamanho)</translation>
     </message>
     <message>
         <source>Anisotrópico</source>
@@ -9894,10 +10009,6 @@ Com o FFmpeg (https://ffmpeg.org) junto ao Kaint, abrem-se mais formatos.</trans
         <translation>Vizinho mais próximo (suavizado)</translation>
     </message>
     <message>
-        <source>En la captura, en vez de la ventana: un menú abierto (menu:effects, menu:adjustments, menu:effects/Artístico...), el diálogo de un efecto (effect:linocut...) o la tira de imágenes (strip: la primera sin guardar, la segunda y la última de una sesión colaborativa).</source>
-        <translation>Na captura, em vez da janela: um menu aberto (menu:effects, menu:adjustments, menu:effects/Artístico...), a caixa de diálogo de um efeito (effect:linocut...) ou a faixa de imagens (strip: a primeira sem salvar, a segunda e a última de uma sessão colaborativa).</translation>
-    </message>
-    <message>
         <source>Paletas (*.txt *.gpl *.aco *.act *.ase)</source>
         <translation>Paletas (*.txt *.gpl *.aco *.act *.ase)</translation>
     </message>
@@ -10096,6 +10207,22 @@ Com o FFmpeg (https://ffmpeg.org) junto ao Kaint, abrem-se mais formatos.</trans
     <message>
         <source>Para abrir este PostScript hace falta Ghostscript.</source>
         <translation>Para abrir este PostScript é preciso o Ghostscript.</translation>
+    </message>
+    <message>
+        <source>Para abrir este formato hace falta FFmpeg (https://ffmpeg.org).</source>
+        <translation>Para abrir este formato é preciso o FFmpeg (https://ffmpeg.org).</translation>
+    </message>
+    <message>
+        <source>FFmpeg no pudo abrir la imagen%1</source>
+        <translation>O FFmpeg não conseguiu abrir a imagem%1</translation>
+    </message>
+    <message>
+        <source>Para guardar en este formato hace falta FFmpeg (https://ffmpeg.org).</source>
+        <translation>Para salvar neste formato é preciso o FFmpeg (https://ffmpeg.org).</translation>
+    </message>
+    <message>
+        <source>FFmpeg no pudo guardar la imagen%1</source>
+        <translation>O FFmpeg não conseguiu salvar a imagem%1</translation>
     </message>
 </context>
 <context>
@@ -11779,10 +11906,6 @@ Deseja substituí-los?</translation>
         <translation>Abrir as configurações de mesa digitalizadora do KDE</translation>
     </message>
     <message>
-        <source>Kaint dibuja y aplica los efectos con el procesador, repartiendo el trabajo entre %1 hilos.</source>
-        <translation>O Kaint desenha e aplica efeitos usando o processador, distribuindo o trabalho entre %1 threads.</translation>
-    </message>
-    <message>
         <source>Historial</source>
         <translation>Histórico</translation>
     </message>
@@ -12211,10 +12334,6 @@ Restaurar todas as configurações?</translation>
         <translation>O Kaint foi compilado sem o sistema .NET (é preciso o SDK do .NET ao compilar).</translation>
     </message>
     <message>
-        <source>.NET no está instalado (sudo pacman -S dotnet-runtime o sudo apt install dotnet-runtime-10.0).</source>
-        <translation>O .NET não está instalado (sudo pacman -S dotnet-runtime ou sudo apt install dotnet-runtime-10.0).</translation>
-    </message>
-    <message>
         <source>.NET: %1</source>
         <translation>.NET: %1</translation>
     </message>
@@ -12530,6 +12649,176 @@ Restaurar todas as configurações?</translation>
     <message>
         <source>Complementos (*.dll *.so *.wasm *.cube *.3dl *.xmp *.paintjs);;Complementos de Paint.NET (*.dll);;Complementos de Kaint (*.so);;Filtros de PhotoCraft (*.wasm);;Looks y ajustes de LightCraft (*.cube *.3dl *.xmp);;Complementos de paint.js (*.paintjs)</source>
         <translation>Complementos (*.dll *.so *.wasm *.cube *.3dl *.xmp *.paintjs);;Complementos do Paint.NET (*.dll);;Complementos do Kaint (*.so);;Filtros do PhotoCraft (*.wasm);;Aparências e predefinições do LightCraft (*.cube *.3dl *.xmp);;Complementos do paint.js (*.paintjs)</translation>
+    </message>
+    <message>
+        <source>Gráficos</source>
+        <translation>Gráficos</translation>
+    </message>
+    <message>
+        <source>Gestión de colores</source>
+        <translation>Gerenciamento de cores</translation>
+    </message>
+    <message>
+        <source>Usar el selector de archivos de Android para abrir y guardar</source>
+        <translation>Usar o seletor de arquivos do Android para abrir e salvar</translation>
+    </message>
+    <message>
+        <source>El del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a Drive. Desactivado, se usa el de Kaint, que solo ve las carpetas a las que Android le deja entrar.</source>
+        <translation>O do sistema: chega a todas as pastas do telefone, ao cartão SD e ao Drive. Desativado, usa-se o do Kaint, que só vê as pastas em que o Android o deixa entrar.</translation>
+    </message>
+    <message>
+        <source>Tema propio (Mis temas).</source>
+        <translation>Tema próprio (Meus temas).</translation>
+    </message>
+    <message>
+        <source>Utilizar aceleración por hardware en el lienzo</source>
+        <translation>Usar aceleração por hardware na tela</translation>
+    </message>
+    <message>
+        <source>La imagen se muestra con la GPU (OpenGL): el zum, el desplazamiento y el giro van más fluidos con imágenes grandes. Desactivarlo reducirá el rendimiento, pero puede resolver problemas de representación o estabilidad causados por controladores antiguos. Antes de desactivarlo, asegúrate de haber instalado los controladores de GPU más recientes.</source>
+        <translation>A imagem é mostrada com a GPU (OpenGL): o zoom, a rolagem e a rotação ficam mais fluidos com imagens grandes. Desativá-la reduzirá o desempenho, mas pode resolver problemas de exibição ou de estabilidade causados por drivers antigos. Antes de desativá-la, verifique se instalou os drivers de GPU mais recentes.</translation>
+    </message>
+    <message>
+        <source>Los cambios se aplican al reiniciar Kaint.</source>
+        <translation>As mudanças são aplicadas ao reiniciar o Kaint.</translation>
+    </message>
+    <message>
+        <source>Dispositivo de representación</source>
+        <translation>Dispositivo de renderização</translation>
+    </message>
+    <message>
+        <source>Esto selecciona la GPU con la que Kaint dibuja el lienzo. Elegir la CPU lo dibuja con el procesador, que es bastante más lento con imágenes grandes: solo se recomienda para solucionar problemas.</source>
+        <translation>Isto seleciona a GPU com que o Kaint desenha a tela. Escolher a CPU a desenha com o processador, que é bem mais lento com imagens grandes: só é recomendado para resolver problemas.</translation>
+    </message>
+    <message>
+        <source>Valor predeterminado de Windows</source>
+        <translation>Padrão do Windows</translation>
+    </message>
+    <message>
+        <source>Ahorro de energía</source>
+        <translation>Economia de energia</translation>
+    </message>
+    <message>
+        <source>Predeterminado del sistema</source>
+        <translation>Padrão do sistema</translation>
+    </message>
+    <message>
+        <source>Rendimiento (la GPU dedicada)</source>
+        <translation>Desempenho (a GPU dedicada)</translation>
+    </message>
+    <message>
+        <source>Ahorro de energía (la GPU integrada)</source>
+        <translation>Economia de energia (a GPU integrada)</translation>
+    </message>
+    <message>
+        <source>Con dos GPU y los controladores de Mesa (DRI_PRIME=1).</source>
+        <translation>Com duas GPUs e os drivers Mesa (DRI_PRIME=1).</translation>
+    </message>
+    <message>
+        <source>Con dos GPU y los controladores de Mesa (DRI_PRIME=0).</source>
+        <translation>Com duas GPUs e os drivers Mesa (DRI_PRIME=0).</translation>
+    </message>
+    <message>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <source>La aceleración por hardware está desactivada: el lienzo se dibuja con el procesador.</source>
+        <translation>A aceleração por hardware está desativada: a tela é desenhada com o processador.</translation>
+    </message>
+    <message>
+        <source>El dispositivo de representación es la CPU: el lienzo se dibuja con el procesador.</source>
+        <translation>O dispositivo de renderização é a CPU: a tela é desenhada com o processador.</translation>
+    </message>
+    <message>
+        <source>No se pudo usar la aceleración por hardware (%1). El lienzo se dibuja con el procesador.</source>
+        <translation>Não foi possível usar a aceleração por hardware (%1). A tela é desenhada com o processador.</translation>
+    </message>
+    <message>
+        <source>La aceleración por hardware se habilitó correctamente utilizando %1.</source>
+        <translation>A aceleração por hardware foi ativada com sucesso usando %1.</translation>
+    </message>
+    <message>
+        <source>La aceleración por hardware cambia al abrir Kaint. ¿Quieres reiniciarlo ahora?</source>
+        <translation>A aceleração por hardware muda ao abrir o Kaint. Quer reiniciá-lo agora?</translation>
+    </message>
+    <message>
+        <source>Kaint se cerrará y se abrirá de nuevo. Si hay cambios sin guardar, te lo preguntará antes.</source>
+        <translation>O Kaint será fechado e aberto de novo. Se houver mudanças não salvas, ele perguntará antes.</translation>
+    </message>
+    <message>
+        <source>Usar el cambio la próxima vez que se abra Kaint.</source>
+        <translation>Usar a mudança na próxima vez que o Kaint for aberto.</translation>
+    </message>
+    <message>
+        <source>Colores avanzados de Windows</source>
+        <translation>Cores avançadas do Windows</translation>
+    </message>
+    <message>
+        <source>Esto activa la salida con más bits por canal del lienzo (10 en lugar de 8) y deja que Windows gestione los colores de la pantalla para garantizar la precisión. Se requiere la aceleración por hardware (Gráficos) y una pantalla con alto rango dinámico (HDR) o con gama de colores amplia (WCG), que se activan en la Configuración de Windows.</source>
+        <translation>Isto ativa a saída com mais bits por canal na tela (10 em vez de 8) e deixa o Windows gerenciar as cores do monitor para garantir a precisão. É preciso a aceleração por hardware (Gráficos) e um monitor com alto alcance dinâmico (HDR) ou com gama de cores ampla (WCG), que se ativam nas Configurações do Windows.</translation>
+    </message>
+    <message>
+        <source>Abrir la configuración de pantalla de Windows</source>
+        <translation>Abrir as configurações de vídeo do Windows</translation>
+    </message>
+    <message>
+        <source>Para activar el alto rango dinámico (HDR), busca la opción «Usar HDR».
+Para activar la gama de colores amplia (WCG), busca «Administrar automáticamente el color de las aplicaciones» en «Perfil de color» o «Pantalla avanzada».</source>
+        <translation>Para ativar o alto alcance dinâmico (HDR), procure a opção “Usar HDR”.
+Para ativar a gama de cores ampla (WCG), procure “Gerenciar automaticamente a cor dos aplicativos” em “Perfil de cor” ou “Vídeo avançado”.</translation>
+    </message>
+    <message>
+        <source>No se pudo saber cómo está configurada la pantalla.</source>
+        <translation>Não foi possível saber como o monitor está configurado.</translation>
+    </message>
+    <message>
+        <source>La pantalla está configurada para el alto rango dinámico (HDR).</source>
+        <translation>O monitor está configurado para alto alcance dinâmico (HDR).</translation>
+    </message>
+    <message>
+        <source>La pantalla usa colores avanzados (gama amplia, %1 bits por canal).</source>
+        <translation>O monitor usa cores avançadas (gama ampla, %1 bits por canal).</translation>
+    </message>
+    <message>
+        <source>La pantalla está configurada para el rango dinámico estándar (SDR). No se pueden activar los colores avanzados de Windows.</source>
+        <translation>O monitor está configurado para alcance dinâmico padrão (SDR). Não é possível ativar as cores avançadas do Windows.</translation>
+    </message>
+    <message>
+        <source>Kaint funciona en modo sRGB con 10 bits por canal: Windows ajusta los colores a la pantalla.</source>
+        <translation>O Kaint funciona no modo sRGB com 10 bits por canal: o Windows ajusta as cores ao monitor.</translation>
+    </message>
+    <message>
+        <source>Kaint funciona en modo sRGB. Los colores pueden no ser precisos a menos que la pantalla también esté configurada para el modo sRGB.</source>
+        <translation>O Kaint funciona no modo sRGB. As cores podem não ser precisas, a menos que o monitor também esteja configurado para o modo sRGB.</translation>
+    </message>
+    <message>
+        <source>Las imágenes con otro perfil de color (Adobe RGB, Display P3...) se convierten a sRGB para mostrarlas.</source>
+        <translation>Imagens com outro perfil de cor (Adobe RGB, Display P3...) são convertidas para sRGB para mostrá-las.</translation>
+    </message>
+    <message>
+        <source>El formato de la cadena de intercambio es %1.</source>
+        <translation>O formato da cadeia de troca é %1.</translation>
+    </message>
+    <message>
+        <source>Los colores avanzados cambian al abrir Kaint. ¿Quieres reiniciarlo ahora?</source>
+        <translation>As cores avançadas mudam ao abrir o Kaint. Quer reiniciá-lo agora?</translation>
+    </message>
+    <message>
+        <source>El formato con el que se presenta el lienzo es %1.</source>
+        <translation>A tela é apresentada em %1.</translation>
+    </message>
+    <message>
+        <source>Kaint pinta y aplica los efectos con el procesador, repartiendo el trabajo entre %1 hilos. El lienzo puede mostrarse con la GPU (Gráficos).</source>
+        <translation>O Kaint pinta e aplica os efeitos com o processador, dividindo o trabalho entre %1 threads. A tela pode ser mostrada com a GPU (Gráficos).</translation>
+    </message>
+    <message>
+        <source>.NET incluido con Kaint</source>
+        <translation>.NET incluído no Kaint</translation>
+    </message>
+    <message>
+        <source>.NET %1: %2</source>
+        <translation>.NET %1: %2</translation>
     </message>
     <message>
         <source>Ya hay complementos con estos nombres:
@@ -12878,8 +13167,8 @@ Incluído no Kaint (seção Kaint de Explorar complementos). Desativa-se em Expl
         <translation>Somente para sessões P2P. Aceitar pelo Discord não permite a entrada automaticamente: se a sessão tiver senha, o Kaint solicitará a senha; se você aprovar os convidados manualmente, eles aguardarão sua aprovação.</translation>
     </message>
     <message>
-        <source>Únete a mi servidor de Discord</source>
-        <translation>Entre no meu servidor do Discord</translation>
+        <source>Únete al servidor de Discord</source>
+        <translation>Entre no servidor do Discord</translation>
     </message>
     <message>
         <source>Unirse</source>
@@ -15532,6 +15821,13 @@ Incluído no Kaint (seção Kaint de Explorar complementos). Desativa-se em Expl
     <message>
         <source>Para abrir vídeo hace falta FFmpeg.</source>
         <translation>Para abrir vídeo é preciso o FFmpeg.</translation>
+    </message>
+</context>
+<context>
+    <name>WarpPointsControl</name>
+    <message>
+        <source>Haz clic para poner alfileres</source>
+        <translation>Clique para colocar alfinetes</translation>
     </message>
 </context>
 <context>

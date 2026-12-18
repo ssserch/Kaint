@@ -2,6 +2,9 @@
 
 #include "core/effects/EffectUtils.h"
 
+#include <QPolygonF>
+#include <QTransform>
+
 #include <deque>
 #include <vector>
 
@@ -364,6 +367,139 @@ void renderTwist(const RenderArgs& a)
     });
 }
 
+// Los puntos de un parámetro de tipo Puntos (de 0 a 1 en la zona del efecto).
+QList<QPointF> pointsValue(const ParamValues& values, const char* key)
+{
+    QList<QPointF> out;
+    for (const QVariant& p : values.value(QLatin1String(key)).toList())
+        out << p.toPointF();
+    return out;
+}
+
+// La zona del efecto en las coordenadas de warp (el píxel i está en i; la imagen ocupa de i - 0,5 a
+// i + 0,5) y un punto de 0 a 1 en ella.
+QRectF warpArea(const QRect& roi)
+{
+    return QRectF(roi.left() - 0.5, roi.top() - 0.5, roi.width(), roi.height());
+}
+
+QPointF inArea(const QRectF& r, const QPointF& n)
+{
+    return QPointF(r.left() + n.x() * r.width(), r.top() + n.y() * r.height());
+}
+
+void renderPerspectiveWarp(const RenderArgs& a)
+{
+    // Deformación de perspectiva (como la de Paint.NET 5.1): la imagen pasa a ocupar el cuadrilátero
+    // de las cuatro esquinas. Cada píxel del destino vuelve al de origen con la homografía inversa.
+    QList<QPointF> corners = pointsValue(a.values, "corners");
+    if (corners.size() != 4)
+        corners = {QPointF(0, 0), QPointF(1, 0), QPointF(1, 1), QPointF(0, 1)};
+    const QRectF area = warpArea(a.roi);
+    QPolygonF quad;
+    for (const QPointF& c : corners)
+        quad << inArea(area, c);
+    QTransform toQuad;
+    bool invertible = QTransform::squareToQuad(quad, toQuad);
+    const QTransform fromQuad = invertible ? toQuad.inverted(&invertible) : QTransform();
+    const bool keepOutside = ival(a.values, "outside") == 1;
+    const double xc = a.roi.left() + a.roi.width() * 0.5, yc = a.roi.top() + a.roi.height() * 0.5;
+    WarpSetup setup;
+    setup.quality = ival(a.values, "quality");
+    setup.edge = EdgeBehavior::Transparent;
+    warp(a, setup, [&](double x, double y) -> QPointF {
+        if (!invertible)
+            return QPointF(x, y);
+        const double X = x + xc, Y = y + yc;
+        // (QTransform::map hace la división de la perspectiva; con w negativo el punto está «detrás».)
+        const double w = fromQuad.m13() * X + fromQuad.m23() * Y + fromQuad.m33();
+        const QPointF uv = fromQuad.map(QPointF(X, Y));
+        if (w <= 0 || uv.x() < 0 || uv.x() > 1 || uv.y() < 0 || uv.y() > 1)
+            return keepOutside ? QPointF(x, y) : QPointF(1e9, 1e9);
+        return inArea(area, uv) - QPointF(xc, yc);
+    });
+}
+
+void renderPuppetWarp(const RenderArgs& a)
+{
+    // Deformación de marioneta: los alfileres llevan cada punto de donde estaba adonde va y el resto
+    // de la imagen los sigue lo más rígida posible (mínimos cuadrados móviles de Schaefer, McPhail y
+    // Warren, 2006: rígida o semejante). Para cada píxel del destino se busca el de origen con los
+    // papeles cambiados (de los destinos a los orígenes), en una rejilla de 8 píxeles que después se
+    // interpola: a mano no se nota y es decenas de veces más rápido.
+    const QList<QPointF> points = pointsValue(a.values, "pins");
+    const QRectF area = warpArea(a.roi);
+    struct Pin {
+        double ox, oy, dx, dy;
+    };
+    std::vector<Pin> pins;
+    for (int i = 0; i + 1 < points.size(); i += 2) {
+        const QPointF o = inArea(area, points[i]), d = inArea(area, points[i + 1]);
+        pins.push_back({o.x(), o.y(), d.x(), d.y()});
+    }
+    const bool rigid = ival(a.values, "mode") == 0;
+    auto source = [&](double X, double Y) -> QPointF {
+        if (pins.empty())
+            return QPointF(X, Y);
+        if (pins.size() == 1)
+            return QPointF(X + pins[0].ox - pins[0].dx, Y + pins[0].oy - pins[0].dy);
+        double sw = 0, px = 0, py = 0, qx = 0, qy = 0;
+        for (const Pin& p : pins) {
+            const double d2 = (p.dx - X) * (p.dx - X) + (p.dy - Y) * (p.dy - Y);
+            if (d2 < 1e-9)
+                return QPointF(p.ox, p.oy);
+            const double w = 1.0 / d2;
+            sw += w, px += w * p.dx, py += w * p.dy, qx += w * p.ox, qy += w * p.oy;
+        }
+        px /= sw, py /= sw, qx /= sw, qy /= sw;
+        // Como números complejos: M = Σ w·conj(p̂)·q̂ / Σ w·|p̂|² (semejante) o M/|M| (rígida, solo giro).
+        double re = 0, im = 0, den = 0;
+        for (const Pin& p : pins) {
+            const double d2 = (p.dx - X) * (p.dx - X) + (p.dy - Y) * (p.dy - Y);
+            const double w = 1.0 / d2;
+            const double phx = p.dx - px, phy = p.dy - py, qhx = p.ox - qx, qhy = p.oy - qy;
+            re += w * (phx * qhx + phy * qhy);
+            im += w * (phx * qhy - phy * qhx);
+            den += w * (phx * phx + phy * phy);
+        }
+        const double len = rigid ? std::hypot(re, im) : den;
+        if (len > 1e-12)
+            re /= len, im /= len;
+        else
+            re = 1, im = 0;
+        const double vx = X - px, vy = Y - py;
+        return QPointF(vx * re - vy * im + qx, vx * im + vy * re + qy);
+    };
+    constexpr int kStep = 8;
+    const int cols = a.roi.width() / kStep + 2, rows = a.roi.height() / kStep + 2;
+    std::vector<QPointF> grid(size_t(cols) * size_t(rows));
+    parallelRows(0, rows, [&](int r0, int r1) {
+        for (int j = r0; j < r1 && !a.cancel; ++j)
+            for (int i = 0; i < cols; ++i)
+                grid[size_t(j) * size_t(cols) + size_t(i)] = source(a.roi.left() + i * kStep, a.roi.top() + j * kStep);
+    });
+    if (a.cancel)
+        return;
+    const double xc = a.roi.left() + a.roi.width() * 0.5, yc = a.roi.top() + a.roi.height() * 0.5;
+    WarpSetup setup;
+    setup.quality = ival(a.values, "quality");
+    setup.edge = EdgeBehavior::Transparent;
+    warp(a, setup, [&](double x, double y) -> QPointF {
+        if (pins.empty())
+            return QPointF(x, y);
+        const double gx = std::clamp((x + xc - a.roi.left()) / kStep, 0.0, cols - 1.001);
+        const double gy = std::clamp((y + yc - a.roi.top()) / kStep, 0.0, rows - 1.001);
+        const int i = int(gx), j = int(gy);
+        const double fx = gx - i, fy = gy - j;
+        const QPointF& p00 = grid[size_t(j) * size_t(cols) + size_t(i)];
+        const QPointF& p10 = grid[size_t(j) * size_t(cols) + size_t(i + 1)];
+        const QPointF& p01 = grid[size_t(j + 1) * size_t(cols) + size_t(i)];
+        const QPointF& p11 = grid[size_t(j + 1) * size_t(cols) + size_t(i + 1)];
+        const QPointF s = (p00 * (1 - fx) + p10 * fx) * (1 - fy) + (p01 * (1 - fx) + p11 * fx) * fy;
+        return s - QPointF(xc, yc);
+    });
+}
+
 } // namespace
 
 void registerDistort(QList<const Effect*>& list)
@@ -419,6 +555,17 @@ void registerDistort(QList<const Effect*>& list)
           P::real("size", QObject::tr("Tamaño"), 0.01, 2.0, 1.0, 2), P::offset("offset", QObject::tr("Centrar")),
           qualityParam(2)},
          renderTwist});
+    // 1.3.1: como las de Paint.NET 5.1 (las pidieron en Discord).
+    add({"perspectivewarp", QObject::tr("Deformación de perspectiva"), catDistort(), "transform-perspective", {},
+         {P::points("corners", QObject::tr("Esquinas"), 0),
+          P::choice("outside", QObject::tr("Fuera de la forma"), {QObject::tr("Transparente"), QObject::tr("La imagen original")}, 0),
+          qualityParam(2)},
+         renderPerspectiveWarp});
+    add({"puppetwarp", QObject::tr("Deformación de marioneta"), catDistort(), "transform-move", {},
+         {P::points("pins", QObject::tr("Alfileres"), 1),
+          P::choice("mode", QObject::tr("Deformación"), {QObject::tr("Rígida"), QObject::tr("Semejante (también cambia el tamaño)")}, 0),
+          qualityParam(2)},
+         renderPuppetWarp});
 }
 
 } // namespace fx

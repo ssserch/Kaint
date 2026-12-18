@@ -22,14 +22,22 @@ public:
     // Miniatura de la ventana de Kaint con los colores de 'spec' (menús, barra, lienzo y una ventana).
     static QPixmap preview(const Theme::Spec& spec, QSize size);
 
-private:
+    // Los temas propios guardados (Mis temas), por nombre: también salen en la lista «Tema:» de
+    // Configuración (1.3.1: antes solo se veían aquí).
     struct Own {
         QString file;
         QString name;
         Theme::Spec spec;
     };
+    static QList<Own> loadOwn();
+    // El último tema propio que se usó (su archivo), mientras el personalizado siga siendo ese.
+    static QString activeOwnFile();
+    static void setActiveOwnFile(const QString& file);
+    // Pasa el tema propio guardado en 'file' al personalizado (como «Usar»).
+    static bool useOwnFile(const QString& file);
+
+private:
     static QString libraryDir();
-    QList<Own> loadOwn() const;
     bool saveOwn(const QString& file, const QString& name, const Theme::Spec& spec);
     void reloadOwn(const QString& select = {});
     const Own* currentOwn() const;

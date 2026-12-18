@@ -64,8 +64,24 @@ struct AppSettings {
     bool autoSelectVisibleLayer = false;
     bool coloredToolIcons = true;
     // Abrir y Guardar como con el diálogo del sistema (el de Firefox y los demás programas) o con
-    // el de Qt.
+    // el de Qt. En kaint.app, el selector de Android (de fábrica: solo él llega a las carpetas del
+    // teléfono y a Drive); desde 1.3.1 se puede cambiar por el de Kaint.
+#ifdef KAINT_ANDROID
+    bool systemFileDialogs = true;
+#else
     bool systemFileDialogs = false;
+#endif
+    // Configuración › Gráficos (1.3.1, como en Paint.NET; se aplica al abrir Kaint): el lienzo con
+    // la GPU (OpenGL) y qué GPU usa (Graphics::Device: la de Windows, la de alto rendimiento, la de
+    // bajo consumo o el procesador). En kaint.app, de fábrica con el procesador.
+#ifdef KAINT_ANDROID
+    bool hardwareAcceleration = false;
+#else
+    bool hardwareAcceleration = true;
+#endif
+    int renderDevice = 0;
+    // Gestión de colores (Windows): el color avanzado (HDR y gama amplia) si la pantalla lo tiene.
+    bool advancedColor = false;
     // Cursores con una miniatura al lado (selección, degradado, línea, texto y formas): la flecha
     // del tema de cursores del sistema o la de Kaint.
     bool systemPointer = true;
@@ -290,6 +306,8 @@ public:
         Canvas,
         Tools,
         Tablet,
+        Graphics,
+        ColorManagement, // (No en kaint.app: ahí lleva a Gráficos.)
         Performance,
         Plugins,
         Discord,
@@ -330,6 +348,8 @@ private:
     QWidget* createCanvasPage();
     QWidget* createToolsPage(ToolManager* tools);
     QWidget* createTabletPage();
+    QWidget* createGraphicsPage();
+    QWidget* createColorManagementPage();
     QWidget* createPerformancePage();
     QWidget* createPluginsPage();
     QWidget* createDiscordPage();

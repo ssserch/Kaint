@@ -2,6 +2,7 @@
 
 #include "app/AppState.h"
 #include "app/Icons.h"
+#include "app/widgets/OutsideCloser.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -367,6 +368,10 @@ void AdvancedBrushButton::toggleWindow()
         head->addWidget(close);
         layout->addLayout(head);
         layout->addWidget(new FitScroll(m_window), 1);
+        new OutsideCloser(m_window, this, [this] {
+            m_window->hide();
+            setChecked(false);
+        });
     }
     m_window->adjustSize();
     QPoint pos = mapToGlobal(QPoint(0, height()));

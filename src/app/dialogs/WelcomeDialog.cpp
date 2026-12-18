@@ -105,6 +105,9 @@ WelcomeDialog::WelcomeDialog(const AppSettings& current, QWidget* parent)
     language->addItem(QStringLiteral("Español"), QStringLiteral("es"));
     // Traducido por Mildanner.
     language->addItem(QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR"));
+    // Traducido por giallorosso84.
+    language->addItem(QStringLiteral("Italiano"), QStringLiteral("it"));
+    language->addItem(QStringLiteral("Русский"), QStringLiteral("ru"));
     language->setCurrentIndex(std::max(0, language->findData(m_settings.language)));
     auto* discord = new QCheckBox(tr("Mostrar en Discord que usas Kaint (Rich Presence)"), this);
     discord->setChecked(m_settings.discordEnabled);
@@ -187,6 +190,8 @@ WelcomeDialog::WelcomeDialog(const AppSettings& current, QWidget* parent)
         // En el idioma elegido: es el que entiende quien lo cambia.
         restartNote->setText(m_settings.language == QLatin1String("es")      ? QStringLiteral("El idioma se aplica al reiniciar Kaint.")
                              : m_settings.language == QLatin1String("pt_BR") ? QStringLiteral("O idioma é aplicado ao reiniciar o Kaint.")
+                             : m_settings.language == QLatin1String("it")    ? QStringLiteral("La lingua viene applicata al riavvio di Kaint.")
+                             : m_settings.language == QLatin1String("ru")    ? QStringLiteral("Язык применится после перезапуска Kaint.")
                                                                               : QStringLiteral("The language is applied when Kaint restarts."));
         restartNote->setVisible(m_settings.language != startLanguage);
     });

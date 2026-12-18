@@ -1,6 +1,7 @@
 #include "app/widgets/ChoiceButton.h"
 
 #include "app/Theme.h"
+#include "app/widgets/OutsideCloser.h"
 
 #include <QActionGroup>
 #include <QFrame>
@@ -419,6 +420,7 @@ void ChoiceButton::toggleWindow()
         auto* layout = new QVBoxLayout(m_window);
         layout->setContentsMargins(6, 6, 6, 6);
         layout->setSpacing(2);
+        new OutsideCloser(m_window, this, [this] { m_window->hide(); });
     }
     // Las opciones de ahora (pueden cambiar), cada una con su icono y su nombre; la elegida, marcada.
     auto* layout = static_cast<QVBoxLayout*>(m_window->layout());

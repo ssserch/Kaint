@@ -139,6 +139,8 @@ private:
     // "Guardar todos": nombre, formato y orden de todas las imágenes abiertas en un diálogo.
     void saveAllAs();
     bool writeFile(Document* doc, const QString& requestedPath);
+    // Un documento de Android (content://): en un temporal con la extensión del formato y copiado allí.
+    bool writeContentDocument(Document* doc, const QString& uri);
     void print();
     bool closeAll(Document* except = nullptr);
     void switchImage(int delta);

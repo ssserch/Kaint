@@ -24,6 +24,7 @@
 #include <QScrollArea>
 #include <QStyledItemDelegate>
 #include <QTimer>
+#include <QWindow>
 
 #include <algorithm>
 
@@ -34,7 +35,26 @@ constexpr int kMargin = 8;
 QRect available(const QWidget* w)
 {
     const QScreen* s = w->screen() ? w->screen() : QGuiApplication::primaryScreen();
-    return s ? s->availableGeometry() : QRect();
+    QRect area = s ? s->availableGeometry() : QRect();
+    // Android (kaint.app) dibuja la ventana de borde a borde: la barra de estado, la de navegación y
+    // el recorte de la cámara tapaban lo de arriba y lo de abajo de las ventanas largas, que no se
+    // veían enteras (1.3.1). Lo que tapan, según la ventana principal (ocupa la pantalla).
+    const QWidget* main = w->parentWidget() ? w->parentWidget()->window() : QApplication::activeWindow();
+    if (!main || main == w)
+        for (QWidget* top : QApplication::topLevelWidgets())
+            if (top != w && top->isVisible() && !qobject_cast<QDialog*>(top) && top->windowHandle()) {
+                main = top;
+                break;
+            }
+    if (main && main != w && main->windowHandle() && area.isValid()) {
+        const QMargins safe = main->windowHandle()->safeAreaMargins();
+        // (En coordenadas de la ventana principal: solo lo que cae dentro de la zona disponible.)
+        const QRect frame = main->geometry();
+        const QRect covered = frame.marginsRemoved(safe);
+        if (!safe.isNull() && covered.isValid())
+            area = area.intersected(covered);
+    }
+    return area;
 }
 
 // Lo de dentro de la ventana, en un área con desplazamiento; los botones de abajo (Aceptar,
@@ -257,6 +277,25 @@ protected:
                     if (guard && guard->isVisible())
                         SmallScreen::fit(guard);
                 });
+            }
+        } else if (e->type() == QEvent::Resize) {
+            // Una ventana que crece después de abrirse (otra página, «Más opciones»...) y ya no cabe en
+            // la pantalla: se vuelve a encajar (en kaint.app, lo de abajo quedaba fuera, 1.3.1).
+            if (auto* dialog = qobject_cast<QDialog*>(watched); dialog && dialog->isWindow() && dialog->isVisible()
+                                                                 && !dialog->property("kaintFitPending").toBool()) {
+                const QRect area = available(dialog);
+                const QSize size = static_cast<QResizeEvent*>(e)->size();
+                if (area.isValid() && (size.width() > area.width() || size.height() > area.height())) {
+                    dialog->setProperty("kaintFitPending", true);
+                    QPointer<QWidget> guard(dialog);
+                    QTimer::singleShot(0, dialog, [guard] {
+                        if (!guard)
+                            return;
+                        guard->setProperty("kaintFitPending", false);
+                        if (guard->isVisible())
+                            SmallScreen::fit(guard);
+                    });
+                }
             }
         } else if (e->type() == QEvent::MouseButtonRelease) {
             const auto* me = static_cast<QMouseEvent*>(e);

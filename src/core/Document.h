@@ -92,6 +92,8 @@ public:
     QString untitledName() const { return m_untitledName; }
     bool isModified() const { return !m_undo->isClean(); }
     void markSaved() { m_undo->setClean(); }
+    // Vuelve a «con cambios sin guardar» (si guardar falló después de marcarla como guardada).
+    void markUnsaved() { m_undo->resetClean(); }
 
     QString historyRootLabel() const { return m_historyRoot; }
     void setHistoryRootLabel(const QString& label) { m_historyRoot = label; }

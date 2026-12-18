@@ -37,6 +37,11 @@ struct EffectParam {
         Levels,
         RollBall,
         Text,
+        // Puntos sobre la miniatura (Deformación de perspectiva y de marioneta): una lista de QPointF
+        // en coordenadas de 0 a 1 de la zona del efecto. 'pointsMode' 0: las cuatro esquinas (arriba a
+        // la izquierda, arriba a la derecha, abajo a la derecha, abajo a la izquierda); 1: alfileres,
+        // por parejas (dónde estaba y adónde va).
+        Points,
     };
     enum class ColorDefault { Primary, Secondary, Black, White };
 
@@ -69,6 +74,7 @@ struct EffectParam {
     // de Paint.NET 5.2) en vez del botón con la muestra; 'colorAlpha', con transparencia.
     bool colorInline = false;
     bool colorAlpha = true;
+    int pointsMode = 0;
 
     static EffectParam integer(const QString& key, const QString& label, int min, int max, int def);
     static EffectParam real(const QString& key, const QString& label, double min, double max, double def, int decimals = 2);
@@ -82,6 +88,7 @@ struct EffectParam {
     static EffectParam levels(const QString& key);
     static EffectParam rollBall(const QString& key, const QString& label, double maxTilt = 90);
     static EffectParam text(const QString& key, const QString& label, const QString& def, bool multiline = false);
+    static EffectParam points(const QString& key, const QString& label, int mode);
     EffectParam linked(const QString& boolKey) const;
     EffectParam inlineColor(bool alpha) const
     {

@@ -424,9 +424,13 @@ namespace Kaint.PdnHost
                         break;
                 }
             }
+            // (Antes decía que esa API «no existe fuera de Windows», también en Windows: lo que pasa es
+            // que esta capa, la del .NET Framework o mono, no la tiene; el sistema .NET sí.)
             if (usesPdn5)
-                return L("Usa la API de efectos de Paint.NET 5 (Direct2D/GPU), que no existe fuera de Windows.",
-                         "It uses the Paint.NET 5 effects API (Direct2D/GPU), which does not exist outside Windows.");
+                return L("Usa la API de efectos de Paint.NET 5 (Direct2D/GPU), que esta capa (.NET Framework o mono) no tiene: "
+                             + "funciona con el sistema de complementos .NET de Kaint.",
+                         "It uses the Paint.NET 5 effects API (Direct2D/GPU), which this layer (.NET Framework or mono) "
+                             + "does not have: it works with Kaint's .NET plugin system.");
             // Los de .NET moderno con la API clásica (Paint.NET 4.3 y 4.4) se
             // intentan: mono resuelve casi todo con ModernEquivalent y sus fachadas.
             if (usesModernRuntime && isPlugin)

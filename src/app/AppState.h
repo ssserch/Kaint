@@ -217,6 +217,7 @@ public:
 
     QStringList recentFiles() const { return m_recent; }
     void addRecentFile(const QString& path, const QImage& thumbnail = QImage());
+    void removeRecentFile(const QString& path);
     void clearRecentFiles();
     QIcon recentThumbnail(const QString& path);
 

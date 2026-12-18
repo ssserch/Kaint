@@ -334,6 +334,12 @@ void AppState::addRecentFile(const QString& path, const QImage& thumbnail)
     emit recentFilesChanged();
 }
 
+void AppState::removeRecentFile(const QString& path)
+{
+    if (m_recent.removeAll(QFileInfo(path).absoluteFilePath()) > 0)
+        emit recentFilesChanged();
+}
+
 QIcon AppState::recentThumbnail(const QString& path)
 {
     const auto it = m_thumbs.constFind(path);

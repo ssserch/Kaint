@@ -5,6 +5,7 @@
 #include "app/AndroidHome.h"
 #include "app/SmallScreen.h"
 #include "app/MainWindow.h"
+#include "app/GraphicsInfo.h"
 #include "app/Theme.h"
 #include "app/WindowFrame.h"
 #include "app/dialogs/SettingsDialog.h"
@@ -341,7 +342,8 @@ int main(int argc, char** argv)
         if (windows == QLatin1String("11") || windows == QLatin1String("10"))
             preset.setValue(QStringLiteral("settings/windowsVersion"), windows.toInt());
         const QString language = rawOption(argc, argv, QStringLiteral("--preview-language")).toLower().replace(QLatin1Char('-'), QLatin1Char('_'));
-        if (language == QLatin1String("en") || language == QLatin1String("es"))
+        if (language == QLatin1String("en") || language == QLatin1String("es") || language == QLatin1String("it")
+            || language == QLatin1String("ru"))
             preset.setValue(QStringLiteral("settings/language"), language);
         else if (language == QLatin1String("pt_br") || language == QLatin1String("pt"))
             preset.setValue(QStringLiteral("settings/language"), QStringLiteral("pt_BR"));
@@ -390,6 +392,8 @@ int main(int argc, char** argv)
             ownScale = true;
         }
     }
+    // Configuración › Gráficos: la aceleración del lienzo y la GPU, antes de crear la aplicación.
+    Graphics::prepare(argc, argv);
     QApplication::setAttribute(Qt::AA_DontUseNativeMenuBar);
     KaintApplication app(argc, argv);
     // (Los programas que abra Kaint no lo heredan.)
@@ -472,8 +476,8 @@ int main(int argc, char** argv)
     parser.addOption(QCommandLineOption(QStringLiteral("preview-style"),
                                         QObject::tr("Estilo de la interfaz en la captura (kaint o paintnet)."),
                                         QStringLiteral("kaint|paintnet")));
-    parser.addOption(QCommandLineOption(QStringLiteral("preview-language"), QObject::tr("Idioma de la captura (en, es o pt_BR)."),
-                                        QStringLiteral("en|es")));
+    parser.addOption(QCommandLineOption(QStringLiteral("preview-language"), QObject::tr("Idioma de la captura (en, es, pt_BR, it o ru)."),
+                                        QStringLiteral("en|es|pt_BR|it|ru")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-rulers"), QObject::tr("Reglas en la captura (yes o no)."),
                                         QStringLiteral("yes|no")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-translucent"),
@@ -506,8 +510,9 @@ int main(int argc, char** argv)
                                         QObject::tr("En la captura, en vez de la ventana: un menú abierto (menu:effects, "
                                                     "menu:adjustments, menu:effects/Artístico...), el diálogo de un efecto "
                                                     "(effect:linocut...) o la tira de imágenes (strip: la primera sin guardar, "
-                                                    "la segunda y la última de una sesión colaborativa)."),
-                                        QStringLiteral("menu:...|effect:...|strip")));
+                                                    "la segunda y la última de una sesión colaborativa) o una página de Configuración "
+                                                    "(settings:4...)."),
+                                        QStringLiteral("menu:...|effect:...|strip|settings:N")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-frame"),
                                         QObject::tr("Barra de título de Windows 10 dibujada por Kaint en la captura (yes o no)."),
                                         QStringLiteral("yes|no")));

@@ -9,6 +9,10 @@ import extraPt from "./i18n/pt-BR-web.js";
 let pt = null;
 
 const extra = {
+    // 1.3.1: Kaint para escritorio cambió este texto (ahora puede mostrar el lienzo con la GPU); la web
+    // sigue con el de antes.
+    "Kaint dibuja y aplica los efectos con el procesador, repartiendo el trabajo entre %1 hilos.":
+        "Kaint draws and applies effects with the processor, splitting the work across %1 threads.",
     "Sin proteger tonos": "Without protecting tones",
     "Sin proteger detalles": "Without protecting detail",
     // 1.2.1: la bienvenida de Kaint.APK y el editor de GIF de la web.

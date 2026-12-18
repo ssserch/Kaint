@@ -1,4 +1,5 @@
 #include "app/dialogs/SettingsDialog.h"
+#include "app/GraphicsInfo.h"
 #include "app/SmallScreen.h"
 
 #include "app/AppState.h"
@@ -162,7 +163,15 @@ AppSettings AppSettings::load()
     a.autoScroll = get("autoScroll", a.autoScroll);
     a.autoSelectVisibleLayer = get("autoSelectVisibleLayer", a.autoSelectVisibleLayer);
     a.coloredToolIcons = get("coloredToolIcons", a.coloredToolIcons);
+#ifdef KAINT_ANDROID
+    // (Otra clave: antes se guardaba «false» sin usarse, porque en Android siempre era el del sistema.)
+    a.systemFileDialogs = get("androidFileDialogs", a.systemFileDialogs);
+#else
     a.systemFileDialogs = get("systemFileDialogs", a.systemFileDialogs);
+#endif
+    a.hardwareAcceleration = get("hardwareAcceleration", a.hardwareAcceleration);
+    a.renderDevice = std::clamp(get("renderDevice", a.renderDevice), 0, 3);
+    a.advancedColor = get("advancedColor", a.advancedColor);
     a.systemPointer = get("systemPointer", a.systemPointer);
     a.layerDropLine = get("layerDropLine", a.layerDropLine);
     a.layerLockButton = get("layerLockButton", a.layerLockButton);
@@ -266,17 +275,20 @@ AppSettings AppSettings::load()
 #endif
     a.autosaveMinutes = std::clamp(get("autosaveMinutes", a.autosaveMinutes), 0, 120);
     {
-        // Inglés, español, portugués de Brasil o un idioma personalizado que siga instalado. Sin
+        // Inglés, español, portugués de Brasil, italiano, ruso o un idioma personalizado que siga instalado. Sin
         // elegir (el primer inicio: la intro y la bienvenida), el del sistema; si no es ninguno de
         // ellos, inglés.
         const QString system = QLocale::system().name();
         const QString fallback = system.startsWith(QLatin1String("es"))   ? QStringLiteral("es")
                                  : system.startsWith(QLatin1String("pt")) ? QStringLiteral("pt_BR")
+                                 : system.startsWith(QLatin1String("it")) ? QStringLiteral("it")
+                                 : system.startsWith(QLatin1String("ru")) ? QStringLiteral("ru")
                                                                           : a.language;
         const QString lang = get("language", fallback);
         if (lang.startsWith(QLatin1String("custom:")) && CustomLanguages::find(lang.mid(7)))
             a.language = lang;
-        else if (lang == QLatin1String("es") || lang == QLatin1String("pt_BR"))
+        else if (lang == QLatin1String("es") || lang == QLatin1String("pt_BR") || lang == QLatin1String("it")
+                 || lang == QLatin1String("ru"))
             a.language = lang;
         else
             a.language = QStringLiteral("en");
@@ -351,7 +363,14 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("autoScroll"), autoScroll);
     s.setValue(QStringLiteral("autoSelectVisibleLayer"), autoSelectVisibleLayer);
     s.setValue(QStringLiteral("coloredToolIcons"), coloredToolIcons);
+#ifdef KAINT_ANDROID
+    s.setValue(QStringLiteral("androidFileDialogs"), systemFileDialogs);
+#else
     s.setValue(QStringLiteral("systemFileDialogs"), systemFileDialogs);
+#endif
+    s.setValue(QStringLiteral("hardwareAcceleration"), hardwareAcceleration);
+    s.setValue(QStringLiteral("renderDevice"), renderDevice);
+    s.setValue(QStringLiteral("advancedColor"), advancedColor);
     s.setValue(QStringLiteral("systemPointer"), systemPointer);
     s.setValue(QStringLiteral("layerDropLine"), layerDropLine);
     s.setValue(QStringLiteral("layerLockButton"), layerLockButton);
@@ -747,7 +766,14 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
     addPage(tr("Lienzo"), {"settings-canvas", "image-x-generic", "view-preview"}, createCanvasPage());
     addLazyPage(tr("Herramientas"), {"settings-tools", "tools", "draw-brush"}, [this, tools] { return createToolsPage(tools); });
     addLazyPage(tr("Lápiz y tableta"), {"settings-tablet", "input-tablet", "draw-calligraphic"}, [this] { return createTabletPage(); });
-    addLazyPage(tr("Rendimiento"), {"settings-performance", "speedometer", "preferences-system-performance", "cpu"},
+    // Como en Paint.NET: con qué se dibuja el lienzo (la GPU o el procesador) y los colores de la pantalla.
+    addLazyPage(tr("Gráficos"), {"settings-graphics", "video-display", "preferences-desktop-display"},
+                [this] { return createGraphicsPage(); });
+#ifndef KAINT_ANDROID
+    addLazyPage(tr("Gestión de colores"), {"color-profile", "preferences-desktop-color", "color-management"},
+                [this] { return createColorManagementPage(); });
+#endif
+    addLazyPage(tr("Rendimiento"), {"preferences-system-performance", "speedometer", "cpu"},
                 [this] { return createPerformancePage(); });
     addPage(tr("Complementos"), {"settings-plugins", "preferences-plugin", "application-x-addon"}, createPluginsPage());
     addPage(tr("Discord"), {"settings-discord", "discord", "im-user-online"}, createDiscordPage());
@@ -868,7 +894,13 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
 
 void SettingsDialog::showPage(Page page)
 {
-    m_sections->setCurrentRow(int(page));
+    int row = int(page);
+#ifdef KAINT_ANDROID
+    // (Sin la página de Gestión de colores.)
+    if (row >= int(Page::ColorManagement))
+        --row;
+#endif
+    m_sections->setCurrentRow(row);
 }
 
 void SettingsDialog::revealSection(const QString& name)
@@ -979,8 +1011,14 @@ QWidget* SettingsDialog::createInterfacePage()
     check(tr("Usar el puntero del sistema en los cursores con la herramienta en miniatura"), &AppSettings::systemPointer,
           tr("La selección, el degradado, la línea, el texto y las formas muestran la flecha (o la I) del tema de cursores "
              "del escritorio con su icono al lado. Desactivado, la flecha de Kaint."));
+#ifdef KAINT_ANDROID
+    check(tr("Usar el selector de archivos de Android para abrir y guardar"), &AppSettings::systemFileDialogs,
+          tr("El del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a Drive. Desactivado, se usa el "
+             "de Kaint, que solo ve las carpetas a las que Android le deja entrar."));
+#else
     check(tr("Usar el diálogo de archivos del sistema para abrir y guardar"), &AppSettings::systemFileDialogs,
           tr("El mismo que usan Firefox y los demás programas del escritorio. Desactivado, se usa el de Qt que trae Kaint."));
+#endif
     check(tr("Al arrastrar una capa, marcar con una línea dónde quedará"), &AppSettings::layerDropLine,
           tr("Desactivado, la capa se mueve en la lista con el ratón mientras se arrastra."));
     {
@@ -1151,7 +1189,37 @@ QWidget* SettingsDialog::createInterfacePage()
                : id == int(Theme::Scheme::Windows7BasicDark) ? int(Theme::Scheme::Windows7Dark)
                                                              : id;
     };
-    scheme->setCurrentIndex(std::max(0, scheme->findData(listedScheme(m_settings.colorScheme))));
+    // 1.3.1: los temas propios guardados (Mis temas de «Todos los temas…») también en la lista, debajo
+    // del personalizado (antes solo había temas de Kaint y no se podían elegir desde aquí). Elegir uno
+    // lo pasa al personalizado, como «Usar».
+    static constexpr int kOwnTheme = -2;
+    const int ownStart = scheme->count();
+    auto fillOwn = [this, scheme, ownStart] {
+        while (scheme->count() > ownStart)
+            scheme->removeItem(scheme->count() - 1);
+        const QList<ThemeGalleryDialog::Own> own = ThemeGalleryDialog::loadOwn();
+        if (own.isEmpty())
+            return;
+        scheme->insertSeparator(scheme->count());
+        for (const ThemeGalleryDialog::Own& t : own) {
+            scheme->addItem(t.name, kOwnTheme);
+            scheme->setItemData(scheme->count() - 1, t.file, Qt::UserRole + 1);
+            scheme->setItemData(scheme->count() - 1, tr("Tema propio (Mis temas)."), Qt::ToolTipRole);
+        }
+    };
+    fillOwn();
+    // El tema de ahora en la lista: con el personalizado, el tema propio que se eligió (si sigue igual).
+    auto selectCurrent = [this, scheme, listedScheme] {
+        int index = -1;
+        const QString file = m_settings.colorScheme == int(Theme::Scheme::Custom) ? ThemeGalleryDialog::activeOwnFile() : QString();
+        for (int i = 0; i < scheme->count() && !file.isEmpty(); ++i)
+            if (scheme->itemData(i).toInt() == kOwnTheme && scheme->itemData(i, Qt::UserRole + 1).toString() == file)
+                index = i;
+        if (index < 0)
+            index = scheme->findData(listedScheme(m_settings.colorScheme));
+        scheme->setCurrentIndex(std::max(0, index));
+    };
+    selectCurrent();
     auto* customize = new QPushButton(tr("Personalizar…"), page.widget);
     customize->setToolTip(tr("Editar el tema personalizado."));
     // La lista tiene más temas de los que caben: la barra de desplazamiento siempre a la vista (sin
@@ -1429,6 +1497,9 @@ QWidget* SettingsDialog::createInterfacePage()
         language->addItem(QStringLiteral("Español"), QStringLiteral("es"));
         // Traducido por Mildanner.
         language->addItem(QStringLiteral("Português (Brasil)"), QStringLiteral("pt_BR"));
+        // Traducido por giallorosso84.
+        language->addItem(QStringLiteral("Italiano"), QStringLiteral("it"));
+        language->addItem(QStringLiteral("Русский"), QStringLiteral("ru"));
         for (const CustomLanguages::Language& l : CustomLanguages::list())
             language->addItem(l.name, QStringLiteral("custom:") + l.id);
     };
@@ -1974,7 +2045,7 @@ QWidget* SettingsDialog::createInterfacePage()
 
     // Entrar en el tema KDE o salir de él, y cambiar el idioma, reinicia Kaint: se pregunta antes
     // y, si no se acepta, se queda como estaba.
-    auto chooseScheme = [this, scheme, listedScheme](int i) {
+    auto chooseScheme = [this, scheme, listedScheme, selectCurrent](int i) {
         // Con Windows 7 Basic marcado, pasar entre Windows 7 y su oscuro sigue siendo Basic.
         const bool basicNow = m_settings.colorScheme == int(Theme::Scheme::Windows7Basic)
                               || m_settings.colorScheme == int(Theme::Scheme::Windows7BasicDark);
@@ -1997,7 +2068,7 @@ QWidget* SettingsDialog::createInterfacePage()
                 m_restartRequested = true;
                 accept();
             } else {
-                scheme->setCurrentIndex(scheme->findData(listedScheme(m_settings.colorScheme)));
+                selectCurrent();
             }
             return false;
         }
@@ -2006,26 +2077,51 @@ QWidget* SettingsDialog::createInterfacePage()
         if (isWin7(i) && !isWin7(m_settings.colorScheme))
             m_settings.windowsVersion = 11;
         m_settings.colorScheme = i;
-        scheme->setCurrentIndex(scheme->findData(listedScheme(i)));
+        selectCurrent();
         changed();
         return true;
     };
-    connect(scheme, &QComboBox::activated, this, [scheme, chooseScheme](int index) { chooseScheme(scheme->itemData(index).toInt()); });
-    connect(customize, &QPushButton::clicked, this, [this, chooseScheme] {
+    connect(scheme, &QComboBox::activated, this, [this, scheme, chooseScheme, fillOwn, selectCurrent](int index) {
+        if (scheme->itemData(index).toInt() != kOwnTheme) {
+            chooseScheme(scheme->itemData(index).toInt());
+            return;
+        }
+        // Un tema propio: pasa al personalizado (ya aplicado si el personalizado era el activo).
+        if (!ThemeGalleryDialog::useOwnFile(scheme->itemData(index, Qt::UserRole + 1).toString())) {
+            fillOwn();
+            selectCurrent();
+            return;
+        }
+        if (m_settings.colorScheme == int(Theme::Scheme::Custom))
+            changed();
+        else
+            chooseScheme(int(Theme::Scheme::Custom));
+        selectCurrent();
+    });
+    connect(customize, &QPushButton::clicked, this, [this, chooseScheme, selectCurrent] {
         if (!chooseScheme(int(Theme::Scheme::Custom)))
             return;
         ThemeDialog dlg(this);
-        execWithoutDimming(dlg);
+        // Con colores propios, el personalizado deja de ser el tema guardado que se eligió.
+        if (execWithoutDimming(dlg) == QDialog::Accepted) {
+            ThemeGalleryDialog::setActiveOwnFile({});
+            selectCurrent();
+        }
     });
-    connect(allThemes, &QPushButton::clicked, this, [this, scheme, chooseScheme, listedScheme] {
+    connect(allThemes, &QPushButton::clicked, this, [this, chooseScheme, fillOwn, selectCurrent] {
         ThemeGalleryDialog dlg(m_settings.colorScheme, this);
-        if (dlg.exec() != QDialog::Accepted || dlg.chosenScheme() < 0)
+        const int result = dlg.exec();
+        // (Se pudieron guardar, borrar o importar temas propios.)
+        fillOwn();
+        if (result != QDialog::Accepted || dlg.chosenScheme() < 0) {
+            selectCurrent();
             return;
+        }
         // Un tema propio ya está en el personalizado: si era el activo, se vuelve a aplicar.
         if (dlg.chosenScheme() == int(Theme::Scheme::Custom) && m_settings.colorScheme == int(Theme::Scheme::Custom))
             changed();
-        if (chooseScheme(dlg.chosenScheme()))
-            scheme->setCurrentIndex(std::max(0, scheme->findData(listedScheme(m_settings.colorScheme))));
+        chooseScheme(dlg.chosenScheme());
+        selectCurrent();
     });
     connect(language, &QComboBox::activated, this, [this, language](int i) {
         const QString chosen = language->itemData(i).toString();
@@ -2463,11 +2559,271 @@ QWidget* SettingsDialog::createTabletPage()
     return page.widget;
 }
 
+namespace {
+
+// Una línea de Estado (Gráficos y Gestión de colores): un icono pequeño y el texto al lado.
+QWidget* statusLine(const QIcon& icon, QLabel** textOut, QWidget* parent)
+{
+    auto* w = new QWidget(parent);
+    auto* row = new QHBoxLayout(w);
+    row->setContentsMargins(0, 2, 0, 2);
+    auto* mark = new QLabel(w);
+    mark->setPixmap(icon.pixmap(16, 16));
+    mark->setAlignment(Qt::AlignTop);
+    row->addWidget(mark, 0, Qt::AlignTop);
+    auto* text = new QLabel(w);
+    text->setWordWrap(true);
+    text->setTextFormat(Qt::PlainText);
+    row->addWidget(text, 1);
+    if (textOut)
+        *textOut = text;
+    return w;
+}
+
+// La pila de Ahorro de energía (no hay una en los temas de iconos de Kaint).
+QIcon batteryIcon()
+{
+    QPixmap pm(32, 32);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(QColor(0x3a, 0x3a, 0x3a), 2));
+    p.setBrush(Qt::white);
+    p.drawRoundedRect(QRectF(9, 5, 14, 24), 2.5, 2.5);
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0x3a, 0x3a, 0x3a));
+    p.drawRect(QRectF(13, 2, 6, 3));
+    p.setBrush(QColor(0x2e, 0xb8, 0x3e));
+    p.drawRect(QRectF(11.5, 12, 9, 14.5));
+    return QIcon(pm);
+}
+
+} // namespace
+
+QWidget* SettingsDialog::createGraphicsPage()
+{
+    PageBox page = makePage(this);
+    const QIcon okIcon = Icons::theme({"dialog-ok-apply", "dialog-ok", "emblem-ok"});
+    const QIcon infoIcon = Icons::theme({"dialog-information", "help-about"});
+    const QIcon warnIcon = Icons::theme({"dialog-warning", "emblem-warning"});
+
+    auto* hardware = new QCheckBox(tr("Utilizar aceleración por hardware en el lienzo"), page.widget);
+    hardware->setChecked(m_settings.hardwareAcceleration);
+    page.layout->addWidget(hardware);
+    page.layout->addWidget(wrapped(tr("La imagen se muestra con la GPU (OpenGL): el zum, el desplazamiento y el giro van más "
+                                      "fluidos con imágenes grandes. Desactivarlo reducirá el rendimiento, pero puede resolver "
+                                      "problemas de representación o estabilidad causados por controladores antiguos. Antes de "
+                                      "desactivarlo, asegúrate de haber instalado los controladores de GPU más recientes."),
+                                   page.widget));
+    QLabel* statusText = nullptr;
+    auto* status = statusLine(okIcon, &statusText, page.widget);
+    auto* statusMark = status->findChild<QLabel*>();
+    page.layout->addWidget(status);
+    QLabel* pendingText = nullptr;
+    auto* pending = statusLine(infoIcon, &pendingText, page.widget);
+    pendingText->setText(tr("Los cambios se aplican al reiniciar Kaint."));
+    page.layout->addWidget(pending);
+
+    // El dispositivo: en Windows, la misma preferencia que Configuración › Pantalla › Gráficos; en
+    // Linux, la GPU dedicada o la integrada (Mesa). macOS y Android lo eligen solos.
+#if defined(Q_OS_MACOS) || defined(KAINT_ANDROID)
+    constexpr bool chooseDevice = false;
+#else
+    constexpr bool chooseDevice = true;
+#endif
+    QComboBox* device = nullptr;
+    if (chooseDevice) {
+        page.layout->addWidget(sectionHeader(tr("Dispositivo de representación"), page.widget));
+        page.layout->addWidget(wrapped(tr("Esto selecciona la GPU con la que Kaint dibuja el lienzo. Elegir la CPU lo dibuja con "
+                                          "el procesador, que es bastante más lento con imágenes grandes: solo se recomienda para "
+                                          "solucionar problemas."),
+                                       page.widget));
+        device = new QComboBox(page.widget);
+        device->setIconSize(QSize(16, 16));
+        auto named = [](const QString& text, const QString& name) {
+            return name.isEmpty() ? text : QStringLiteral("%1 (%2)").arg(text, name);
+        };
+#ifdef Q_OS_WIN
+        device->addItem(Icons::theme({"configure", "settings-configure"}),
+                        named(tr("Valor predeterminado de Windows"), Graphics::adapterName(Graphics::Device::SystemDefault)),
+                        int(Graphics::Device::SystemDefault));
+        device->addItem(Icons::theme({"speedometer", "preferences-system-performance"}),
+                        named(tr("Rendimiento"), Graphics::adapterName(Graphics::Device::Performance)),
+                        int(Graphics::Device::Performance));
+        device->addItem(batteryIcon(), named(tr("Ahorro de energía"), Graphics::adapterName(Graphics::Device::PowerSaving)),
+                        int(Graphics::Device::PowerSaving));
+#else
+        device->addItem(Icons::theme({"configure", "settings-configure"}), tr("Predeterminado del sistema"),
+                        int(Graphics::Device::SystemDefault));
+        device->addItem(Icons::theme({"speedometer", "preferences-system-performance"}), tr("Rendimiento (la GPU dedicada)"),
+                        int(Graphics::Device::Performance));
+        device->addItem(batteryIcon(), tr("Ahorro de energía (la GPU integrada)"), int(Graphics::Device::PowerSaving));
+        device->setItemData(1, tr("Con dos GPU y los controladores de Mesa (DRI_PRIME=1)."), Qt::ToolTipRole);
+        device->setItemData(2, tr("Con dos GPU y los controladores de Mesa (DRI_PRIME=0)."), Qt::ToolTipRole);
+#endif
+        device->addItem(Icons::theme({"cpu", "preferences-system-performance"}), named(tr("CPU"), Graphics::cpuName()),
+                        int(Graphics::Device::Cpu));
+        device->setCurrentIndex(std::max(0, device->findData(m_settings.renderDevice)));
+        device->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+        auto* row = new QHBoxLayout;
+        row->addWidget(device);
+        row->addStretch();
+        page.layout->addLayout(row);
+    }
+    page.layout->addStretch();
+
+    // El estado: lo que pasa en esta sesión (el cambio, al reiniciar).
+    auto refresh = [this, hardware, device, statusMark, statusText, pending, okIcon, infoIcon, warnIcon] {
+        if (device)
+            device->setEnabled(hardware->isChecked());
+        const bool restartNeeded = m_settings.hardwareAcceleration != Graphics::startupHardware()
+                                   || (m_settings.hardwareAcceleration && m_settings.renderDevice != int(Graphics::startupDevice()));
+        pending->setVisible(restartNeeded);
+        QIcon icon = infoIcon;
+        QString text;
+        if (!Graphics::startupHardware()) {
+            text = tr("La aceleración por hardware está desactivada: el lienzo se dibuja con el procesador.");
+        } else if (Graphics::startupDevice() == Graphics::Device::Cpu) {
+            text = tr("El dispositivo de representación es la CPU: el lienzo se dibuja con el procesador.");
+        } else if (!Graphics::useGpu()) {
+            icon = warnIcon;
+            text = tr("No se pudo usar la aceleración por hardware (%1). El lienzo se dibuja con el procesador.")
+                       .arg(Graphics::probe().error);
+        } else if (!Graphics::canvasActive() && !Graphics::canvasError().isEmpty()) {
+            icon = warnIcon;
+            text = tr("No se pudo usar la aceleración por hardware (%1). El lienzo se dibuja con el procesador.")
+                       .arg(Graphics::canvasError());
+        } else {
+            icon = okIcon;
+            text = tr("La aceleración por hardware se habilitó correctamente utilizando %1.").arg(Graphics::probe().renderer);
+        }
+        statusMark->setPixmap(icon.pixmap(16, 16));
+        statusText->setText(text);
+    };
+    refresh();
+
+    // Se aplica al abrir Kaint (como en Paint.NET): se ofrece reiniciar.
+    auto offerRestart = [this] {
+        const bool restartNeeded = m_settings.hardwareAcceleration != Graphics::startupHardware()
+                                   || (m_settings.hardwareAcceleration && m_settings.renderDevice != int(Graphics::startupDevice()));
+        if (restartNeeded
+            && askRestart(tr("La aceleración por hardware cambia al abrir Kaint. ¿Quieres reiniciarlo ahora?"),
+                          tr("Kaint se cerrará y se abrirá de nuevo. Si hay cambios sin guardar, te lo preguntará antes."),
+                          tr("Usar el cambio la próxima vez que se abra Kaint."))) {
+            m_restartRequested = true;
+            accept();
+        }
+    };
+    connect(hardware, &QCheckBox::toggled, this, [this, refresh, offerRestart](bool on) {
+        m_settings.hardwareAcceleration = on;
+        changed();
+        refresh();
+        offerRestart();
+    });
+#ifndef KAINT_HAVE_GPU_CANVAS
+    hardware->setEnabled(false);
+    hardware->setToolTip(Graphics::probe().error);
+#endif
+    if (device)
+        connect(device, &QComboBox::activated, this, [this, device, refresh, offerRestart](int i) {
+            const int chosen = device->itemData(i).toInt();
+            if (chosen == m_settings.renderDevice)
+                return;
+            m_settings.renderDevice = chosen;
+            // (Windows: la preferencia de GPU del sistema para Kaint.)
+            Graphics::applyDevicePreference(Graphics::Device(chosen));
+            changed();
+            refresh();
+            offerRestart();
+        });
+    return page.widget;
+}
+
+QWidget* SettingsDialog::createColorManagementPage()
+{
+    PageBox page = makePage(this);
+    const QIcon infoIcon = Icons::theme({"dialog-information", "help-about"});
+    auto addStatus = [&](const QString& text) {
+        QLabel* label = nullptr;
+        page.layout->addWidget(statusLine(infoIcon, &label, page.widget));
+        label->setText(text);
+        return label;
+    };
+#ifdef Q_OS_WIN
+    const Graphics::DisplayColor display = Graphics::displayColor(parentWidget() ? parentWidget() : this);
+    auto* advanced = new QCheckBox(tr("Colores avanzados de Windows"), page.widget);
+    advanced->setChecked(m_settings.advancedColor);
+    // Solo con una pantalla en HDR o con gama amplia (y el lienzo con la GPU, que es el que los usa).
+#ifdef KAINT_HAVE_GPU_CANVAS
+    advanced->setEnabled(display.advancedColor);
+#else
+    advanced->setEnabled(false);
+#endif
+    page.layout->addWidget(advanced);
+    page.layout->addWidget(wrapped(tr("Esto activa la salida con más bits por canal del lienzo (10 en lugar de 8) y deja que "
+                                      "Windows gestione los colores de la pantalla para garantizar la precisión. Se requiere la "
+                                      "aceleración por hardware (Gráficos) y una pantalla con alto rango dinámico (HDR) o con "
+                                      "gama de colores amplia (WCG), que se activan en la Configuración de Windows."),
+                                   page.widget));
+    auto* openSettings = new QPushButton(Icons::theme({"configure", "settings-configure"}), tr("Abrir la configuración de pantalla de Windows"),
+                                 page.widget);
+    connect(openSettings, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("ms-settings:display"))); });
+    auto* openRow = new QHBoxLayout;
+    openRow->addWidget(openSettings);
+    openRow->addStretch();
+    page.layout->addLayout(openRow);
+    page.layout->addWidget(wrapped(tr("Para activar el alto rango dinámico (HDR), busca la opción «Usar HDR».\n"
+                                      "Para activar la gama de colores amplia (WCG), busca «Administrar automáticamente el color "
+                                      "de las aplicaciones» en «Perfil de color» o «Pantalla avanzada»."),
+                                   page.widget));
+#endif
+    page.layout->addWidget(sectionHeader(tr("Estado"), page.widget));
+#ifdef Q_OS_WIN
+    if (!display.known)
+        addStatus(tr("No se pudo saber cómo está configurada la pantalla."));
+    else if (display.hdr)
+        addStatus(tr("La pantalla está configurada para el alto rango dinámico (HDR)."));
+    else if (display.advancedColor)
+        addStatus(tr("La pantalla usa colores avanzados (gama amplia, %1 bits por canal).").arg(display.bitsPerColor));
+    else
+        addStatus(tr("La pantalla está configurada para el rango dinámico estándar (SDR). No se pueden activar los colores "
+                     "avanzados de Windows."));
+#endif
+    if (Graphics::highBitDepth() && Graphics::canvasActive())
+        addStatus(tr("Kaint funciona en modo sRGB con 10 bits por canal: Windows ajusta los colores a la pantalla."));
+    else
+        addStatus(tr("Kaint funciona en modo sRGB. Los colores pueden no ser precisos a menos que la pantalla también esté "
+                     "configurada para el modo sRGB."));
+    addStatus(tr("Las imágenes con otro perfil de color (Adobe RGB, Display P3...) se convierten a sRGB para mostrarlas."));
+#ifdef Q_OS_WIN
+    addStatus(tr("El formato de la cadena de intercambio es %1.").arg(Graphics::presentFormat()));
+    QLabel* pending = addStatus(tr("Los cambios se aplican al reiniciar Kaint."));
+    pending->parentWidget()->setVisible(m_settings.advancedColor != Graphics::startupAdvancedColor());
+    connect(advanced, &QCheckBox::toggled, this, [this, pending](bool on) {
+        m_settings.advancedColor = on;
+        changed();
+        const bool restartNeeded = on != Graphics::startupAdvancedColor();
+        pending->parentWidget()->setVisible(restartNeeded);
+        if (restartNeeded
+            && askRestart(tr("Los colores avanzados cambian al abrir Kaint. ¿Quieres reiniciarlo ahora?"),
+                          tr("Kaint se cerrará y se abrirá de nuevo. Si hay cambios sin guardar, te lo preguntará antes."),
+                          tr("Usar el cambio la próxima vez que se abra Kaint."))) {
+            m_restartRequested = true;
+            accept();
+        }
+    });
+#else
+    addStatus(tr("El formato con el que se presenta el lienzo es %1.").arg(Graphics::presentFormat()));
+#endif
+    page.layout->addStretch();
+    return page.widget;
+}
+
 QWidget* SettingsDialog::createPerformancePage()
 {
     PageBox page = makePage(this);
-    page.layout->addWidget(wrapped(tr("Kaint dibuja y aplica los efectos con el procesador, repartiendo el trabajo entre "
-                                      "%1 hilos.").arg(QThread::idealThreadCount()),
+    page.layout->addWidget(wrapped(tr("Kaint pinta y aplica los efectos con el procesador, repartiendo el trabajo entre "
+                                      "%1 hilos. El lienzo puede mostrarse con la GPU (Gráficos).").arg(QThread::idealThreadCount()),
                                    page.widget));
     page.layout->addWidget(sectionHeader(tr("Historial"), page.widget));
     auto* row = new QHBoxLayout;
@@ -2595,9 +2951,14 @@ QWidget* SettingsDialog::createPluginsPage()
                 const QString dotnet = PdnBridge::dotnetPath();
                 if (PdnBridge::dotnetHostPath().isEmpty())
                     parts << QStringLiteral("⚠ ") + tr("Kaint se compiló sin el sistema .NET (hace falta el SDK de .NET al compilar).");
+                else if (PdnBridge::dotnetHostSelfContained())
+                    parts << tr(".NET incluido con Kaint");
+                else if (QString why; !PdnBridge::availableFor(PdnBridge::Runtime::DotNet, &why))
+                    parts << QStringLiteral("⚠ ") + why;
+                else if (const QStringList versions = PdnBridge::dotnetRuntimes(); !versions.isEmpty())
+                    parts << tr(".NET %1: %2").arg(versions.first(), QDir::toNativeSeparators(dotnet));
                 else
-                    parts << (dotnet.isEmpty() ? QStringLiteral("⚠ ") + tr(".NET no está instalado (sudo pacman -S dotnet-runtime o sudo apt install dotnet-runtime-10.0).")
-                                               : tr(".NET: %1").arg(QDir::toNativeSeparators(dotnet)));
+                    parts << tr(".NET: %1").arg(QDir::toNativeSeparators(dotnet));
                 const QString mono = PdnBridge::monoPath();
                 parts << (mono.isEmpty() ? tr("sin mono de respaldo") : tr("respaldo: mono"));
                 const QString version = PdnBridge::openD2DVersion();
@@ -3015,10 +3376,16 @@ void SettingsDialog::refreshPlugins()
 
 void SettingsDialog::addPlugins()
 {
-    const QStringList files = QFileDialog::getOpenFileNames(
-        this, tr("Añadir complementos"), QDir::homePath(),
+#ifdef KAINT_ANDROID
+    // kaint.app: el selector de Android no conoce estas extensiones y no dejaba elegirlas: todos los
+    // archivos (los que no sean complementos no se cargan).
+    const QString filter;
+#else
+    const QString filter =
         tr("Complementos (*.dll *.so *.wasm *.cube *.3dl *.xmp *.paintjs);;Complementos de Paint.NET (*.dll);;Complementos de Kaint (*.so);;"
-           "Filtros de PhotoCraft (*.wasm);;Looks y ajustes de LightCraft (*.cube *.3dl *.xmp);;Complementos de paint.js (*.paintjs)"));
+           "Filtros de PhotoCraft (*.wasm);;Looks y ajustes de LightCraft (*.cube *.3dl *.xmp);;Complementos de paint.js (*.paintjs)");
+#endif
+    const QStringList files = QFileDialog::getOpenFileNames(this, tr("Añadir complementos"), QDir::homePath(), filter);
     if (files.isEmpty())
         return;
     PluginManager* pm = PluginManager::instance();
@@ -3027,7 +3394,7 @@ void SettingsDialog::addPlugins()
     if (!existing.isEmpty()) {
         QStringList names;
         for (const QString& f : existing)
-            names << QFileInfo(f).fileName();
+            names << PluginManager::displayFileName(f);
         const auto answer = QMessageBox::question(
             this, tr("Añadir complementos"),
             tr("Ya hay complementos con estos nombres:\n\n%1\n\n¿Quieres sustituirlos?").arg(names.join(QLatin1Char('\n'))),
@@ -3048,7 +3415,7 @@ void SettingsDialog::addPlugins()
     // Los que se sustituyeron estando cargados, con la versión nueva.
     if (replace)
         for (const QString& f : existing)
-            pm->reload(QFileInfo(pm->userPath() + QLatin1Char('/') + QFileInfo(f).fileName()).absoluteFilePath());
+            pm->reload(QFileInfo(pm->userPath() + QLatin1Char('/') + PluginManager::displayFileName(f)).absoluteFilePath());
     QApplication::restoreOverrideCursor();
     refreshPlugins();
     for (int i = 0; i < m_pluginList->topLevelItemCount(); ++i) {
@@ -4255,7 +4622,7 @@ QWidget* SettingsDialog::createDiscordPage()
 
     // Abajo, la invitación al servidor de Kaint, con el botón azul de Discord.
     auto* joinRow = new QHBoxLayout;
-    auto* joinText = new QLabel(tr("Únete a mi servidor de Discord"), page.widget);
+    auto* joinText = new QLabel(tr("Únete al servidor de Discord"), page.widget);
     QFont joinFont = joinText->font();
     joinFont.setBold(true);
     joinText->setFont(joinFont);

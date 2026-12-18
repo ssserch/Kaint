@@ -246,7 +246,7 @@ EffectDialog::EffectDialog(const Effect& effect, const ParamValues& initial, con
         auto* layout = new QVBoxLayout(container);
         layout->setContentsMargins(0, 0, 0, 0);
         const bool stretch = p.type == EffectParam::Type::Curves || p.type == EffectParam::Type::Levels
-                             || (p.type == EffectParam::Type::Text && p.multiline);
+                             || p.type == EffectParam::Type::Points || (p.type == EffectParam::Type::Text && p.multiline);
         QVBoxLayout* into = tabPages.value(p.tab, root);
         into->addWidget(container, stretch ? 1 : 0);
         m_containers.insert(key, container);
@@ -539,6 +539,38 @@ EffectDialog::EffectDialog(const Effect& effect, const ParamValues& initial, con
             auto* row = new QHBoxLayout;
             row->addWidget(button);
             row->addStretch();
+            layout->addLayout(row);
+            break;
+        }
+        case EffectParam::Type::Points: {
+            title(true);
+            describe();
+            const bool pins = p.pointsMode == 1;
+            auto* editor = new WarpPointsControl(pins ? WarpPointsControl::Mode::Pins : WarpPointsControl::Mode::Corners, this);
+            // Una miniatura más grande que la de los demás controles: los puntos se colocan con precisión.
+            if (!source.isNull())
+                editor->setImage(Raster::thumbnail(source.copy(roi.intersected(source.rect())), QSize(420, 320)));
+            editor->setValue(m_values.value(key).toList());
+            connect(editor, &WarpPointsControl::valueChanged, this, [this, key](const QVariantList& v) { set(key, v); });
+            m_setters.insert(key, [editor](const QVariant& v) {
+                const QSignalBlocker b(editor);
+                editor->setValue(v.toList());
+            });
+            layout->addWidget(editor, 1);
+            auto* row = new QHBoxLayout;
+            auto* help = new QLabel(pins ? tr("Clic: poner un alfiler. Arrastrarlo deforma la imagen alrededor; los demás la sujetan. "
+                                              "Clic derecho o doble clic: quitarlo.")
+                                         : tr("Arrastra las cuatro esquinas adonde deban ir las de la imagen."),
+                                    this);
+            help->setWordWrap(true);
+            row->addWidget(help, 1);
+            auto* reset = new QPushButton(pins ? tr("Quitar los alfileres") : tr("Restablecer"), this);
+            const QVariant def = p.defaultValue;
+            connect(reset, &QPushButton::clicked, this, [this, key, editor, def] {
+                editor->setValue(def.toList());
+                set(key, def);
+            });
+            row->addWidget(reset, 0, Qt::AlignTop);
             layout->addLayout(row);
             break;
         }

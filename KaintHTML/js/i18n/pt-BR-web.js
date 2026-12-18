@@ -1,6 +1,8 @@
 // Os textos próprios da web (os de «extra» em js/i18n.js) em português do Brasil, com os termos da
 // tradução de Mildanner. O que não estiver aqui sai em inglês.
 export default {
+    "Kaint dibuja y aplica los efectos con el procesador, repartiendo el trabajo entre %1 hilos.":
+        "O Kaint desenha e aplica os efeitos com o processador, dividindo o trabalho entre %1 threads.",
     "Arrastra para cambiar la altura de las pistas": "Arraste para mudar a altura das faixas",
     "Mostrar la barra de desplazamiento horizontal": "Mostrar a barra de rolagem horizontal",
     "Mostrar la barra de desplazamiento vertical": "Mostrar a barra de rolagem vertical",

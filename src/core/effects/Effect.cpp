@@ -101,6 +101,18 @@ EffectParam EffectParam::rollBall(const QString& key, const QString& label, doub
     return p;
 }
 
+EffectParam EffectParam::points(const QString& key, const QString& label, int mode)
+{
+    EffectParam p = integer(key, label, 0, 0, 0);
+    p.type = Type::Points;
+    p.pointsMode = mode;
+    if (mode == 0)
+        p.defaultValue = QVariantList{QPointF(0, 0), QPointF(1, 0), QPointF(1, 1), QPointF(0, 1)};
+    else
+        p.defaultValue = QVariantList();
+    return p;
+}
+
 EffectParam EffectParam::text(const QString& key, const QString& label, const QString& def, bool multiline)
 {
     EffectParam p = integer(key, label, 0, 0, 0);
@@ -882,6 +894,7 @@ ParamValues defaults(const Effect& effect, const EffectContext& ctx)
         case EffectParam::Type::Levels: v.insert(p.key, QVariant::fromValue(LevelsValue())); break;
         case EffectParam::Type::RollBall: v.insert(p.key, QVector3D(0, 0, 0)); break;
         case EffectParam::Type::Text: v.insert(p.key, QString()); break;
+        case EffectParam::Type::Points: v.insert(p.key, QVariantList()); break;
         case EffectParam::Type::Color: {
             QColor c;
             switch (p.colorDefault) {

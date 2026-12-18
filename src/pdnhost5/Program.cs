@@ -555,7 +555,7 @@ namespace Kaint.PdnHost5
                             break;
                         try
                         {
-                            effect.Render(token, dst, src, strips, i, 1);
+                            RenderStrip(effect, token, dst, src, strips[i]);
                         }
                         catch (Exception ex)
                         {
@@ -572,7 +572,7 @@ namespace Kaint.PdnHost5
             if (strips.Length > 1 && threadCount > 1 && !cancelRequested)
             {
                 next = 0;
-                effect.Render(token, dst, src, strips, 0, 1);
+                RenderStrip(effect, token, dst, src, strips[0]);
                 done = 1;
             }
             var workers = new Thread[threadCount - 1];
@@ -587,5 +587,10 @@ namespace Kaint.PdnHost5
             if (failure is not null)
                 throw failure;
         }
+
+        // Una franja en un arreglo propio, como la pasa Paint.NET 5: hay complementos que con una sola
+        // franja leen rois[0] y no rois[startIndex] (los de alinear objetos de Vandermotten).
+        private static void RenderStrip(Effect effect, EffectConfigToken? token, RenderArgs dst, RenderArgs src, Rectangle strip)
+            => effect.Render(token, dst, src, new[] { strip }, 0, 1);
     }
 }

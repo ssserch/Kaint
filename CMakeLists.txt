@@ -299,6 +299,7 @@ add_library(kaintui STATIC
     src/app/Canvas.cpp
     src/app/Customization.cpp
     src/app/DiscordPresence.cpp
+    src/app/GraphicsInfo.cpp
     src/app/IconPacks.cpp
     src/app/Shortcuts.cpp
     src/app/SystemCursors.cpp
@@ -398,6 +399,17 @@ elseif(WIN32)
     message(STATUS "Kaint: sin Qt Multimedia; no hay intro ni se oye el audio del editor de GIF")
 else()
     message(STATUS "Kaint: sin Qt Multimedia; ni intro, ni audio en el editor de GIF, ni fondos de vídeo")
+endif()
+# Lienzo con la GPU (Configuración › Gráficos): Qt OpenGL. Sin él, el lienzo se dibuja siempre con el
+# procesador y la opción sale desactivada.
+find_package(Qt6 QUIET COMPONENTS OpenGL OpenGLWidgets)
+if(Qt6OpenGL_FOUND AND Qt6OpenGLWidgets_FOUND)
+    target_sources(kaintui PRIVATE src/app/GpuCanvas.cpp)
+    target_link_libraries(kaintui PRIVATE Qt6::OpenGL Qt6::OpenGLWidgets)
+    target_compile_definitions(kaintui PRIVATE KAINT_HAVE_GPU_CANVAS)
+    message(STATUS "Kaint: con aceleración por hardware del lienzo (Qt OpenGL)")
+else()
+    message(STATUS "Kaint: sin Qt OpenGL; el lienzo se dibuja con el procesador")
 endif()
 if(KAINT_DATACHANNEL)
     target_link_libraries(kaintui PRIVATE ${KAINT_DATACHANNEL})
@@ -656,10 +668,52 @@ endif()
 # Sistema de complementos .NET (kaint-pdn5-host, PdnBridge.dll): el .NET moderno con los ensamblados
 # de Paint.NET 5 de paint.rs (third_party/pdn5). Carga los complementos de Paint.NET 3.x, 4.x y 5.x
 # (también los de GPU, con OpenD2D); mono y Wine quedan de respaldo. Necesita el SDK de .NET 10 al
-# compilar (la primera vez descarga sus paquetes de nuget.org) y el runtime de .NET 10 al usarlo.
+# compilar (la primera vez descarga sus paquetes de nuget.org) y el runtime de .NET 10 (o posterior)
+# al usarlo. En Windows (1.3.1) se publica con su propio .NET, como paint.rs: los complementos de
+# Paint.NET 5 funcionan sin instalar nada, con el Direct2D, DirectWrite y GDI+ de Windows; el de
+# .NET Framework (kaint-pdn-host.exe) queda de respaldo.
 option(KAINT_PDN5_HOST "Compilar el sistema de complementos .NET (Paint.NET 5)" ON)
 find_program(KAINT_DOTNET dotnet)
-if(KAINT_PDN5_HOST AND KAINT_DOTNET AND NOT WIN32)
+set(KAINT_DOTNET_SDK FALSE)
+if(KAINT_DOTNET)
+    # dotnet sin SDK (solo el runtime) no compila nada.
+    execute_process(COMMAND ${KAINT_DOTNET} --list-sdks OUTPUT_VARIABLE KAINT_DOTNET_SDKS ERROR_QUIET
+                    RESULT_VARIABLE KAINT_DOTNET_SDKS_RESULT)
+    if(KAINT_DOTNET_SDKS_RESULT EQUAL 0 AND KAINT_DOTNET_SDKS MATCHES "[0-9]+\\.[0-9]+")
+        set(KAINT_DOTNET_SDK TRUE)
+    endif()
+endif()
+if(KAINT_PDN5_HOST AND KAINT_DOTNET_SDK AND WIN32)
+    set(PDN5_OUT "${CMAKE_BINARY_DIR}/pdnhost5")
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ARM64|arm64|aarch64)$")
+        set(PDN5_RID win-arm64)
+    else()
+        set(PDN5_RID win-x64)
+    endif()
+    file(GLOB_RECURSE PDN5_SOURCES CONFIGURE_DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/src/pdnhost5/*.cs" "${CMAKE_CURRENT_SOURCE_DIR}/src/pdnhost5/*.csproj"
+         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pdn5/*.cs" "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pdn5/*.csproj")
+    list(FILTER PDN5_SOURCES EXCLUDE REGEX "/(obj|bin)/")
+    # Lo mismo que publish.sh (que es para sh), con su .NET (--self-contained) y sin recortar: los
+    # complementos se cargan al usarlos y pueden llamar a cualquier parte de .NET.
+    set(PDN5_ENV DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 DOTNET_NOLOGO=1 DOTNET_CLI_TELEMETRY_OPTOUT=1
+        MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER=1 MSBUILDTERMINALLOGGER=off)
+    set(PDN5_FLAGS -c Release -m:1 -nodeReuse:false -p:UseSharedCompilation=false -v:q -clp:ErrorsOnly)
+    add_custom_command(OUTPUT "${PDN5_OUT}/PdnBridge.dll"
+        COMMAND ${CMAKE_COMMAND} -E env ${PDN5_ENV}
+                ${KAINT_DOTNET} publish "${CMAKE_CURRENT_SOURCE_DIR}/src/pdnhost5/KaintPdnHost.csproj" ${PDN5_FLAGS}
+                -o "${PDN5_OUT}" -r ${PDN5_RID} --self-contained true -p:PublishTrimmed=false
+        COMMAND ${CMAKE_COMMAND} -E env ${PDN5_ENV}
+                ${KAINT_DOTNET} build "${CMAKE_CURRENT_SOURCE_DIR}/third_party/pdn5/assemblies/Win32Registry/Win32Registry.csproj"
+                ${PDN5_FLAGS} -o "${PDN5_OUT}/plugin-shims"
+        COMMAND ${CMAKE_COMMAND} -E touch "${PDN5_OUT}/PdnBridge.dll"
+        DEPENDS ${PDN5_SOURCES}
+        COMMENT "Compilando el sistema de complementos .NET (kaint-pdn5-host, ${PDN5_RID})" VERBATIM USES_TERMINAL)
+    add_custom_target(pdnhost5 ALL DEPENDS "${PDN5_OUT}/PdnBridge.dll")
+    install(DIRECTORY "${PDN5_OUT}/" DESTINATION ${CMAKE_INSTALL_DATADIR}/kaint/pdnhost5 PATTERN "*.pdb" EXCLUDE)
+    install(FILES third_party/pdn5/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/kaint/pdnhost5 RENAME LICENSE-paint.rs.txt)
+    message(STATUS "Kaint: sistema de complementos .NET activado (${KAINT_DOTNET}, ${PDN5_RID}, con su .NET)")
+elseif(KAINT_PDN5_HOST AND KAINT_DOTNET_SDK AND NOT WIN32)
     set(PDN5_OUT "${CMAKE_BINARY_DIR}/pdnhost5")
     file(GLOB_RECURSE PDN5_SOURCES CONFIGURE_DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/src/pdnhost5/*.cs" "${CMAKE_CURRENT_SOURCE_DIR}/src/pdnhost5/*.csproj"

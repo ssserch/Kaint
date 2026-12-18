@@ -7080,7 +7080,8 @@ html, body {
 
 /* Los menús (el del engranaje) por encima de la bienvenida: con el z-index de siempre quedaban
    detrás y el botón parecía no hacer nada. */
-body:has(.kaint-welcome) .popup-menu {
+body:has(.kaint-welcome) .popup-menu,
+body:has(.kaint-welcome) .choice-window {
     z-index: 6000;
 }
 
@@ -7835,6 +7836,104 @@ input[type="color"]:disabled {
     border-top: 1px solid var(--border);
 }
 
+/* 1.3.1: la miniatura con el estilo del tema, como se ve al usarlo. Windows 7 (themes.css): la franja
+   de arriba de cristal con el color de las ventanas, los menús y la barra en degradado, y las
+   ventanas flotantes con su marco de cristal, el título sobre él y la X roja. */
+.theme-sample.win7 .ts-title {
+    background: linear-gradient(105deg, rgba(255, 255, 255, 0.3) 0 9%, rgba(255, 255, 255, 0.08) 16%, transparent 28%),
+                linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08) 45%, transparent 60%), var(--menubar);
+    color: #000000;
+    text-shadow: 0 0 8px #ffffff, 0 0 8px #ffffff;
+}
+.theme-sample.win7.dark .ts-title {
+    background: linear-gradient(105deg, rgba(255, 255, 255, 0.14) 0 9%, rgba(255, 255, 255, 0.04) 16%, transparent 28%),
+                linear-gradient(rgba(255, 255, 255, 0.12), transparent 55%), var(--menubar);
+    color: #ffffff;
+    text-shadow: 0 0 8px #000000;
+}
+.theme-sample.win7basic .ts-title { background: linear-gradient(rgba(255, 255, 255, 0.25), transparent 40px), var(--menubar); }
+.theme-sample.win7 .ts-menus {
+    margin: 0 4px;
+    border: 1px solid #a0afc3;
+    border-bottom: none;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(#ffffff 20%, #f1f4fa 25%, #f1f4fa 43%, #d4dbee 48%, #e6eaf6);
+    color: #000000;
+}
+.theme-sample.win7.dark .ts-menus { background: linear-gradient(#3b4048, #2d3238); border-color: #1b1e22; color: var(--menubar-text); }
+.theme-sample.win7 .ts-toolbar { background: linear-gradient(#fdfeff, #e6ecf4); border-bottom-color: #a0afc3; }
+.theme-sample.win7.dark .ts-toolbar { background: var(--toolbar); }
+.theme-sample.win7 .ts-caption i { width: 24px; height: 16px; line-height: 15px; font-size: 11px; color: #000; border: 1px solid rgba(0, 0, 0, 0.5);
+                                    border-radius: 3px; background: linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.25) 50%, rgba(0, 0, 0, 0.05) 51%); }
+.theme-sample.win7 .ts-caption i.close { width: 40px; color: #ffffff; text-shadow: 0 0 3px #000;
+                                          background: linear-gradient(#ffffff80, #ffffff4d 45%, #0000001a 50%, #0000001a 75%, #ffffff80), linear-gradient(#e0a197e5, #cf796a 25% 50%, #d54f36 50%); }
+.theme-sample.win7 .ts-panel {
+    padding: 0 5px 5px;
+    border: 1px solid rgba(0, 0, 0, 0.7);
+    border-radius: 6px;
+    background: linear-gradient(transparent 20%, rgba(255, 255, 255, 0.7) 40%, transparent 41%),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.4), rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.2)), rgb(from var(--glass-frame, #4580c4) r g b / 0.62);
+    box-shadow: 1px 1px 5px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.67);
+}
+.theme-sample.win7.dark .ts-panel {
+    background: linear-gradient(transparent 20%, rgba(255, 255, 255, 0.16) 40%, transparent 41%),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.08)), rgb(from var(--glass-frame, #1c2430) r g b / 0.78);
+}
+.theme-sample.win7basic .ts-panel {
+    background: linear-gradient(var(--glass), color-mix(in srgb, var(--glass) 85%, #000) 30px, var(--glass) 31px, var(--glass));
+    box-shadow: 1px 1px 4px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+.theme-sample.win7 .ts-panel-title {
+    margin: 0 -5px;
+    padding: 3px 5px 3px 7px;
+    background: transparent;
+    color: #000000;
+    text-shadow: 0 0 6px #ffffff, 0 0 6px #ffffff;
+}
+.theme-sample.win7.dark .ts-panel-title { color: #ffffff; text-shadow: 0 0 6px #000000; }
+.theme-sample.win7 .ts-panel-title i {
+    width: 22px;
+    height: 13px;
+    line-height: 12px;
+    font-size: 9px;
+    text-align: center;
+    color: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.7);
+    border-radius: 3px;
+    background: linear-gradient(#ffffff80, #ffffff4d 45%, #0000001a 50%, #0000001a 75%, #ffffff80), linear-gradient(#e0a197e5, #cf796a 25% 50%, #d54f36 50%);
+}
+.theme-sample.win7 .ts-body {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid rgba(0, 0, 0, 0.7);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+.theme-sample.win7 .ts-list { margin: 0; }
+.theme-sample.win7 .ts-buttons button {
+    background: linear-gradient(#f2f2f2 45%, #ebebeb 45%, #cfcfcf);
+    border-color: #8e8f8f;
+    border-radius: 3px;
+    color: #222222;
+}
+.theme-sample.win7 .ts-buttons button.default { border-color: #3c7fb1; box-shadow: inset 0 0 0 1px #98d1ef; }
+.theme-sample.win7.dark .ts-buttons button { background: var(--button); border-color: var(--border); color: var(--text); }
+.theme-sample.win7 .ts-tool.checked { background: linear-gradient(#e0edfa, #c3dcf6); border-color: #7da2ce; }
+.theme-sample.win7 .ts-row.selected { background: linear-gradient(#dcebfc, #c1dbfc); border-color: #7da2ce; border-radius: 3px; }
+.theme-sample.win7.dark .ts-tool.checked, .theme-sample.win7.dark .ts-row.selected { background: var(--selection); border-color: var(--selection-border); }
+/* Windows XP: la barra de título azul de Luna con el texto blanco en negrita. */
+.theme-sample.xp .ts-title { background: linear-gradient(#0997ff, #0053ee 8%, #0050ee 40%, #06f 88%, #0059e9); color: #ffffff; font-weight: bold;
+                             border-radius: 6px 6px 0 0; text-shadow: 1px 1px #0f1089; }
+.theme-sample.xp .ts-caption i { color: #ffffff; }
+.theme-sample.xp .ts-panel-title { font-weight: bold; }
+/* Windows 98: la barra de título de azul marino a celeste. */
+.theme-sample.classic .ts-title { background: linear-gradient(90deg, var(--panel-title, #000080), var(--panel-title-end, #1084d0)); color: #ffffff; font-weight: bold; }
+.theme-sample.classic .ts-caption i { background: #c0c0c0; color: #000; border: 1px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0; width: 18px; height: 16px; line-height: 14px; font-size: 10px; }
+/* Windows 8: el marco plano y ancho del color de las ventanas, con el título centrado. */
+.theme-sample.win8 { border: 4px solid var(--win8); border-top-width: 0; }
+.theme-sample.win8 .ts-title { background: var(--win8); color: var(--panel-title-text); }
+.theme-sample.win8 .ts-name { text-align: center; }
+.theme-sample.win8 .ts-caption i.close { background: #c75050; border-radius: 0; width: 40px; }
+
 /* 1.3.0: el icono y el nombre de la barra de título en el centro o a la derecha. */
 :root.fake-title.title-center .caption-title { justify-content: center; }
 :root.fake-title.title-right .caption-title { justify-content: flex-end; }
@@ -7870,10 +7969,12 @@ input[type="color"]:disabled {
 /* Los diálogos abiertos desde la bienvenida, encima de ella (antes quedaban detrás). */
 body:has(#kaint-welcome) > .backdrop { z-index: 6000; }
 
-/* 1.3.0: la ventana del botón de suavizado (aparece y desaparece con cada clic). */
+/* 1.3.0: la ventana del botón de suavizado (aparece y desaparece con cada clic). 1.3.1: encima de
+   los diálogos (z-index 900) como los menús: en Configuración > Herramientas (la barra de las opciones
+   predeterminadas) quedaba detrás de la ventana y no se podía pulsar (en el móvil y en Kaint.APK). */
 .choice-window {
     position: fixed;
-    z-index: 800;
+    z-index: 1000;
     display: flex;
     flex-direction: column;
     gap: 2px;

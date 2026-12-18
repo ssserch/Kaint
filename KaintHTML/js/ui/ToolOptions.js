@@ -123,6 +123,17 @@ function kit(model) {
         const iconOf = (spec) => (typeof spec === "function" ? spec() : spec ? icon(spec, 16) : null);
         const arrow = el("span", { className: "arrow", textContent: "▼" });
         let win = null;
+        // Con el dedo, la ventana se cierra al tocar fuera de ella y del botón (como un menú; con el
+        // ratón se queda abierta mientras se dibuja). Como en Kaint.App (OutsideCloser).
+        const touchOutside = (e) => {
+            if (win && e.pointerType !== "mouse" && !win.contains(e.target) && !b.contains(e.target))
+                closeWindow();
+        };
+        const closeWindow = () => {
+            win?.remove();
+            win = null;
+            document.removeEventListener("pointerdown", touchOutside, true);
+        };
         const refresh = () => {
             const current = real().find(([v]) => v === tools()[key]) || real()[0];
             b.replaceChildren(...[iconOf(current[1]), showText ? el("span", { textContent: current[2] }) : null, arrow].filter(Boolean));
@@ -137,8 +148,7 @@ function kit(model) {
         };
         const toggleWindow = () => {
             if (win) {
-                win.remove();
-                win = null;
+                closeWindow();
                 return;
             }
             win = el("div", { className: "choice-window" }, [el("div", { className: "choice-window-title", textContent: tip }),
@@ -148,16 +158,15 @@ function kit(model) {
                     return o;
                 })]);
             document.body.appendChild(win);
+            document.addEventListener("pointerdown", touchOutside, true);
             const r = b.getBoundingClientRect();
             win.style.left = `${Math.max(0, Math.min(r.left, innerWidth - win.offsetWidth - 4))}px`;
             win.style.top = `${r.bottom + win.offsetHeight > innerHeight ? Math.max(0, r.top - win.offsetHeight) : r.bottom}px`;
             refresh();
-            // Se va con la barra (otra herramienta).
+            // Se va con la barra (otra herramienta, o al cerrar Configuración).
             const watch = setInterval(() => {
-                if (!b.isConnected || !b.offsetParent) {
-                    win?.remove();
-                    win = null;
-                }
+                if (!b.isConnected || !b.offsetParent)
+                    closeWindow();
                 if (!win)
                     clearInterval(watch);
             }, 500);
@@ -363,8 +372,9 @@ function openAdvancedBrush(kitObj, anchor) {
     // (0, lo de fábrica) se queda abierto mientras se dibuja, hasta volver a pulsar el botón; con el
     // menú (1 y 2), se cierra al tocar fuera.
     const stays = (Number(Settings.get("antialiasPopup")) || 0) === 0;
+    // (Con el dedo se cierra al tocar fuera también con la ventana: como la del suavizado.)
     const outside = (e) => {
-        if (!stays && !panel.contains(e.target) && !anchor.contains(e.target))
+        if ((!stays || e.pointerType !== "mouse") && !panel.contains(e.target) && !anchor.contains(e.target))
             close();
     };
     // Se va con la barra (otra herramienta).

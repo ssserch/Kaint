@@ -43,6 +43,11 @@ public:
     // El prefijo de Wine que se usa (vacío: el de siempre, WINEPREFIX o ~/.wine).
     static QString winePrefix();
     static QString dotnetHostPath();
+    // El proceso auxiliar de .NET lleva su propio .NET (publicado «self-contained», como en Windows):
+    // se abre su ejecutable (PdnBridge.exe) y no hace falta dotnet instalado.
+    static bool dotnetHostSelfContained();
+    // Versiones de .NET instaladas junto a dotnet (Microsoft.NETCore.App), de la más alta a la más baja.
+    static QStringList dotnetRuntimes();
     // Carpeta con las bibliotecas de OpenD2D (libd2d1, libdwrite y libwindowscodecs) que se
     // compilaron con Kaint (o la de KAINT_OPEND2D); vacía si no están.
     static QString openD2DPath();
@@ -124,6 +129,11 @@ private:
     void allowDialogFocus();
     // Una ruta de este sistema como la ve el proceso auxiliar (dentro de Wine, Z:\...).
     QString hostSidePath(const QString& path) const;
+    // Lo que escribe el proceso auxiliar en su salida de errores (un archivo por sistema; se vacía al
+    // abrirlo) y, si termina de repente, la línea que mejor explica por qué (dotnet sin la versión
+    // que pide, una biblioteca que falta...).
+    QString errorLogPath() const;
+    QString crashReason() const;
 
     std::mutex m_mutex;
     // El sistema de este proceso (en Windows, siempre el .NET Framework).

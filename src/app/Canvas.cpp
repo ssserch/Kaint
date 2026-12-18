@@ -1,4 +1,6 @@
 #include "app/Canvas.h"
+#include "app/GpuCanvas.h"
+#include "app/GraphicsInfo.h"
 #include "app/Layer3D.h"
 #include "app/tools/TextTool.h"
 
@@ -16,6 +18,7 @@
 #include <QMouseEvent>
 #include <QNativeGestureEvent>
 #include <QPaintEvent>
+#include <QPaintEngine>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointingDevice>
@@ -47,6 +50,71 @@ constexpr int kAntsInterval = 40;
 // Con más tramos que estos (una varita sobre ruido), el contorno se dibuja por tramos sueltos:
 // trazar con hormigas un contorno tan largo 25 veces por segundo sería lento.
 constexpr int kMaxAntsLines = 60000;
+
+// El lienzo con la GPU (QOpenGLPaintDevice): su motor pone las líneas verticales sin suavizar un
+// píxel a la izquierda (las hormigas de una selección rectangular salían fuera de la imagen por la
+// izquierda y dentro por la derecha, 1.3.1). Ahí, esas líneas se pintan como rectángulos de 1 px.
+bool gpuTarget(const QPainter& p)
+{
+    return p.paintEngine() && p.paintEngine()->type() == QPaintEngine::OpenGL2;
+}
+
+// Los píxeles de una línea horizontal o vertical sin suavizar (los dos extremos incluidos).
+QRect linePixels(const QLine& l)
+{
+    return QRect(QPoint(std::min(l.x1(), l.x2()), std::min(l.y1(), l.y2())), QPoint(std::max(l.x1(), l.x2()), std::max(l.y1(), l.y2())));
+}
+
+void fillLines(QPainter& p, const QVector<QLine>& lines, const QColor& color)
+{
+    for (const QLine& l : lines)
+        p.fillRect(linePixels(l), color);
+}
+
+// Las hormigas de un contorno de tramos horizontales y verticales en píxeles enteros, con
+// rectángulos: la línea negra y, encima, los trazos blancos de 'on' píxeles cada 'period', medidos a
+// lo largo de cada contorno desde 'offset' (como el patrón de QPen). Falso, sin pintar nada, si
+// algún tramo es oblicuo o no cae en píxeles enteros.
+bool fillAntsPath(QPainter& p, const QPainterPath& path, int on, int period, int offset)
+{
+    QVector<QRect> dark, light;
+    QPoint last;
+    int travelled = 0;
+    for (int i = 0; i < path.elementCount(); ++i) {
+        const QPainterPath::Element e = path.elementAt(i);
+        if (e.isCurveTo() || e.x != std::round(e.x) || e.y != std::round(e.y))
+            return false;
+        const QPoint point(int(e.x), int(e.y));
+        if (e.isMoveTo()) {
+            last = point;
+            travelled = 0;
+            continue;
+        }
+        if (point.x() != last.x() && point.y() != last.y())
+            return false;
+        const QLine line(last, point);
+        dark.append(linePixels(line));
+        // Los píxeles del tramo sin el último (que es el primero del siguiente).
+        const int length = std::max(std::abs(point.x() - last.x()), std::abs(point.y() - last.y()));
+        const QPoint step((point.x() > last.x()) - (point.x() < last.x()), (point.y() > last.y()) - (point.y() < last.y()));
+        for (int k = 0; k < length;) {
+            const int phase = ((travelled + k + offset) % period + period) % period;
+            const int run = std::min(length - k, phase < on ? on - phase : period - phase);
+            if (phase < on) {
+                const QPoint a = last + step * k, b = last + step * (k + run - 1);
+                light.append(linePixels(QLine(a, b)));
+            }
+            k += run;
+        }
+        travelled += length;
+        last = point;
+    }
+    for (const QRect& r : std::as_const(dark))
+        p.fillRect(r, kAntsDark);
+    for (const QRect& r : std::as_const(light))
+        p.fillRect(r, kAntsLight);
+    return true;
+}
 } // namespace
 
 Canvas::Canvas(QWidget* parent)
@@ -54,6 +122,17 @@ Canvas::Canvas(QWidget* parent)
 {
     setFrameShape(QFrame::NoFrame);
     setFocusPolicy(Qt::StrongFocus);
+#ifdef KAINT_HAVE_GPU_CANVAS
+    // Aceleración por hardware (Configuración › Gráficos, al abrir Kaint): el área de dibujo es de
+    // OpenGL y la imagen la coloca la GPU. Si OpenGL falla al empezar, se dibuja como siempre.
+    if (Graphics::useGpu()) {
+        m_gpu = new GpuCanvasViewport;
+        m_gpu->setImage(&m_composite);
+        // (Siempre toda la vista: OpenGL no guarda lo de la vez anterior.)
+        m_gpu->setPainter([this](QPaintDevice* device) { paintView(device, viewport()->rect()); });
+        setViewport(m_gpu);
+    }
+#endif
     viewport()->setMouseTracking(true);
     viewport()->setAttribute(Qt::WA_OpaquePaintEvent);
     viewport()->setAttribute(Qt::WA_TabletTracking);
@@ -243,6 +322,11 @@ void Canvas::renderRegion(const QRect& area)
     if (r.isEmpty())
         return;
     m_doc->renderComposite(m_composite, r);
+#ifdef KAINT_HAVE_GPU_CANVAS
+    // (Solo este trozo se vuelve a subir a la GPU.)
+    if (m_gpu)
+        m_gpu->markDirty(r);
+#endif
     if (m_toDisplay.isIdentity())
         return;
     QImage part = m_composite.copy(r);
@@ -440,7 +524,8 @@ QPointF Canvas::toLogical(const QPointF& device) const
 
 void Canvas::updateView(const QRect& r)
 {
-    if (m_rotation != 0)
+    // (Con la GPU se repinta siempre todo: OpenGL no guarda lo de la vez anterior.)
+    if (m_rotation != 0 || m_gpu)
         viewport()->update();
     else
         viewport()->update(r);
@@ -448,7 +533,7 @@ void Canvas::updateView(const QRect& r)
 
 void Canvas::updateView(const QRegion& r)
 {
-    if (m_rotation != 0)
+    if (m_rotation != 0 || m_gpu)
         viewport()->update();
     else
         viewport()->update(r);
@@ -858,17 +943,27 @@ const QImage& Canvas::selectionTint() const
 
 void Canvas::paintEvent(QPaintEvent* e)
 {
-    QPainter p(viewport());
+    paintView(viewport(), e->rect());
+}
+
+void Canvas::paintView(QPaintDevice* target, const QRect& area)
+{
+    QPainter p(target);
+    // (Fuera del widget, el pintor no toma solo su letra ni su color de texto.)
+    if (target != viewport()) {
+        p.setFont(viewport()->font());
+        p.setPen(viewport()->palette().color(viewport()->foregroundRole()));
+    }
     // La imagen de fondo se coloca respecto a todo el lienzo (con el sitio de las barras de
     // desplazamiento): si no, al aparecer o desaparecer las barras (ajustar a la ventana) se movía.
-    Theme::paintWorkspace(p, QRect(viewport()->mapFrom(this, QPoint(0, 0)), size()), e->rect(), m_border);
+    Theme::paintWorkspace(p, QRect(viewport()->mapFrom(this, QPoint(0, 0)), size()), area, m_border);
     const bool dark = (m_border.isValid() ? m_border : Theme::workspaceColor()).lightness() < 128;
     if (!m_doc)
         return;
 
     // Vista girada: todo (la imagen, la selección, lo de las herramientas) se dibuja girado alrededor
     // del centro; las posiciones siguen siendo las de la vista sin girar.
-    QRect exposed = e->rect();
+    QRect exposed = area;
     if (m_rotation != 0) {
         const QPointF c = QRectF(viewport()->rect()).center();
         p.translate(c);
@@ -878,15 +973,29 @@ void Canvas::paintEvent(QPaintEvent* e)
         exposed = p.transform().inverted().mapRect(QRectF(viewport()->rect())).toAlignedRect();
     }
     const QRectF imgView = imageToView(QRectF(m_doc->rect()));
-    if (m_dropShadow) {
-        for (int i = 1; i <= 6; ++i) {
-            p.setPen(QColor(0, 0, 0, (dark ? 70 : 40) * (7 - i) / 6));
+    // Un marco de 1 px como el de drawRect con un lápiz fino. Con la GPU, con rellenos: el pintor de
+    // OpenGL pone las líneas verticales un píxel a la izquierda (el borde quedaba separado de la imagen).
+    auto outline = [&](const QRectF& r, const QColor& color) {
+        if (!m_gpu) {
+            p.setPen(color);
             p.setBrush(Qt::NoBrush);
-            p.drawRect(imgView.adjusted(-i, -i, i - 1, i - 1).translated(1, 1));
+            p.drawRect(r);
+            return;
         }
-    }
-    p.setPen(QColor(0, 0, 0, dark ? 160 : 70));
-    p.drawRect(imgView.adjusted(-1, -1, 0, 0));
+        const int l = qRound(r.left()), t = qRound(r.top()), rr = qRound(r.right()), b = qRound(r.bottom());
+        p.fillRect(QRect(l, t, rr - l + 1, 1), color);
+        if (b > t)
+            p.fillRect(QRect(l, b, rr - l + 1, 1), color);
+        if (b - t > 1) {
+            p.fillRect(QRect(l, t + 1, 1, b - t - 1), color);
+            if (rr > l)
+                p.fillRect(QRect(rr, t + 1, 1, b - t - 1), color);
+        }
+    };
+    if (m_dropShadow)
+        for (int i = 1; i <= 6; ++i)
+            outline(imgView.adjusted(-i, -i, i - 1, i - 1).translated(1, 1), QColor(0, 0, 0, (dark ? 70 : 40) * (7 - i) / 6));
+    outline(imgView.adjusted(-1, -1, 0, 0), QColor(0, 0, 0, dark ? 160 : 70));
 
     const QRectF visible = imgView.intersected(QRectF(exposed));
     if (!visible.isEmpty()) {
@@ -902,8 +1011,16 @@ void Canvas::paintEvent(QPaintEvent* e)
         p.save();
         p.setClipRect(visible, Qt::IntersectClip);
         // (Girada, suavizada solo si se pide en Ver: si no, el pixel art se veía borroso.)
-        p.setRenderHint(QPainter::SmoothPixmapTransform, m_zoom < 1.0 || (m_rotation != 0 && m_smoothRotation));
-        p.drawImage(imgView, m_composite);
+        const bool smooth = m_zoom < 1.0 || (m_rotation != 0 && m_smoothRotation);
+        p.setRenderHint(QPainter::SmoothPixmapTransform, smooth);
+        bool drawn = false;
+#ifdef KAINT_HAVE_GPU_CANVAS
+        // Con la GPU: las texturas de la imagen, con el zum y el giro hechos en OpenGL.
+        if (m_gpu)
+            drawn = m_gpu->drawImage(p, imgView, smooth);
+#endif
+        if (!drawn)
+            p.drawImage(imgView, m_composite);
         p.restore();
         if (m_pixelGrid && m_zoom >= 2)
             drawPixelGrid(p, src);
@@ -1215,6 +1332,9 @@ void Canvas::strokeAnts(QPainter& p, const QPainterPath& path, bool antialias) c
     // Trazos de 4 px (8 con la pantalla al 200 %) que avanzan hacia el final del contorno.
     const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1.0;
     const qreal unit = std::max(1.0, std::round(dpr));
+    if (!antialias && gpuTarget(p)
+        && fillAntsPath(p, path, int(4 * unit), int(8 * unit), int((8 - m_antsOffset) * unit)))
+        return;
     p.setPen(QPen(kAntsDark, 0, Qt::SolidLine, Qt::FlatCap, Qt::BevelJoin));
     p.drawPath(path);
     QPen dashes(kAntsLight, 0, Qt::CustomDashLine, Qt::FlatCap, Qt::BevelJoin);
@@ -1323,8 +1443,12 @@ void Canvas::drawAntsSpans(QPainter& p, const QVector<QLine>& spans) const
     p.setRenderHint(QPainter::Antialiasing, false);
     p.setBrush(Qt::NoBrush);
     QPen white(kAntsLight, 0), black(kAntsDark, 0);
+    const bool gpu = gpuTarget(p);
     p.setPen(black);
-    p.drawLines(spans);
+    if (gpu)
+        fillLines(p, spans, kAntsDark);
+    else
+        p.drawLines(spans);
     // Tramos de cuatro píxeles blancos y cuatro negros según x + y (y el desplazamiento animado).
     QVector<QLine> dark;
     dark.reserve(spans.size() * 2);
@@ -1342,7 +1466,10 @@ void Canvas::drawAntsSpans(QPainter& p, const QVector<QLine>& spans) const
         }
     }
     p.setPen(white);
-    p.drawLines(dark);
+    if (gpu)
+        fillLines(p, dark, kAntsLight);
+    else
+        p.drawLines(dark);
 }
 
 void Canvas::drawMarchingRect(QPainter& p, const QRectF& imageRect, bool tint) const
@@ -1573,6 +1700,16 @@ bool Canvas::viewportEvent(QEvent* e)
         }
         break;
     }
+    case QEvent::Paint:
+    case QEvent::Resize:
+        // Con la GPU, el área de dibujo (QOpenGLWidget) tiene que recibirlos: con el tamaño rehace su
+        // búfer y el dibujo pasa por su paintGL (así también sale en las capturas de la ventana).
+        if (m_gpu) {
+            if (e->type() == QEvent::Resize)
+                QAbstractScrollArea::viewportEvent(e);
+            return false;
+        }
+        break;
     case QEvent::Enter:
         m_mouseInside = true;
         break;

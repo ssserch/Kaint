@@ -2724,6 +2724,10 @@ QColor windowsAccent(bool onlyIfShown)
 // calcula al aplicar el tema y al cambiar la configuración de Windows, no en cada repintado).
 QColor computeTitleBarColor()
 {
+    // El tema KDE lleva los colores y el estilo de Plasma: ni el color automático (con él, la franja de
+    // los menús salía blanca con Breeze oscuro, 1.3.1) ni el de énfasis.
+    if (g_current == Scheme::Kde)
+        return {};
     // Los temas de antes (Windows 98, 98 ALT, XP y 7) no llevan el color de énfasis ni el propio: sus
     // barras son las suyas (el color de énfasis sobre la franja de Luna se veía mal, y con Windows 7
     // el título de las ventanas flotantes salía blanco sobre el cristal claro de Aero).

@@ -21,6 +21,11 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
+#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
 
 struct PluginManager::Loaded {
     QString id;
@@ -218,11 +223,50 @@ QStringList PluginManager::searchPaths() const
     return m_testing ? m_testUserPaths : QStringList{userPath()};
 }
 
+QString PluginManager::displayFileName(const QString& path)
+{
+    if (!path.startsWith(QLatin1String("content:")))
+        return QFileInfo(path).fileName();
+    // kaint.app (1.3.1): con el nombre de la ruta («msf%3A1234», «primary%3ADownload%2Fx.wasm»), los
+    // complementos elegidos con el selector de Android se copiaban sin su extensión y no se cargaban.
+    QString name;
+#ifdef Q_OS_ANDROID
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    const QJniObject uri = QJniObject::callStaticObjectMethod("android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;",
+                                                              QJniObject::fromString(path).object<jstring>());
+    const QJniObject resolver = context.isValid()
+                                    ? context.callObjectMethod("getContentResolver", "()Landroid/content/ContentResolver;")
+                                    : QJniObject();
+    if (resolver.isValid() && uri.isValid()) {
+        QJniEnvironment env;
+        const QJniObject column = QJniObject::fromString(QStringLiteral("_display_name"));
+        jobjectArray projection = env->NewObjectArray(1, env.findClass("java/lang/String"), column.object<jstring>());
+        const QJniObject cursor = resolver.callObjectMethod(
+            "query", "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
+            uri.object(), projection, nullptr, nullptr, nullptr);
+        env->DeleteLocalRef(projection);
+        if (cursor.isValid()) {
+            if (cursor.callMethod<jboolean>("moveToFirst"))
+                name = cursor.callObjectMethod("getString", "(I)Ljava/lang/String;", jint(0)).toString();
+            cursor.callMethod<void>("close");
+        }
+        env.checkAndClearExceptions();
+    }
+#endif
+    if (name.isEmpty()) {
+        // Sin el nombre visible: lo que haya tras la última barra de la ruta descodificada.
+        name = QFileInfo(QUrl::fromPercentEncoding(path.toUtf8()).section(QLatin1Char(':'), -1)).fileName();
+    }
+    // (Sin barras ni dos puntos: va a ser el nombre de un archivo de la carpeta de complementos.)
+    name.replace(QLatin1Char('/'), QLatin1Char('_')).replace(QLatin1Char(':'), QLatin1Char('_'));
+    return name;
+}
+
 QStringList PluginManager::installedAlready(const QStringList& files) const
 {
     QStringList found;
     for (const QString& f : files)
-        if (QFileInfo::exists(userPath() + QLatin1Char('/') + QFileInfo(f).fileName()))
+        if (QFileInfo::exists(userPath() + QLatin1Char('/') + displayFileName(f)))
             found << f;
     return found;
 }
@@ -233,8 +277,8 @@ QStringList PluginManager::install(const QStringList& files, bool replace, QStri
     const QString dir = userPath();
     QDir().mkpath(dir);
     for (const QString& f : files) {
-        const QString dest = dir + QLatin1Char('/') + QFileInfo(f).fileName();
-        if (QFileInfo(f).absoluteFilePath() == QFileInfo(dest).absoluteFilePath())
+        const QString dest = dir + QLatin1Char('/') + displayFileName(f);
+        if (!f.startsWith(QLatin1String("content:")) && QFileInfo(f).absoluteFilePath() == QFileInfo(dest).absoluteFilePath())
             continue;
         if (QFileInfo::exists(dest) && !replace)
             continue;
@@ -243,7 +287,7 @@ QStringList PluginManager::install(const QStringList& files, bool replace, QStri
         if (!QFile::copy(f, tmp) || (QFileInfo::exists(dest) && !QFile::remove(dest)) || !QFile::rename(tmp, dest)) {
             QFile::remove(tmp);
             if (errors)
-                *errors << QFileInfo(f).fileName();
+                *errors << displayFileName(f);
             continue;
         }
         copied << dest;

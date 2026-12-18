@@ -1457,6 +1457,10 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override
     {
+        // Tema KDE con un estilo translúcido (Kvantum...): sin pintar encima, se ve el fondo que pinta
+        // el estilo (y el escritorio a través de él, como en la primera versión de Kaint).
+        if (Theme::current() == Theme::Scheme::Kde && window()->testAttribute(Qt::WA_TranslucentBackground))
+            return;
         QPainter p(this);
         // (La fila de los menús del modo móvil va dentro de la suya.)
         const int split = m_menu ? m_menu->mapTo(this, QPoint(0, m_menu->height())).y() : height() / 2;
@@ -4131,6 +4135,9 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
     // El modo colaborativo (para el README, un guiño a Touhou): dos invitados dibujando a la vez, cada
     // uno con su puntero, su nombre y un globo del chat. Satori (rosa) termina la casa y Koishi
     // (verde) hace el sol.
+    // Todo seleccionado (las hormigas del contorno, con y sin la GPU).
+    if (popup == QLatin1String("select") && m_doc)
+        selectAll();
     if (popup == QLatin1String("collab") && m_doc) {
         const qreal w = m_doc->size().width(), h = m_doc->size().height();
         const qreal size = std::max<qreal>(3, std::min(w, h) / 90.0);
@@ -4210,6 +4217,14 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         // El diálogo del efecto con sus valores de fábrica («effect:id@1»: en su segunda pestaña).
         const QStringList parts = popup.mid(7).split(QLatin1Char('@'));
         const Effect* effect = Effects::find(parts.first());
+        if (!effect && parts.first().contains(QLatin1Char(':'))) {
+            // De un complemento («effect:pdn:archivo.dll:Tipo»): la captura no los carga; se cargan
+            // aquí y se espera a que se lean.
+            PluginManager::instance()->scan();
+            wait.restart();
+            while (!(effect = Effects::find(parts.first())) && wait.elapsed() < 60000)
+                QApplication::processEvents(QEventLoop::AllEvents, 50);
+        }
         if (!effect || !m_doc || !m_doc->activeLayer())
             return tr("No existe el efecto «%1».").arg(popup);
         EffectDialog dlg(*effect, Effects::defaults(*effect, effectContext()), m_doc->activeLayer()->image, m_doc->rect(), this);
@@ -4236,6 +4251,15 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         // La galería de temas (Configuración > Interfaz > Todos los temas), con sus miniaturas.
         ThemeGalleryDialog dlg(m_settings.colorScheme, this);
         dlg.resize(dlg.sizeHint().expandedTo(QSize(900, 640)));
+        dlg.show();
+        wait.restart();
+        while (wait.elapsed() < 600)
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+        shot = dlg.grab().toImage();
+    } else if (popup.startsWith(QLatin1String("settings:"))) {
+        // Una página de Configuración por su número (settings:4, Gráficos).
+        SettingsDialog dlg(m_settings, m_tools, this);
+        dlg.showPage(SettingsDialog::Page(std::clamp(popup.mid(9).toInt(), 0, int(SettingsDialog::Page::Keyboard))));
         dlg.show();
         wait.restart();
         while (wait.elapsed() < 600)
@@ -4279,6 +4303,108 @@ bool MainWindow::save(Document* doc)
     return writeFile(doc, doc->filePath());
 }
 
+namespace {
+
+// kaint.app (Kaint.APK en C++): el selector de archivos de Android no deja elegir el tipo de archivo
+// y con varias capas todo salía en .ora (1.3.1). Antes de abrirlo, esta pantalla con los formatos
+// (en el escritorio, con KAINT_ANDROID_EXPORT=1, para probarla).
+bool useExportScreen()
+{
+#ifdef KAINT_ANDROID
+    return true;
+#else
+    static const bool on = qEnvironmentVariableIsSet("KAINT_ANDROID_EXPORT");
+    return on;
+#endif
+}
+
+// Las extensiones de un filtro («Imagen PNG (*.png)» → png).
+QStringList filterExtensions(const QString& filter)
+{
+    QStringList out;
+    static const QRegularExpression pattern(QStringLiteral("\\*\\.([A-Za-z0-9_+-]+)"));
+    for (auto it = pattern.globalMatch(filter); it.hasNext();)
+        out << it.next().captured(1).toLower();
+    return out;
+}
+
+// El nombre de una imagen sin la extensión, también si es un documento de Android
+// (content://...%2FDescargas%2Fdibujo.png → dibujo).
+QString exportBaseName(const Document* doc)
+{
+    if (doc->filePath().isEmpty())
+        return doc->untitledName().isEmpty() ? MainWindow::tr("Sin título") : doc->untitledName();
+    const QString decoded = QUrl::fromPercentEncoding(doc->filePath().toUtf8());
+    const QString base = QFileInfo(decoded.section(QLatin1Char(':'), -1)).completeBaseName();
+    return base.isEmpty() ? MainWindow::tr("Sin título") : base;
+}
+
+// La pantalla de los formatos: devuelve el filtro elegido (vacío si se cancela). Arriba, los de
+// siempre; el último elegido queda marcado la próxima vez.
+QString chooseExportFormat(QWidget* parent, const QString& filters, bool layered)
+{
+    QStringList list = filters.split(QStringLiteral(";;"), Qt::SkipEmptyParts);
+    static const QStringList common{QStringLiteral("png"), QStringLiteral("jpg"), QStringLiteral("webp"),
+                                    QStringLiteral("ora"), QStringLiteral("gif"), QStringLiteral("bmp")};
+    const auto rank = [](const QString& filter) {
+        const int i = int(common.indexOf(filterExtensions(filter).value(0)));
+        return i < 0 ? int(common.size()) : i;
+    };
+    std::stable_sort(list.begin(), list.end(), [&](const QString& a, const QString& b) { return rank(a) < rank(b); });
+
+    QDialog dlg(parent);
+    dlg.setWindowTitle(MainWindow::tr("Exportar como"));
+    auto* layout = new QVBoxLayout(&dlg);
+    auto* intro = new QLabel(MainWindow::tr("Elige el formato del archivo. Después, Android pregunta dónde guardarlo."), &dlg);
+    intro->setWordWrap(true);
+    layout->addWidget(intro);
+    auto* formats = new QListWidget(&dlg);
+    formats->setUniformItemSizes(true);
+    formats->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    const QString remembered = QSettings().value(QStringLiteral("android/exportFormat"), QStringLiteral("png")).toString();
+    for (const QString& filter : std::as_const(list)) {
+        const QStringList ext = filterExtensions(filter);
+        if (ext.isEmpty())
+            continue;
+        const QString label = filter.section(QStringLiteral(" ("), 0, 0);
+        QString text = QStringLiteral("%1  (.%2)").arg(label, ext.first());
+        if (ext.first() == QLatin1String("png"))
+            text += QStringLiteral(" · ") + MainWindow::tr("recomendado");
+        auto* item = new QListWidgetItem(text, formats);
+        item->setData(Qt::UserRole, filter);
+        item->setSizeHint(QSize(0, std::max(40, formats->fontMetrics().height() * 2 + 8)));
+        if (ext.first() == remembered)
+            formats->setCurrentItem(item);
+    }
+    if (!formats->currentItem() && formats->count() > 0)
+        formats->setCurrentRow(0);
+    layout->addWidget(formats, 1);
+    if (layered) {
+        auto* note = new QLabel(MainWindow::tr("La imagen tiene varias capas: solo los formatos «con capas» las "
+                                               "conservan; los demás guardan la imagen acoplada."),
+                                &dlg);
+        note->setWordWrap(true);
+        layout->addWidget(note);
+    }
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    buttons->button(QDialogButtonBox::Ok)->setText(MainWindow::tr("Siguiente"));
+    layout->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    QObject::connect(formats, &QListWidget::itemActivated, &dlg, &QDialog::accept);
+    if (QScreen* screen = parent ? parent->screen() : QGuiApplication::primaryScreen()) {
+        const QRect area = screen->availableGeometry();
+        dlg.resize(std::min(area.width() - 16, 460), std::min(area.height() - 32, 560));
+    }
+    if (dlg.exec() != QDialog::Accepted || !formats->currentItem())
+        return {};
+    const QString chosen = formats->currentItem()->data(Qt::UserRole).toString();
+    QSettings().setValue(QStringLiteral("android/exportFormat"), filterExtensions(chosen).value(0));
+    return chosen;
+}
+
+} // namespace
+
 bool MainWindow::saveAs(Document* doc, const QString& suffix)
 {
     if (!doc)
@@ -4286,6 +4412,26 @@ bool MainWindow::saveAs(Document* doc, const QString& suffix)
     finishTool();
     QString selected;
     const QString filters = ImageIO::saveFilter(&selected);
+    if (suffix.isEmpty() && useExportScreen()) {
+        // kaint.app: primero el formato; después, el selector de Android solo con ese.
+        const QString chosen = chooseExportFormat(this, filters, doc->layerCount() > 1);
+        if (chosen.isEmpty())
+            return false;
+        const QString ext = filterExtensions(chosen).value(0);
+        const QString title = m_collab->isGuestDocument(doc) ? tr("Exportar una copia") : tr("Guardar como");
+        QString path = QFileDialog::getSaveFileName(this, title, m_lastDir + QLatin1Char('/') + exportBaseName(doc)
+                                                                     + QLatin1Char('.') + ext,
+                                                    chosen);
+        if (path.isEmpty())
+            return false;
+        // Un documento de Android (content://) se escribe con el formato elegido aunque su nombre no
+        // lleve la extensión (Descargas, Drive...): writeFile lo recuerda aquí.
+        if (path.startsWith(QLatin1String("content:")))
+            doc->setProperty("kaintContentFormat", ext);
+        else if (!filterExtensions(chosen).contains(QFileInfo(path).suffix().toLower()))
+            path += QLatin1Char('.') + ext;
+        return writeFile(doc, path);
+    }
     QString suggestion = doc->filePath();
     if (!suffix.isEmpty()) {
         // Exportar GIF (editor de GIF): ese formato, con el nombre de la imagen.
@@ -4752,6 +4898,8 @@ bool MainWindow::eventFilter(QObject* obj, QEvent* e)
 bool MainWindow::writeFile(Document* doc, const QString& requestedPath)
 {
     finishTool();
+    if (requestedPath.startsWith(QLatin1String("content:")))
+        return writeContentDocument(doc, requestedPath);
     TextTool::storeTexts(doc);
     QString path = requestedPath;
     if (!ImageIO::isLayered(path) && !ImageIO::isAnimation(path) && doc->layerCount() > 1) {
@@ -4849,6 +4997,67 @@ bool MainWindow::writeFile(Document* doc, const QString& requestedPath)
     doc->markSaved();
     AppState::instance()->addRecentFile(path, doc == m_doc ? m_canvas->composite() : doc->flattened());
     m_lastDir = QFileInfo(path).absolutePath();
+    updateTab(doc);
+    updateTitle();
+    return true;
+}
+
+bool MainWindow::writeContentDocument(Document* doc, const QString& uri)
+{
+    // Un documento de Android (content://, lo que da su selector): se guarda en un archivo temporal
+    // con la extensión del formato (el nombre del documento no siempre la lleva, y el formato se
+    // decide por ella) y se copia en el documento. Si no, todo salía en .ora o no se guardaba.
+    QString ext = doc->property("kaintContentFormat").toString();
+    const QString named = QFileInfo(QUrl::fromPercentEncoding(uri.toUtf8())).suffix().toLower();
+    if (ext.isEmpty() && ImageIO::isWritable(QStringLiteral("x.") + named))
+        ext = named;
+    if (ext.isEmpty())
+        ext = doc->layerCount() > 1 ? QStringLiteral("ora") : QStringLiteral("png");
+    const QString dir = QDir::tempPath() + QStringLiteral("/kaint-export");
+    QDir().mkpath(dir);
+    const QString temp = dir + QLatin1Char('/') + exportBaseName(doc) + QLatin1Char('.') + ext;
+    const QString previous = doc->filePath();
+    const bool wasModified = doc->isModified();
+    if (!writeFile(doc, temp))
+        return false;
+    // (writeFile puede haberlo guardado con otro nombre: «No acoplar» lo guarda en .ora. El invitado de
+    // una sesión colaborativa solo exporta una copia: su imagen no cambia de nombre.)
+    const bool guest = m_collab->isGuestDocument(doc);
+    const QString written = doc->filePath().startsWith(dir + QLatin1Char('/')) ? doc->filePath() : temp;
+    QFile in(written);
+    QFile out(uri);
+    QString error;
+    if (!in.open(QIODevice::ReadOnly))
+        error = in.errorString();
+    else if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        error = out.errorString();
+    else {
+        while (!in.atEnd() && error.isEmpty()) {
+            const QByteArray chunk = in.read(1 << 20);
+            if (out.write(chunk) != chunk.size())
+                error = out.errorString();
+        }
+        out.close();
+    }
+    in.close();
+    QFile::remove(written);
+    AppState::instance()->removeRecentFile(written);
+    if (!error.isEmpty()) {
+        if (!guest) {
+            doc->setFilePath(previous);
+            if (wasModified)
+                doc->markUnsaved();
+            updateTab(doc);
+            updateTitle();
+        }
+        QMessageBox::critical(this, tr("No se pudo guardar"), tr("No se pudo guardar «%1»:\n%2").arg(exportBaseName(doc), error));
+        return false;
+    }
+    if (guest)
+        return true;
+    doc->setProperty("kaintContentFormat", QFileInfo(written).suffix().toLower());
+    doc->setFilePath(uri);
+    AppState::instance()->addRecentFile(uri, doc == m_doc ? m_canvas->composite() : doc->flattened());
     updateTab(doc);
     updateTitle();
     return true;
@@ -6215,6 +6424,12 @@ void MainWindow::keepOpaque()
     // Algunos estilos del escritorio (tema de KDE) vuelven translúcida la ventana; Kaint la
     // pinta opaca y con translucidez quedaban rastros. Con las esquinas redondeadas de Windows 11,
     // translúcida (el marco pinta todo menos las esquinas).
+    // 1.3.1: con el tema KDE, como la deje el estilo de Plasma (Kvantum y otros con transparencia):
+    // la primera versión de Kaint la dejaba así y se veía el fondo del escritorio; después se
+    // forzaba opaca y la transparencia del tema dejó de funcionar. Kaint no pinta encima con colores
+    // opacos en ese caso (TopRow) y deja el fondo al estilo.
+    if (Theme::current() == Theme::Scheme::Kde)
+        return;
     const bool rounded = WindowFrame::isDecorated(this) && WindowFrame::roundedCorners();
     setAttribute(Qt::WA_TranslucentBackground, rounded);
     setAttribute(Qt::WA_NoSystemBackground, false);
@@ -6501,12 +6716,9 @@ void MainWindow::applySettings()
     applySearchBars();
     m_canvas->setAutoScroll(m_settings.autoScroll);
     m_canvas->setTouchRotate(m_settings.touchRotate);
-#ifdef KAINT_ANDROID
-    // En Android solo el selector del sistema llega a los archivos del teléfono.
-    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, false);
-#else
+    // (En kaint.app, el selector de Android de fábrica: solo él llega a todos los archivos del teléfono.
+    // Se puede cambiar por el de Kaint en Configuración desde 1.3.1.)
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !m_settings.systemFileDialogs);
-#endif
     Icons::setSystemPointer(m_settings.systemPointer);
     Icons::setCursorStyle(Icons::CursorStyle(m_settings.cursorStyle));
     Theme::setUnderlineShortcuts(m_settings.menuMnemonics);

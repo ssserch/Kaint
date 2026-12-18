@@ -838,6 +838,258 @@
       "group": "boltbait"
     },
     {
+      "id": "pdn.vandermotten.paintdotneteffects.blurs",
+      "name": "Average and Smart Blur",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Average Blur, a plain box blur, and Smart Blur, which smooths the image but keeps its edges sharp. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Average Blur",
+        "Smart Blur"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.Blurs.dll",
+          "sha256": "883436b3808f1887e6dc53b10e5d0c684af6567ae9e9cae454885cd03a96858b",
+          "size": 16384
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.coloraccent",
+      "name": "Color Accent",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Keeps one color (with a tolerance) and turns the rest of the image gray. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Color Accent"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.ColorAccent.dll",
+          "sha256": "cf740f342a2fb9f7257dd943eee6c06b783d0ea2b9a6f4b3d24f31ea63dd172d",
+          "size": 11776
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.dropshadow",
+      "name": "Drop Shadow",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Adds a drop shadow to the objects of the layer, with offset, widening, blur and color. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Drop Shadow"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.DropShadow.dll",
+          "sha256": "0c4f638e9b6b1d134f3e9aa9917df2c90317662ee63960d8724488a1f54ff9a6",
+          "size": 33280
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.duotones",
+      "name": "Duotones",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Duotone adjustments with two colors: as light, as ink on paper or as a recolor. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Duotone Light",
+        "Duotone Ink on Paper",
+        "Duotone Recolor"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.Duotones.dll",
+          "sha256": "5f31d564821abce7bf9843b3a76eb0999d763c5585b177cd5838ac99ccaf3f11",
+          "size": 16896
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.fadeedge",
+      "name": "Fade Edge",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Fades the edges of the image or selection to transparent, with a rectangular or circular shape. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Fade Edge"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.FadeEdge.dll",
+          "sha256": "105968a50105d19e1655a65d2f9844181c642cc1f3f581773f11dbc4cb359ba8",
+          "size": 14336
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.gradient",
+      "name": "Four-Corner Gradient",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Renders a gradient with a color in each corner, adjustable midpoints and high quality dithering. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Gradient"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.Gradient.dll",
+          "sha256": "61afd6020b6f84158dc7acc344a7f3f4f3536cbb4310af2103d7f8941939b9ca",
+          "size": 15872
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.grid",
+      "name": "Gridlines",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Draws gridlines with their own horizontal and vertical spacing and color. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Gridlines"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.Grid.dll",
+          "sha256": "feb226b8b6da90187f80e52ad3a4006d2182dfe2cb3abfe701c1566a95cb517a",
+          "size": 13312
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.maketransparent",
+      "name": "Make Color Transparent",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Makes one color of the image transparent, softly, with a threshold for full transparency. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Make Color Transparent"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.MakeTransparent.dll",
+          "sha256": "39d2c5bb916c903775c9f7bdd8eff57ea54385ea1c1ac03d5e7fbefc86604c29",
+          "size": 11776
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.monochromes",
+      "name": "Monochromes",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Monochrome adjustments: cyanotype, grayscale on colored paper, ink on paper and recolor. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Cyanotype",
+        "Grayscale on Colored Paper",
+        "Monochrome Ink on Paper",
+        "Monochrome Recolor"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.Monochromes.dll",
+          "sha256": "a8a730ca288eca223375643bc005c87b4df5b4128b19f533be2d32ef2159c7b4",
+          "size": 19456
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
+      "id": "pdn.vandermotten.paintdotneteffects.objectalign",
+      "name": "Object Align",
+      "version": "5.1.0.0",
+      "author": "Kris Vandermotten",
+      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
+      "description": "Moves the object of the layer (its non-transparent pixels) to an edge or to the center of the image or selection. Paint.NET 5 plugin: it needs Kaint's .NET plugin system.",
+      "effects": [
+        "Horizontal: Left",
+        "Center Horizontally",
+        "Horizontal: Right",
+        "Vertical: Top",
+        "Center Vertically",
+        "Vertical: Bottom",
+        "Center Both"
+      ],
+      "files": [
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.ObjectAlign.dll",
+          "sha256": "fe4bc357333a45210b4b2cc6a388e34349cb1fda856526c64497d8318fe6ac28",
+          "size": 20480
+        },
+        {
+          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
+          "sha256": "ec64ddb6593cb5b350f8ec9a09e80cf542c00b8dc933134e2dfc0dd6298a2fe5",
+          "size": 27648
+        }
+      ],
+      "group": "vandermotten"
+    },
+    {
       "id": "pdn.pxeexpansion",
       "name": "1px Expansion",
       "version": "1.0.4437.36287",
@@ -1122,29 +1374,6 @@
           "path": "paintnet/Curves+.dll",
           "sha256": "f3385ddde74eb2fca701fd4612293e8b691834ae1dffed2f31195fa612e654e2",
           "size": 102400
-        }
-      ]
-    },
-    {
-      "id": "pdn.vandermotten.paintdotneteffects.dropshadow",
-      "name": "Drop Shadow",
-      "version": "3.8.0.0",
-      "author": "Kris Vandermotten",
-      "website": "http://users.telenet.be/krisvandermotten/Downloads/PaintDotNetEffects.html",
-      "description": "Adds a drop shadow to the objects of the layer.",
-      "effects": [
-        "Drop Shadow"
-      ],
-      "files": [
-        {
-          "path": "paintnet/Vandermotten.PaintDotNetEffects.DropShadow.dll",
-          "sha256": "76e921d480b473ead45b5a8abdb4740d34438cad374133d9883688c0ed7c614d",
-          "size": 23040
-        },
-        {
-          "path": "paintnet/Vandermotten.PaintDotNetEffects.dll",
-          "sha256": "f513c18b9dbedd98ac150025bb0caa893a6dacf3a1c3e7be34b79772470b77d8",
-          "size": 24064
         }
       ]
     },

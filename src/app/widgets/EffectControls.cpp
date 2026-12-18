@@ -168,6 +168,221 @@ void PanControl::mouseMoveEvent(QMouseEvent* e)
 }
 
 // ---------------------------------------------------------------------------
+// WarpPointsControl
+// ---------------------------------------------------------------------------
+
+namespace {
+constexpr int kWarpMargin = 14;
+constexpr int kMaxPins = 64;
+} // namespace
+
+WarpPointsControl::WarpPointsControl(Mode mode, QWidget* parent)
+    : QWidget(parent)
+    , m_mode(mode)
+{
+    setMouseTracking(true);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+    if (m_mode == Mode::Corners)
+        m_points = {QPointF(0, 0), QPointF(1, 0), QPointF(1, 1), QPointF(0, 1)};
+}
+
+void WarpPointsControl::setImage(const QImage& thumbnail)
+{
+    m_image = thumbnail;
+    update();
+}
+
+QVariantList WarpPointsControl::value() const
+{
+    QVariantList out;
+    for (const QPointF& p : m_points)
+        out << p;
+    return out;
+}
+
+void WarpPointsControl::setValue(const QVariantList& v)
+{
+    QList<QPointF> points;
+    for (const QVariant& p : v)
+        points << p.toPointF();
+    if (m_mode == Mode::Corners && points.size() != 4)
+        points = {QPointF(0, 0), QPointF(1, 0), QPointF(1, 1), QPointF(0, 1)};
+    if (m_mode == Mode::Pins && points.size() % 2)
+        points.removeLast();
+    if (points == m_points)
+        return;
+    m_points = points;
+    update();
+}
+
+QRectF WarpPointsControl::imageRect() const
+{
+    const QSizeF avail = QSizeF(size()) - QSizeF(2 * kWarpMargin, 2 * kWarpMargin);
+    const QSizeF s = m_image.isNull() ? avail : QSizeF(m_image.size()).scaled(avail, Qt::KeepAspectRatio);
+    return QRectF(QPointF((width() - s.width()) / 2, (height() - s.height()) / 2), s);
+}
+
+QPointF WarpPointsControl::toWidget(const QPointF& n) const
+{
+    const QRectF r = imageRect();
+    return QPointF(r.left() + n.x() * r.width(), r.top() + n.y() * r.height());
+}
+
+QPointF WarpPointsControl::toNormalized(const QPointF& w) const
+{
+    const QRectF r = imageRect();
+    if (r.width() <= 0 || r.height() <= 0)
+        return {};
+    // Las esquinas pueden salir algo de la imagen (para estirarla); los alfileres, no.
+    const double lo = m_mode == Mode::Corners ? -0.5 : 0, hi = m_mode == Mode::Corners ? 1.5 : 1;
+    return QPointF(std::clamp((w.x() - r.left()) / r.width(), lo, hi), std::clamp((w.y() - r.top()) / r.height(), lo, hi));
+}
+
+int WarpPointsControl::hitTest(const QPointF& pos) const
+{
+    int best = -1;
+    double bestDist = 11 * 11;
+    for (int i = m_mode == Mode::Pins ? 1 : 0; i < m_points.size(); i += m_mode == Mode::Pins ? 2 : 1) {
+        const QPointF d = toWidget(m_points[i]) - pos;
+        const double dist = d.x() * d.x() + d.y() * d.y();
+        if (dist < bestDist)
+            bestDist = dist, best = i;
+    }
+    return best;
+}
+
+void WarpPointsControl::removePin(int index)
+{
+    if (m_mode != Mode::Pins || index < 1 || index >= m_points.size())
+        return;
+    m_points.remove(index - 1, 2);
+    m_drag = -1;
+    update();
+    emit valueChanged(value());
+}
+
+void WarpPointsControl::paintEvent(QPaintEvent*)
+{
+    QPainter p(this);
+    const QRectF r = imageRect();
+    paintCheckerboard(p, r);
+    if (!m_image.isNull()) {
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        p.drawImage(r, m_image);
+    }
+    p.setPen(palette().color(QPalette::Mid));
+    p.setBrush(Qt::NoBrush);
+    p.drawRect(r);
+    p.setRenderHint(QPainter::Antialiasing);
+    const QColor accent = palette().color(QPalette::Highlight);
+    auto handle = [&](const QPointF& c, bool filled, bool hot) {
+        p.setPen(QPen(Qt::black, 3));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(c, 5.5, 5.5);
+        p.setPen(QPen(Qt::white, 1.5));
+        p.setBrush(filled ? (hot ? accent.lighter(130) : accent) : QBrush(Qt::NoBrush));
+        p.drawEllipse(c, 5.5, 5.5);
+    };
+    if (m_mode == Mode::Corners) {
+        // La rejilla deformada: líneas entre puntos de lados opuestos, como las ve la homografía.
+        QPolygonF quad;
+        for (const QPointF& n : m_points)
+            quad << toWidget(n);
+        QTransform t;
+        if (QTransform::squareToQuad(quad, t)) {
+            for (const QColor& col : {QColor(0, 0, 0, 110), QColor(255, 255, 255, 170)}) {
+                p.setPen(QPen(col, col.alpha() < 128 ? 2.5 : 1));
+                for (int i = 1; i < 4; ++i) {
+                    const double k = i / 4.0;
+                    p.drawLine(t.map(QPointF(k, 0)), t.map(QPointF(k, 1)));
+                    p.drawLine(t.map(QPointF(0, k)), t.map(QPointF(1, k)));
+                }
+            }
+        }
+        for (const QColor& col : {QColor(0, 0, 0), QColor(255, 255, 255)}) {
+            p.setPen(QPen(col, col == Qt::black ? 3 : 1));
+            p.setBrush(Qt::NoBrush);
+            p.drawPolygon(quad);
+        }
+        for (int i = 0; i < m_points.size(); ++i)
+            handle(toWidget(m_points[i]), true, i == m_drag);
+        return;
+    }
+    // Alfileres: dónde estaba (hueco), una línea y adónde va (relleno).
+    for (int i = 0; i + 1 < m_points.size(); i += 2) {
+        const QPointF from = toWidget(m_points[i]), to = toWidget(m_points[i + 1]);
+        if (QLineF(from, to).length() > 1) {
+            p.setPen(QPen(QColor(0, 0, 0, 150), 3));
+            p.drawLine(from, to);
+            p.setPen(QPen(QColor(255, 255, 255), 1, Qt::DashLine));
+            p.drawLine(from, to);
+            p.setPen(QPen(Qt::white, 1));
+            p.setBrush(Qt::NoBrush);
+            p.drawEllipse(from, 3, 3);
+        }
+        handle(to, true, i + 1 == m_drag);
+    }
+    if (m_points.isEmpty()) {
+        // En una etiqueta oscura: encima de la imagen, el texto suelto apenas se leía.
+        const QString hint = tr("Haz clic para poner alfileres");
+        const QRectF text = p.boundingRect(r.adjusted(8, 8, -8, -8), Qt::AlignCenter | Qt::TextWordWrap, hint);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(0, 0, 0, 150));
+        p.drawRoundedRect(text.adjusted(-8, -4, 8, 4), 6, 6);
+        p.setPen(Qt::white);
+        p.drawText(r.adjusted(8, 8, -8, -8), Qt::AlignCenter | Qt::TextWordWrap, hint);
+    }
+}
+
+void WarpPointsControl::mousePressEvent(QMouseEvent* e)
+{
+    const QPointF pos = e->position();
+    const int hit = hitTest(pos);
+    if (e->button() == Qt::RightButton) {
+        removePin(hit);
+        return;
+    }
+    if (e->button() != Qt::LeftButton)
+        return;
+    if (hit >= 0) {
+        m_drag = hit;
+    } else if (m_mode == Mode::Pins && imageRect().contains(pos) && m_points.size() < 2 * kMaxPins) {
+        // Un alfiler nuevo: de momento sin mover (no cambia la imagen hasta arrastrarlo).
+        const QPointF n = toNormalized(pos);
+        m_points << n << n;
+        m_drag = int(m_points.size()) - 1;
+        emit valueChanged(value());
+    }
+    update();
+}
+
+void WarpPointsControl::mouseMoveEvent(QMouseEvent* e)
+{
+    if (m_drag < 0 || !(e->buttons() & Qt::LeftButton)) {
+        setCursor(hitTest(e->position()) >= 0 ? Qt::SizeAllCursor : (m_mode == Mode::Pins ? Qt::CrossCursor : Qt::ArrowCursor));
+        return;
+    }
+    const QPointF n = toNormalized(e->position());
+    if (n == m_points[m_drag])
+        return;
+    m_points[m_drag] = n;
+    update();
+    emit valueChanged(value());
+}
+
+void WarpPointsControl::mouseReleaseEvent(QMouseEvent*)
+{
+    m_drag = -1;
+    update();
+}
+
+void WarpPointsControl::mouseDoubleClickEvent(QMouseEvent* e)
+{
+    // (El primer clic del doble clic ya puso un alfiler si no había ninguno debajo: así se quita.)
+    removePin(hitTest(e->position()));
+}
+
+// ---------------------------------------------------------------------------
 // ColorButton
 // ---------------------------------------------------------------------------
 

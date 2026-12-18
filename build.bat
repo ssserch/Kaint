@@ -59,6 +59,7 @@ set "DO_SETUP=0"
 set "DO_AVX2=0"
 set "DO_ARM64=0"
 set "DO_FFMPEG=1"
+set "DO_DOTNET=1"
 set "DO_WEB=0"
 set "DO_APK="
 rem Kaint.APK: js (con Kaint.HTML) o cpp (Kaint de escritorio con Qt para Android, beta).
@@ -101,6 +102,7 @@ if /i "%~1"=="--js"        (set "APK_ENGINE=js" & shift & goto args)
 if /i "%~1"=="--cpp"       (set "APK_ENGINE=cpp" & shift & goto args)
 if /i "%~1"=="--no-ccache" (set "USE_CCACHE=0" & shift & goto args)
 if /i "%~1"=="--no-ffmpeg" (set "DO_FFMPEG=0" & shift & goto args)
+if /i "%~1"=="--no-dotnet" (set "DO_DOTNET=0" & shift & goto args)
 if /i "%~1"=="-r"          (set "DO_RUN=1" & shift & goto args)
 if /i "%~1"=="--run"       (set "DO_RUN=1" & shift & goto args)
 if /i "%~1"=="-y"          (set "ASSUME_YES=1" & shift & goto args)
@@ -188,6 +190,7 @@ call :find_ccache
 call :find_multimedia
 call :find_qtpdf
 call :find_ffmpeg x64
+call :find_dotnet || exit /b 1
 
 rem --- Compilación ------------------------------------------------------------
 if "%DO_CLEAN%"=="1" if exist "%BUILD_DIR%" (
@@ -197,7 +200,7 @@ if "%DO_CLEAN%"=="1" if exist "%BUILD_DIR%" (
 set "STEP=configurar con CMake"
 echo Configurando (%BUILD_TYPE%)...
 cmake -S . -B "%BUILD_DIR%" -G Ninja -DCMAKE_BUILD_TYPE=%BUILD_TYPE% -DCMAKE_PREFIX_PATH="%QT_DIR%" ^
-      -DCMAKE_INSTALL_PREFIX="%PREFIX%" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ %EXTRA_CMAKE% %CCACHE_CMAKE% || exit /b 1
+      -DCMAKE_INSTALL_PREFIX="%PREFIX%" -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ %EXTRA_CMAKE% %CCACHE_CMAKE% %DOTNET_CMAKE% || exit /b 1
 set "STEP=compilar"
 if defined JOBS (echo Compilando con %JOBS% hilos...) else (echo Compilando con %NUMBER_OF_PROCESSORS% hilos...)
 cmake --build "%BUILD_DIR%" --parallel %JOBS% || exit /b 1
@@ -355,6 +358,59 @@ if not defined FFMPEG_EXE exit /b 0
 if not exist "%~1" mkdir "%~1"
 xcopy /d /y /q "%FFMPEG_EXE%" "%~1\" >nul
 if exist "%FFMPEG_DIR%\ffmpeg-LICENSE.txt" xcopy /d /y /q "%FFMPEG_DIR%\ffmpeg-LICENSE.txt" "%~1\" >nul
+exit /b 0
+
+rem El sistema de complementos .NET (los de Paint.NET 5, también los de GPU) se compila con el SDK de
+rem .NET 10 o posterior: el instalado (dotnet en el PATH) o, si no hay, el de %TOOLCHAIN%\dotnet, que se
+rem descarga con el script oficial de Microsoft (packaging\windows\get-dotnet.ps1). Se publica con su
+rem propio .NET: quien instala Kaint no necesita nada. Sin él (o con --no-dotnet), Kaint se compila
+rem igual, con la capa del .NET Framework (que no carga los complementos de Paint.NET 5).
+:find_dotnet
+set "DOTNET_CMAKE="
+set "DOTNET_EXE="
+if "%DO_DOTNET%"=="0" (
+    set "DOTNET_CMAKE=-DKAINT_PDN5_HOST=OFF"
+    exit /b 0
+)
+call :dotnet_sdk "%TOOLCHAIN%\dotnet\dotnet.exe"
+if defined DOTNET_EXE goto dotnet_found
+for /f "delims=" %%D in ('where dotnet.exe 2^>nul') do if not defined DOTNET_EXE call :dotnet_sdk "%%D"
+if defined DOTNET_EXE goto dotnet_found
+echo.
+echo Falta el SDK de .NET 10: sin él no se compila el sistema de complementos .NET ^(los de Paint.NET 5^).
+echo Se puede descargar ahora en %TOOLCHAIN% ^(unos 300 MB; junto a Kaint ocupa unos 80 MB^).
+rem (El instalador lleva el sistema .NET, para los complementos de Paint.NET 5: con --setup se descarga sin preguntar.)
+if "%DO_SETUP%"=="1" echo El instalador lo incluye: se descarga.
+if not "%ASSUME_YES%"=="1" if not "%DO_SETUP%"=="1" (
+    choice /c SN /m "¿Descargarlo"
+    if errorlevel 2 exit /b 0
+)
+if not exist "%TOOLCHAIN%" mkdir "%TOOLCHAIN%"
+powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\get-dotnet.ps1 -Dest "%TOOLCHAIN%\dotnet"
+call :dotnet_sdk "%TOOLCHAIN%\dotnet\dotnet.exe"
+if defined DOTNET_EXE goto dotnet_found
+if "%DO_SETUP%"=="1" (
+    echo %ESC%[31mNo se pudo descargar el SDK de .NET, y el instalador lleva el sistema .NET ^(los complementos de Paint.NET 5^).%ESC%[0m
+    echo Para crearlo sin él: --no-dotnet
+    exit /b 1
+)
+echo %ESC%[33mNo se pudo descargar el SDK de .NET: Kaint se compila igual, sin el sistema .NET.%ESC%[0m
+exit /b 0
+:dotnet_found
+echo .NET:   %DOTNET_EXE%
+set "DOTNET_CMAKE=-DKAINT_PDN5_HOST=ON -DKAINT_DOTNET="%DOTNET_EXE%""
+set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
+set "DOTNET_NOLOGO=1"
+exit /b 0
+
+rem Si el dotnet.exe %1 tiene un SDK 10 o posterior, queda en DOTNET_EXE.
+:dotnet_sdk
+if not exist "%~1" exit /b 0
+set "DOTNET_SDK_MAJOR=0"
+for /f "usebackq tokens=1 delims=." %%V in (`"%~1" --list-sdks 2^>nul`) do (
+    if %%V GTR !DOTNET_SDK_MAJOR! set "DOTNET_SDK_MAJOR=%%V"
+)
+if !DOTNET_SDK_MAJOR! GEQ 10 set "DOTNET_EXE=%~f1"
 exit /b 0
 
 rem --- Instalar ---------------------------------------------------------------
@@ -614,12 +670,13 @@ set "VCARCH=x64_arm64"
 if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "VCARCH=arm64"
 call "%VCVARS%" %VCARCH% >nul || exit /b 1
 call :find_ffmpeg arm64
+call :find_dotnet || exit /b 1
 set "BUILD_DIR=build-windows-arm64"
 if "%BUILD_TYPE%"=="Debug" set "BUILD_DIR=build-windows-arm64-debug"
 set "ARCH_NAME=arm64"
 echo Configurando para arm64 (%BUILD_TYPE%)...
 cmake -S . -B "%BUILD_DIR%" -G Ninja -DCMAKE_BUILD_TYPE=%BUILD_TYPE% -DCMAKE_PREFIX_PATH="%KAINT_QT_ARM64%" ^
-      -DQT_HOST_PATH="%KAINT_QT_HOST%" -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_INSTALL_PREFIX="%PREFIX%" || exit /b 1
+      -DQT_HOST_PATH="%KAINT_QT_HOST%" -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_INSTALL_PREFIX="%PREFIX%" %DOTNET_CMAKE% || exit /b 1
 cmake --build "%BUILD_DIR%" --parallel %JOBS% || exit /b 1
 set "PACKAGE=%CD%\%BUILD_DIR%\package\Kaint"
 set "ZIP=%CD%\%BUILD_DIR%\Kaint-%KAINT_VERSION%-windows-arm64.zip"
@@ -696,6 +753,11 @@ set "PACKAGE=%CD%\%BUILD_DIR%\setup\Kaint"
 set "SETUP_NSH=%CD%\%BUILD_DIR%\setup\winsetup.nsh"
 set "SETUP_NAME=%CD%\%BUILD_DIR%\setup\winsetup.txt"
 call :stage "%PACKAGE%" || exit /b 1
+rem El sistema .NET (complementos de Paint.NET 5) tiene que ir dentro, con su propio .NET.
+if defined DOTNET_EXE if not exist "%PACKAGE%\share\kaint\pdnhost5\PdnBridge.dll" (
+    echo %ESC%[31mFalta el sistema .NET ^(share\kaint\pdnhost5^) en %PACKAGE%.%ESC%[0m
+    exit /b 1
+)
 if exist "%SETUP_NAME%" del /q "%SETUP_NAME%"
 echo Leyendo %WINSETUP%...
 powershell -NoProfile -ExecutionPolicy Bypass -File packaging\windows\winsetup.ps1 -Root "%CD%" -Config "%WINSETUP%" ^
@@ -855,6 +917,7 @@ echo       --alias NOMBRE   (con --apk o --aab) el usuario (alias) de esa llave
 echo       --wsl FORMATO    Linux con build.sh en WSL: build (el ejecutable, en build/), deb, pkg, appimage, appimage-avx2, tar, tar-musl o tar-arm64
 echo       --no-ccache      no usa ccache ni sccache aunque estén instalados
 echo       --no-ffmpeg      sin FFmpeg junto a kaint.exe (el editor de GIF solo leerá audio WAV y no exportará vídeo)
+echo       --no-dotnet      sin el sistema de complementos .NET (no cargará los complementos de Paint.NET 5)
 echo   -r, --run            ejecuta Kaint al terminar
 echo   -y, --yes            descarga las herramientas que falten sin preguntar
 echo   -h, --help           muestra esta ayuda
@@ -862,7 +925,8 @@ echo.
 echo Sin opciones, un menú pregunta qué compilar (en rojo, lo que Windows no crea bien).
 echo Si faltan Qt, MinGW, CMake o Ninja (o NSIS para --setup), se descargan en %%LOCALAPPDATA%%\Kaint\toolchain.
 echo También FFmpeg, que va junto a kaint.exe, en el .zip y en el instalador: con él, el editor de GIF lee
-echo audio MP3, OGG, FLAC... y exporta vídeo MP4 y WebM.
+echo audio MP3, OGG, FLAC... y exporta vídeo MP4 y WebM. Y el SDK de .NET 10, para el sistema de
+echo complementos .NET (los de Paint.NET 5): se publica con su propio .NET, quien instala Kaint no necesita nada.
 echo Con ccache o sccache instalados, se usan solos: volver a compilar tarda mucho menos.
 echo Para usar un Qt propio para MinGW: set KAINT_QT=C:\Qt\6.10.3\mingw_64
 echo Versión móvil: busca un JDK del 17 al 25 (si no lo hay, ofrece descargar Temurin 21), el SDK de

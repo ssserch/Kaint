@@ -14,6 +14,7 @@
 #include <QTemporaryFile>
 #include <QStandardPaths>
 
+#include <algorithm>
 #include <cstring>
 #include <vector>
 
@@ -513,6 +514,65 @@ QString PdnBridge::dotnetHostPath()
     return {};
 }
 
+namespace {
+
+// El ejecutable del proceso auxiliar de .NET (PdnBridge.exe, o PdnBridge fuera de Windows) junto a
+// PdnBridge.dll; vacío si no está.
+QString dotnetHostExecutable()
+{
+    const QString dll = PdnBridge::dotnetHostPath();
+    if (dll.isEmpty())
+        return {};
+    const QFileInfo info(dll);
+#ifdef Q_OS_WIN
+    const QString exe = info.absolutePath() + QLatin1Char('/') + info.completeBaseName() + QStringLiteral(".exe");
+#else
+    const QString exe = info.absolutePath() + QLatin1Char('/') + info.completeBaseName();
+#endif
+    return QFileInfo(exe).isExecutable() ? exe : QString();
+}
+
+} // namespace
+
+bool PdnBridge::dotnetHostSelfContained()
+{
+    const QString exe = dotnetHostExecutable();
+    if (exe.isEmpty())
+        return false;
+    // Publicado con su .NET: hostfxr está junto al ejecutable.
+    const QDir dir = QFileInfo(exe).absoluteDir();
+#if defined(Q_OS_WIN)
+    return dir.exists(QStringLiteral("hostfxr.dll"));
+#elif defined(Q_OS_MACOS)
+    return dir.exists(QStringLiteral("libhostfxr.dylib"));
+#else
+    return dir.exists(QStringLiteral("libhostfxr.so"));
+#endif
+}
+
+QStringList PdnBridge::dotnetRuntimes()
+{
+    const QString dotnet = dotnetPath();
+    if (dotnet.isEmpty())
+        return {};
+    // /usr/bin/dotnet suele ser un enlace a /usr/share/dotnet/dotnet (o /usr/lib/dotnet/dotnet).
+    const QFileInfo info(dotnet);
+    const QString real = info.isSymLink() ? info.canonicalFilePath() : info.absoluteFilePath();
+    QDir shared(QFileInfo(real).absolutePath() + QStringLiteral("/shared/Microsoft.NETCore.App"));
+    QStringList versions = shared.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    const auto key = [](const QString& v) {
+        const QStringList parts = v.section(QLatin1Char('-'), 0, 0).split(QLatin1Char('.'));
+        QList<int> n;
+        for (const QString& part : parts)
+            n << part.toInt();
+        while (n.size() < 3)
+            n << 0;
+        return n;
+    };
+    std::sort(versions.begin(), versions.end(), [&](const QString& a, const QString& b) { return key(a) > key(b); });
+    return versions;
+}
+
 QString PdnBridge::winePath()
 {
     QString wine = QStandardPaths::findExecutable(QStringLiteral("wine"));
@@ -562,7 +622,8 @@ QString PdnBridge::openD2DVersion()
 
 bool PdnBridge::runtimeSelectable()
 {
-#ifdef Q_OS_WIN
+    // (En Android no hay ninguno: ni .NET, ni mono, ni Wine.)
+#if defined(Q_OS_WIN) || defined(Q_OS_ANDROID)
     return false;
 #else
     return true;
@@ -613,6 +674,15 @@ bool PdnBridge::available(QString* why)
 
 bool PdnBridge::availableFor(Runtime runtime, QString* why)
 {
+#ifdef Q_OS_ANDROID
+    // kaint.app: los complementos de Paint.NET son programas de .NET para el escritorio.
+    Q_UNUSED(runtime);
+    if (why)
+        *why = QCoreApplication::translate("PdnBridge", "Los complementos de Paint.NET (.dll) necesitan .NET, que no hay en "
+                                                        "Android. En kaint.app funcionan los de PhotoCraft (.wasm), los looks "
+                                                        "de LightCraft (.cube, .3dl y .xmp) y los de paint.js (.paintjs).");
+    return false;
+#endif
     if (runtime == Runtime::DotNet) {
         if (dotnetHostPath().isEmpty()) {
             if (why)
@@ -620,11 +690,25 @@ bool PdnBridge::availableFor(Runtime runtime, QString* why)
                                                                 "(hace falta el SDK de .NET al compilar).");
             return false;
         }
+        // Publicado con su propio .NET (Windows): no hace falta nada más.
+        if (dotnetHostSelfContained())
+            return true;
         if (dotnetPath().isEmpty()) {
             if (why)
                 *why = QCoreApplication::translate("PdnBridge", "El sistema de complementos .NET necesita el runtime de "
-                                                                ".NET 10 (sudo pacman -S dotnet-runtime o sudo apt install "
-                                                                "dotnet-runtime-10.0).");
+                                                                ".NET 10 o posterior (sudo pacman -S dotnet-runtime o sudo "
+                                                                "apt install dotnet-runtime-10.0).");
+            return false;
+        }
+        // El proceso auxiliar es de .NET 10 y se abre también con uno más nuevo (DOTNET_ROLL_FORWARD):
+        // solo los anteriores no sirven. Si no se encuentra la carpeta de las versiones, se intenta.
+        const QStringList versions = dotnetRuntimes();
+        if (!versions.isEmpty() && versions.first().section(QLatin1Char('.'), 0, 0).toInt() < 10) {
+            if (why)
+                *why = QCoreApplication::translate("PdnBridge", "El sistema de complementos .NET necesita .NET 10 o "
+                                                                "posterior, y solo está instalado .NET %1 (sudo pacman -S "
+                                                                "dotnet-runtime o sudo apt install dotnet-runtime-10.0).")
+                           .arg(versions.first());
             return false;
         }
         return true;
@@ -688,16 +772,25 @@ bool PdnBridge::ensureStarted(QString* error)
     posix_spawn_file_actions_init(&actions);
     posix_spawn_file_actions_adddup2(&actions, fds[1], STDIN_FILENO);
     posix_spawn_file_actions_adddup2(&actions, fds[1], STDOUT_FILENO);
-    if (!debug)
-        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    // Su salida de errores, a un archivo: si se cierra de repente, de ahí sale el motivo.
     const Runtime chosen = m_runtime;
-    // Ya, para que hostSidePath dé las rutas como las verá este proceso.
     m_startedWith = chosen;
+    const QByteArray errorLog = QFile::encodeName(errorLogPath());
+    if (!debug)
+        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, errorLog.isEmpty() ? "/dev/null" : errorLog.constData(),
+                                         O_WRONLY | O_CREAT | O_TRUNC, 0600);
     SpawnEnvironment env;
-    const QByteArray runner = QFile::encodeName(chosen == Runtime::Wine     ? winePath()
+    // .NET publicado con su propio runtime: su ejecutable, sin dotnet.
+    const bool selfContained = chosen == Runtime::DotNet && dotnetHostSelfContained();
+    const QByteArray runner = QFile::encodeName(selfContained                ? dotnetHostExecutable()
+                                                : chosen == Runtime::Wine   ? winePath()
                                                 : chosen == Runtime::DotNet ? dotnetPath()
                                                                             : monoPath());
     const QByteArray host = QFile::encodeName(chosen == Runtime::DotNet ? dotnetHostPath() : launchHostPath(hostPath()));
+    // El proceso auxiliar es de .NET 10: con un .NET más nuevo y sin el 10 (Arch ya trae .NET 11), dotnet
+    // se negaba a abrirlo y solo se veía «terminó inesperadamente» (1.3.1).
+    if (chosen == Runtime::DotNet && env.value("DOTNET_ROLL_FORWARD").isEmpty())
+        env.set("DOTNET_ROLL_FORWARD", "Major");
     {
         // Los complementos de la carpeta Effects (como los ve el proceso auxiliar), uno por línea.
         std::lock_guard lock(effectsFolderMutex());
@@ -747,7 +840,8 @@ bool PdnBridge::ensureStarted(QString* error)
             env.set("KAINT_OPEND2D_VERSION", version.toUtf8());
     }
     env.set("KAINT_PDN_RUNTIME", runtimeName(chosen).toUtf8());
-    char* argv[] = {const_cast<char*>(runner.constData()), const_cast<char*>(host.constData()), nullptr};
+    char* argv[] = {const_cast<char*>(runner.constData()), selfContained ? nullptr : const_cast<char*>(host.constData()),
+                    nullptr};
     pid_t pid = -1;
     const int rc = posix_spawn(&pid, runner.constData(), &actions, nullptr, argv, env.data());
     posix_spawn_file_actions_destroy(&actions);
@@ -924,9 +1018,13 @@ bool PdnBridge::ensureStarted(QString* error)
     }
     SetHandleInformation(toHost, HANDLE_FLAG_INHERIT, 0);
     SetHandleInformation(fromHost, HANDLE_FLAG_INHERIT, 0);
-    HANDLE errors = qEnvironmentVariableIsEmpty("KAINT_PDN_DEBUG")
+    // Su salida de errores, a un archivo: si se cierra de repente, de ahí sale el motivo.
+    const std::wstring errorLog = QDir::toNativeSeparators(errorLogPath()).toStdWString();
+    HANDLE errors = !qEnvironmentVariableIsEmpty("KAINT_PDN_DEBUG") ? GetStdHandle(STD_ERROR_HANDLE)
+                    : errorLog.empty()
                         ? CreateFileW(L"NUL", GENERIC_WRITE, FILE_SHARE_WRITE, &inherit, OPEN_EXISTING, 0, nullptr)
-                        : GetStdHandle(STD_ERROR_HANDLE);
+                        : CreateFileW(errorLog.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
+                                      CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     STARTUPINFOW startup{};
     startup.cb = sizeof startup;
     startup.dwFlags = STARTF_USESTDHANDLES;
@@ -934,7 +1032,11 @@ bool PdnBridge::ensureStarted(QString* error)
     startup.hStdOutput = childOut;
     startup.hStdError = errors;
     PROCESS_INFORMATION info{};
-    std::wstring command = m_runtime == Runtime::DotNet
+    // .NET: el ejecutable del proceso auxiliar si lleva su propio .NET (así se publica en Windows);
+    // si no, dotnet PdnBridge.dll con el .NET instalado.
+    const bool selfContained = m_runtime == Runtime::DotNet && dotnetHostSelfContained();
+    std::wstring command = selfContained ? L"\"" + QDir::toNativeSeparators(dotnetHostExecutable()).toStdWString() + L"\""
+                           : m_runtime == Runtime::DotNet
                                ? L"\"" + QDir::toNativeSeparators(dotnetPath()).toStdWString() + L"\" \""
                                      + QDir::toNativeSeparators(dotnetHostPath()).toStdWString() + L"\""
                                : L"\"" + QDir::toNativeSeparators(hostPath()).toStdWString() + L"\"";
@@ -953,9 +1055,15 @@ bool PdnBridge::ensureStarted(QString* error)
                 list += QLatin1Char('\n');
             list += path;
         }
-        if (!list.isEmpty()) {
+        // .NET instalado más nuevo que el 10 (sin el 10): que lo use igual.
+        const bool rollForward = m_runtime == Runtime::DotNet && !selfContained
+                                 && qEnvironmentVariableIsEmpty("DOTNET_ROLL_FORWARD");
+        if (!list.isEmpty() || rollForward) {
             QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-            env.insert(QStringLiteral("KAINT_PDN_EFFECTS"), list);
+            if (!list.isEmpty())
+                env.insert(QStringLiteral("KAINT_PDN_EFFECTS"), list);
+            if (rollForward)
+                env.insert(QStringLiteral("DOTNET_ROLL_FORWARD"), QStringLiteral("Major"));
             for (const QString& entry : env.toStringList())
                 environment += entry.toStdWString() + L'\0';
             environment += L'\0';
@@ -1190,11 +1298,79 @@ bool PdnBridge::readResponse(QJsonObject* out, int timeoutMs, const std::atomic_
             return false;
         }
     }
-    if (error)
+    if (error) {
         *error = QCoreApplication::translate("PdnBridge", "El proceso de compatibilidad con Paint.NET terminó "
                                                           "inesperadamente.");
+        // Lo que dijo al cerrarse (después de que termine del todo, para que lo haya escrito).
+        stop();
+        const QString reason = crashReason();
+        if (!reason.isEmpty())
+            *error += QLatin1Char(' ') + QCoreApplication::translate("PdnBridge", "Motivo: %1").arg(reason);
+        return false;
+    }
     stop();
     return false;
+}
+
+QString PdnBridge::errorLogPath() const
+{
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    if (dir.isEmpty())
+        dir = QDir::tempPath();
+    if (!QDir().mkpath(dir))
+        return {};
+#ifdef Q_OS_WIN
+    const Runtime runtime = m_runtime;
+#else
+    const Runtime runtime = m_startedWith;
+#endif
+    return dir + QStringLiteral("/pdn-host-") + runtimeKey(runtime) + QStringLiteral(".log");
+}
+
+QString PdnBridge::crashReason() const
+{
+    QFile f(errorLogPath());
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    // Lo último que escribió (las trazas de una excepción pueden ser largas).
+    if (f.size() > 64 * 1024)
+        f.seek(f.size() - 64 * 1024);
+    const QStringList lines = QString::fromLocal8Bit(f.readAll()).split(QLatin1Char('\n'));
+    QStringList text;
+    for (const QString& line : lines)
+        if (!line.trimmed().isEmpty())
+            text << line.trimmed();
+    if (text.isEmpty())
+        return {};
+    // La línea que explica: dotnet sin la versión que pide («You must install or update .NET...» y
+    // la versión que falta), una excepción sin capturar o un error; si no, la última.
+    QString reason;
+    for (int i = 0; i < text.size() && reason.isEmpty(); ++i) {
+        const QString& line = text.at(i);
+        if (line.contains(QLatin1String("must install"), Qt::CaseInsensitive)
+            || (line.contains(QLatin1String("framework"), Qt::CaseInsensitive)
+                && line.contains(QLatin1String("not found"), Qt::CaseInsensitive))) {
+            reason = line;
+            for (int j = i + 1; j < std::min<int>(i + 4, text.size()); ++j)
+                if (text.at(j).startsWith(QLatin1String("Framework:"), Qt::CaseInsensitive)
+                    || text.at(j).contains(QLatin1String("version"), Qt::CaseInsensitive)) {
+                    reason += QLatin1Char(' ') + text.at(j);
+                    break;
+                }
+        }
+    }
+    for (int i = 0; i < text.size() && reason.isEmpty(); ++i)
+        if (text.at(i).startsWith(QLatin1String("Unhandled exception"), Qt::CaseInsensitive)
+            || text.at(i).contains(QLatin1String("Exception:")))
+            reason = text.at(i);
+    for (int i = 0; i < text.size() && reason.isEmpty(); ++i)
+        if (text.at(i).contains(QLatin1String("error"), Qt::CaseInsensitive))
+            reason = text.at(i);
+    if (reason.isEmpty())
+        reason = text.last();
+    if (reason.size() > 400)
+        reason = reason.left(400) + QStringLiteral("…");
+    return reason;
 }
 
 QJsonObject PdnBridge::request(const QJsonObject& req, int timeoutMs, QString* error)

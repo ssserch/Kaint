@@ -7679,6 +7679,8 @@ input[type="color"]:disabled {
 .theme-card:hover { border-color: var(--border, #999); }
 .theme-card.selected { border-color: var(--accent, #0078d7); background: color-mix(in srgb, var(--accent, #0078d7) 18%, transparent); }
 .theme-own { display: flex; gap: 10px; }
+/* (Su display gana al atributo hidden: sin esto, las dos pestañas de Todos los temas se veían a la vez.) */
+.theme-gallery[hidden], .theme-own[hidden] { display: none; }
 .theme-own-list { flex: 1; min-width: 0; }
 .theme-own-actions { display: flex; flex-direction: column; gap: 4px; min-width: 170px; }
 @media (max-width: 600px) {

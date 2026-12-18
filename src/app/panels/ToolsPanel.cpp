@@ -12,6 +12,7 @@
 #include <QCursor>
 #include <QDrag>
 #include <QEvent>
+#include <QLabel>
 #include <QGuiApplication>
 #include <QMenu>
 #include <QMimeData>
@@ -413,9 +414,58 @@ void ToolsPanel::contextMenuEvent(QContextMenuEvent* e)
     }
 }
 
+namespace {
+
+QLabel* toolBadge(const QToolButton* b)
+{
+    return b->findChild<QLabel*>(QStringLiteral("ToolBadge"), Qt::FindDirectChildrenOnly);
+}
+
+// En la esquina de abajo a la derecha del botón, al lado del icono.
+void placeBadge(QToolButton* b)
+{
+    if (QLabel* badge = toolBadge(b))
+        badge->move(b->width() - badge->width(), b->height() - badge->height());
+}
+
+} // namespace
+
+void ToolsPanel::setToolBadge(int toolId, const QString& text)
+{
+    auto* b = qobject_cast<QToolButton*>(m_group->button(toolId));
+    if (!b)
+        return;
+    QLabel* badge = toolBadge(b);
+    if (text.isEmpty()) {
+        if (badge)
+            badge->hide();
+        return;
+    }
+    if (!badge) {
+        badge = new QLabel(b);
+        badge->setObjectName(QStringLiteral("ToolBadge"));
+        badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+        badge->setAlignment(Qt::AlignCenter);
+    }
+    badge->setText(text);
+    QFont font = badge->font();
+    font.setBold(true);
+    font.setPixelSize(std::max(8, b->iconSize().height() * 9 / 22));
+    badge->setFont(font);
+    // Del color de selección del tema, para que se vea sobre cualquier fondo.
+    badge->setStyleSheet(QStringLiteral("QLabel#ToolBadge { background: %1; color: %2; border-radius: 3px; padding: 0px 2px; }")
+                             .arg(palette().color(QPalette::Highlight).name(), palette().color(QPalette::HighlightedText).name()));
+    badge->adjustSize();
+    placeBadge(b);
+    badge->show();
+    badge->raise();
+}
+
 bool ToolsPanel::eventFilter(QObject* watched, QEvent* e)
 {
     auto* b = qobject_cast<QToolButton*>(watched);
+    if (b && e->type() == QEvent::Resize)
+        placeBadge(b);
     if (!b || !m_unlocked)
         return QWidget::eventFilter(watched, e);
     switch (e->type()) {

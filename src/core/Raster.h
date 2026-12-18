@@ -58,9 +58,14 @@ QImage extractSelection(const QImage& layer, const Selection& selection);
 QImage premultiplied(const QImage& straight);
 QImage unpremultiplied(const QImage& premul);
 
-// Tablero de ajedrez para mostrar la transparencia.
-// Damero de la transparencia, con los grises del lienzo (como Paint.NET).
-QImage checkerboard(int cell, QColor light = QColor(191, 191, 191), QColor dark = QColor(143, 143, 143));
+// Damero de la transparencia. Sin colores, con los del lienzo: el gris claro es el brillo de
+// Configuración › Lienzo (191 de fábrica, como Paint.NET) y el oscuro, sus tres cuartas partes. Así
+// las vistas previas (miniaturas, guardar, cambios sin guardar...) se ven como el lienzo.
+QImage checkerboard(int cell, QColor light = QColor(), QColor dark = QColor());
+void setCheckerBrightness(int light);
+int checkerBrightness();
+QColor checkerLight();
+QColor checkerDark();
 
 QImage thumbnail(const QImage& image, QSize box, bool checker = true);
 

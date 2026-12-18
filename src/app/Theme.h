@@ -2,6 +2,7 @@
 
 #include <QColor>
 #include <QJsonObject>
+#include <QList>
 #include <QObject>
 #include <QPalette>
 #include <QString>
@@ -28,8 +29,8 @@ enum class Scheme { System = 0, Light = 1, Dark = 2, Kde = 3, Custom = 4, Window
                     Windows98Alt = 9, Windows7Dark = 10, Windows8 = 11, Windows8Dark = 12, Windows7Basic = 13,
                     Windows7BasicDark = 14, Ubuntu = 15, UbuntuDark = 16, Gnome = 17, GnomeDark = 18, Mint = 19, MintDark = 20,
                     Elementary = 21, ElementaryDark = 22, CachyOS = 23, MacSierra = 24, MacSierraDark = 25, ArtCraft = 26,
-                    ArtCraftLight = 27, Rust = 28 };
-constexpr int kLastScheme = 28;
+                    ArtCraftLight = 27, Rust = 28, WindowsVista = 29, WindowsVistaDark = 30 };
+constexpr int kLastScheme = 30;
 enum class ImageMode { Tile = 0, Center = 1, Stretch = 2, Fit = 3, Fill = 4 };
 enum class ButtonStyle { Flat = 0, Framed = 1, Rounded = 2 };
 enum class Density { Compact = 0, Normal = 1, Comfortable = 2 };
@@ -112,6 +113,20 @@ struct Spec {
     bool metro = false;
     // Windows 7 Basic: el estilo de Windows 7 con el marco opaco, sin cristal (no se guarda).
     bool basic = false;
+    // Windows Vista: el de Windows 7 con más cristal (más transparente, con sus vetas, también en la
+    // franja de los menús) y el botón de cerrar sin rojo hasta pasar por encima (no se guarda).
+    bool vista = false;
+    // Aero Lite (Windows 8): el marco y la barra de título blancos y cerrar sin rojo hasta pasar por
+    // encima (no se guarda; lo pone la opción de los temas Windows 8).
+    bool aeroLite = false;
+    // Alto contraste (la opción de los temas Claro, Oscuro y Seguir al sistema, los de Windows 10; no
+    // se guarda): bordes del color del texto y sus colores para los enlaces, el texto deshabilitado,
+    // el texto seleccionado y el de los botones.
+    bool highContrast = false;
+    QColor link;
+    QColor disabledText;
+    QColor selectedText;
+    QColor buttonText;
     // Un escritorio de Linux (sus botones redondos y su barra): "yaru" (Ubuntu), "adwaita" (GNOME),
     // "mint" o "elementary"; vacío, ninguno (no se guarda).
     QString desktop;
@@ -143,6 +158,8 @@ Spec blue();
 Spec windows8(bool dark, const QColor& window = QColor());
 // Windows 7 Basic: el de Windows 7 sin cristal (claro u oscuro).
 Spec windows7Basic(bool dark);
+// Windows Vista (claro u oscuro): el de Windows 7 con más cristal y sus botones.
+Spec windowsVista(bool dark);
 // Los de escritorios de Linux: "yaru" (Ubuntu), "adwaita" (GNOME), "mint" y "elementary"; y los
 // de 1.3.0: "macos" (macOS Sierra, con sus botones de colores), "artcraft" (los de PhotoCraft:
 // ArtCraft oscuro y Pro claro) y "rust" (oscuro cálido con el naranja óxido).
@@ -226,6 +243,30 @@ const std::array<Win7Color, 16>& win7Colors();
 // Windows 8: el color de las ventanas (marco y barra de título) de sus temas; no válido: el de
 // fábrica (#6badf6, el celeste de Windows 8). Devuelve si cambió.
 bool setWin8Color(const QColor& color);
+// Aero Lite en los temas Windows 8 (true si cambió).
+bool setWin8AeroLite(bool on);
+bool win8AeroLite();
+// Alto contraste, como en Windows: con los temas Claro, Oscuro y Seguir al sistema (los de Windows
+// 10), los colores de uno de los temas de contraste de Windows 11 (Acuático, Desierto, Anochecer y
+// Cielo nocturno) o los propios. Sus colores, en el orden de la ventana de Windows.
+enum ContrastRole { ContrastText = 0, ContrastLink, ContrastDisabled, ContrastSelectedText, ContrastSelection,
+                    ContrastButtonText, ContrastButton, ContrastBackground, ContrastRoleCount };
+using Contrast = std::array<QColor, ContrastRoleCount>;
+// 0: sin alto contraste; 1-4: los de Windows 11; 5: el propio.
+constexpr int kContrastCustom = 5;
+// Los colores de uno (1-4); con el propio (5), los de fábrica: Negro en alto contraste de Windows 10.
+Contrast contrastColors(int variant);
+// Su nombre (para traducir en el contexto "Theme").
+const char* contrastName(int variant);
+// Los propios guardados («#rrggbb» en el orden de ContrastRole): los que falten, los de fábrica.
+Contrast contrastFromList(const QList<QColor>& colors);
+// El tema con unos colores de alto contraste.
+Spec highContrast(const Contrast& colors);
+// Si el tema admite el alto contraste (Claro, Oscuro y Seguir al sistema).
+bool contrastScheme(Scheme scheme);
+// El alto contraste de los temas que lo admiten (true si cambió).
+bool setHighContrast(int variant, const Contrast& custom);
+int highContrast();
 QColor win8Color();
 QColor defaultWin8Color();
 // Los de «Color y apariencia» de Windows 8 (sin negro) y los de la pantalla Inicio.

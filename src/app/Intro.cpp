@@ -48,6 +48,7 @@ QString skipHint()
     }
 }
 
+#ifdef KAINT_HAVE_QTMULTIMEDIA
 // El vídeo va en los recursos: el reproductor lo lee de una copia en la caché.
 QString introFile()
 {
@@ -64,6 +65,7 @@ QString introFile()
     }
     return path;
 }
+#endif
 } // namespace
 
 // Cada fotograma del vídeo (1080p a 60 fps) se pasaba a QImage y se escalaba con suavizado en el
@@ -152,6 +154,7 @@ void Intro::start(QWidget* window, bool always, const QString& customVideo, std:
         }
     }
 #else
+    Q_UNUSED(window);
     Q_UNUSED(first);
     Q_UNUSED(always);
     Q_UNUSED(customVideo);

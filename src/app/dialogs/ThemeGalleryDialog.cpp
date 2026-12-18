@@ -61,6 +61,8 @@ const BuiltIn kBuiltIn[] = {
     {Theme::Scheme::Windows8Dark, QT_TRANSLATE_NOOP("SettingsDialog", "Windows 8 oscuro")},
     {Theme::Scheme::Windows7, QT_TRANSLATE_NOOP("SettingsDialog", "Windows 7")},
     {Theme::Scheme::Windows7Dark, QT_TRANSLATE_NOOP("SettingsDialog", "Windows 7 oscuro")},
+    {Theme::Scheme::WindowsVista, QT_TRANSLATE_NOOP("SettingsDialog", "Windows Vista")},
+    {Theme::Scheme::WindowsVistaDark, QT_TRANSLATE_NOOP("SettingsDialog", "Windows Vista oscuro")},
     {Theme::Scheme::WindowsXP, QT_TRANSLATE_NOOP("SettingsDialog", "Windows XP")},
     {Theme::Scheme::Windows98, QT_TRANSLATE_NOOP("SettingsDialog", "Windows 98")},
     {Theme::Scheme::Windows98Alt, QT_TRANSLATE_NOOP("SettingsDialog", "Windows 98 ALT")},

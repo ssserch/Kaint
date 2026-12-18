@@ -1557,6 +1557,73 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
 </context>
 <context>
+    <name>ContrastEditor</name>
+    <message>
+        <source>Texto</source>
+        <translation>Text</translation>
+    </message>
+    <message>
+        <source>Hipervínculos</source>
+        <translation>Hyperlinks</translation>
+    </message>
+    <message>
+        <source>Texto deshabilitado</source>
+        <translation>Disabled text</translation>
+    </message>
+    <message>
+        <source>Texto seleccionado</source>
+        <translation>Selected text</translation>
+    </message>
+    <message>
+        <source>Fondo del texto seleccionado</source>
+        <translation>Selected text background</translation>
+    </message>
+    <message>
+        <source>Texto del botón</source>
+        <translation>Button text</translation>
+    </message>
+    <message>
+        <source>Fondo del botón</source>
+        <translation>Button background</translation>
+    </message>
+    <message>
+        <source>Fondo</source>
+        <translation>Background</translation>
+    </message>
+    <message>
+        <source>Más colores…</source>
+        <translation>More colors…</translation>
+    </message>
+    <message>
+        <source>Selecciona un rectángulo de color para personalizar los colores de contraste alto.</source>
+        <translation>Select a color rectangle to customize high contrast colors.</translation>
+    </message>
+    <message>
+        <source>Elegir color: %1</source>
+        <translation>Choose color: %1</translation>
+    </message>
+    <message>
+        <source>Alto contraste personalizado</source>
+        <translation>Custom high contrast</translation>
+    </message>
+    <message>
+        <source>Restablecer</source>
+        <translation>Reset</translation>
+    </message>
+    <message>
+        <source>Volver a los colores de fábrica: Negro en alto contraste de Windows 10.</source>
+        <translation>Go back to the default colors: High Contrast Black from Windows 10.</translation>
+    </message>
+    <message>
+        <source>Aplicar</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>CurvesEditor</name>
     <message>
         <source>Luminosidad</source>
@@ -3651,6 +3718,10 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Size</translation>
     </message>
     <message>
+        <source>Pincel 3D</source>
+        <translation>3D Brush</translation>
+    </message>
+    <message>
         <source>Arrastra en el lienzo para girar el modelo (con Mayús, se mueve; con Ctrl, cambia de tamaño).</source>
         <translation>Drag on the canvas to turn the model (with Shift it moves; with Ctrl it changes size).</translation>
     </message>
@@ -3661,6 +3732,10 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     <message>
         <source>Arrastra hacia arriba o hacia abajo para cambiar el tamaño del modelo.</source>
         <translation>Drag up or down to change the size of the model.</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para dibujar un tubo en 3D. Arrastra los puntos blancos (los nodos) para moverlos (con Mayús, hacia delante o hacia atrás); un clic fuera de ellos suelta el trazo y Ctrl+clic en un trazo lo vuelve a elegir.</source>
+        <translation>Drag on the canvas to draw a 3D tube. Drag the white dots (the nodes) to move them (with Shift, forward or back); a click outside them lets go of the stroke and Ctrl+click on a stroke picks it again.</translation>
     </message>
     <message>
         <source>Textura…</source>
@@ -3745,6 +3820,121 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Smooth textures</translation>
     </message>
     <message>
+        <source>Agregar nueva capa 3D</source>
+        <translation>Add new 3D layer</translation>
+    </message>
+    <message>
+        <source>El color del trazo.</source>
+        <translation>The color of the stroke.</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Color:</translation>
+    </message>
+    <message>
+        <source>El grosor del trazo.</source>
+        <translation>The thickness of the stroke.</translation>
+    </message>
+    <message>
+        <source>Grosor:</source>
+        <translation>Thickness:</translation>
+    </message>
+    <message>
+        <source>Tubo</source>
+        <translation>Tube</translation>
+    </message>
+    <message>
+        <source>Cinta</source>
+        <translation>Ribbon</translation>
+    </message>
+    <message>
+        <source>Cuadrado</source>
+        <translation>Square</translation>
+    </message>
+    <message>
+        <source>Estrella</source>
+        <translation>Star</translation>
+    </message>
+    <message>
+        <source>La forma del trazo por dentro: redonda, plana, cuadrada o de estrella.</source>
+        <translation>The shape of the stroke inside: round, flat, square or star.</translation>
+    </message>
+    <message>
+        <source>Estilo:</source>
+        <translation>Style:</translation>
+    </message>
+    <message>
+        <source>Mate</source>
+        <translation>Matte</translation>
+    </message>
+    <message>
+        <source>Brillante</source>
+        <translation>Glossy</translation>
+    </message>
+    <message>
+        <source>Metálico</source>
+        <translation>Metallic</translation>
+    </message>
+    <message>
+        <source>Acabado:</source>
+        <translation>Finish:</translation>
+    </message>
+    <message>
+        <source>Lo finas que acaban las puntas del trazo.</source>
+        <translation>How thin the ends of the stroke get.</translation>
+    </message>
+    <message>
+        <source>Puntas finas:</source>
+        <translation>Thin tips:</translation>
+    </message>
+    <message>
+        <source>A qué profundidad se dibujan los trazos nuevos: 0 es el centro de la escena; más, más cerca; menos, más lejos.</source>
+        <translation>How deep new strokes are drawn: 0 is the center of the scene; more, closer; less, farther away.</translation>
+    </message>
+    <message>
+        <source>Profundidad:</source>
+        <translation>Depth:</translation>
+    </message>
+    <message>
+        <source>Curva suave entre los nodos</source>
+        <translation>Smooth curve between the nodes</translation>
+    </message>
+    <message>
+        <source>Eliminar el trazo</source>
+        <translation>Delete the stroke</translation>
+    </message>
+    <message>
+        <source>Eliminar todos</source>
+        <translation>Delete all</translation>
+    </message>
+    <message>
+        <source>Eliminar un trazo 3D</source>
+        <translation>Delete a 3D stroke</translation>
+    </message>
+    <message>
+        <source>Eliminar los trazos 3D</source>
+        <translation>Delete the 3D strokes</translation>
+    </message>
+    <message numerus="yes">
+        <source>Trazo elegido (%n nodos): lo que cambies aquí se le aplica.</source>
+        <translation>
+            <numerusform>Chosen stroke (%n node): what you change here applies to it.</numerusform>
+            <numerusform>Chosen stroke (%n nodes): what you change here applies to it.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sin trazo elegido: lo de aquí es para el próximo que dibujes.</source>
+        <translation>No stroke chosen: these settings are for the next one you draw.</translation>
+    </message>
+    <message>
+        <source>Cambiar el trazo 3D</source>
+        <translation>Change the 3D stroke</translation>
+    </message>
+    <message>
+        <source>Mover un nodo 3D</source>
+        <translation>Move a 3D node</translation>
+    </message>
+    <message>
         <source>Dirección de la luz (horizontal):</source>
         <translation>Light direction (horizontal):</translation>
     </message>
@@ -3798,6 +3988,14 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
 </context>
 <context>
     <name>LayersPanel</name>
+    <message>
+        <source>Capa normal</source>
+        <translation>Normal layer</translation>
+    </message>
+    <message>
+        <source>Capa 3D</source>
+        <translation>3D layer</translation>
+    </message>
     <message>
         <source>%1
 Opacidad: %2 · Fusión: %3</source>
@@ -4207,6 +4405,14 @@ Opacity: %2 · Blend: %3</translation>
         <translation>Add &amp;New Layer</translation>
     </message>
     <message>
+        <source>Agregar nueva capa &amp;3D</source>
+        <translation>Add new &amp;3D layer</translation>
+    </message>
+    <message>
+        <source>Una capa 3D vacía, para dibujar en ella con el pincel 3D o combinar otras capas 3D.</source>
+        <translation>An empty 3D layer, to draw on with the 3D brush or to merge other 3D layers into.</translation>
+    </message>
+    <message>
         <source>&amp;Eliminar la capa</source>
         <translation>&amp;Delete Layer</translation>
     </message>
@@ -4323,6 +4529,10 @@ Opacity: %2 · Blend: %3</translation>
         <translation>Group %1</translation>
     </message>
     <message>
+        <source>Pincel 3D</source>
+        <translation>3D Brush</translation>
+    </message>
+    <message>
         <source>Ventanas, Configuración y Ayuda</source>
         <translation>Windows, Settings and Help</translation>
     </message>
@@ -4333,6 +4543,10 @@ Opacity: %2 · Blend: %3</translation>
     <message>
         <source>Giro de la vista (Alt + rueda). Clic: vista sin girar</source>
         <translation>View rotation (Alt + wheel). Click: unrotated view</translation>
+    </message>
+    <message>
+        <source>Una capa 3D solo se combina con otra capa 3D (y una normal, con otra normal). Para combinarlas, convierte antes la capa 3D con «Renderizar como imagen».</source>
+        <translation>A 3D layer only merges with another 3D layer (and a normal one with another normal one). To merge them, first convert the 3D layer with &quot;Render as Image&quot;.</translation>
     </message>
     <message>
         <source>Editor de GIF</source>
@@ -6622,6 +6836,22 @@ Left click: active slot · right click: inactive slot</translation>
     <message>
         <source>Botones de la barra de título a la izquierda en la captura (yes o no).</source>
         <translation>Title bar buttons on the left in the screenshot (yes or no).</translation>
+    </message>
+    <message>
+        <source>Aero Lite con los temas Windows 8 en la captura (yes o no).</source>
+        <translation>Aero Lite with the Windows 8 themes in the screenshot (yes or no).</translation>
+    </message>
+    <message>
+        <source>Modo móvil en la captura (yes o no).</source>
+        <translation>Mobile mode in the screenshot (yes or no).</translation>
+    </message>
+    <message>
+        <source>Vista girada en la captura (grados).</source>
+        <translation>Rotated view in the screenshot (degrees).</translation>
+    </message>
+    <message>
+        <source>Alto contraste con los temas Claro, Oscuro y Seguir al sistema en la captura (off, aquatic, desert, dusk, nightsky o custom).</source>
+        <translation>High contrast with the Light, Dark and Follow system themes in the screenshot (off, aquatic, desert, dusk, nightsky or custom).</translation>
     </message>
     <message>
         <source>Recreación de Windows en la captura (10 u 11).</source>
@@ -12667,8 +12897,44 @@ Reset all settings?</translation>
         <translation>The system one: it reaches every folder on the phone, the SD card and Drive. When off, Kaint&apos;s own is used, which only sees the folders Android lets it into.</translation>
     </message>
     <message>
+        <source>Windows Vista</source>
+        <translation>Windows Vista</translation>
+    </message>
+    <message>
+        <source>El de Windows 7 con más cristal: más transparente, con sus vetas, y cerrar sin rojo hasta pasar por encima.</source>
+        <translation>Windows 7 with more glass: more transparent, with its streaks, and Close without red until you hover over it.</translation>
+    </message>
+    <message>
+        <source>Windows Vista oscuro</source>
+        <translation>Windows Vista dark</translation>
+    </message>
+    <message>
+        <source>El de Windows Vista con el cristal ahumado.</source>
+        <translation>Windows Vista with smoked glass.</translation>
+    </message>
+    <message>
         <source>Tema propio (Mis temas).</source>
         <translation>Own theme (My Themes).</translation>
+    </message>
+    <message>
+        <source>Aero Lite (marco blanco)</source>
+        <translation>Aero Lite (white frame)</translation>
+    </message>
+    <message>
+        <source>El tema Aero Lite de Windows 8: el marco y la barra de título blancos y cerrar sin rojo hasta pasar por encima. Solo con los temas Windows 8.</source>
+        <translation>The Aero Lite theme of Windows 8: a white frame and title bar, and Close without red until you hover over it. Only with the Windows 8 themes.</translation>
+    </message>
+    <message>
+        <source>Alto contraste</source>
+        <translation>High contrast</translation>
+    </message>
+    <message>
+        <source>Como los temas de contraste de Windows: el fondo liso, el texto y los bordes muy marcados y lo elegido de un color bien distinto.</source>
+        <translation>Like the Windows contrast themes: a plain background, very clear text and borders, and a clearly different color for what is chosen.</translation>
+    </message>
+    <message>
+        <source>Elegir los colores del alto contraste personalizado (texto, hipervínculos, texto deshabilitado, texto seleccionado, botones y fondo), partiendo de los del elegido.</source>
+        <translation>Choose the colors of the custom high contrast (text, hyperlinks, disabled text, selected text, buttons and background), starting from the chosen one.</translation>
     </message>
     <message>
         <source>Utilizar aceleración por hardware en el lienzo</source>
@@ -14271,6 +14537,30 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     <message>
         <source>Escarcha</source>
         <translation>Frost</translation>
+    </message>
+    <message>
+        <source>Acuático</source>
+        <translation>Aquatic</translation>
+    </message>
+    <message>
+        <source>Desierto</source>
+        <translation>Desert</translation>
+    </message>
+    <message>
+        <source>Anochecer</source>
+        <translation>Dusk</translation>
+    </message>
+    <message>
+        <source>Cielo nocturno</source>
+        <translation>Night sky</translation>
+    </message>
+    <message>
+        <source>Personalizado</source>
+        <translation>Custom</translation>
+    </message>
+    <message>
+        <source>Desactivado</source>
+        <translation>Off</translation>
     </message>
     <message>
         <source>Gris</source>
@@ -15921,6 +16211,14 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     <message>
         <source>Windows 7</source>
         <translation>Windows 7</translation>
+    </message>
+    <message>
+        <source>Windows Vista</source>
+        <translation>Windows Vista</translation>
+    </message>
+    <message>
+        <source>Windows Vista oscuro</source>
+        <translation>Windows Vista dark</translation>
     </message>
     <message>
         <source>Windows XP</source>

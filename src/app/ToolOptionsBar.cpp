@@ -232,7 +232,7 @@ QComboBox* ToolOptionsEditor::numberCombo(const QList<double>& presets, double m
     c->setMaxVisibleItems(std::max(1, int(presets.size())));
     c->setMinimumContentsLength(4);
     c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    auto apply = [c, min, max, set](const QString& text) {
+    auto apply = [min, max, set](const QString& text) {
         bool ok = false;
         const double v = QLocale().toDouble(text, &ok);
         const double w = ok ? v : text.toDouble(&ok);

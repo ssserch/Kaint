@@ -7,6 +7,7 @@
 #include "app/collab/P2P.h"
 #include "app/collab/CollabSession.h"
 #include "app/dialogs/TaskDialog.h"
+#include "core/Raster.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -685,9 +686,7 @@ void SessionDialog::refreshProposals()
             // Sobre el tablero de transparencia, como el lienzo.
             QImage shown(preview.size(), QImage::Format_ARGB32_Premultiplied);
             QPainter painter(&shown);
-            for (int y = 0; y < shown.height(); y += 6)
-                for (int x = 0; x < shown.width(); x += 6)
-                    painter.fillRect(x, y, 6, 6, ((x + y) / 6) % 2 ? QColor(204, 204, 204) : Qt::white);
+            painter.fillRect(shown.rect(), QBrush(Raster::checkerboard(6)));
             painter.drawImage(0, 0, preview);
             painter.end();
             item->setIcon(QIcon(QPixmap::fromImage(shown)));

@@ -64,6 +64,8 @@ WelcomeDialog::WelcomeDialog(const AppSettings& current, QWidget* parent)
     scheme->addItem(tr("Windows 8 oscuro"), int(Theme::Scheme::Windows8Dark));
     scheme->addItem(tr("Windows 7"), int(Theme::Scheme::Windows7));
     scheme->addItem(tr("Windows 7 oscuro"), int(Theme::Scheme::Windows7Dark));
+    scheme->addItem(tr("Windows Vista"), int(Theme::Scheme::WindowsVista));
+    scheme->addItem(tr("Windows Vista oscuro"), int(Theme::Scheme::WindowsVistaDark));
     scheme->addItem(tr("Windows XP"), int(Theme::Scheme::WindowsXP));
     scheme->addItem(tr("Windows 98"), int(Theme::Scheme::Windows98));
     scheme->addItem(tr("Windows 98 ALT"), int(Theme::Scheme::Windows98Alt));

@@ -1,10 +1,11 @@
 {
   "version": 2,
-  "dgSpecHash": "I2S8jCSkIWU=",
+  "dgSpecHash": "0pitao9ap0M=",
   "success": true,
-  "projectFilePath": "/home/serch/Escritorio/KAINT/kaint/tests/pdnfiletype/KaintTestFileType.csproj",
+  "projectFilePath": "/home/serch/Escritorio/KAINT/Kaint/tests/pdnfiletype/KaintTestFileType.csproj",
   "expectedPackageFiles": [
-    "/home/serch/.nuget/packages/microsoft.aspnetcore.app.ref/10.0.14/microsoft.aspnetcore.app.ref.10.0.14.nupkg.sha512"
+    "/home/serch/.nuget/packages/microsoft.netcore.app.ref/10.0.16/microsoft.netcore.app.ref.10.0.16.nupkg.sha512",
+    "/home/serch/.nuget/packages/microsoft.aspnetcore.app.ref/10.0.16/microsoft.aspnetcore.app.ref.10.0.16.nupkg.sha512"
   ],
   "logs": []
 }

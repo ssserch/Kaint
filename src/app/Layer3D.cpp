@@ -11,6 +11,7 @@
 #include <QActionGroup>
 #include <QCheckBox>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
@@ -19,8 +20,10 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLineF>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPolygonF>
 #include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
@@ -51,7 +54,9 @@ Layer3D::Layer3D(QWidget* window, Pusher push)
     m_rotate = m_bar->addAction(Icons::theme({"object-rotate-right", "transform-rotate"}), tr("Girar"));
     m_move = m_bar->addAction(Icons::theme({"transform-move", "move"}), tr("Mover"));
     m_size = m_bar->addAction(Icons::theme({"transform-scale", "zoom-fit-best"}), tr("Tamaño"));
-    for (QAction* a : {m_rotate, m_move, m_size}) {
+    m_brush = m_bar->addAction(Icons::theme({"draw-brush", "draw-freehand", "tool_brush"}), tr("Pincel 3D"));
+    m_brush->setVisible(false);
+    for (QAction* a : {m_rotate, m_move, m_size, m_brush}) {
         a->setCheckable(true);
         modes->addAction(a);
         connect(a, &QAction::triggered, this, [this] {
@@ -65,6 +70,9 @@ Layer3D::Layer3D(QWidget* window, Pusher push)
     m_rotate->setToolTip(tr("Arrastra en el lienzo para girar el modelo (con Mayús, se mueve; con Ctrl, cambia de tamaño)."));
     m_move->setToolTip(tr("Arrastra en el lienzo para mover el modelo."));
     m_size->setToolTip(tr("Arrastra hacia arriba o hacia abajo para cambiar el tamaño del modelo."));
+    m_brush->setToolTip(tr("Arrastra en el lienzo para dibujar un tubo en 3D. Arrastra los puntos blancos (los nodos) para moverlos "
+                           "(con Mayús, hacia delante o hacia atrás); un clic fuera de ellos suelta el trazo y Ctrl+clic en un "
+                           "trazo lo vuelve a elegir."));
     m_bar->addSeparator();
     m_bar->addAction(Icons::theme({"image-x-generic", "insert-image"}), tr("Textura…"), this, &Layer3D::chooseTexture)
         ->setToolTip(tr("Elige una imagen como textura de todo el modelo."));
@@ -118,13 +126,13 @@ bool Layer3D::compatible(ToolId id)
 
 QString Layer3D::hint() const
 {
-    const QAction* mode = m_move->isChecked() ? m_move : m_size->isChecked() ? m_size : m_rotate;
+    const QAction* mode = brushMode() ? m_brush : m_move->isChecked() ? m_move : m_size->isChecked() ? m_size : m_rotate;
     return mode->toolTip();
 }
 
 QIcon Layer3D::hintIcon() const
 {
-    const QAction* mode = m_move->isChecked() ? m_move : m_size->isChecked() ? m_size : m_rotate;
+    const QAction* mode = brushMode() ? m_brush : m_move->isChecked() ? m_move : m_size->isChecked() ? m_size : m_rotate;
     return mode->icon();
 }
 
@@ -170,10 +178,14 @@ void Layer3D::refresh()
     const bool now = l != nullptr;
     if (!now)
         m_engaged = false;
+    // El trazo elegido era de otra escena (otra capa, deshacer...): ya no lo está.
+    if (m_selected >= 0 && !m_applying && (!l || l->props.scene3d != m_selectedIn))
+        select(-1);
     if (now != m_wasActive) {
         m_wasActive = now;
         emit stateChanged();
     }
+    syncBrushPanel();
 }
 
 void Layer3D::apply(const Scene3D::View& view, const QImage& texture, const QString& text)
@@ -256,11 +268,15 @@ Document* Layer3D::openModel(const QString& path, QString* error, QStringList* w
     return doc;
 }
 
-void Layer3D::press(QPointF pos, Qt::KeyboardModifiers)
+void Layer3D::press(QPointF pos, Qt::KeyboardModifiers modifiers)
 {
     Layer* l = layer();
     if (!l)
         return;
+    if (brushMode() && !m_boxDrag) {
+        brushPress(pos, modifiers);
+        return;
+    }
     m_dragging = true;
     m_moved = false;
     m_start = pos;
@@ -275,6 +291,10 @@ void Layer3D::move(QPointF pos, Qt::KeyboardModifiers modifiers)
         return;
     if (m_boxDrag) {
         boxMove(pos, modifiers);
+        return;
+    }
+    if (m_brushDrag != BrushDrag::None) {
+        brushMove(pos, modifiers);
         return;
     }
     const QPointF d = pos - m_start;
@@ -307,6 +327,10 @@ void Layer3D::release()
     if (!m_dragging)
         return;
     m_dragging = false;
+    if (m_brushDrag != BrushDrag::None) {
+        brushRelease();
+        return;
+    }
     const bool box = std::exchange(m_boxDrag, false);
     const TransformBox::Mode mode = m_boxMode;
     m_box.end();
@@ -578,4 +602,513 @@ void Layer3D::rasterize()
     after.scene3d.reset();
     m_push(new LayerPropsCommand(m_doc, m_doc->activeIndex(), before, after, tr("Renderizar como imagen")),
            QStringLiteral("layer-properties"));
+}
+
+void Layer3D::addEmptyLayer(Document* doc)
+{
+    if (!doc)
+        return;
+    auto scene = std::make_shared<Scene3D::Scene>();
+    scene->model = Scene3D::emptyModel();
+    auto l = std::make_shared<Layer>(doc->nextLayerName(), doc->size());
+    l->props.scene3d = scene;
+    l->image = Scene3D::render(*scene, doc->size());
+    m_push(new InsertLayerCommand(doc, doc->activeIndex() + 1, l, tr("Agregar nueva capa 3D")), QStringLiteral("layer-new"));
+}
+
+// --- Pincel 3D ----------------------------------------------------------------------------------
+
+namespace {
+
+// Lo cerca (en la vista) que hay que hacer clic de un nodo para agarrarlo, o de un trazo para elegirlo.
+constexpr qreal kNodeReach = 8.0;
+
+// Douglas-Peucker: los puntos que hacen falta para seguir lo dibujado con 'tolerance' píxeles.
+void simplifyRange(const std::vector<QPointF>& pts, size_t a, size_t b, qreal tolerance, std::vector<bool>& keep)
+{
+    if (b <= a + 1)
+        return;
+    const QPointF d = pts[b] - pts[a];
+    const qreal len = std::hypot(d.x(), d.y());
+    qreal worst = -1;
+    size_t at = a;
+    for (size_t i = a + 1; i < b; ++i) {
+        const QPointF p = pts[i] - pts[a];
+        const qreal dist = len > 1e-9 ? std::abs(p.x() * d.y() - p.y() * d.x()) / len : std::hypot(p.x(), p.y());
+        if (dist > worst) {
+            worst = dist;
+            at = i;
+        }
+    }
+    if (worst <= tolerance)
+        return;
+    keep[at] = true;
+    simplifyRange(pts, a, at, tolerance, keep);
+    simplifyRange(pts, at, b, tolerance, keep);
+}
+
+qreal segmentDistance(QPointF p, QPointF a, QPointF b)
+{
+    const QPointF d = b - a;
+    const qreal len2 = d.x() * d.x() + d.y() * d.y();
+    const qreal t = len2 > 0 ? std::clamp(((p.x() - a.x()) * d.x() + (p.y() - a.y()) * d.y()) / len2, 0.0, 1.0) : 0.0;
+    const QPointF q = a + d * t - p;
+    return std::hypot(q.x(), q.y());
+}
+
+} // namespace
+
+bool Layer3D::brushMode() const
+{
+    return m_brushAvailable && m_brushTool && m_brush->isChecked() && active();
+}
+
+void Layer3D::setBrushAvailable(bool on)
+{
+    if (on == m_brushAvailable)
+        return;
+    m_brushAvailable = on;
+    m_brush->setVisible(on);
+    // Con el pincel instalado, arrastrar en una capa 3D dibuja (girar sigue en la barra).
+    if (on) {
+        m_brush->setChecked(true);
+    } else {
+        if (m_brush->isChecked())
+            m_rotate->setChecked(true);
+        select(-1);
+    }
+    syncBrushPanel();
+    emit stateChanged();
+}
+
+void Layer3D::setBrushTool(bool on)
+{
+    if (on == m_brushTool)
+        return;
+    m_brushTool = on;
+    // Con otra herramienta: sin trazo elegido ni nodos a la vista.
+    if (!on)
+        select(-1);
+    syncBrushPanel();
+    emit overlayChanged();
+    emit stateChanged();
+}
+
+void Layer3D::chooseBrush()
+{
+    if (!m_brushAvailable || m_brush->isChecked())
+        return;
+    m_brush->setChecked(true);
+    emit stateChanged();
+}
+
+void Layer3D::syncBrushPanel()
+{
+    const bool want = m_brushAvailable && m_brushTool && active();
+    if (want == m_panelShown)
+        return;
+    m_panelShown = want;
+    emit brushPanelWanted(want);
+}
+
+QWidget* Layer3D::brushPanel()
+{
+    if (m_panel)
+        return m_panel;
+    m_panel = new QWidget;
+    auto* column = new QVBoxLayout(m_panel);
+    column->setContentsMargins(8, 6, 8, 8);
+    column->setSpacing(4);
+    auto* draw = new QToolButton(m_panel);
+    draw->setDefaultAction(m_brush);
+    draw->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    draw->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    column->addWidget(draw);
+    auto* form = new QFormLayout;
+    form->setContentsMargins(0, 4, 0, 0);
+    const Scene3D::Stroke defaults;
+    m_color = new ColorButton(m_panel);
+    m_color->setColor(defaults.color);
+    m_color->setToolTip(tr("El color del trazo."));
+    form->addRow(tr("Color:"), m_color);
+    auto slider = [this](int min, int max, int value, const QString& tip) {
+        auto* s = new QSlider(Qt::Horizontal, m_panel);
+        s->setRange(min, max);
+        s->setValue(value);
+        s->setToolTip(tip);
+        s->setMinimumWidth(130);
+        return s;
+    };
+    m_thickness = slider(1, 200, int(std::lround(defaults.thickness * 1000)), tr("El grosor del trazo."));
+    form->addRow(tr("Grosor:"), m_thickness);
+    m_style = new QComboBox(m_panel);
+    m_style->addItems({tr("Tubo"), tr("Cinta"), tr("Cuadrado"), tr("Estrella")});
+    m_style->setToolTip(tr("La forma del trazo por dentro: redonda, plana, cuadrada o de estrella."));
+    form->addRow(tr("Estilo:"), m_style);
+    m_finish = new QComboBox(m_panel);
+    m_finish->addItems({tr("Mate"), tr("Brillante"), tr("Metálico")});
+    m_finish->setCurrentIndex(int(defaults.finish));
+    form->addRow(tr("Acabado:"), m_finish);
+    m_taper = slider(0, 100, 0, tr("Lo finas que acaban las puntas del trazo."));
+    form->addRow(tr("Puntas finas:"), m_taper);
+    m_depth = slider(-100, 100, 0,
+                     tr("A qué profundidad se dibujan los trazos nuevos: 0 es el centro de la escena; más, más cerca; menos, más lejos."));
+    form->addRow(tr("Profundidad:"), m_depth);
+    column->addLayout(form);
+    m_smooth = new QCheckBox(tr("Curva suave entre los nodos"), m_panel);
+    m_smooth->setChecked(defaults.smooth);
+    column->addWidget(m_smooth);
+    m_selectedLabel = new QLabel(m_panel);
+    m_selectedLabel->setWordWrap(true);
+    m_selectedLabel->setStyleSheet(QStringLiteral("color: palette(placeholder-text);"));
+    column->addWidget(m_selectedLabel);
+    auto* buttons = new QHBoxLayout;
+    m_deleteStroke = new QPushButton(tr("Eliminar el trazo"), m_panel);
+    m_deleteAll = new QPushButton(tr("Eliminar todos"), m_panel);
+    buttons->addWidget(m_deleteStroke);
+    buttons->addWidget(m_deleteAll);
+    column->addLayout(buttons);
+    column->addStretch(1);
+    connect(m_color, &ColorButton::colorChanged, this, [this] { brushControlsChanged(); });
+    for (QSlider* s : {m_thickness, m_taper}) {
+        connect(s, &QSlider::valueChanged, this, [this, s] {
+            if (!s->isSliderDown())
+                brushControlsChanged();
+        });
+        connect(s, &QSlider::sliderReleased, this, [this] { brushControlsChanged(); });
+    }
+    for (QComboBox* c : {m_style, m_finish})
+        connect(c, &QComboBox::currentIndexChanged, this, [this] { brushControlsChanged(); });
+    connect(m_smooth, &QCheckBox::toggled, this, [this] { brushControlsChanged(); });
+    connect(m_deleteStroke, &QPushButton::clicked, this, [this] {
+        Layer* l = layer();
+        if (!l || m_selected < 0 || m_selected >= int(l->props.scene3d->strokes.size()))
+            return;
+        std::vector<Scene3D::Stroke> strokes = l->props.scene3d->strokes;
+        strokes.erase(strokes.begin() + m_selected);
+        select(-1);
+        applyStrokes(strokes, tr("Eliminar un trazo 3D"));
+    });
+    connect(m_deleteAll, &QPushButton::clicked, this, [this] {
+        Layer* l = layer();
+        if (!l || l->props.scene3d->strokes.empty())
+            return;
+        select(-1);
+        applyStrokes({}, tr("Eliminar los trazos 3D"));
+    });
+    syncBrushControls();
+    return m_panel;
+}
+
+Scene3D::Stroke Layer3D::brushStyle() const
+{
+    Scene3D::Stroke s;
+    if (!m_panel)
+        return s;
+    s.color = m_color->color();
+    s.thickness = m_thickness->value() / 1000.0f;
+    s.style = Scene3D::Stroke::Style(m_style->currentIndex());
+    s.finish = Scene3D::Stroke::Finish(m_finish->currentIndex());
+    s.taper = m_taper->value() / 100.0f;
+    s.smooth = m_smooth->isChecked();
+    return s;
+}
+
+void Layer3D::syncBrushControls()
+{
+    if (!m_panel)
+        return;
+    Layer* l = layer();
+    const int count = l ? int(l->props.scene3d->strokes.size()) : 0;
+    const bool chosen = l && m_selected >= 0 && m_selected < count;
+    m_deleteStroke->setEnabled(chosen);
+    m_deleteAll->setEnabled(count > 0);
+    m_selectedLabel->setText(chosen ? tr("Trazo elegido (%n nodos): lo que cambies aquí se le aplica.", nullptr,
+                                         int(l->props.scene3d->strokes[size_t(m_selected)].nodes.size()))
+                                    : tr("Sin trazo elegido: lo de aquí es para el próximo que dibujes."));
+}
+
+void Layer3D::brushControlsChanged()
+{
+    if (m_syncing)
+        return;
+    Layer* l = layer();
+    if (!l || m_selected < 0 || m_selected >= int(l->props.scene3d->strokes.size()))
+        return;
+    std::vector<Scene3D::Stroke> strokes = l->props.scene3d->strokes;
+    Scene3D::Stroke& s = strokes[size_t(m_selected)];
+    const Scene3D::Stroke style = brushStyle();
+    s.color = style.color;
+    s.thickness = style.thickness;
+    s.style = style.style;
+    s.finish = style.finish;
+    s.taper = style.taper;
+    s.smooth = style.smooth;
+    if (s == l->props.scene3d->strokes[size_t(m_selected)])
+        return;
+    applyStrokes(strokes, tr("Cambiar el trazo 3D"));
+}
+
+void Layer3D::select(int stroke)
+{
+    Layer* l = layer();
+    if (!l || stroke >= int(l->props.scene3d->strokes.size()))
+        stroke = -1;
+    m_selected = stroke;
+    m_selectedIn = stroke >= 0 ? l->props.scene3d : nullptr;
+    // Lo de la ventana, el del trazo elegido.
+    if (stroke >= 0 && m_panel) {
+        const Scene3D::Stroke& s = l->props.scene3d->strokes[size_t(stroke)];
+        m_syncing = true;
+        m_color->setColor(s.color);
+        m_thickness->setValue(int(std::lround(s.thickness * 1000)));
+        m_style->setCurrentIndex(int(s.style));
+        m_finish->setCurrentIndex(int(s.finish));
+        m_taper->setValue(int(std::lround(s.taper * 100)));
+        m_smooth->setChecked(s.smooth);
+        m_syncing = false;
+    }
+    syncBrushControls();
+    emit overlayChanged();
+}
+
+void Layer3D::applyStrokes(const std::vector<Scene3D::Stroke>& strokes, const QString& text)
+{
+    Layer* l = layer();
+    if (!l)
+        return;
+    const LayerProps before = l->props;
+    auto scene = std::make_shared<Scene3D::Scene>(*before.scene3d);
+    scene->strokes = strokes;
+    LayerProps after = before;
+    after.scene3d = scene;
+    const int keep = m_selected;
+    m_applying = true;
+    m_push(new LayerPropsCommand(m_doc, m_doc->activeIndex(), before, after, text), QStringLiteral("draw-brush"));
+    m_applying = false;
+    if (keep >= 0 && keep < int(strokes.size()) && layer() && layer()->props.scene3d == scene) {
+        m_selected = keep;
+        m_selectedIn = scene;
+    } else {
+        m_selected = -1;
+        m_selectedIn.reset();
+    }
+    syncBrushControls();
+    emit overlayChanged();
+}
+
+Scene3D::Stroke Layer3D::strokeFrom(const std::vector<QPointF>& points, bool simplify) const
+{
+    Scene3D::Stroke s = brushStyle();
+    Layer* l = layer();
+    if (!l || points.empty())
+        return s;
+    std::vector<QPointF> use = points;
+    if (simplify && points.size() > 2) {
+        // (Unos 2,5 píxeles de la vista, con el zum que haya.)
+        const qreal zoom = std::max(1e-3, std::hypot(m_imageToView.m11(), m_imageToView.m12()));
+        std::vector<bool> keep(points.size(), false);
+        keep.front() = keep.back() = true;
+        simplifyRange(points, 0, points.size() - 1, std::max(0.5, 2.5 / zoom), keep);
+        use.clear();
+        for (size_t i = 0; i < points.size(); ++i)
+            if (keep[i])
+                use.push_back(points[i]);
+    }
+    const Scene3D::Scene& scene = *l->props.scene3d;
+    const QSize size = m_doc->size();
+    const float radius = scene.model ? scene.model->radius : 1.0f;
+    const float depth = m_depth ? m_depth->value() / 100.0f * Scene3D::pixelsPerUnit(scene, size) * radius : 0.0f;
+    for (const QPointF& p : use)
+        s.nodes.push_back(Scene3D::unproject(scene, size, p, depth));
+    return s;
+}
+
+int Layer3D::nodeAt(QPointF viewPos) const
+{
+    Layer* l = layer();
+    if (!l || m_selected < 0 || m_selected >= int(l->props.scene3d->strokes.size()))
+        return -1;
+    const Scene3D::Scene& scene = *l->props.scene3d;
+    int best = -1;
+    qreal bestDist = kNodeReach;
+    const std::vector<QVector3D>& nodes = scene.strokes[size_t(m_selected)].nodes;
+    for (size_t i = 0; i < nodes.size(); ++i) {
+        const QPointF p = m_imageToView.map(Scene3D::project(scene, m_doc->size(), nodes[i]));
+        const qreal d = std::hypot(p.x() - viewPos.x(), p.y() - viewPos.y());
+        if (d <= bestDist) {
+            bestDist = d;
+            best = int(i);
+        }
+    }
+    return best;
+}
+
+int Layer3D::strokeAt(QPointF viewPos) const
+{
+    Layer* l = layer();
+    if (!l)
+        return -1;
+    const Scene3D::Scene& scene = *l->props.scene3d;
+    const QSize size = m_doc->size();
+    const qreal zoom = std::hypot(m_imageToView.m11(), m_imageToView.m12());
+    const float radius = scene.model ? scene.model->radius : 1.0f;
+    // (De arriba abajo: el último dibujado, delante.)
+    for (int i = int(scene.strokes.size()) - 1; i >= 0; --i) {
+        const Scene3D::Stroke& s = scene.strokes[size_t(i)];
+        const qreal reach = std::max(kNodeReach, s.thickness * radius * Scene3D::pixelsPerUnit(scene, size) * zoom);
+        QPointF last;
+        for (size_t k = 0; k < s.nodes.size(); ++k) {
+            const QPointF p = m_imageToView.map(Scene3D::project(scene, size, s.nodes[k]));
+            if (segmentDistance(viewPos, k ? last : p, p) <= reach)
+                return i;
+            last = p;
+        }
+    }
+    return -1;
+}
+
+void Layer3D::brushPress(QPointF pos, Qt::KeyboardModifiers modifiers)
+{
+    Layer* l = layer();
+    if (!l)
+        return;
+    m_dragging = true;
+    m_moved = false;
+    m_start = pos;
+    m_before = l->props;
+    const QPointF view = m_imageToView.map(pos);
+    const Scene3D::Scene& scene = *l->props.scene3d;
+    if (m_selected >= 0 && m_selected < int(scene.strokes.size())) {
+        const int node = nodeAt(view);
+        if (node >= 0) {
+            m_node = node;
+            m_editing = scene.strokes;
+            const QPointF at = Scene3D::project(scene, m_doc->size(), m_editing[size_t(m_selected)].nodes[size_t(node)], &m_nodeDepth);
+            m_nodeGrab = at - pos;
+            m_brushDrag = (modifiers & Qt::ShiftModifier) ? BrushDrag::Depth : BrushDrag::Node;
+            return;
+        }
+        // Fuera de los puntos blancos: se suelta el trazo (como los vectores).
+        select(-1);
+        if (!(modifiers & Qt::ControlModifier)) {
+            m_dragging = false;
+            return;
+        }
+    }
+    if (modifiers & Qt::ControlModifier) {
+        select(strokeAt(view));
+        m_dragging = false;
+        return;
+    }
+    m_brushDrag = BrushDrag::Draw;
+    m_points = {pos};
+}
+
+void Layer3D::brushMove(QPointF pos, Qt::KeyboardModifiers)
+{
+    Layer* l = layer();
+    if (!l || !m_before.scene3d)
+        return;
+    const QSize size = m_doc->size();
+    Scene3D::Scene preview = *m_before.scene3d;
+    if (m_brushDrag == BrushDrag::Draw) {
+        if (QLineF(m_points.back(), pos).length() < 1.5)
+            return;
+        m_points.push_back(pos);
+        preview.strokes.push_back(strokeFrom(m_points, false));
+    } else {
+        if (m_selected < 0 || m_selected >= int(m_editing.size()))
+            return;
+        QVector3D& node = m_editing[size_t(m_selected)].nodes[size_t(m_node)];
+        if (m_brushDrag == BrushDrag::Node) {
+            node = Scene3D::unproject(*m_before.scene3d, size, pos + m_nodeGrab, m_nodeDepth);
+        } else {
+            // Con Mayús: hacia delante (arriba) o hacia atrás (abajo), en el mismo sitio de la pantalla.
+            node = Scene3D::unproject(*m_before.scene3d, size, m_start + m_nodeGrab, m_nodeDepth - float(pos.y() - m_start.y()) * 1.5f);
+        }
+        preview.strokes = m_editing;
+        emit overlayChanged();
+    }
+    m_moved = true;
+    l->image = Scene3D::render(preview, size, true);
+    m_doc->notifyPixelsChanged(l, m_doc->rect());
+}
+
+void Layer3D::brushRelease()
+{
+    const BrushDrag drag = std::exchange(m_brushDrag, BrushDrag::None);
+    Layer* l = layer();
+    if (!l || l->props.scene3d != m_before.scene3d) {
+        m_points.clear();
+        m_editing.clear();
+        return;
+    }
+    if (drag == BrushDrag::Draw) {
+        std::vector<Scene3D::Stroke> strokes = m_before.scene3d->strokes;
+        strokes.push_back(strokeFrom(m_points, true));
+        m_points.clear();
+        applyStrokes(strokes, tr("Pincel 3D"));
+        select(int(strokes.size()) - 1);
+        return;
+    }
+    const std::vector<Scene3D::Stroke> edited = std::exchange(m_editing, {});
+    if (m_moved)
+        applyStrokes(edited, tr("Mover un nodo 3D"));
+    else
+        emit overlayChanged();
+}
+
+void Layer3D::paintOverlay(QPainter& p, const QTransform& imageToView)
+{
+    Layer* l = layer();
+    if (!l || m_selected < 0)
+        return;
+    const bool dragging = m_brushDrag == BrushDrag::Node || m_brushDrag == BrushDrag::Depth;
+    const std::vector<Scene3D::Stroke>& strokes = dragging ? m_editing : l->props.scene3d->strokes;
+    if (m_selected >= int(strokes.size()))
+        return;
+    const Scene3D::Scene& scene = dragging && m_before.scene3d ? *m_before.scene3d : *l->props.scene3d;
+    QPolygonF poly;
+    for (const QVector3D& node : strokes[size_t(m_selected)].nodes)
+        poly << imageToView.map(Scene3D::project(scene, m_doc->size(), node));
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(QColor(0, 0, 0, 150), 1, Qt::DashLine));
+    p.drawPolyline(poly);
+    for (int i = 0; i < poly.size(); ++i) {
+        const bool held = dragging && i == m_node;
+        p.setPen(QPen(QColor(20, 20, 20), 1.3));
+        p.setBrush(held ? QColor(0x3d, 0x8b, 0xfd) : QColor(Qt::white));
+        p.drawEllipse(poly[i], 4.5, 4.5);
+    }
+}
+
+QCursor Layer3D::cursorAt(QPointF viewPos, const QTransform& imageToView)
+{
+    if (!brushMode())
+        return Qt::ArrowCursor;
+    m_imageToView = imageToView;
+    if (m_selected >= 0 && nodeAt(viewPos) >= 0)
+        return Qt::SizeAllCursor;
+    return Qt::CrossCursor;
+}
+
+bool Layer3D::brushKey(QKeyEvent* e)
+{
+    if (m_selected < 0 || !layer())
+        return false;
+    if (e->key() == Qt::Key_Delete || e->key() == Qt::Key_Backspace) {
+        std::vector<Scene3D::Stroke> strokes = layer()->props.scene3d->strokes;
+        if (m_selected < int(strokes.size())) {
+            strokes.erase(strokes.begin() + m_selected);
+            select(-1);
+            applyStrokes(strokes, tr("Eliminar un trazo 3D"));
+        }
+        return true;
+    }
+    if (e->key() == Qt::Key_Escape) {
+        select(-1);
+        return true;
+    }
+    return false;
 }

@@ -211,6 +211,20 @@ LayersPanel::LayersPanel(const QList<QAction*>& actions, QWidget* parent)
         // El candado: el que se puede marcar y no está en el menú de la ventana con otro nombre.
         if (a->isCheckable() && a->objectName() == QLatin1String("alphaLock"))
             m_lockButton = b;
+        // La capa nueva: con Mayús+clic, 3D; con el clic derecho, a elegir.
+        if (a->objectName() == QLatin1String("addLayer")) {
+            m_addButton = b;
+            b->installEventFilter(this);
+            b->setContextMenuPolicy(Qt::CustomContextMenu);
+            connect(b, &QWidget::customContextMenuRequested, this, [this, a, b](const QPoint& pos) {
+                if (!m_addLayer3D || !a->isEnabled())
+                    return;
+                QMenu menu(this);
+                menu.addAction(Icons::theme({"layer-new"}), tr("Capa normal"), a, &QAction::trigger);
+                menu.addAction(Icons::theme({"layer-new"}), tr("Capa 3D"), m_addLayer3D, &QAction::trigger);
+                menu.exec(b->mapToGlobal(pos));
+            });
+        }
     }
     buttons->addStretch();
     if (m_lockButton)
@@ -287,6 +301,13 @@ void LayersPanel::showLayerMenu(const QPoint& globalPos)
 
 bool LayersPanel::eventFilter(QObject* obj, QEvent* e)
 {
+    if (obj == m_addButton && e->type() == QEvent::MouseButtonPress && m_addLayer3D) {
+        const auto* me = static_cast<QMouseEvent*>(e);
+        if (me->button() == Qt::LeftButton && (me->modifiers() & Qt::ShiftModifier) && m_addButton->isEnabled()) {
+            m_addLayer3D->trigger();
+            return true;
+        }
+    }
     if (obj != m_list->viewport() || !m_doc)
         return QWidget::eventFilter(obj, e);
     switch (e->type()) {
@@ -667,6 +688,15 @@ void LayersPanel::syncSelection()
         return;
     const QSignalBlocker block(m_list);
     m_list->setCurrentRow(rowForLayer(m_doc->activeIndex()));
+}
+
+void LayersPanel::refreshThumbnails()
+{
+    if (!m_doc)
+        return;
+    for (int i = 0; i < m_doc->layerCount(); ++i)
+        m_dirty.insert(i);
+    updateThumbnails();
 }
 
 void LayersPanel::updateThumbnails()

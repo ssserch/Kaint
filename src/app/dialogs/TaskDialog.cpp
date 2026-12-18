@@ -1,5 +1,7 @@
 #include "app/dialogs/TaskDialog.h"
 
+#include "core/Raster.h"
+
 #include <QCommandLinkButton>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -16,11 +18,10 @@ QPixmap thumbnailPixmap(const QImage& image, QSize box, const QPalette& pal)
     pm.fill(pal.color(QPalette::Mid));
     QPainter p(&pm);
     const QRect inner(QPoint(1, 1), size);
-    constexpr int cell = 6;
-    for (int y = 0; y < size.height(); y += cell)
-        for (int x = 0; x < size.width(); x += cell)
-            p.fillRect(QRect(inner.topLeft() + QPoint(x, y), QSize(cell, cell)).intersected(inner),
-                       ((x / cell + y / cell) & 1) ? QColor(204, 204, 204) : QColor(255, 255, 255));
+    // Con los grises del lienzo (Configuración › Lienzo): antes era blanco y se veía claro aunque el
+    // lienzo fuera oscuro.
+    p.setBrushOrigin(inner.topLeft());
+    p.fillRect(inner, QBrush(Raster::checkerboard(6)));
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     p.drawImage(inner, image);
     return pm;

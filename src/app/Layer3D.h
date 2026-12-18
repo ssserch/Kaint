@@ -14,12 +14,20 @@
 #include <QObject>
 #include <QPointF>
 #include <QPointer>
+#include <QTransform>
 
 #include <functional>
+#include <vector>
 
 class Document;
 class QAction;
+class QCheckBox;
+class QComboBox;
 class QKeyEvent;
+class QLabel;
+class QPushButton;
+class QSlider;
+class ColorButton;
 class QPainter;
 class QToolBar;
 class QUndoCommand;
@@ -49,6 +57,28 @@ public:
 
     // El modelo de un archivo en una capa 3D nueva, encima de la activa.
     bool importModel(Document* doc, const QString& path, QWidget* parent);
+    // Una capa 3D vacía (para dibujar en ella con el pincel 3D, o combinar otras), encima de la activa.
+    void addEmptyLayer(Document* doc);
+
+    // Pincel 3D (la función de la sección Kaint de Explorar complementos): su modo en la barra 3D y
+    // su ventana de opciones, que sale con una capa 3D delante. Arrastrar dibuja tubos (u otras
+    // secciones) en la escena; los puntos blancos son los nodos del trazo elegido, que se mueven
+    // como los de un vector (con Mayús, hacia delante o hacia atrás). Un clic fuera de ellos lo
+    // suelta; Ctrl+clic en un trazo lo vuelve a elegir.
+    void setBrushAvailable(bool on);
+    bool brushAvailable() const { return m_brushAvailable; }
+    // El modo Pincel 3D (al elegir el Pincel con una capa 3D delante).
+    void chooseBrush();
+    // Si la herramienta elegida es el Pincel: el Pincel 3D (y su ventana) solo van con él.
+    void setBrushTool(bool on);
+    QAction* brushAction() const { return m_brush; }
+    QWidget* brushPanel();
+    // Lo que el lienzo necesita para los nodos: de la imagen a la vista (antes de press()).
+    void setImageToView(const QTransform& t) { m_imageToView = t; }
+    void paintOverlay(QPainter& p, const QTransform& imageToView);
+    QCursor cursorAt(QPointF viewPos, const QTransform& imageToView);
+    // Supr borra el trazo elegido; Esc lo suelta.
+    bool brushKey(QKeyEvent* e);
     // Una imagen nueva (fondo blanco) con el modelo en una capa 3D.
     static Document* openModel(const QString& path, QString* error, QStringList* warnings);
 
@@ -73,6 +103,10 @@ signals:
     void message(const QString& text);
     // Cambió si hay una capa 3D delante o si la barra está enganchada.
     void stateChanged();
+    // La ventana del pincel 3D debe verse (o no).
+    void brushPanelWanted(bool on);
+    // Hay que volver a dibujar lo de encima del lienzo (los nodos).
+    void overlayChanged();
 
 private:
     void refresh();
@@ -85,6 +119,23 @@ private:
     void boxMove(QPointF pos, Qt::KeyboardModifiers modifiers);
     // Lo que ocupa el modelo dibujado en la capa (en la imagen).
     QRectF modelBounds();
+    // Pincel 3D.
+    bool brushMode() const;
+    void brushPress(QPointF pos, Qt::KeyboardModifiers modifiers);
+    void brushMove(QPointF pos, Qt::KeyboardModifiers modifiers);
+    void brushRelease();
+    // La escena con los trazos cambiados (con su paso en el historial).
+    void applyStrokes(const std::vector<Scene3D::Stroke>& strokes, const QString& text);
+    Scene3D::Stroke brushStyle() const;
+    void syncBrushControls();
+    void brushControlsChanged();
+    void select(int stroke);
+    int strokeAt(QPointF viewPos) const;
+    int nodeAt(QPointF viewPos) const;
+    void syncBrushPanel();
+    // Un trazo con lo elegido en la ventana por los puntos dibujados (en la imagen); 'simplify':
+    // solo los nodos que hacen falta.
+    Scene3D::Stroke strokeFrom(const std::vector<QPointF>& points, bool simplify) const;
 
     QWidget* m_window;
     Pusher m_push;
@@ -106,4 +157,32 @@ private:
     TransformBox::Mode m_boxMode = TransformBox::Mode::None;
     qint64 m_boundsKey = 0;
     QRectF m_bounds;
+
+    // Pincel 3D.
+    QAction* m_brush = nullptr;
+    bool m_brushTool = false;
+    bool m_brushAvailable = false;
+    bool m_panelShown = false;
+    QWidget* m_panel = nullptr;
+    ColorButton* m_color = nullptr;
+    QSlider* m_thickness = nullptr;
+    QComboBox* m_style = nullptr;
+    QComboBox* m_finish = nullptr;
+    QSlider* m_taper = nullptr;
+    QSlider* m_depth = nullptr;
+    QCheckBox* m_smooth = nullptr;
+    QPushButton* m_deleteStroke = nullptr;
+    QPushButton* m_deleteAll = nullptr;
+    QLabel* m_selectedLabel = nullptr;
+    bool m_syncing = false;
+    bool m_applying = false;
+    QTransform m_imageToView;
+    int m_selected = -1;                                // el trazo elegido
+    std::shared_ptr<const Scene3D::Scene> m_selectedIn; // en esta escena
+    enum class BrushDrag { None, Draw, Node, Depth } m_brushDrag = BrushDrag::None;
+    std::vector<QPointF> m_points; // lo que se dibuja (en la imagen)
+    int m_node = -1;
+    float m_nodeDepth = 0;
+    QPointF m_nodeGrab;
+    std::vector<Scene3D::Stroke> m_editing; // los trazos mientras se arrastra un nodo
 };

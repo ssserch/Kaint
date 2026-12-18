@@ -96,6 +96,10 @@ bool retroScheme(Scheme scheme)
 bool g_aeroTransparency = true;
 QColor g_win7Glass;
 QColor g_win8Color;
+bool g_win8AeroLite = false;
+// Alto contraste de los temas Claro, Oscuro y Seguir al sistema (0: sin él) y los colores propios.
+int g_highContrast = 0;
+Contrast g_contrastCustom = contrastColors(kContrastCustom);
 
 QString g_systemIconTheme;
 QString g_configStamp;
@@ -847,7 +851,9 @@ private:
         const QRect handle = subControlRect(CC_Slider, opt, SC_SliderHandle, widget);
         const bool dark = isDark();
         const bool enabled = opt->state & State_Enabled;
-        const bool pressed = enabled && (opt->state & State_Sunken) && (opt->activeSubControls & SC_SliderHandle);
+        // Pulsado también al mantener el clic en el riel, lejos del tirador (avanza hasta el puntero):
+        // azul como al arrastrarlo.
+        const bool pressed = enabled && (opt->state & State_Sunken) && (opt->activeSubControls & (SC_SliderHandle | SC_SliderGroove));
         const bool hover = enabled && (opt->state & State_MouseOver);
         p->save();
         const int cy = handle.top() + handle.height() / 2 - 2;
@@ -1237,7 +1243,12 @@ Spec windows8(bool dark, const QColor& window)
     Spec s = preset(dark);
     s.metro = true;
     s.radius = 0;
-    const QColor color = window.isValid() ? window : defaultWin8Color();
+    QColor color = window.isValid() ? window : defaultWin8Color();
+    // Aero Lite: el marco blanco (con cualquier color de las ventanas, como en Windows 8).
+    if (g_win8AeroLite) {
+        s.aeroLite = true;
+        color = QColor(Qt::white);
+    }
     // (El texto de los menús va sobre su pestaña, del color de las barras: el del tema.)
     s.menuBar = color;
     s.panelTitle = s.panelTitleEnd = color;
@@ -1267,6 +1278,20 @@ Spec windows7Basic(bool dark)
     s.menuBar = dark ? rgb(0x323b47) : rgb(0xc9dcf2);
     s.panelTitle = dark ? rgb(0x46505e) : rgb(0xc4d8ee);
     s.panelTitleEnd = dark ? rgb(0x39424e) : rgb(0xb2cbe8);
+    return s;
+}
+
+// Windows Vista: los controles de Windows 7 con el cristal de Vista, más transparente y algo más
+// verdoso (el «Predeterminado» de Vista); el oscuro, ahumado.
+Spec windowsVista(bool dark)
+{
+    Spec s = dark ? windows7Dark() : windows7();
+    s.vista = true;
+    s.glass = dark ? rgb(0x34404a) : rgb(0x6ea3c4);
+    s.menuBar = dark ? rgb(0x26303a) : rgb(0xbfd7e6);
+    s.panelTitle = dark ? rgb(0x37475a) : rgb(0xc8dcea);
+    s.panelTitleEnd = dark ? rgb(0x2a3746) : rgb(0xa8c6dc);
+    s.panelOpacity = 70;
     return s;
 }
 
@@ -1721,8 +1746,8 @@ void saveCustom(const Spec& custom)
 
 QPalette palette(const Spec& s)
 {
-    const QColor disabled = mix(s.text, s.window, 0.55);
-    const QColor link = s.dark ? s.accent.lighter(150) : s.accent;
+    const QColor disabled = s.disabledText.isValid() ? s.disabledText : mix(s.text, s.window, 0.55);
+    const QColor link = s.link.isValid() ? s.link : s.dark ? s.accent.lighter(150) : s.accent;
     QPalette p(s.button, s.window);
     p.setColor(QPalette::Window, s.window);
     p.setColor(QPalette::WindowText, s.text);
@@ -1730,10 +1755,10 @@ QPalette palette(const Spec& s)
     p.setColor(QPalette::AlternateBase, mix(s.base, s.text, 0.04));
     p.setColor(QPalette::Text, s.text);
     p.setColor(QPalette::Button, s.button);
-    p.setColor(QPalette::ButtonText, s.text);
+    p.setColor(QPalette::ButtonText, s.buttonText.isValid() ? s.buttonText : s.text);
     p.setColor(QPalette::BrightText, Qt::white);
     p.setColor(QPalette::Highlight, s.accent);
-    p.setColor(QPalette::HighlightedText, contrast(s.accent));
+    p.setColor(QPalette::HighlightedText, s.selectedText.isValid() ? s.selectedText : contrast(s.accent));
     p.setColor(QPalette::ToolTipBase, s.base);
     p.setColor(QPalette::ToolTipText, s.text);
     p.setColor(QPalette::PlaceholderText, disabled);
@@ -1751,6 +1776,14 @@ QPalette palette(const Spec& s)
         p.setColor(QPalette::Disabled, role, disabled);
     p.setColor(QPalette::Disabled, QPalette::Highlight, mix(s.accent, s.window, 0.5));
     p.setColor(QPalette::Inactive, QPalette::Highlight, s.accent);
+    // Alto contraste: las sombras y luces del relieve, del color del texto (como en Windows).
+    if (s.highContrast) {
+        for (auto role : {QPalette::Light, QPalette::Midlight, QPalette::Mid, QPalette::Dark})
+            p.setColor(role, s.text);
+        p.setColor(QPalette::Shadow, s.text);
+        p.setColor(QPalette::AlternateBase, s.base);
+        p.setColor(QPalette::Disabled, QPalette::Highlight, s.disabledText);
+    }
     return p;
 }
 
@@ -2149,6 +2182,58 @@ QSlider::handle:hover { border-color: #5c95d0; }
 )"), s, windows7Dark());
 }
 
+namespace {
+
+// Alto contraste, como en Windows: los bordes del color del texto; lo elegido, del color de selección
+// con su texto; lo de bajo el puntero, con el borde de ese color, y los botones con sus colores.
+QString highContrastStyleSheet(const Spec& s)
+{
+    // Las herramientas elegidas: el fondo algo teñido del color de selección (sus iconos no cambian de
+    // color y sobre él entero no se verían) y el borde de ese color.
+    // (Las etiquetas de las barras toman el fondo de botón de la barra y, con él, el color del texto de
+    // los botones: llevan el del texto.)
+    const QString tint = css(mix(s.window, s.selection, 0.3));
+    return QStringLiteral(R"(
+QToolTip { background: %1; color: %2; border: 1px solid %2; }
+QMenu { background: %1; color: %2; border: 1px solid %2; }
+QMenuBar::item:selected, QMenuBar::item:pressed, QMenu::item:selected { background: %3; color: %4; border-color: %3; }
+QMenu::item:disabled { color: %7; }
+QMenu::separator { background: %2; }
+QPushButton, QPushButton#ColorsMoreButton { background: %5; color: %6; border: 1px solid %6; }
+QPushButton:hover, QPushButton#ColorsMoreButton:hover { background: %5; border-color: %3; }
+QPushButton:pressed, QPushButton:checked, QPushButton#ColorsMoreButton:pressed, QPushButton#ColorsMoreButton:checked {
+    background: %3; color: %4; border-color: %3; }
+QPushButton:disabled { color: %7; border-color: %7; }
+QToolButton:hover { background: %1; border: 1px solid %3; }
+QToolButton:checked, QToolButton:pressed { background: %8; border: 1px solid %3; }
+QToolButton:disabled { color: %7; }
+QLineEdit, QAbstractSpinBox, QComboBox, QTextEdit, QPlainTextEdit { background: %1; color: %2; border: 1px solid %2;
+    selection-background-color: %3; selection-color: %4; }
+QLineEdit:hover, QAbstractSpinBox:hover, QComboBox:hover, QComboBox:on, QLineEdit:focus, QAbstractSpinBox:focus,
+QTextEdit:focus, QPlainTextEdit:focus { border-color: %3; }
+QLineEdit:disabled, QAbstractSpinBox:disabled, QComboBox:disabled { color: %7; border-color: %7; }
+QComboBox QAbstractItemView { background: %1; color: %2; border: 1px solid %2; }
+QAbstractItemView { selection-background-color: %3; selection-color: %4; }
+QListView::item:selected, QTreeView::item:selected, QTableView::item:selected { background: %3; color: %4; border-color: %3; }
+QListView::item:hover:!selected, QTreeView::item:hover:!selected { background: %1; border: 1px solid %3; }
+QTabBar::tab { color: %2; border-color: %2; }
+QTabBar::tab:selected, QTabBar#ImageStrip::tab:selected { background: %3; color: %4; border-color: %3; }
+QTabBar::tab:hover:!selected, QTabBar#ImageStrip::tab:hover:!selected { background: %1; border-color: %3; }
+QGroupBox { border-color: %2; }
+QCheckBox::indicator, QRadioButton::indicator, QAbstractItemView::indicator, QGroupBox::indicator { border-color: %2; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover, QAbstractItemView::indicator:hover { border-color: %3; }
+QCheckBox:disabled, QRadioButton:disabled, QLabel:disabled, QGroupBox:disabled { color: %7; }
+QScrollBar::handle { background: %2; }
+QScrollBar::handle:hover, QScrollBar::handle:pressed { background: %3; }
+QStatusBar { border-top: 1px solid %2; }
+QToolBar QLabel, QStatusBar QLabel { color: %2; }
+)")
+        .arg(css(s.window), css(s.text), css(s.selection), css(s.selectedText), css(s.button), css(s.buttonText),
+             css(s.disabledText), tint);
+}
+
+} // namespace
+
 QString styleSheet(const Spec& s)
 {
     const int d = int(s.density);
@@ -2164,7 +2249,7 @@ QString styleSheet(const Spec& s)
     const QColor buttonHover = s.paintNet ? s.hover : s.dark ? s.button.lighter(122) : mix(s.button, s.accent, 0.10);
     const QColor buttonPressed = mix(s.button, s.accent, s.dark ? 0.35 : 0.22);
     const QColor hoverBorder = mix(s.hover, s.selectionBorder, 0.45);
-    const QColor disabled = mix(s.text, s.window, 0.55);
+    const QColor disabled = s.disabledText.isValid() ? s.disabledText : mix(s.text, s.window, 0.55);
     const QColor menu = s.dark ? s.window : mix(s.window, s.base, 0.5);
     const QColor track = mix(s.window, s.base, 0.4);
     const QColor thumb = mix(s.window, s.text, s.dark ? 0.32 : 0.25);
@@ -2377,7 +2462,8 @@ QWidget#CornerButtons QToolButton:checked:hover { background: %3; }
                    .arg(QStringLiteral("rgba(%1, %2, %3, 64)").arg(corner.red()).arg(corner.green()).arg(corner.blue()),
                         css(corner),
                         QStringLiteral("rgba(%1, %2, %3, 96)").arg(corner.red()).arg(corner.green()).arg(corner.blue()));
-    if (s.paintNet)
+    // (Con el alto contraste no: sus colores fijos, los de Paint.NET, no se verían.)
+    if (s.paintNet && !s.highContrast)
         qss += paintNetStyleSheet(s, line);
     // Azul: las dos barras de herramientas forman un solo degradado de casi blanco a azul claro (la
     // fila de arriba lo pinta bajo la barra principal y sigue en la de opciones), con una línea azul
@@ -2404,6 +2490,9 @@ QWidget#PanelButtons { background: #d5dde7; border-top: 1px solid #58769c; }
     // el resto de la hoja (la flecha de abajo de las cajas numéricas salía con el dibujo de Qt).
     if (s.paintNet && !s.classic)
         qss.remove(QRegularExpression(QStringLiteral("^QSlider[^{]*\\{[^}]*\\}[^\n]*\n?"), QRegularExpression::MultilineOption));
+    // Alto contraste: lo último, para que mande.
+    if (s.highContrast)
+        qss += highContrastStyleSheet(s);
     return qss;
 }
 
@@ -2498,6 +2587,8 @@ void apply(Scheme scheme)
         g_active = withWin7Glass(windows7Basic(scheme == Scheme::Windows7BasicDark), g_win7Glass);
     else if (scheme == Scheme::Windows8 || scheme == Scheme::Windows8Dark)
         g_active = windows8(scheme == Scheme::Windows8Dark, g_win8Color);
+    else if (scheme == Scheme::WindowsVista || scheme == Scheme::WindowsVistaDark)
+        g_active = withTitleBarColor(withWin7Glass(windowsVista(scheme == Scheme::WindowsVistaDark), g_win7Glass), g_titleBar);
     else if (scheme == Scheme::Ubuntu || scheme == Scheme::UbuntuDark)
         g_active = linuxDesktop(QStringLiteral("yaru"), scheme == Scheme::UbuntuDark);
     else if (scheme == Scheme::Gnome || scheme == Scheme::GnomeDark)
@@ -2516,6 +2607,8 @@ void apply(Scheme scheme)
         g_active = linuxDesktop(QStringLiteral("rust"), true);
     else if (scheme == Scheme::Blue)
         g_active = withTitleBarColor(blue(), g_titleBar);
+    else if (g_highContrast > 0 && contrastScheme(scheme))
+        g_active = highContrast(g_highContrast == kContrastCustom ? g_contrastCustom : contrastColors(g_highContrast));
     else
         g_active = withTitleBarColor(preset(scheme == Scheme::Dark || (scheme == Scheme::System && systemPrefersDark())),
                                      g_titleBar);
@@ -2526,7 +2619,7 @@ void apply(Scheme scheme)
         g_active.radius = 0;
         g_active.density = Density::Compact;
         g_active.toolIconSize = std::min(g_active.toolIconSize, 20);
-        if (!retroScheme(scheme) && scheme != Scheme::Custom) {
+        if (!retroScheme(scheme) && scheme != Scheme::Custom && !g_active.highContrast) {
             g_active.selection = g_active.dark ? QColor(0x19, 0x5b, 0xa0) : QColor(0xcc, 0xe8, 0xff);
             g_active.selectionBorder = g_active.dark ? QColor(0x00, 0x78, 0xd7) : QColor(0x99, 0xd1, 0xff);
             // Bajo el puntero (herramientas, capas, listas), el celeste de Paint.NET en vez de casi
@@ -2535,13 +2628,13 @@ void apply(Scheme scheme)
             g_active.hover = g_active.dark ? QColor(0x28, 0x45, 0x5d) : QColor(0xd4, 0xe5, 0xf3);
         }
         // El botón de cerrar de sus ventanas, el mismo rojo con el tema claro y con el oscuro.
-        if (scheme == Scheme::System || scheme == Scheme::Light || scheme == Scheme::Dark)
+        if ((scheme == Scheme::System || scheme == Scheme::Light || scheme == Scheme::Dark) && !g_active.highContrast)
             g_active.panelClose = QColor(0xc7, 0x50, 0x50);
     }
     // El color de selección propio (temas Claro y Oscuro): el fondo de lo elegido; el borde, más
     // oscuro (claro) o más claro (oscuro), y lo de bajo el puntero, a medio camino del fondo de las
     // ventanas.
-    if (scheme == Scheme::System || scheme == Scheme::Light || scheme == Scheme::Dark) {
+    if ((scheme == Scheme::System || scheme == Scheme::Light || scheme == Scheme::Dark) && !g_active.highContrast) {
         const QColor own = g_active.dark ? g_selectionDark : g_selectionLight;
         if (own.isValid()) {
             g_active.selection = own;
@@ -2662,6 +2755,9 @@ Spec specFor(Scheme scheme)
     case Scheme::Windows8:
     case Scheme::Windows8Dark:
         return windows8(scheme == Scheme::Windows8Dark, g_win8Color);
+    case Scheme::WindowsVista:
+    case Scheme::WindowsVistaDark:
+        return withWin7Glass(windowsVista(scheme == Scheme::WindowsVistaDark), g_win7Glass);
     case Scheme::Ubuntu:
     case Scheme::UbuntuDark:
         return linuxDesktop(QStringLiteral("yaru"), scheme == Scheme::UbuntuDark);
@@ -2727,6 +2823,9 @@ QColor computeTitleBarColor()
     // El tema KDE lleva los colores y el estilo de Plasma: ni el color automático (con él, la franja de
     // los menús salía blanca con Breeze oscuro, 1.3.1) ni el de énfasis.
     if (g_current == Scheme::Kde)
+        return {};
+    // Alto contraste: la barra de título y la franja de los menús, del fondo (ni el énfasis ni el propio).
+    if (g_highContrast > 0 && contrastScheme(g_current))
         return {};
     // Los temas de antes (Windows 98, 98 ALT, XP y 7) no llevan el color de énfasis ni el propio: sus
     // barras son las suyas (el color de énfasis sobre la franja de Luna se veía mal, y con Windows 7
@@ -2838,6 +2937,115 @@ bool setWin8Color(const QColor& color)
 QColor win8Color()
 {
     return g_win8Color;
+}
+
+bool setWin8AeroLite(bool on)
+{
+    const bool changed = g_win8AeroLite != on;
+    g_win8AeroLite = on;
+    return changed;
+}
+
+bool win8AeroLite()
+{
+    return g_win8AeroLite;
+}
+
+Contrast contrastColors(int variant)
+{
+    // Texto, hipervínculos, texto deshabilitado, texto seleccionado y su fondo, texto del botón y su
+    // fondo, y fondo. Los de Windows 11 (sus vistas previas de «Temas de contraste»): Acuático,
+    // Desierto, Anochecer y Cielo nocturno; el propio, de fábrica, Negro en alto contraste de Windows 10.
+    auto make = [](QRgb text, QRgb link, QRgb disabled, QRgb selectedText, QRgb selection, QRgb buttonText, QRgb button,
+                   QRgb background) {
+        return Contrast{rgb(text), rgb(link), rgb(disabled), rgb(selectedText), rgb(selection), rgb(buttonText), rgb(button),
+                        rgb(background)};
+    };
+    switch (variant) {
+    case 1:
+        return make(0xffffff, 0x75e9fc, 0xa6a6a6, 0x263b50, 0x8ee3f0, 0xffffff, 0x202020, 0x202020);
+    case 2:
+        return make(0x3d3d3d, 0x1c5e75, 0x676767, 0xfff5e3, 0x2b2b2b, 0x202020, 0xfffaef, 0xfffaef);
+    case 3:
+        return make(0xffffff, 0x70ebde, 0xa6a6a6, 0x212d3b, 0xabcff2, 0xb6f6f0, 0x2d3236, 0x2d3236);
+    case 4:
+        return make(0xffffff, 0x8080ff, 0xa6a6a6, 0x2b2b2b, 0xd6b4fd, 0xffee32, 0x000000, 0x000000);
+    default:
+        return make(0xffffff, 0xffff00, 0x3ff23f, 0x000000, 0x1aebff, 0xffffff, 0x000000, 0x000000);
+    }
+}
+
+const char* contrastName(int variant)
+{
+    switch (variant) {
+    case 1:
+        return QT_TRANSLATE_NOOP("Theme", "Acuático");
+    case 2:
+        return QT_TRANSLATE_NOOP("Theme", "Desierto");
+    case 3:
+        return QT_TRANSLATE_NOOP("Theme", "Anochecer");
+    case 4:
+        return QT_TRANSLATE_NOOP("Theme", "Cielo nocturno");
+    case kContrastCustom:
+        return QT_TRANSLATE_NOOP("Theme", "Personalizado");
+    default:
+        return QT_TRANSLATE_NOOP("Theme", "Desactivado");
+    }
+}
+
+Contrast contrastFromList(const QList<QColor>& colors)
+{
+    Contrast c = contrastColors(kContrastCustom);
+    for (int i = 0; i < ContrastRoleCount && i < colors.size(); ++i)
+        if (colors[i].isValid())
+            c[size_t(i)] = QColor(colors[i].rgb());
+    return c;
+}
+
+// Los de Paint.NET en Windows 10 con los colores de alto contraste: todo del fondo, opaco y recto.
+Spec highContrast(const Contrast& c)
+{
+    const QColor background = c[ContrastBackground], text = c[ContrastText], selection = c[ContrastSelection];
+    Spec s = preset(background.lightness() < 128);
+    s.highContrast = true;
+    s.accent = selection;
+    s.window = s.base = s.panel = s.toolBar = s.statusBar = s.menuBar = s.workspace = background;
+    s.panelTitle = s.panelTitleEnd = background;
+    s.text = s.menuBarText = s.panelTitleText = text;
+    s.button = c[ContrastButton];
+    s.border = text;
+    s.selection = s.selectionBorder = selection;
+    s.hover = background;
+    s.link = c[ContrastLink];
+    s.disabledText = c[ContrastDisabled];
+    s.selectedText = c[ContrastSelectedText];
+    s.buttonText = c[ContrastButtonText];
+    s.radius = 0;
+    s.panelOpacity = 100;
+    return s;
+}
+
+bool contrastScheme(Scheme scheme)
+{
+    return scheme == Scheme::System || scheme == Scheme::Light || scheme == Scheme::Dark;
+}
+
+bool setHighContrast(int variant, const Contrast& custom)
+{
+    variant = std::clamp(variant, 0, kContrastCustom);
+    Contrast own = custom;
+    for (QColor& color : own)
+        if (color.isValid())
+            color = QColor(color.rgb());
+    const bool changed = g_highContrast != variant || (variant == kContrastCustom && g_contrastCustom != own);
+    g_highContrast = variant;
+    g_contrastCustom = own;
+    return changed;
+}
+
+int highContrast()
+{
+    return g_highContrast;
 }
 
 QColor defaultWin8Color()
@@ -3094,6 +3302,9 @@ QColor glassColor(bool translucent, bool focused)
     // Con un color propio, la variante toma su tono (aclarada u oscurecida como la de siempre).
     if (glass != fallback)
         color = followGlass(color, fallback, glass);
+    // Vista: más cristal (deja ver más de lo de detrás).
+    if (s.vista && translucent)
+        o.alpha = o.alpha * (s.dark ? 64 : 54) / 100;
     color.setAlpha(o.alpha);
     return color;
 }

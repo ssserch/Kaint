@@ -13,6 +13,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QImageReader>
+#include <QPainter>
 #include <QPixmap>
 #include <QSettings>
 #include <QStandardPaths>
@@ -301,12 +302,25 @@ void AppState::setToolDefaults(const ToolSettings& t)
 
 namespace {
 
+// La miniatura sobre el tablero de la transparencia, con los grises del lienzo.
+QIcon onChecker(const QImage& thumb)
+{
+    QImage out(thumb.size(), QImage::Format_ARGB32_Premultiplied);
+    QPainter p(&out);
+    p.fillRect(out.rect(), QBrush(Raster::checkerboard(4)));
+    p.drawImage(0, 0, thumb);
+    p.end();
+    return QIcon(QPixmap::fromImage(out));
+}
+
 QString thumbnailCachePath(const QString& path)
 {
     // Una miniatura por archivo y fecha de modificación.
     const QFileInfo info(path);
     const QByteArray key = (info.absoluteFilePath() + QString::number(info.lastModified().toMSecsSinceEpoch())).toUtf8();
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/thumbnails");
+    // (En recent-thumbnails, con la transparencia: el tablero se pone al mostrarlas, con el brillo de
+    // Configuración › Lienzo. Las de thumbnails/ lo llevaban pintado, siempre claro.)
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/recent-thumbnails");
     return dir + QLatin1Char('/') + QString::fromLatin1(QCryptographicHash::hash(key, QCryptographicHash::Md5).toHex())
          + QStringLiteral(".png");
 }
@@ -323,11 +337,11 @@ void AppState::addRecentFile(const QString& path, const QImage& thumbnail)
     while (m_recent.size() > 10)
         m_recent.removeLast();
     if (!thumbnail.isNull()) {
-        const QImage small = Raster::thumbnail(thumbnail, kRecentThumb);
+        const QImage small = Raster::thumbnail(thumbnail, kRecentThumb, false);
         const QString cache = thumbnailCachePath(abs);
         QDir().mkpath(QFileInfo(cache).absolutePath());
         small.save(cache, "PNG");
-        m_thumbs.insert(abs, QIcon(QPixmap::fromImage(small)));
+        m_thumbs.insert(abs, onChecker(small));
     } else {
         m_thumbs.remove(abs);
     }
@@ -362,15 +376,21 @@ QIcon AppState::recentThumbnail(const QString& path)
                 img = ImageIO::readImage(path);
         }
         if (!img.isNull()) {
-            thumb = Raster::thumbnail(img, kRecentThumb);
+            thumb = Raster::thumbnail(img, kRecentThumb, false);
             const QString cache = thumbnailCachePath(path);
             QDir().mkpath(QFileInfo(cache).absolutePath());
             thumb.save(cache, "PNG");
         }
     }
-    const QIcon icon = thumb.isNull() ? QIcon::fromTheme(QStringLiteral("image-x-generic")) : QIcon(QPixmap::fromImage(thumb));
+    const QIcon icon = thumb.isNull() ? QIcon::fromTheme(QStringLiteral("image-x-generic")) : onChecker(thumb);
     m_thumbs.insert(path, icon);
     return icon;
+}
+
+void AppState::refreshRecentThumbnails()
+{
+    m_thumbs.clear();
+    emit recentFilesChanged();
 }
 
 void AppState::clearRecentFiles()

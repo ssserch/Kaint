@@ -40,6 +40,7 @@ const QStringList& videoExtensions()
 
 // Como mucho unos 40 fotogramas por segundo (los vídeos de 60 salen a 30): más no se nota en el
 // fondo y gasta procesador. Con 33 ms justos, los de 30 perdían la mitad por las pequeñas esperas.
+#if defined(Q_OS_WIN) || defined(KAINT_HAVE_QTMULTIMEDIA)
 constexpr auto kMinFrameGap = std::chrono::milliseconds(25);
 
 QImage fitted(QImage image, int maxSide)
@@ -48,6 +49,7 @@ QImage fitted(QImage image, int maxSide)
         image = image.scaled(maxSide, maxSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     return image;
 }
+#endif
 
 } // namespace
 

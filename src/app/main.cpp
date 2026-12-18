@@ -223,7 +223,10 @@ Theme::Scheme startupScheme(int argc, char** argv)
                                 QStringLiteral("windows8dark"), QStringLiteral("windows7basic"), QStringLiteral("windows7basicdark"),
                                 QStringLiteral("ubuntu"), QStringLiteral("ubuntudark"), QStringLiteral("gnome"),
                                 QStringLiteral("gnomedark"), QStringLiteral("mint"), QStringLiteral("mintdark"),
-                                QStringLiteral("elementary"), QStringLiteral("elementarydark"), QStringLiteral("cachyos")};
+                                QStringLiteral("elementary"), QStringLiteral("elementarydark"), QStringLiteral("cachyos"),
+                                QStringLiteral("macsierra"), QStringLiteral("macsierradark"), QStringLiteral("artcraft"),
+                                QStringLiteral("artcraftlight"), QStringLiteral("rust"), QStringLiteral("windowsvista"),
+                                QStringLiteral("windowsvistadark")};
         settings.setValue(QStringLiteral("colorScheme"), std::max(0, int(names.indexOf(value))));
     }
     const auto scheme = Theme::Scheme(std::clamp(settings.value(QStringLiteral("colorScheme"), 0).toInt(), 0, Theme::kLastScheme));
@@ -296,6 +299,9 @@ int main(int argc, char** argv)
         QSettings preset(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("Kaint"), QStringLiteral("Kaint"));
         preset.setValue(QStringLiteral("settings/discordEnabled"), false);
         preset.setValue(QStringLiteral("settings/welcomed"), true);
+        // (El aviso de la primera vez del editor de GIF espera a que se cierre: con una ventana de
+        // verdad, QT_QPA_PLATFORM=wayland o xcb, la captura se quedaba esperando.)
+        preset.setValue(QStringLiteral("gifEditor/introShown"), true);
         // Opciones de sí o no: los iconos de herramientas con los colores activos (de fábrica, sí),
         // las reglas y las ventanas translúcidas.
         auto yesNo = [&](const char* option, const char* key) {
@@ -338,6 +344,23 @@ int main(int argc, char** argv)
         // En las capturas la barra de Kaint solo va si se pide (--preview-frame).
         preset.setValue(QStringLiteral("settings/customWindowFrame"), true);
         yesNo("--preview-title-left", "settings/titleButtonsLeft");
+        yesNo("--preview-aero-lite", "settings/win8AeroLite");
+        // Modo móvil (yes: siempre, como en Kaint.APK) y la vista girada en grados.
+        const QString mobile = rawOption(argc, argv, QStringLiteral("--preview-mobile")).toLower();
+        if (!mobile.isEmpty())
+            preset.setValue(QStringLiteral("settings/mobileMode"), mobile == QLatin1String("yes") || mobile == QLatin1String("true") ? 2 : 0);
+        preset.setValue(QStringLiteral("preview/rotation"), rawOption(argc, argv, QStringLiteral("--preview-rotation")).toDouble());
+        // Alto contraste (con los temas Claro, Oscuro y Seguir al sistema): 0-5 u off, aquatic, desert,
+        // dusk, nightsky y custom.
+        const QString contrast = rawOption(argc, argv, QStringLiteral("--preview-high-contrast")).toLower();
+        if (!contrast.isEmpty()) {
+            const QStringList contrastNames{QStringLiteral("off"),  QStringLiteral("aquatic"),  QStringLiteral("desert"),
+                                            QStringLiteral("dusk"), QStringLiteral("nightsky"), QStringLiteral("custom")};
+            bool number = false;
+            const int value = contrast.toInt(&number);
+            preset.setValue(QStringLiteral("settings/highContrast"),
+                            number ? std::clamp(value, 0, 5) : std::max(0, int(contrastNames.indexOf(contrast))));
+        }
         const QString windows = rawOption(argc, argv, QStringLiteral("--preview-windows")).toLower();
         if (windows == QLatin1String("11") || windows == QLatin1String("10"))
             preset.setValue(QStringLiteral("settings/windowsVersion"), windows.toInt());
@@ -504,6 +527,16 @@ int main(int argc, char** argv)
     parser.addOption(QCommandLineOption(QStringLiteral("preview-title-left"),
                                         QObject::tr("Botones de la barra de título a la izquierda en la captura (yes o no)."),
                                         QStringLiteral("sí/no")));
+    parser.addOption(QCommandLineOption(QStringLiteral("preview-aero-lite"),
+                                        QObject::tr("Aero Lite con los temas Windows 8 en la captura (yes o no)."), QStringLiteral("sí/no")));
+    parser.addOption(QCommandLineOption(QStringLiteral("preview-mobile"), QObject::tr("Modo móvil en la captura (yes o no)."),
+                                        QStringLiteral("sí/no")));
+    parser.addOption(QCommandLineOption(QStringLiteral("preview-rotation"), QObject::tr("Vista girada en la captura (grados)."),
+                                        QStringLiteral("grados")));
+    parser.addOption(QCommandLineOption(QStringLiteral("preview-high-contrast"),
+                                        QObject::tr("Alto contraste con los temas Claro, Oscuro y Seguir al sistema en la captura "
+                                                    "(off, aquatic, desert, dusk, nightsky o custom)."),
+                                        QStringLiteral("tema")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-windows"),
                                         QObject::tr("Recreación de Windows en la captura (10 u 11)."), QStringLiteral("versión")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-popup"),
@@ -535,12 +568,15 @@ int main(int argc, char** argv)
 #else
     const bool ownBar = true;
 #endif
+    Q_UNUSED(frame); // (en Android no se usa)
     Theme::setCustomTitleBarColor(ownBar && startup.titleBarMode == 2 ? startup.titleBarColor : QColor());
     Theme::setAutomaticTitleBar(startup.titleBarMode == 0);
     Theme::setSystemTitleBar(startup.titleBarMode == 3);
     Theme::setAeroTransparency(startup.aeroTransparency);
     Theme::setWin7Glass(startup.win7Glass);
     Theme::setWin8Color(startup.win8Color);
+    Theme::setWin8AeroLite(startup.win8AeroLite);
+    Theme::setHighContrast(startup.highContrast, Theme::contrastFromList(startup.highContrastColors));
     Theme::setSelectionColors(startup.selectionColorLight, startup.selectionColorDark);
     Theme::apply(scheme);
     WindowFrame::setButtons(WindowFrame::Buttons(std::clamp(startup.titleButtons, 0, 9)));

@@ -100,6 +100,12 @@ QColor overlay(int alpha)
 
 QColor borderColor()
 {
+    // Aero Lite: la línea gris fina por fuera del marco blanco.
+    if (metro() && Theme::active().aeroLite)
+        return QColor(0x9a, 0x9a, 0x9a);
+    // Alto contraste: el borde del color de selección, como en Windows 10.
+    if (Theme::active().highContrast)
+        return Theme::active().selection;
     if (metro())
         return Theme::active().menuBar.darker(125);
     const QColor title = Theme::titleBarColor();
@@ -433,6 +439,36 @@ QImage glyph7(int which, bool maximized)
 // separadores oscuros, las esquinas de abajo de fuera redondeadas y, con la ventana activa, el
 // brillo de cristal (celeste bajo el puntero y rojo en el de cerrar). 'roundLeft' y 'roundRight':
 // las esquinas de abajo redondeadas (las de fuera del grupo).
+// Windows Vista: las vetas diagonales de su cristal (franjas claras inclinadas, de anchos distintos)
+// sobre 'r' (el rectángulo de la ventana entera, para que sigan de un trozo de marco a otro).
+void paintVistaStreaks(QPainter& p, const QRectF& r)
+{
+    if (!Theme::active().vista)
+        return;
+    p.save();
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    const int alpha = Theme::active().dark ? 14 : 26;
+    // Posición (fracción del ancho), ancho (px) y fuerza de cada veta.
+    const struct {
+        qreal at, width, strength;
+    } streaks[] = {{0.06, 26, 0.8}, {0.12, 9, 1.0}, {0.34, 44, 0.6}, {0.41, 12, 0.9}, {0.63, 30, 0.7}, {0.71, 8, 1.0}, {0.9, 36, 0.6}};
+    const qreal slant = r.height() * 0.9;
+    for (const auto& s : streaks) {
+        const qreal x = r.left() + r.width() * s.at;
+        QPolygonF band{QPointF(x, r.top()), QPointF(x + s.width, r.top()), QPointF(x + s.width - slant, r.bottom()),
+                       QPointF(x - slant, r.bottom())};
+        QLinearGradient g(QPointF(x, r.top()), QPointF(x + s.width, r.top()));
+        const QColor c(255, 255, 255, int(alpha * s.strength));
+        g.setColorAt(0, QColor(255, 255, 255, 0));
+        g.setColorAt(0.5, c);
+        g.setColorAt(1, QColor(255, 255, 255, 0));
+        p.setBrush(g);
+        p.drawPolygon(band);
+    }
+    p.restore();
+}
+
 void paintGlass7(QPainter& p, const QRect& box, int which, bool maximized, bool hot, bool down, bool active, bool roundLeft,
                  bool roundRight, bool roundTop = false)
 {
@@ -463,9 +499,13 @@ void paintGlass7(QPainter& p, const QRect& box, int which, bool maximized, bool 
         shape.closeSubpath();
     }
     p.setClipPath(shape);
-    const bool close = which == 2;
-    // El fondo del grupo: un velo blanco sobre la barra.
-    p.fillRect(r, QColor(255, 255, 255, 0x33));
+    // Vista: cerrar es de cristal como los demás hasta que se pasa por encima (rojo solo así).
+    const bool vista = Theme::active().vista;
+    const bool close = which == 2 && (!vista || hot || down);
+    // El fondo del grupo: un velo blanco sobre la barra. En Vista, sin pasar por encima, apenas (el
+    // botón es del mismo cristal que el marco, algo más oscuro, no blanco).
+    const bool vistaIdle = vista && !hot && !down;
+    p.fillRect(r, vistaIdle ? QColor(0, 0, 0, 0x14) : QColor(255, 255, 255, 0x33));
     auto vertical = [&r](std::initializer_list<std::pair<qreal, QColor>> stops) {
         QLinearGradient g(r.topLeft(), r.bottomLeft());
         for (const auto& [at, c] : stops)
@@ -513,13 +553,20 @@ void paintGlass7(QPainter& p, const QRect& box, int which, bool maximized, bool 
         } else if (hot) {
             p.fillRect(r, halves(QColor(0xb6, 0xd9, 0xee), QColor(0x1a, 0x6c, 0xa1)));
             glow(QPointF(r.center().x(), r.bottom()), r.height() * 1.2, QColor(0x2a, 0xce, 0xda));
+        } else if (vistaIdle) {
+            // Vista: un brillo suave arriba y la mitad de abajo algo más oscura.
+            p.fillRect(r, vertical({{0, QColor(255, 255, 255, 0x48)},
+                                    {0.45, QColor(255, 255, 255, 0x1c)},
+                                    {0.5, QColor(0, 0, 0, 0x1e)},
+                                    {0.8, QColor(0, 0, 0, 0x14)},
+                                    {1, QColor(255, 255, 255, 0x30)}}));
         } else {
             p.fillRect(r, sheen);
         }
     }
     // Brillo interior y bordes: los separadores y el contorno del grupo (sin el de arriba).
     p.setBrush(Qt::NoBrush);
-    p.setPen(QPen(QColor(255, 255, 255, active ? 0xaa : 0x55), 1));
+    p.setPen(QPen(QColor(255, 255, 255, vistaIdle ? (active ? 0x60 : 0x30) : active ? 0xaa : 0x55), 1));
     if (roundTop)
         p.drawRoundedRect(r.adjusted(1.5, 1.5, -1.5, -1.5), 2, 2);
     else
@@ -620,17 +667,33 @@ void paintLuna(QPainter& p, const QRect& box, int which, bool maximized, bool ho
 // La sombra la dibuja el gestor de ventanas (KWin), como la de las ventanas con decoración: ocho
 // piezas de una imagen con un difuminado alrededor de un punto. Igual por los cuatro lados: con
 // la sombra desplazada, KWin dejaba una franja vacía bajo la ventana.
-KWindowShadow* makeShadow(QObject* parent)
+// 'rounded': la ventana con las esquinas redondeadas. Las esquinas de la sombra entran entonces en la
+// ventana (KWin las pone debajo) y siguen la curva: antes la sombra era la de una ventana cuadrada y,
+// fuera de la curva, quedaba un hueco sin ella que hacía ver la esquina cortada. Dentro de la forma
+// de la ventana no hay sombra (se vería a través del cristal).
+KWindowShadow* makeShadow(QObject* parent, bool rounded)
 {
     constexpr int kSize = 18;
-    const int side = 2 * kSize + 1;
+    const int r = rounded ? kRadius : 0;
+    // La fila y la columna del medio (las de los lados de la sombra) y el tamaño de la imagen: la
+    // ventana de muestra va de kSize a side - kSize, con la curva de las esquinas.
+    const int c = kSize + r;
+    const int side = 2 * c + 1;
     QImage img(side, side, QImage::Format_ARGB32_Premultiplied);
     img.fill(Qt::transparent);
+    const double center = c + 0.5;
+    const double half = r + 0.5;
     for (int y = 0; y < side; ++y)
         for (int x = 0; x < side; ++x) {
-            const double dx = std::max(0, std::abs(x - kSize) - 1), dy = std::max(0, std::abs(y - kSize) - 1);
-            const double t = std::clamp(1 - std::sqrt(dx * dx + dy * dy) / (kSize - 1), 0.0, 1.0);
-            img.setPixel(x, y, qPremultiply(qRgba(0, 0, 0, int(110 * t * t))));
+            // Cuánto se aleja el centro del píxel de la ventana de muestra (negativo dentro).
+            const double qx = std::abs(x + 0.5 - center) - (half - r);
+            const double qy = std::abs(y + 0.5 - center) - (half - r);
+            const double outside = std::hypot(std::max(qx, 0.0), std::max(qy, 0.0)) + std::min(std::max(qx, qy), 0.0) - r;
+            const double d = std::max(0.0, outside);
+            const double t = std::clamp(1 - d / (kSize - 1), 0.0, 1.0);
+            // El borde, suavizado: medio píxel dentro, nada.
+            const double edge = std::clamp(outside + 0.5, 0.0, 1.0);
+            img.setPixel(x, y, qPremultiply(qRgba(0, 0, 0, int(110 * t * t * edge))));
         }
     auto tile = [&img](int x, int y, int w, int h) {
         auto t = KWindowShadowTile::Ptr::create();
@@ -638,14 +701,14 @@ KWindowShadow* makeShadow(QObject* parent)
         return t;
     };
     auto* shadow = new KWindowShadow(parent);
-    shadow->setTopLeftTile(tile(0, 0, kSize, kSize));
-    shadow->setTopTile(tile(kSize, 0, 1, kSize));
-    shadow->setTopRightTile(tile(kSize + 1, 0, kSize, kSize));
-    shadow->setLeftTile(tile(0, kSize, kSize, 1));
-    shadow->setRightTile(tile(kSize + 1, kSize, kSize, 1));
-    shadow->setBottomLeftTile(tile(0, kSize + 1, kSize, kSize));
-    shadow->setBottomTile(tile(kSize, kSize + 1, 1, kSize));
-    shadow->setBottomRightTile(tile(kSize + 1, kSize + 1, kSize, kSize));
+    shadow->setTopLeftTile(tile(0, 0, c, c));
+    shadow->setTopTile(tile(c, 0, 1, kSize));
+    shadow->setTopRightTile(tile(c + 1, 0, c, c));
+    shadow->setLeftTile(tile(0, c, kSize, 1));
+    shadow->setRightTile(tile(side - kSize, c, kSize, 1));
+    shadow->setBottomLeftTile(tile(0, c + 1, c, c));
+    shadow->setBottomTile(tile(c, side - kSize, 1, kSize));
+    shadow->setBottomRightTile(tile(c + 1, c + 1, c, c));
     shadow->setPadding(QMargins(kSize, kSize, kSize, kSize));
     return shadow;
 }
@@ -756,8 +819,9 @@ QMargins maximizedOverhang(QWidget* window)
 
 // Lo de detrás de una ventana translúcida, difuminado como el cristal de Aero: en Windows 10 y 11
 // con el «acento» de la composición de ventanas (lo que usa la barra de tareas) y en KDE Plasma con
-// el difuminado de KWin. Donde no se puede, solo translúcido.
-void enableBlurBehind(QWidget* window)
+// el difuminado de KWin. Donde no se puede, solo translúcido. 'on' falso lo quita; 'region' (en KDE),
+// dónde: vacía, toda la ventana (con las esquinas redondeadas, solo lo de dentro de la curva).
+void enableBlurBehind(QWidget* window, bool on = true, const QRegion& region = QRegion())
 {
 #ifdef Q_OS_WIN
     struct AccentPolicy {
@@ -774,16 +838,19 @@ void enableBlurBehind(QWidget* window)
     using SetCompositionAttribute = BOOL(WINAPI*)(HWND, CompositionData*);
     static const auto set = reinterpret_cast<SetCompositionAttribute>(
         reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetWindowCompositionAttribute")));
+    Q_UNUSED(region);
     if (!set)
         return;
-    AccentPolicy accent{3 /* ACCENT_ENABLE_BLURBEHIND */, 0, 0, 0};
+    AccentPolicy accent{on ? 3 /* ACCENT_ENABLE_BLURBEHIND */ : 0 /* ACCENT_DISABLED */, 0, 0, 0};
     CompositionData data{19 /* WCA_ACCENT_POLICY */, &accent, sizeof accent};
     set(reinterpret_cast<HWND>(window->winId()), &data);
 #elif defined(KAINT_HAVE_KWINDOWSHADOW)
     if (QWindow* handle = window->windowHandle())
-        KWindowEffects::enableBlurBehind(handle, true);
+        KWindowEffects::enableBlurBehind(handle, on, region);
 #else
     Q_UNUSED(window);
+    Q_UNUSED(on);
+    Q_UNUSED(region);
 #endif
 }
 
@@ -821,10 +888,13 @@ public:
         updateMargins();
         connect(Theme::notifier(), &Theme::Notifier::changed, this, [this] {
             updateMargins();
+            // (La principal con Windows 7 o Vista: el cristal translúcido viene y va con el tema.)
+            syncBlur();
             m_window->update();
         });
 #ifdef KAINT_HAVE_KWINDOWSHADOW
-        m_shadow = makeShadow(this);
+        m_shadowRounded = rounded();
+        m_shadow = makeShadow(this, m_shadowRounded);
 #endif
     }
 
@@ -864,10 +934,12 @@ public:
 #endif
             updateMargins();
             updateMask();
+            syncShape();
             m_window->update();
             break;
         case QEvent::Resize:
             updateMask();
+            syncShape();
 #ifdef Q_OS_WIN
             // Lo que sobresale al maximizar se sabe cuando ya tiene su tamaño.
             updateMargins();
@@ -939,6 +1011,7 @@ public:
     {
         updateMargins();
         updateMask();
+        syncShape();
         m_window->update();
     }
 
@@ -983,16 +1056,57 @@ private:
 #ifdef Q_OS_WIN
         applyNativeFrame(m_window);
 #endif
-        if (m_glass)
-            enableBlurBehind(m_window);
+        syncBlur(true);
 #ifdef KAINT_HAVE_KWINDOWSHADOW
         if (!m_window->windowHandle())
             return;
-        if (m_shadow->isCreated())
+        // La sombra con la forma de ahora (con o sin las esquinas redondeadas).
+        const bool round = rounded();
+        if (round != m_shadowRounded) {
+            delete m_shadow;
+            m_shadow = makeShadow(this, round);
+            m_shadowRounded = round;
+        } else if (m_shadow->isCreated()) {
             m_shadow->destroy();
+        }
         m_shadow->setWindow(m_window->windowHandle());
         m_shadow->create();
 #endif
+    }
+
+    // Lo que sigue a la forma de la ventana (al maximizarla o restaurarla, al cambiarle el tamaño):
+    // la sombra de KWin y el difuminado de detrás del cristal.
+    void syncShape()
+    {
+#ifdef KAINT_HAVE_KWINDOWSHADOW
+        if (rounded() != m_shadowRounded && m_window->isVisible()) {
+            installShadow();
+            return;
+        }
+#endif
+        syncBlur();
+    }
+
+    // El difuminado de lo de detrás del cristal: el de los diálogos con transparencia y, con Windows
+    // 7 y Vista, el de la principal (lo pone y lo quita al cambiar de tema). En KDE, solo dentro de la
+    // curva de las esquinas: lo de fuera se veía difuminado, como una esquina cuadrada detrás.
+    void syncBlur(bool force = false)
+    {
+        const bool on = m_glass || mainGlass();
+        if (!on && !m_blurred)
+            return;
+        QRegion region;
+#ifndef Q_OS_WIN
+        if (on && rounded())
+            region = roundedRegion();
+#endif
+        if (!force && on == m_blurred && region == m_blurRegion)
+            return;
+        if (!m_window->testAttribute(Qt::WA_WState_Created) || !m_window->windowHandle())
+            return;
+        enableBlurBehind(m_window, on, region);
+        m_blurred = on;
+        m_blurRegion = region;
     }
 
     // Los diálogos con el tema Windows 7: el marco de cristal de Aero (como las ventanas flotantes).
@@ -1006,6 +1120,13 @@ private:
     bool mainAero() const
     {
         return !m_titleBar && aeroTitle();
+    }
+
+    // Y con «Habilitar transparencia»: su cristal (la fila de la barra de título y los bordes) deja
+    // ver lo de detrás, como el de los diálogos.
+    bool mainGlass() const
+    {
+        return !m_titleBar && WindowFrame::mainGlass(m_window);
     }
 
     int border() const
@@ -1045,7 +1166,14 @@ private:
     // Windows 11 en modo ventana: las esquinas redondeadas (lo de fuera no se pinta ni recibe clics).
     bool rounded() const
     {
-        return ownCorners() && !m_window->isMaximized() && !m_window->isFullScreen();
+        if (!ownCorners() || m_window->isMaximized() || m_window->isFullScreen())
+            return false;
+#ifndef Q_OS_WIN
+        // Una ventana creada opaca no puede dejar las esquinas transparentes (saldrían negras).
+        if (const QWindow* handle = m_window->windowHandle(); handle && handle->handle() && !handle->format().hasAlpha())
+            return false;
+#endif
+        return true;
     }
 
     QRegion roundedRegion() const
@@ -1098,8 +1226,37 @@ private:
             }
             return;
         }
-        child->setMask(roundedRegion().translated(-g.topLeft()) & QRegion(child->rect()));
+        child->setMask(insideRegion().translated(-g.topLeft()) & QRegion(child->rect()));
         child->setProperty("kaintCornerMask", true);
+    }
+
+    // Lo que pueden pintar las barras que llegan a las esquinas: la ventana sin lo de fuera de la curva
+    // ni su contorno (y, en la principal con Windows 7, la línea blanca de dentro). Antes se recortaban
+    // con la curva de fuera y tapaban el contorno suavizado, que se veía cortado en las esquinas.
+    QRegion insideRegion() const
+    {
+        // De cada píxel de una esquina, su punta más alejada del centro de la curva tiene que quedar
+        // dentro del borde de dentro del contorno.
+        const double limit = kRadius - 0.5 - (mainAero() ? 1 : 0);
+        const double c = kRadius + 0.5;
+        const QRect w = m_window->rect();
+        QRegion cut;
+        for (int y = 0; y <= kRadius; ++y) {
+            const double dy = std::max(std::abs(y - c), std::abs(y + 1 - c));
+            int x = 0;
+            for (; x <= kRadius; ++x) {
+                const double dx = std::max(std::abs(x - c), std::abs(x + 1 - c));
+                if (dx * dx + dy * dy <= limit * limit)
+                    break;
+            }
+            if (x == 0)
+                continue;
+            cut += QRect(w.left(), w.top() + y, x, 1);
+            cut += QRect(w.right() + 1 - x, w.top() + y, x, 1);
+            cut += QRect(w.left(), w.bottom() - y, x, 1);
+            cut += QRect(w.right() + 1 - x, w.bottom() - y, x, 1);
+        }
+        return QRegion(w) - cut;
     }
 
     bool resizable() const
@@ -1160,6 +1317,9 @@ private:
         shine.setColorAt(0.41, Qt::transparent);
         shine.setColorAt(1, Qt::transparent);
         p.fillPath(shape, shine);
+        p.setClipPath(shape);
+        paintVistaStreaks(p, r);
+        p.setClipping(false);
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(QColor(0, 0, 0, active ? 179 : 110), 1));
         p.drawPath(shape);
@@ -1318,6 +1478,18 @@ private:
             else
                 path.addRect(QRectF(f).adjusted(0.5, 0.5, -0.5, -0.5));
             paintAero(p, path, active);
+        } else if (mainGlass()) {
+            // La principal con Windows 7 o Vista y transparencia: el cristal del marco sobre lo que
+            // haya detrás (lo de dentro, opaco).
+            p.setCompositionMode(QPainter::CompositionMode_Source);
+            p.fillRect(f, Qt::transparent);
+            p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+            QPainterPath path;
+            if (rounded())
+                path.addRoundedRect(QRectF(f).adjusted(0.5, 0.5, -0.5, -0.5), kRadius, kRadius);
+            else
+                path.addRect(QRectF(f).adjusted(0.5, 0.5, -0.5, -0.5));
+            paintMainAero(p, path, active, true);
         } else if (rounded()) {
             // Windows 11: el fondo y el borde siguen las esquinas redondeadas.
             p.setCompositionMode(QPainter::CompositionMode_Source);
@@ -1436,27 +1608,45 @@ private:
     // La ventana principal con Windows 7: el cristal de 7.css en todo el marco (la fila de la barra de
     // título lo deja ver), con el brillo de la barra de título, el contorno oscuro con otro blanco
     // por dentro y el borde del contenido. Maximizada, solo la barra.
-    void paintMainAero(QPainter& p, const QPainterPath& shape, bool active)
+    // 'translucent': con transparencia, el cristal del marco translúcido (lo de dentro, que tapan las
+    // barras y los paneles, sigue opaco).
+    void paintMainAero(QPainter& p, const QPainterPath& shape, bool active, bool translucent = false)
     {
         const QRectF r = shape.boundingRect();
         const bool dark = Theme::active().dark;
         const bool framed = !isMaximized(m_window);
+        const QRect client = clientRect();
         p.save();
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillPath(shape, Theme::glassColor(false, active));
-        QLinearGradient across(r.topLeft(), r.topRight());
-        across.setColorAt(0, QColor(255, 255, 255, 102));
-        across.setColorAt(0.5, QColor(0, 0, 0, 26));
-        across.setColorAt(1, QColor(255, 255, 255, 51));
-        p.fillPath(shape, across);
-        // El brillo de la barra de título: más claro arriba, hasta la mitad.
-        const QRect client = clientRect();
-        QLinearGradient shine(QPointF(0, r.top()), QPointF(0, client.top()));
-        shine.setColorAt(0, QColor(255, 255, 255, dark ? 45 : 110));
-        shine.setColorAt(0.48, QColor(255, 255, 255, dark ? 20 : 50));
-        shine.setColorAt(0.5, QColor(255, 255, 255, 0));
-        shine.setColorAt(1, QColor(255, 255, 255, 0));
-        p.fillPath(shape, shine);
+        const auto glass = [&](const QColor& base) {
+            p.fillPath(shape, base);
+            QLinearGradient across(r.topLeft(), r.topRight());
+            across.setColorAt(0, QColor(255, 255, 255, 102));
+            across.setColorAt(0.5, QColor(0, 0, 0, 26));
+            across.setColorAt(1, QColor(255, 255, 255, 51));
+            p.fillPath(shape, across);
+            // El brillo de la barra de título: más claro arriba, hasta la mitad.
+            QLinearGradient shine(QPointF(0, r.top()), QPointF(0, client.top()));
+            shine.setColorAt(0, QColor(255, 255, 255, dark ? 45 : 110));
+            shine.setColorAt(0.48, QColor(255, 255, 255, dark ? 20 : 50));
+            shine.setColorAt(0.5, QColor(255, 255, 255, 0));
+            shine.setColorAt(1, QColor(255, 255, 255, 0));
+            p.fillPath(shape, shine);
+            p.save();
+            p.setClipPath(shape, Qt::IntersectClip);
+            paintVistaStreaks(p, r);
+            p.restore();
+        };
+        if (translucent) {
+            p.save();
+            p.setClipRegion(QRegion(client));
+            glass(Theme::glassColor(false, active));
+            p.setClipRegion(QRegion(r.toAlignedRect()) - QRegion(client));
+            glass(Theme::glassColor(true, active));
+            p.restore();
+        } else {
+            glass(Theme::glassColor(false, active));
+        }
         const QColor outline(0, 0, 0, active ? 179 : 110);
         if (framed) {
             p.setBrush(Qt::NoBrush);
@@ -1487,16 +1677,21 @@ private:
     bool m_moving = false;
     QPoint m_moveOffset;
     bool m_masked = false;
+    // El difuminado de detrás puesto y dónde (syncBlur).
+    bool m_blurred = false;
+    QRegion m_blurRegion;
 #ifdef KAINT_HAVE_KWINDOWSHADOW
     KWindowShadow* m_shadow = nullptr;
+    bool m_shadowRounded = false;
 #endif
 };
 
-#ifdef Q_OS_WIN
 Frame* frameOf(const QWidget* window)
 {
     return static_cast<Frame*>(window->findChild<QObject*>(QStringLiteral("kaintWindowFrame"), Qt::FindDirectChildrenOnly));
 }
+
+#ifdef Q_OS_WIN
 
 bool handleNativeMessage(QWidget* window, const MSG* msg, qintptr* result)
 {
@@ -1587,13 +1782,15 @@ void decorate(QWidget* window, bool titleBar)
         return;
     window->setProperty("kaintWindowFrame", true);
     window->setWindowFlags(window->windowFlags() | Qt::FramelessWindowHint);
-    // Windows 7 con «Habilitar transparencia»: el cristal del marco de los diálogos deja ver lo de
-    // detrás (la ventana principal sigue opaca: dibujarla translúcida costaría mucho).
-    const bool glass = titleBar && Theme::aeroTransparency() && !classic();
+    // Windows 7 y Vista con «Habilitar transparencia»: el cristal del marco deja ver lo de detrás. En
+    // los diálogos, todo el marco; en la principal, la fila de la barra de título y los bordes (lo de
+    // dentro sigue opaco; MainWindow::keepOpaque la deja translúcida mientras haga falta).
+    const bool glass = Theme::aeroTransparency() && !classic();
     // Windows 11: las esquinas redondeadas necesitan el fondo translúcido (se pinta todo menos ellas).
-    if (g_rounded || glass)
+    // En Linux, siempre: así se pueden redondear después sin volver a abrir Kaint.
+    if (g_rounded || glass || liveCorners())
         window->setAttribute(Qt::WA_TranslucentBackground);
-    new Frame(window, titleBar, glass);
+    new Frame(window, titleBar, titleBar && glass);
 }
 
 void setButtons(Buttons style)
@@ -1677,6 +1874,15 @@ bool roundedCorners()
     return g_rounded;
 }
 
+bool liveCorners()
+{
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS) || defined(KAINT_ANDROID)
+    return false;
+#else
+    return g_enabled;
+#endif
+}
+
 void refreshAll()
 {
     for (QWidget* w : QApplication::topLevelWidgets())
@@ -1684,10 +1890,11 @@ void refreshAll()
 #ifdef Q_OS_WIN
             if (w->testAttribute(Qt::WA_WState_Created))
                 applyNativeFrame(w);
-            // Las esquinas de Windows 10 (la región de la ventana) cambian al momento.
+#endif
+            // Las esquinas (la región de la ventana en Windows 10; en Linux lo transparente, la
+            // sombra y el difuminado) cambian al momento.
             if (Frame* frame = frameOf(w))
                 frame->refresh();
-#endif
             w->update();
             for (QWidget* child : w->findChildren<QWidget*>())
                 if (dynamic_cast<CaptionButtons*>(child) || dynamic_cast<CaptionTitle*>(child)) {
@@ -1958,7 +2165,13 @@ void paintButton(QPainter& p, const QRect& box, int which, bool maximized, bool 
         // ventana inactiva) con la X blanca; los demás, planos sobre el color de las ventanas.
         // (Cerrar, rojo también en las ventanas inactivas, como en Windows 8.)
         QColor glyph = titleTextColor(active);
-        if (which == 2) {
+        if (which == 2 && Theme::active().aeroLite) {
+            // Aero Lite: cerrar, plano sobre el blanco; rojo (los de aerolite.msstyles) bajo el puntero.
+            if (hot || down) {
+                p.fillRect(box, down ? QColor(0xba, 0x0e, 0x1c, 0xcc) : QColor(0xe8, 0x11, 0x23));
+                glyph = Qt::white;
+            }
+        } else if (which == 2) {
             const QColor red = down ? QColor(0x99, 0x3d, 0x3d) : hot ? QColor(0xe0, 0x43, 0x43) : QColor(0xc7, 0x50, 0x50);
             p.fillRect(box, red);
             glyph = Qt::white;
@@ -2077,6 +2290,9 @@ QColor titleTextColor(bool active)
         return active ? QColor(Qt::white) : QColor(0xc0, 0xc0, 0xc0);
     if (luna())
         return active ? QColor(Qt::white) : QColor(0xd8, 0xe4, 0xf8);
+    // Alto contraste: el color del texto; inactiva, el del texto deshabilitado.
+    if (Theme::active().highContrast)
+        return active ? Theme::active().text : Theme::active().disabledText;
     QColor c = titleColor().lightness() < 128 ? QColor(Qt::white) : QColor(Qt::black);
     // Inactiva, el título y los botones se apagan.
     if (!active)
@@ -2108,6 +2324,17 @@ bool aeroTitle()
     return s.win7 && !s.classic;
 }
 
+bool mainGlass(const QWidget* window)
+{
+    if (!window || !aeroTitle() || !Theme::aeroTransparency() || !window->testAttribute(Qt::WA_TranslucentBackground)
+        || !isDecorated(window))
+        return false;
+    // La ventana tiene que haberse creado translúcida: ponérselo después no cambia la de verdad (lo
+    // transparente saldría negro).
+    const QWindow* handle = window->windowHandle();
+    return handle && handle->format().hasAlpha();
+}
+
 void paintMainGlass(QPainter& p, const QRect& r, const QWidget* widget)
 {
     const QWidget* window = widget->window();
@@ -2116,7 +2343,15 @@ void paintMainGlass(QPainter& p, const QRect& r, const QWidget* widget)
     const bool active = window->isActiveWindow();
     const bool dark = Theme::active().dark;
     p.save();
-    p.fillRect(r, Theme::glassColor(false, active));
+    // Con transparencia, el cristal translúcido en lugar del que pinta el marco debajo (encima de
+    // él, se oscurecía el doble).
+    if (mainGlass(window)) {
+        p.setCompositionMode(QPainter::CompositionMode_Source);
+        p.fillRect(r, Theme::glassColor(true, active));
+        p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+    } else {
+        p.fillRect(r, Theme::glassColor(false, active));
+    }
     // Los mismos degradados que paintMainAero, con las medidas de la ventana entera.
     QLinearGradient across(w.topLeft(), w.topRight());
     across.setColorAt(0, QColor(255, 255, 255, 102));
@@ -2130,6 +2365,8 @@ void paintMainGlass(QPainter& p, const QRect& r, const QWidget* widget)
     shine.setColorAt(0.5, QColor(255, 255, 255, 0));
     shine.setColorAt(1, QColor(255, 255, 255, 0));
     p.fillRect(r, shine);
+    p.setClipRect(r);
+    paintVistaStreaks(p, w);
     p.restore();
 }
 

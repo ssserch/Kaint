@@ -176,7 +176,10 @@ at once:
 - **Themes**: light and dark (or follow the system), Paint.NET's Blue, **Windows 8** and **Windows 8
   Dark** (the wide flat frame in the window color, with the colors of Windows 8, sky blue by default),
   **Windows 7** and **Windows 7 Dark** (with 7.css's colors and glass buttons), **Windows 7 Basic**
-  (light and dark, without glass), **Windows XP** (Luna, with XP.css's), the classic gray
+  (light and dark, without glass), **Windows Vista** and **Windows Vista Dark** (more glass, with its
+  streaks, and a close button that turns red only under the pointer), **Aero Lite** as an option of the
+  Windows 8 themes (the white frame), **High contrast** as an option of the light and dark themes
+  (Windows 11's Aquatic, Desert, Dusk and Night sky, or your own colors), **Windows XP** (Luna, with XP.css's), the classic gray
   of **Windows 98** and **Windows 98 ALT** (the classic look of Windows 2000 and XP), the Linux
   desktops **Ubuntu** (Yaru), **GNOME** (Adwaita), **Linux Mint** (Mint-Y) and **elementary OS**, each
   light and dark, **CachyOS** (dark, with its arrow-shaped window buttons), the real **KDE** theme on Linux, and a **custom theme** editor with every color,
@@ -495,7 +498,8 @@ color you choose for the glass of the windows (**Settings → User interface**).
       <h4>Search bars</h4>
       The <b>Search Bars</b> plugin (Browse Plugins → Kaint) adds a search field to the menu bar (Ctrl+K),
       to the effect menus, to other menus and to Settings, each one with its own switch (the gear next to
-      the plugin).
+      the plugin). The <b>3D Brush</b> one draws tubes and other shapes in 3D layers (see
+      <a href="#3d-models">3D models</a>).
     </td>
   </tr>
   <tr>
@@ -518,9 +522,11 @@ color you choose for the glass of the windows (**Settings → User interface**).
       them. <b>paint.js plugins</b> (.paintjs) too, the same ones as the web version, with their
       effects and file types (Photoshop PSD with layers, for example). <b>Settings → Plugins → Browse
       Plugins…</b> is a short list of plugins chosen and tested for Kaint, installed with one click:
-      Kaint.HTML's paint.js plugins, PhotoCraft filters from the ArtCraft store and Paint.NET effect
-      plugins, each credited to its author (the button can be hidden in <b>Settings → User
-      interface</b>). They run in a sandboxed JavaScript engine (QuickJS-ng) with no access to
+      Kaint.HTML's paint.js plugins, PhotoCraft filters from the ArtCraft store (plus PhotoCraft Render:
+      its Lighting Effects, Lens Flare and Fibers, ported to paint.js), Paint.NET effect plugins and
+      Kaint's own (Kaint Looks: Moonlight, Sunny Afternoon, Grainy Night, TV Monitor, Scratches,
+      Comic and HDR Look), each credited to its author (the button can be hidden in
+      <b>Settings → User interface</b>). They run in a sandboxed JavaScript engine (QuickJS-ng) with no access to
       your files or the internet; plugins that open their own HTML window only work in the web
       version, and Kaint says so. Each effect of a plugin
       can be turned on or off on its own, and native plugins can bring their own menu icon. In the
@@ -650,7 +656,8 @@ color you choose for the glass of the windows (**Settings → User interface**).
     </td>
     <td valign="top">
       <h4>Languages</h4>
-      English, Spanish and <b>Brazilian Portuguese</b> (translated by Mildanner and completed by SSSerch), and your own: import,
+      English, Spanish, <b>Brazilian Portuguese</b> (translated by Mildanner and completed by SSSerch), <b>Italian</b>
+      (translated by giallorosso84) and <b>Russian</b>, and your own: import,
       create, edit and export <b>custom languages</b>
       (.kaintlang) in <b>Settings → User interface</b>, with the translator's name and page in
       <b>About</b>. Anything a custom language doesn't translate appears in English.
@@ -895,6 +902,15 @@ View** and **Render as Image**, which turns it into a normal layer to paint on. 
 other 2D tools don't change a 3D layer. Choose the `.obj` together with its `.mtl` and textures (or
 the `.gltf` with its `.bin`) so Kaint finds them; on the desktop they are read from the same folder.
 
+**Layers → Add New 3D Layer** (or **Shift+click** on the new layer button of the Layers window, or
+right-click on it) adds an empty 3D layer. With the **3D Brush** plugin (Browse Plugins → Kaint,
+desktop only), a 3D layer in front shows its window and dragging draws in 3D: tubes, ribbons, squares
+or stars with their color, thickness, finish (matte, glossy or metallic), thin tips, smooth curves and
+depth. The white dots are the nodes of the chosen stroke: drag them to move them (with Shift, forward
+or back); a click outside them lets go of the stroke, Ctrl+click picks one again and Delete removes
+it. 3D layers only merge with other 3D layers (their models and strokes join where they were seen);
+to merge one with a normal layer, use **Render as Image** first.
+
 ### Other files
 
 | What | Extensions | Where |
@@ -983,7 +999,7 @@ code from GitHub). Add it as a local repository and emerge it:
 ```bash
 sudo mkdir -p /etc/portage/repos.conf
 printf '[kaint]\nlocation = %s\n' "$PWD/packaging/gentoo" | sudo tee /etc/portage/repos.conf/kaint.conf
-sudo ebuild packaging/gentoo/media-gfx/kaint/kaint-1.3.0.ebuild manifest
+sudo ebuild packaging/gentoo/media-gfx/kaint/kaint-1.3.1.ebuild manifest
 sudo emerge --ask media-gfx/kaint
 ```
 

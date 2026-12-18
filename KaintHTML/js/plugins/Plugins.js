@@ -658,7 +658,9 @@ export const Plugins = {
         const bytes = await this.download(f.url, 16 * 1024 * 1024);
         if (await sha256(bytes) !== f.sha256)
             throw new Error(tr("El complemento descargado no coincide con el del catálogo: no se instaló nada."));
-        return this.installCraft(new File([bytes], f.path.split("/").pop()));
+        // (Los efectos de PhotoCraft portados a paint.js vienen como .paintjs.)
+        const file = new File([bytes], f.path.split("/").pop());
+        return isCraftFile(file.name) ? this.installCraft(file) : this.install(file, entry);
     },
 };
 

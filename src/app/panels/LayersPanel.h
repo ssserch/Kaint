@@ -26,6 +26,10 @@ public:
     // El botón del candado (bloquear la transparencia) en la fila de botones. Oculto, la opción sigue
     // en el menú del clic derecho de cada capa (y en el menú Capas).
     void setLockButtonVisible(bool on);
+    // Vuelve a hacer las miniaturas (al cambiar el brillo del tablero de la transparencia).
+    void refreshThumbnails();
+    // La capa 3D vacía: Mayús+clic en el botón de la capa nueva, o su clic derecho (capa normal o 3D).
+    void setAddLayer3DAction(QAction* action) { m_addLayer3D = action; }
 
 signals:
     void visibilityToggled(int layerIndex);
@@ -57,6 +61,8 @@ private:
     QPointer<Document> m_doc;
     QList<QAction*> m_actions;
     class QToolButton* m_lockButton = nullptr;
+    class QToolButton* m_addButton = nullptr;
+    QAction* m_addLayer3D = nullptr;
     QListWidget* m_list;
     QTimer m_thumbTimer;
     QSet<int> m_dirty;

@@ -34,6 +34,7 @@ class QMenuBar;
 class QProgressBar;
 class QSlider;
 class QTabBar;
+class QPushButton;
 class QToolButton;
 class QUndoCommand;
 class QUndoGroup;
@@ -337,6 +338,8 @@ private:
     QComboBox* m_zoomBox = nullptr;
     // Con la vista girada, cuántos grados (un clic la deja sin girar).
     QToolButton* m_rotationButton = nullptr;
+    // El recuadro con los grados sobre el lienzo en el modo móvil (RotationChip).
+    QPushButton* m_rotationChip = nullptr;
     QSlider* m_zoomSlider = nullptr;
     QToolButton* m_unitButton = nullptr;
     QProgressBar* m_progress = nullptr;

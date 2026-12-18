@@ -71,7 +71,8 @@ void BarSlider::paintEvent(QPaintEvent*)
     const QPalette& pal = palette();
     const qreal t = m_max > m_min ? qreal(m_value - m_min) / (m_max - m_min) : 0;
     const QString text = QString::number(m_value) + m_suffix;
-    if (Theme::paintNetLook()) {
+    // (Con el alto contraste, la de siempre: lleva sus colores.)
+    if (Theme::paintNetLook() && !Theme::active().highContrast) {
         // Paint.NET 5: una barra lisa y recta, gris claro, con la parte llena en azul y el valor
         // encima (blanco sobre el azul, negro sobre el gris), igual en el tema claro y el oscuro.
         const QRect r = rect().adjusted(0, 1, 0, -2);

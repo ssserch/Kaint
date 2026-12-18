@@ -21,6 +21,15 @@
       "files": []
     },
     {
+      "id": "kaint.brush3d",
+      "name": "3D Brush",
+      "version": "1.0.0",
+      "author": "SSSerch",
+      "description": "Draws in 3D on 3D layers: tubes (or ribbons, squares and stars) with their color, thickness, finish (matte, glossy or metallic), thin tips and smooth curves. The white dots are the nodes of the chosen stroke: drag them to move them in 3D (with Shift, forward or back); click outside them to let go. Its window appears with a 3D layer in front (Layers > Add new 3D layer, or Shift+click on the new layer button). Desktop only.",
+      "feature": "brush3d",
+      "files": []
+    },
+    {
       "id": "kaint.tiledpalettequant",
       "name": "Tiled Palette Quant",
       "version": "1.0.0",
@@ -38,9 +47,55 @@
           "size": 10856
         }
       ]
+    },
+    {
+      "id": "kaint.looks",
+      "name": "Kaint Looks",
+      "version": "1.0.0",
+      "author": "SSSerch",
+      "license": "MIT",
+      "website": "https://github.com/ssserch/Kaint",
+      "description": "Seven light and style effects: Moonlight, Sunny Afternoon, Grainy Night (a grainy night photo), TV Monitor (scanlines, RGB mask and curvature), Scratches (old film with scratches, dust and toning), Comic and HDR Look. Fast on the desktop and also in Kaint.HTML.",
+      "effects": [
+        "Moonlight",
+        "Sunny Afternoon",
+        "Grainy Night",
+        "TV Monitor",
+        "Scratches",
+        "Comic",
+        "HDR Look"
+      ],
+      "files": [
+        {
+          "path": "kaint/kaint-looks.paintjs",
+          "sha256": "82089b76f887001110afd1f3f3b8674b20bc8573496fcee1ba29137dbf056b49",
+          "size": 7576
+        }
+      ]
     }
   ],
   "photocraft": [
+    {
+      "id": "kaint.photocraft.render",
+      "name": "PhotoCraft Render",
+      "version": "1.0.0",
+      "author": "ArtCraft Team and the PhotoCraft contributors (port: SSSerch)",
+      "license": "MIT OR Apache-2.0",
+      "website": "https://github.com/storytold/photocraft",
+      "description": "PhotoCraft's Lighting Effects (spot, point and infinite lights over the image, with gloss, metallic and texture relief), Lens Flare (four lens types) and Fibers, ported to paint.js: they work in Kaint and in Kaint.HTML.",
+      "effects": [
+        "Lighting Effects",
+        "Lens Flare",
+        "Fibers"
+      ],
+      "files": [
+        {
+          "path": "photocraft/photocraft-render.paintjs",
+          "sha256": "03b016946f373a170d78c46dc1334879bf2322b07bda3504f035e4f861f3f07f",
+          "size": 128333
+        }
+      ]
+    },
     {
       "id": "org.photocraft.community.film-emulation",
       "name": "Film Emulation Toolkit",
@@ -1882,8 +1937,8 @@
         },
         {
           "path": "paintnet/DspToolbox/LICENSE",
-          "sha256": "53cf241e20c00c485ff837fe47cd4febe6e18818105cdb328223e796c96d504e",
-          "size": 1101
+          "sha256": "e92ec3fe7ab9ed6b5bee0e4ce4c5e0a3bd7d347c90f3a99381011a21604513d7",
+          "size": 1079
         }
       ]
     },

@@ -826,7 +826,8 @@ bool Canvas::box3D() const
 
 void Canvas::applyCursor(const QCursor& requested)
 {
-    const QCursor cursor = !m_panning && !m_spaceDown && routes3D() ? QCursor(Qt::ArrowCursor) : requested;
+    // (Con el pincel 3D: la cruz, o la de mover sobre un nodo.)
+    const QCursor cursor = !m_panning && !m_spaceDown && routes3D() ? m_layer3d->cursorAt(m_mouseView, imageToViewTransform()) : requested;
     // Las herramientas vuelven a poner su cursor al mover el ratón: si es el animado que ya se ve,
     // sigue por su fotograma.
     QList<Icons::CursorFrame> frames = Icons::cursorFrames(cursor);
@@ -1031,6 +1032,11 @@ void Canvas::paintView(QPaintDevice* target, const QRect& area)
     if (box3D()) {
         p.save();
         m_layer3d->paintBox(p, imageToViewTransform());
+        p.restore();
+    } else if (routes3D()) {
+        // Los nodos del trazo elegido del pincel 3D.
+        p.save();
+        m_layer3d->paintOverlay(p, imageToViewTransform());
         p.restore();
     } else if (m_tool && !routes3D()) {
         p.save();
@@ -1984,6 +1990,7 @@ void Canvas::mousePressEvent(QMouseEvent* e)
     if (e->button() == Qt::LeftButton && routes3D()) {
         m_drag3d = true;
         m_drag3dButton = Qt::LeftButton;
+        m_layer3d->setImageToView(imageToViewTransform());
         m_layer3d->press(viewToImage(toLogical(e->position())), e->modifiers());
         return;
     }
@@ -2307,6 +2314,10 @@ void Canvas::keyPressEvent(QKeyEvent* e)
     if (m_tool && m_doc && m_tool->arrowKeysMovePointer() && nudgePointer(e))
         return;
     if (box3D() && m_layer3d->boxKey(e)) {
+        update();
+        return;
+    }
+    if (routes3D() && m_layer3d->brushKey(e)) {
         update();
         return;
     }

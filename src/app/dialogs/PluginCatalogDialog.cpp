@@ -148,7 +148,7 @@ QList<PluginCatalogDialog::Entry> PluginCatalogDialog::parseKaintCatalog(const Q
                     e.builtin << b.toString();
             e.license = text(o.value(QStringLiteral("license")), QString(), 120);
             // (Solo las funciones que conoce esta versión de Kaint.)
-            static const QStringList features{QStringLiteral("spotify"), QStringLiteral("search")};
+            static const QStringList features{QStringLiteral("spotify"), QStringLiteral("search"), QStringLiteral("brush3d")};
             const QString feature = o.value(QStringLiteral("feature")).toString();
             if (s.section == Section::Kaint && features.contains(feature))
                 e.feature = feature;
@@ -518,6 +518,7 @@ void PluginCatalogDialog::install(int index, QPushButton* button, QLabel* status
     QPointer<QLabel> guardStatus(status);
     const FileRef ref = e.files.value(0);
     download(m_net, ref.url, kPackageLimit, this, [this, e, ref, guardButton, guardStatus](const QByteArray& data, const QString& error) {
+        Q_UNUSED(this); // (en Android no se usa)
         auto fail = [&](const QString& message) {
             if (guardStatus) {
                 guardStatus->setText(message);

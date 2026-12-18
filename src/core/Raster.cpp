@@ -7,7 +7,9 @@
 
 #include <QPainter>
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstring>
 
 namespace Raster {
@@ -251,8 +253,38 @@ QImage unpremultiplied(const QImage& premul)
     return out;
 }
 
+namespace {
+std::atomic<int> g_checkerLight{191};
+}
+
+void setCheckerBrightness(int light)
+{
+    g_checkerLight = std::clamp(light, 0, 255);
+}
+
+int checkerBrightness()
+{
+    return g_checkerLight;
+}
+
+QColor checkerLight()
+{
+    const int v = g_checkerLight;
+    return QColor(v, v, v);
+}
+
+QColor checkerDark()
+{
+    const int v = int(std::lround(g_checkerLight * 0.75));
+    return QColor(v, v, v);
+}
+
 QImage checkerboard(int cell, QColor light, QColor dark)
 {
+    if (!light.isValid())
+        light = checkerLight();
+    if (!dark.isValid())
+        dark = checkerDark();
     QImage pm(cell * 2, cell * 2, QImage::Format_RGB32);
     pm.fill(light);
     QPainter p(&pm);

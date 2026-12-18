@@ -39,6 +39,9 @@ QRect available(const QWidget* w)
     // Android (kaint.app) dibuja la ventana de borde a borde: la barra de estado, la de navegación y
     // el recorte de la cámara tapaban lo de arriba y lo de abajo de las ventanas largas, que no se
     // veían enteras (1.3.1). Lo que tapan, según la ventana principal (ocupa la pantalla).
+#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+    // (QWindow::safeAreaMargins() es de Qt 6.9: la AppImage y Debian compilan con Qt 6.8, que no lo
+    // tiene; allí basta la zona disponible de la pantalla, porque solo Android dibuja de borde a borde.)
     const QWidget* main = w->parentWidget() ? w->parentWidget()->window() : QApplication::activeWindow();
     if (!main || main == w)
         for (QWidget* top : QApplication::topLevelWidgets())
@@ -54,6 +57,7 @@ QRect available(const QWidget* w)
         if (!safe.isNull() && covered.isValid())
             area = area.intersected(covered);
     }
+#endif
     return area;
 }
 
@@ -298,12 +302,12 @@ protected:
                 }
             }
         } else if (e->type() == QEvent::MouseButtonRelease) {
-            const auto* me = static_cast<QMouseEvent*>(e);
             auto* w = qobject_cast<QWidget*>(watched);
             // En Android, siempre (allí casi nunca hay ratón, y por si el toque llega sin su dispositivo).
 #ifdef KAINT_ANDROID
             const bool touch = true;
 #else
+            const auto* me = static_cast<QMouseEvent*>(e);
             const bool touch = me->device() && me->device()->type() == QInputDevice::DeviceType::TouchScreen;
 #endif
             if (w && touch) {

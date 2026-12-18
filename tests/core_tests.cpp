@@ -27,6 +27,7 @@
 #include "core/effects/EffectUtils.h"
 #include "core/plugins/CraftPlugins.h"
 #include "core/plugins/PaintJs.h"
+#include "core/plugins/CatalogEffects.h"
 #include "core/plugins/PdnBridge.h"
 
 #include <QJsonDocument>
@@ -2418,6 +2419,109 @@ static void testPlugins()
     else
         polyGlitch();
 
+    // Los de Kris Vandermotten (Paint.NET 5.1, en plugins/paintnet): como desde el menú de Kaint,
+    // con el administrador de complementos. Cargan los 22 efectos sin errores (no «No compatible»),
+    // traen su icono y se aplican; Object Align mueve el objeto entero, también en una imagen alta y
+    // con una selección (en Windows se movía solo la franja de arriba).
+    auto vandermotten = [&](const QDir& repo, const QStringList& files) {
+        const QString vdmDir = dir.filePath(QStringLiteral("vandermotten"));
+        QDir().mkpath(vdmDir);
+        for (const QString& f : files)
+            QFile::copy(repo.filePath(f), vdmDir + QLatin1Char('/') + f);
+        pm->setPathsForTesting({vdmDir}, dir.filePath(QStringLiteral("cache-vandermotten.json")));
+        pm->scan();
+        pm->waitForInspection();
+        QHash<QString, QString> ids;   // nombre → id
+        for (const PluginInfo& p : pm->plugins()) {
+            CHECK(!p.pending);
+            if (p.file == QLatin1String("Vandermotten.PaintDotNetEffects.dll"))
+                continue;   // (la biblioteca que comparten)
+            for (const QString& e : p.errors)
+                std::printf("  %s: %s\n", qPrintable(p.file), qPrintable(e));
+            CHECK(p.errors.isEmpty() && !p.effects.isEmpty());
+            for (int i = 0; i < p.effects.size() && i < p.effectIds.size(); ++i)
+                ids.insert(p.effects.at(i), p.effectIds.at(i));
+            pm->setEnabled(p.id, true);
+        }
+        CHECK(ids.size() == 22);
+        const QImage photo = testPattern(96, 72);
+        QImage object(120, 200, kLayerFormat);
+        object.fill(Qt::transparent);
+        for (int y = 80; y < 170; ++y)
+            for (int x = 30; x < 94; ++x)
+                object.setPixel(x, y, qRgba(200, 90, 40, 255));
+        auto bounds = [](const QImage& img) {
+            QRect r;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x)
+                    if (qAlpha(img.pixel(x, y)) > 128)
+                        r |= QRect(x, y, 1, 1);
+            return r;
+        };
+        int applied = 0;
+        for (auto it = ids.cbegin(); it != ids.cend(); ++it) {
+            const Effect* e = Effects::find(it.value());
+            CHECK(e);
+            if (!e)
+                continue;
+            CHECK(!e->iconImage().isNull());
+            const bool align = it.value().contains(QLatin1String("ObjectAlign"));
+            const bool usesObject = align || it.key() == QLatin1String("Drop Shadow");
+            const QImage& src = usesObject ? object : photo;
+            const QImage out = Effects::apply(*e, src, Selection(), Effects::defaults(*e), EffectContext(), cancel);
+            const QString error = e->takeError();
+            if (!error.isEmpty() || out.isNull())
+                std::printf("  %s: %s\n", qPrintable(it.key()), qPrintable(error));
+            CHECK(error.isEmpty() && !out.isNull());
+            if (out.isNull())
+                continue;
+            ++applied;
+            if (align) {
+                // El objeto entero (64 × 90), en su sitio nuevo.
+                const QRect r = bounds(out);
+                CHECK(r.size() == QSize(64, 90));
+                if (it.key() == QLatin1String("Vertical: Top"))
+                    CHECK(r.top() == 0 && r.left() == 30);
+                if (it.key() == QLatin1String("Horizontal: Right"))
+                    CHECK(r.right() == 119 && r.top() == 80);
+                if (it.key() == QLatin1String("Center Both"))
+                    CHECK(std::abs(r.center().x() - 59) <= 1 && std::abs(r.center().y() - 99) <= 1);
+            } else if (it.key() == QLatin1String("Drop Shadow")) {
+                // La sombra cae fuera del objeto, donde antes era transparente.
+                int shadow = 0;
+                for (int y = 0; y < out.height(); ++y)
+                    for (int x = 0; x < out.width(); ++x)
+                        shadow += qAlpha(object.pixel(x, y)) == 0 && qAlpha(out.pixel(x, y)) > 0;
+                CHECK(shadow > 50);
+            } else if (it.key() != QLatin1String("Make Color Transparent")) {
+                CHECK(changedPixels(photo, out) > 0);
+            }
+        }
+        CHECK(applied == 22);
+        // Con una selección: solo la mitad izquierda, y el objeto (40 × 80) sube dentro de ella.
+        if (const Effect* top = Effects::find(ids.value(QStringLiteral("Vertical: Top")))) {
+            QImage left(120, 200, kLayerFormat);
+            left.fill(Qt::transparent);
+            for (int y = 100; y < 180; ++y)
+                for (int x = 10; x < 50; ++x)
+                    left.setPixel(x, y, qRgba(40, 90, 200, 255));
+            const Selection sel = Selection::fromRect(QRect(0, 0, 60, 200), left.size());
+            const QImage out = Effects::apply(*top, left, sel, Effects::defaults(*top), EffectContext(), cancel);
+            CHECK(bounds(out) == QRect(10, 0, 40, 80));
+        }
+        for (const PluginInfo& p : pm->plugins())
+            pm->setEnabled(p.id, false);
+        std::printf("Complementos de Vandermotten: %d de 22 efectos aplicados\n", applied);
+    };
+    {
+        const QDir repo(QStringLiteral(KAINT_SOURCE_DIR "/plugins/paintnet"));
+        const QStringList files = repo.entryList({QStringLiteral("Vandermotten.PaintDotNetEffects*.dll")}, QDir::Files);
+        if (files.size() < 11)
+            std::printf("Se omite la prueba de los de Vandermotten: no están en %s\n", qPrintable(repo.path()));
+        else
+            vandermotten(repo, files);
+    }
+
 #ifdef KAINT_TEST_PDN_PLUGIN
     // Complemento de prueba propio (tests/pdnplugin): parámetros, selección, cancelación y una
     // imagen más grande que obliga a crear otra memoria compartida.
@@ -3136,6 +3240,65 @@ static void testTiledPaletteQuant()
     qDeleteAll(info.effects);
 }
 
+// Los paquetes de paint.js del catálogo de Kaint hechos aquí (Kaint Looks en la sección Kaint;
+// PhotoCraft Render, porte de PhotoCraft, en la suya): se cargan en QuickJS, cada efecto cambia la
+// imagen con sus valores de fábrica y termina en un tiempo razonable.
+static void testCatalogPaintJs()
+{
+    const struct {
+        const char* path;
+        int effects;
+    } packages[] = {{KAINT_SOURCE_DIR "/plugins/kaint/kaint-looks.paintjs", 7},
+                    {KAINT_SOURCE_DIR "/plugins/photocraft/photocraft-render.paintjs", 3}};
+    QImage src(400, 300, kLayerFormat);
+    for (int y = 0; y < src.height(); ++y)
+        for (int x = 0; x < src.width(); ++x)
+            src.setPixel(x, y, (x / 40 + y / 30) % 3 == 0 ? qRgb(240, 220, 150) : qRgb(40 + x / 3, 90 + y / 3, 200 - y / 2));
+    const std::atomic_bool never{false};
+    for (const auto& package : packages) {
+        PaintJs::Info info = PaintJs::load(QString::fromUtf8(package.path));
+        CHECK(info.errors.isEmpty() && info.effects.size() == package.effects);
+        for (const QString& e : info.errors)
+            std::fprintf(stderr, "  %s: %s\n", package.path, qPrintable(e));
+        // En escritorio van en C++ (CatalogEffects); el plugin.js (QuickJS) debe dar lo mismo: como
+        // mucho, alguna diferencia de 1 o 2 por redondeos de pow/sin/exp. También con una selección
+        // más pequeña que la imagen (el efecto trabaja en su rectángulo).
+        const Selection rect = Selection::fromRect(QRect(60, 40, 200, 150), src.size());
+        for (Effect* effect : info.effects) {
+            const ParamValues values = Effects::defaults(*effect);
+            QElapsedTimer timer;
+            timer.start();
+            const QImage out = Effects::apply(*effect, src, Selection(), values, EffectContext(), never).convertToFormat(kLayerFormat);
+            const qint64 ms = timer.elapsed();
+            const QImage outSel = Effects::apply(*effect, src, rect, values, EffectContext(), never).convertToFormat(kLayerFormat);
+            CatalogEffects::setEnabled(false);
+            timer.restart();
+            const QImage js = Effects::apply(*effect, src, Selection(), values, EffectContext(), never).convertToFormat(kLayerFormat);
+            const qint64 jsMs = timer.elapsed();
+            const QImage jsSel = Effects::apply(*effect, src, rect, values, EffectContext(), never).convertToFormat(kLayerFormat);
+            CatalogEffects::setEnabled(true);
+            int changed = 0, differ = 0, worst = 0;
+            for (int y = 0; y < src.height(); ++y)
+                for (int x = 0; x < src.width(); ++x) {
+                    if (x % 3 == 0 && y % 3 == 0)
+                        changed += out.pixel(x, y) != src.pixel(x, y);
+                    for (const auto& [a, b] : {std::pair(out.pixel(x, y), js.pixel(x, y)), std::pair(outSel.pixel(x, y), jsSel.pixel(x, y))}) {
+                        const int d = std::max({std::abs(qRed(a) - qRed(b)), std::abs(qGreen(a) - qGreen(b)), std::abs(qBlue(a) - qBlue(b)),
+                                                std::abs(qAlpha(a) - qAlpha(b))});
+                        differ += d > 0;
+                        worst = std::max(worst, d);
+                    }
+                }
+            CHECK(out.size() == src.size() && changed > 100 && ms < 30000);
+            CHECK(worst <= 2 && differ <= src.width() * src.height() / 50);
+            std::printf("  %s: C++ %lld ms, QuickJS %lld ms (400×300), %d de %d muestras cambiadas; con el plugin.js, %d píxeles "
+                        "distintos (como mucho %d)\n",
+                        qPrintable(effect->name()), ms, jsMs, changed, (src.width() / 3 + 1) * (src.height() / 3), differ, worst);
+        }
+        qDeleteAll(info.effects);
+    }
+}
+
 // Complementos de paint.js (.paintjs): un paquete hecho aquí con sintaxis moderna, efectos con
 // controles, renderPixel, configure() sin ventana y con una propia (solo en la web), el lienzo, la
 // API paintDotJs.effects, un formato con capas y la cancelación.
@@ -3558,6 +3721,53 @@ static void testScene3D()
     CHECK(decimals && qFuzzyCompare(decimals->vertices[0].pos.x(), 0.5f) && qFuzzyCompare(decimals->vertices[0].pos.y(), -1.25f)
           && qFuzzyCompare(decimals->vertices[0].pos.z(), 0.2f));
 
+    // Pincel 3D: en una capa 3D vacía, un trazo se dibuja (tubo, cinta, cuadrado, estrella; con
+    // brillo o metálico); lo proyectado vuelve a su sitio; y al combinar dos capas 3D, lo de arriba
+    // sigue donde se veía.
+    {
+        const QSize size(160, 120);
+        Scene3D::Scene empty;
+        empty.model = Scene3D::emptyModel();
+        CHECK(qAlpha(Scene3D::render(empty, size).pixel(80, 60)) == 0);
+        Scene3D::Stroke stroke;
+        stroke.nodes = {Scene3D::unproject(empty, size, QPointF(30, 60), 0), Scene3D::unproject(empty, size, QPointF(80, 40), 0),
+                        Scene3D::unproject(empty, size, QPointF(130, 60), 0)};
+        float depth = 1;
+        const QPointF back = Scene3D::project(empty, size, stroke.nodes[1], &depth);
+        CHECK(std::abs(back.x() - 80) < 0.01 && std::abs(back.y() - 40) < 0.01 && std::abs(depth) < 0.01);
+        for (auto style : {Scene3D::Stroke::Style::Tube, Scene3D::Stroke::Style::Ribbon, Scene3D::Stroke::Style::Square,
+                           Scene3D::Stroke::Style::Star}) {
+            Scene3D::Scene drawn = empty;
+            stroke.style = style;
+            stroke.finish = style == Scene3D::Stroke::Style::Square ? Scene3D::Stroke::Finish::Metal : Scene3D::Stroke::Finish::Glossy;
+            stroke.taper = 0.5f;
+            drawn.strokes = {stroke};
+            drawn.view.yaw = 0;
+            drawn.view.pitch = 0;
+            const QImage out = Scene3D::render(drawn, size);
+            int painted = 0;
+            for (int y = 0; y < out.height(); ++y)
+                for (int x = 0; x < out.width(); ++x)
+                    painted += qAlpha(out.pixel(x, y)) > 0;
+            CHECK(painted > 100 && qAlpha(out.pixel(5, 5)) == 0);
+        }
+        // Un solo nodo: una bola.
+        Scene3D::Scene dot = empty;
+        Scene3D::Stroke one;
+        one.nodes = {QVector3D()};
+        dot.strokes = {one};
+        CHECK(qAlpha(Scene3D::render(dot, size).pixel(80, 60)) == 255);
+        // Combinar: la de arriba, girada y movida, pasa a la de abajo donde se veía.
+        Scene3D::Scene top = empty;
+        top.view.yaw = 70;
+        top.view.offset = QPointF(12, -7);
+        top.strokes = {one};
+        top.strokes[0].nodes = {Scene3D::unproject(top, size, QPointF(100, 50), 0)};
+        const Scene3D::Scene both = Scene3D::merged(empty, top, size);
+        const QPointF moved = Scene3D::project(both, size, both.strokes.back().nodes[0]);
+        CHECK(both.strokes.size() == 1 && std::abs(moved.x() - 100) < 0.05 && std::abs(moved.y() - 50) < 0.05);
+    }
+
     // En una capa: cambiar la vista la vuelve a dibujar; deshacer, también.
     Document doc(QSize(64, 48));
     auto layer = std::make_shared<Layer>(QStringLiteral("3D"), doc.size());
@@ -3598,6 +3808,7 @@ int main(int argc, char** argv)
     testTransparentGifRoundTrip();
     testBmpDepths();
     testTiledPaletteQuant();
+    testCatalogPaintJs();
     testEdgeSampling();
     testCustomShapes();
     testMovePixels();

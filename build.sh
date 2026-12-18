@@ -768,7 +768,11 @@ build_mobile_cpp() {
     IFS=. read -r major minor patch <<<"$VERSION"
     code=$(( ${major:-0} * 10000 + ${minor:-0} * 100 + ${patch//[^0-9]/} + 0 ))
     mkdir -p "$out"
+    # El NDK y algunas dependencias piden una versión de CMake muy antigua: con esto, sin sus avisos
+    # (también en las comprobaciones que CMake compila aparte, que leen la variable de entorno).
+    export CMAKE_POLICY_VERSION_MINIMUM=3.10
     "$qt_android/bin/qt-cmake" -S "$PWD" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.10 -DCMAKE_POLICY_DEFAULT_CMP0075=NEW \
         -DQT_HOST_PATH="$qt_host" -DANDROID_SDK_ROOT="$SDK_DIR" -DANDROID_NDK_ROOT="$ndk" -DQT_ANDROID_ABIS=arm64-v8a \
         -DKAINT_ANDROID_VERSION_CODE="$code" -DBUILD_TESTING=OFF -DKAINT_P2P=ON -DKAINT_PDN_BRIDGE=OFF -DKAINT_PDN5_HOST=OFF \
         -DKAINT_OPEND2D=OFF -DKAINT_MODERN_CODECS=OFF -DKAINT_PDF=OFF -DKAINT_UPDATE_CHECK=OFF -DKAINT_INSTALL_WEB=OFF "$sign" \
@@ -1041,6 +1045,13 @@ getuto >/dev/null
 # oficiales, así que Poppler se compila (unos minutos).
 mkdir -p /etc/portage/package.use
 echo 'app-text/poppler qt6' > /etc/portage/package.use/kaint
+# Qt Multimedia 6.12 trae Qt Quick 3D, que usa assimp y este, minizip: el de minizip-ng con su parte
+# compatible (USE compat); sin ella emerge se para y pide cambiarla.
+echo 'sys-libs/minizip-ng compat' >> /etc/portage/package.use/kaint
+# La imagen trae un Qt instalado que puede ser más viejo que el del árbol (el 6.11 con el 6.12 ya en
+# el árbol): se pone al día entero, porque un módulo de Qt nuevo y otro viejo se bloquean entre sí.
+qt=\$(cd /var/db/pkg && ls -d dev-qt/* 2>/dev/null | sed -E 's/-[0-9][^/]*\$//' | sort -u)
+[ -z \"\$qt\" ] || emerge --quiet --oneshot --update --deep \$qt
 # Una fuente: el contenedor no trae ninguna y, sin ellas, Qt mide los textos casi sin ancho (las
 # pruebas de la interfaz lo notan).
 emerge --quiet --oneshot --noreplace media-fonts/dejavu
@@ -1108,8 +1119,11 @@ masters = gentoo
     STEP="instalar las dependencias (emerge)"
     ask=(--ask)
     (( ASSUME_YES )) && ask=()
+    # (--update --deep: con un Qt instalado más viejo que el del árbol, como el 6.11 de la imagen
+    # stage3 con el 6.12 en el árbol, emerge traía el Qt Base nuevo para Qt Multimedia pero dejaba
+    # Qt Tools, Qt SVG y Qt Declarative en el viejo, y los dos Qt se bloqueaban entre sí.)
     "${SUDO[@]}" env "PORTAGE_REPOSITORIES=$repos" "FEATURES=${FEATURES:-}" emerge "${ask[@]}" --oneshot --noreplace \
-        --onlydeps --quiet-build "=media-gfx/kaint-$VERSION::kaint"
+        --update --deep --onlydeps --quiet-build "=media-gfx/kaint-$VERSION::kaint"
 
     echo "${c_bold}Creando el paquete de Gentoo (ebuild)...${c_reset}"
     STEP="crear el paquete de Gentoo (ebuild)"

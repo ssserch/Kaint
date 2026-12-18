@@ -1,0 +1,11 @@
+{
+    "id": "kaint.photocraft.render",
+    "name": "PhotoCraft Render",
+    "version": "1.0.0",
+    "apiVersion": 1,
+    "author": "ArtCraft Team and the PhotoCraft contributors (port: SSSerch)",
+    "copyright": "Copyright (c) 2026 ArtCraft Team and the PhotoCraft contributors",
+    "license": "MIT OR Apache-2.0",
+    "website": "https://github.com/storytold/photocraft",
+    "description": "PhotoCraft's Lighting Effects (spot, point and infinite lights over the image, with gloss, metallic and texture relief), Lens Flare (four lens types) and Fibers, ported to Kaint."
+}

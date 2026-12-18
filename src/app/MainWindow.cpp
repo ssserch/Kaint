@@ -1,5 +1,6 @@
 #include "app/MainWindow.h"
 #include "app/dialogs/ProgressDialog.h"
+#include "app/dialogs/ContrastEditor.h"
 #include "app/dialogs/ThemeGalleryDialog.h"
 #include "app/Layer3D.h"
 #include "core/Scene3D.h"
@@ -121,6 +122,7 @@
 #include <QProgressBar>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QVariantAnimation>
 #include <QRegularExpression>
 #include <QScreen>
 #include <QScrollBar>
@@ -147,6 +149,54 @@
 #include <thread>
 
 namespace {
+
+// La vista girada en el modo móvil (Kaint.APK), como en Kaint.HTML: un recuadro redondeado abajo en el
+// centro del lienzo con los grados; al tocarlo, la imagen vuelve derecha (con una animación).
+class RotationChip : public QPushButton {
+public:
+    explicit RotationChip(QWidget* canvas) : QPushButton(canvas)
+    {
+        setObjectName(QStringLiteral("RotationChip"));
+        setFocusPolicy(Qt::NoFocus);
+        setCursor(Qt::PointingHandCursor);
+        canvas->installEventFilter(this);
+        hide();
+    }
+
+    void setDegrees(qreal degrees)
+    {
+        setText(QStringLiteral("⟲ %1°").arg(QLocale().toString(qRound(degrees))));
+        const Theme::Spec t = Theme::active();
+        QColor back = t.toolBar.isValid() ? t.toolBar : palette().color(QPalette::Window);
+        back.setAlpha(224);
+        const QColor line = t.border.isValid() ? t.border : palette().color(QPalette::Mid);
+        setStyleSheet(QStringLiteral("QPushButton#RotationChip { background: rgba(%1, %2, %3, %4); color: %5; border: 1px solid %6; "
+                                     "border-radius: 14px; padding: 4px 12px; font-size: 13px; }")
+                          .arg(back.red())
+                          .arg(back.green())
+                          .arg(back.blue())
+                          .arg(back.alpha())
+                          .arg(t.text.isValid() ? t.text.name() : palette().color(QPalette::WindowText).name(), line.name()));
+        adjustSize();
+        place();
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* e) override
+    {
+        if (watched == parentWidget() && e->type() == QEvent::Resize)
+            place();
+        return QPushButton::eventFilter(watched, e);
+    }
+
+private:
+    void place()
+    {
+        if (QWidget* canvas = parentWidget())
+            move((canvas->width() - width()) / 2, canvas->height() - height() - 14);
+        raise();
+    }
+};
 
 QImage flipped(const QImage& img, bool horizontal)
 {
@@ -1471,8 +1521,8 @@ protected:
         // son del cristal del marco, con sus mismos reflejos: antes la franja era de un color liso y,
         // con un color de ventana oscuro, se veía un bloque plano entre los lados claros del marco.
         const bool glass = top > 0 && !Theme::titleBarColor().isValid();
-        // Extendido (Configuración): el cristal sigue por la franja de los menús; si no, como el borde
-        // de una ventana de Windows 7, solo en la barra de título.
+        // Extendido (Configuración, también con Windows Vista): el cristal sigue por la franja de los
+        // menús; si no, como el borde de una ventana de Windows 7, solo en la barra de título.
         const bool extended = glass && WindowFrame::aeroExtended();
         const QRect below = rect().adjusted(0, extended ? split : top, 0, 0);
         // Azul: bajo los menús empieza el degradado de casi blanco a azul claro que sigue en la
@@ -1986,9 +2036,12 @@ MainWindow::~MainWindow()
         delete m_collab;
         m_collab = nullptr;
     }
-    // El lienzo deja de observar los documentos antes de destruirlos.
-    if (m_layer3d)
+    // El lienzo deja de observar los documentos antes de destruirlos. Las capas 3D, sin avisar ya a
+    // la ventana: su aviso actualizaba los menús con la colaboración ya borrada (cierre con fallo, 1.3.1).
+    if (m_layer3d) {
+        m_layer3d->disconnect(this);
         m_layer3d->setDocument(nullptr);
+    }
     m_canvas->setDocument(nullptr);
     m_canvas->setTool(nullptr);
 }
@@ -2205,6 +2258,14 @@ void MainWindow::createActions()
     // Capas
     A["addLayer"] = makeAction(tr("Agregar &nueva capa"), {"layer-new"}, QKeySequence(QStringLiteral("Ctrl+Shift+N")),
                                [this] { addLayer(); }, doc);
+    // (En Capas, también con Mayús+clic en el botón de la capa nueva, o con su clic derecho.)
+    A["addLayer3D"] = makeAction(tr("Agregar nueva capa &3D"), {"layer-new"}, {}, [this] {
+        if (!m_doc)
+            return;
+        finishTool();
+        m_layer3d->addEmptyLayer(m_doc);
+    }, doc);
+    A["addLayer3D"]->setToolTip(tr("Una capa 3D vacía, para dibujar en ella con el pincel 3D o combinar otras capas 3D."));
     A["deleteLayer"] = makeAction(tr("&Eliminar la capa"), {"layer-delete"}, QKeySequence(QStringLiteral("Ctrl+Shift+Del")),
                                   [this] { deleteLayer(); });
     A["duplicateLayer"] = makeAction(tr("&Duplicar la capa"), {"layer-duplicate"}, QKeySequence(QStringLiteral("Ctrl+Shift+D")),
@@ -2421,7 +2482,7 @@ void MainWindow::createMenus()
     image->addAction(A["flatten"]);
 
     QMenu* layers = bar->addMenu(tr("&Capas"));
-    layers->addActions({A["addLayer"], A["deleteLayer"], A["duplicateLayer"], A["mergeDown"], A["toggleLayer"], A["alphaLock"]});
+    layers->addActions({A["addLayer"], A["addLayer3D"], A["deleteLayer"], A["duplicateLayer"], A["mergeDown"], A["toggleLayer"], A["alphaLock"]});
     layers->addSeparator();
     layers->addAction(A["importLayer"]);
     layers->addSeparator();
@@ -2645,17 +2706,36 @@ void MainWindow::createToolBars()
     addToolBar(m_layer3d->bar());
     m_canvas->setLayer3D(m_layer3d);
     connect(m_layer3d, &Layer3D::stateChanged, this, [this] {
+        // (Con el Pincel 3D instalado, el Pincel no: dibuja en 3D, y lo dice su botón.)
+        const bool brush3d = m_layer3d->active() && m_layer3d->brushAvailable();
         QList<ToolId> blocked;
         if (m_layer3d->active())
             for (Tool* t : m_tools->tools())
-                if (!Layer3D::compatible(t->id()))
+                if (!Layer3D::compatible(t->id()) && !(brush3d && t->id() == ToolId::Paintbrush))
                     blocked << t->id();
         m_tools->setBlocked(blocked);
+        if (auto* tools = findChild<ToolsPanel*>())
+            tools->setToolBadge(int(ToolId::Paintbrush), brush3d ? QStringLiteral("3D") : QString());
         refreshHint();
         m_canvas->updateCursor();
         m_canvas->viewport()->update();
+        updateActions();
     });
-    connect(m_tools, &ToolManager::toolChanged, m_layer3d, [this] { m_layer3d->setEngaged(false); });
+    connect(m_layer3d, &Layer3D::overlayChanged, m_canvas->viewport(), qOverload<>(&QWidget::update));
+    connect(m_tools, &ToolManager::toolChanged, m_layer3d, [this](Tool* tool) {
+        m_layer3d->setEngaged(false);
+        // El Pincel en una capa 3D, con el Pincel 3D instalado: dibuja en 3D (y solo él).
+        const bool brush = tool && tool->id() == ToolId::Paintbrush;
+        m_layer3d->setBrushTool(brush);
+        if (brush)
+            m_layer3d->chooseBrush();
+    });
+    m_layer3d->setBrushTool(m_tools->current() && m_tools->current()->id() == ToolId::Paintbrush);
+    // Y al revés: «Pincel 3D» (en su ventana o en la barra) elige el Pincel.
+    connect(m_layer3d->brushAction(), &QAction::triggered, this, [this] {
+        if (m_layer3d->active() && m_tools->current() && m_tools->current()->id() != ToolId::Paintbrush)
+            m_tools->select(ToolId::Paintbrush);
+    });
     for (FontChooser* font : m_options->findChildren<FontChooser*>())
         connect(font, &FontChooser::chosen, m_canvas, qOverload<>(&QWidget::setFocus));
 }
@@ -2907,12 +2987,29 @@ void MainWindow::createPanels()
 
     m_act["alphaLock"]->setObjectName(QStringLiteral("alphaLock"));
     m_act["layerProps"]->setObjectName(QStringLiteral("layerProps"));
+    m_act["addLayer"]->setObjectName(QStringLiteral("addLayer"));
     m_layers = new LayersPanel({m_act["addLayer"], m_act["deleteLayer"], m_act["duplicateLayer"], m_act["mergeDown"],
                                 m_act["layerUp"], m_act["layerDown"], m_act["alphaLock"], m_act["layerProps"]});
+    m_layers->setAddLayer3DAction(m_act["addLayer3D"]);
     connect(m_layers, &LayersPanel::visibilityToggled, this, &MainWindow::toggleLayerVisibility);
     connect(m_layers, &LayersPanel::propertiesRequested, this, &MainWindow::layerProperties);
     m_layersPanel = m_workspace->addPanel(QStringLiteral("layers"), tr("Capas"), m_layers, Corner::BottomRight,
                                           QPoint(8, 8), QSize(230, 260));
+    // Pincel 3D (de la sección Kaint de Explorar complementos): su ventana sale sola con una capa 3D
+    // delante (no está en el menú Ventana).
+    {
+        auto* brush = new FloatingPanel(QStringLiteral("brush3d"), tr("Pincel 3D"), m_layer3d->brushPanel(), m_workspace);
+        brush->restoreState(Corner::TopRight, QPoint(8, 260), QSize(250, 330));
+        brush->hide();
+        connect(m_layer3d, &Layer3D::brushPanelWanted, brush, [brush](bool on) {
+            if (on) {
+                brush->reposition();
+                brush->showAnimated();
+            } else {
+                brush->hide();
+            }
+        });
+    }
 
     m_colors = new ColorsPanel;
     // Con el aspecto de Paint.NET, de fábrica, a su tamaño recomendado: el de Paint.NET al 100 %.
@@ -3184,6 +3281,33 @@ void MainWindow::createStatusBar()
         // (En el editor de GIF la barra de estado solo lleva su nombre.)
         m_rotationButton->setVisible(degrees != 0 && !inGifEditor() && !inClassicGifEditor());
         m_rotationButton->setText(QStringLiteral("%1°").arg(QLocale().toString(degrees, 'f', std::round(degrees) == degrees ? 0 : 1)));
+        // En el modo móvil (Kaint.APK), además el recuadro sobre el lienzo, como en Kaint.HTML.
+        const bool chip = degrees != 0 && m_mobile && !inGifEditor() && !inClassicGifEditor();
+        if (chip && !m_rotationChip) {
+            auto* rotationChip = new RotationChip(m_canvas);
+            connect(rotationChip, &QPushButton::clicked, this, [this] {
+                const qreal from = m_canvas->viewRotation();
+                if (from == 0)
+                    return;
+                if (!m_settings.animations) {
+                    m_canvas->setViewRotation(0);
+                    return;
+                }
+                auto* anim = new QVariantAnimation(this);
+                anim->setStartValue(from);
+                anim->setEndValue(0.0);
+                anim->setDuration(220);
+                anim->setEasingCurve(QEasingCurve::OutCubic);
+                connect(anim, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) { m_canvas->setViewRotation(v.toReal()); });
+                anim->start(QAbstractAnimation::DeleteWhenStopped);
+            });
+            m_rotationChip = rotationChip;
+        }
+        if (m_rotationChip) {
+            if (chip)
+                static_cast<RotationChip*>(m_rotationChip)->setDegrees(degrees);
+            m_rotationChip->setVisible(chip);
+        }
     });
     // Como en Paint.NET: con la imagen como la deja «Zum a ventana» (y centrada), el botón muestra la
     // imagen enmarcada en vez de las flechas.
@@ -3581,7 +3705,16 @@ void MainWindow::updateActions()
     const int count = has ? m_doc->layerCount() : 0;
     const int active = has ? m_doc->activeIndex() : -1;
     m_act["deleteLayer"]->setEnabled(count > 1);
-    m_act["mergeDown"]->setEnabled(active > 0);
+    // Las capas 3D solo se combinan con capas 3D (y las normales, con normales): para combinar una
+    // 3D con una normal, antes «Renderizar como imagen».
+    const bool layer3d = has && Layer3D::isLayer3D(m_doc->activeLayer());
+    const bool mixed = active > 0 && layer3d != Layer3D::isLayer3D(m_doc->layer(active - 1));
+    m_act["mergeDown"]->setEnabled(active > 0 && !mixed);
+    m_act["mergeDown"]->setToolTip(mixed ? tr("Una capa 3D solo se combina con otra capa 3D (y una normal, con otra normal). Para "
+                                              "combinarlas, convierte antes la capa 3D con «Renderizar como imagen».")
+                                         : m_act["mergeDown"]->text().remove(QLatin1Char('&')));
+    // (El candado de la transparencia no tiene sentido en una capa 3D: sus píxeles son el modelo.)
+    m_act["alphaLock"]->setEnabled(has && !layer3d);
     m_act["layerUp"]->setEnabled(has && active < count - 1);
     m_act["layerDown"]->setEnabled(active > 0);
     m_act["layerAbove"]->setEnabled(has && active < count - 1);
@@ -4115,6 +4248,10 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         setCurrentDocument(first);
     else
         newDefaultDocument();
+    // La vista girada (preview/rotation, de --preview-rotation): con el modo móvil, el recuadro con
+    // los grados sobre el lienzo.
+    if (const qreal rotation = QSettings().value(QStringLiteral("preview/rotation"), 0.0).toReal(); rotation != 0)
+        m_canvas->setViewRotation(rotation);
     if (gifEditor && m_doc) {
         m_gifDocs.insert(m_doc);
         if (gifEditor == 2)
@@ -4247,6 +4384,14 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         while (wait.elapsed() < 400)
             QApplication::processEvents(QEventLoop::AllEvents, 20);
         shot = dlg.window()->grab().toImage();
+    } else if (popup == QLatin1String("contrast")) {
+        // La ventana del alto contraste personalizado (Configuración > Tema y aspecto > Editar…).
+        ContrastEditor dlg(Theme::contrastFromList(m_settings.highContrastColors), this);
+        dlg.show();
+        wait.restart();
+        while (wait.elapsed() < 400)
+            QApplication::processEvents(QEventLoop::AllEvents, 20);
+        shot = dlg.grab().toImage();
     } else if (popup == QLatin1String("themes")) {
         // La galería de temas (Configuración > Interfaz > Todos los temas), con sus miniaturas.
         ThemeGalleryDialog dlg(m_settings.colorScheme, this);
@@ -4257,10 +4402,18 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
             QApplication::processEvents(QEventLoop::AllEvents, 20);
         shot = dlg.grab().toImage();
     } else if (popup.startsWith(QLatin1String("settings:"))) {
-        // Una página de Configuración por su número (settings:4, Gráficos).
+        // Una página de Configuración por su número (settings:4, Gráficos) y, con «@n», su pestaña
+        // (settings:0@1, Tema y aspecto).
+        const QStringList parts = popup.mid(9).split(QLatin1Char('@'));
         SettingsDialog dlg(m_settings, m_tools, this);
-        dlg.showPage(SettingsDialog::Page(std::clamp(popup.mid(9).toInt(), 0, int(SettingsDialog::Page::Keyboard))));
+        dlg.showPage(SettingsDialog::Page(std::clamp(parts.first().toInt(), 0, int(SettingsDialog::Page::Keyboard))));
         dlg.show();
+        if (parts.size() > 1)
+            for (QTabWidget* tabs : dlg.findChildren<QTabWidget*>())
+                if (tabs->isVisible()) {
+                    tabs->setCurrentIndex(parts[1].toInt());
+                    break;
+                }
         wait.restart();
         while (wait.elapsed() < 600)
             QApplication::processEvents(QEventLoop::AllEvents, 20);
@@ -5339,7 +5492,7 @@ void MainWindow::redo()
 
 void MainWindow::updateCollabActions()
 {
-    if (!m_act.contains(QStringLiteral("collabHost")))
+    if (!m_act.contains(QStringLiteral("collabHost")) || !m_collab)
         return;
     const bool active = m_collab->isActive();
     for (const char* id : {"collabHost", "collabHostLan"})
@@ -5938,9 +6091,24 @@ void MainWindow::mergeLayerDown()
         return;
     finishTool();
     const int i = m_doc->activeIndex();
+    const bool top3d = Layer3D::isLayer3D(m_doc->layer(i)), bottom3d = Layer3D::isLayer3D(m_doc->layer(i - 1));
+    if (top3d != bottom3d)
+        return;
     DocumentState before = DocumentState::capture(m_doc);
     DocumentState after = before;
     const LayerProps& top = before.props[i];
+    // Dos capas 3D: el modelo y los trazos de la de arriba pasan a la de abajo (donde se veían).
+    if (top3d) {
+        auto scene = std::make_shared<Scene3D::Scene>(Scene3D::merged(*before.props[i - 1].scene3d, *top.scene3d, m_doc->size()));
+        after.props[i - 1].scene3d = scene;
+        after.images[i - 1] = Scene3D::render(*scene, m_doc->size());
+        after.layers.removeAt(i);
+        after.images.removeAt(i);
+        after.props.removeAt(i);
+        after.active = i - 1;
+        push(new DocumentStateCommand(m_doc, before, after, tr("Combinar capa con la inferior")), QStringLiteral("layer-merge-down"));
+        return;
+    }
     QImage merged = before.images[i - 1].copy();
     if (top.visible)
         blendImage(merged, QPoint(0, 0), before.images[i], top.blend, top.opacity);
@@ -6428,10 +6596,19 @@ void MainWindow::keepOpaque()
     // la primera versión de Kaint la dejaba así y se veía el fondo del escritorio; después se
     // forzaba opaca y la transparencia del tema dejó de funcionar. Kaint no pinta encima con colores
     // opacos en ese caso (TopRow) y deja el fondo al estilo.
+    // Con Windows 7 y Vista y «Habilitar transparencia», también translúcida: el cristal de su marco
+    // deja ver lo de detrás.
     if (Theme::current() == Theme::Scheme::Kde)
         return;
-    const bool rounded = WindowFrame::isDecorated(this) && WindowFrame::roundedCorners();
-    setAttribute(Qt::WA_TranslucentBackground, rounded);
+    const bool glass = WindowFrame::aeroTitle() && Theme::aeroTransparency();
+    // (En Linux, siempre con el marco de Kaint: las esquinas se redondean sin volver a abrirlo.)
+    bool translucent = WindowFrame::isDecorated(this) && (WindowFrame::roundedCorners() || glass || WindowFrame::liveCorners());
+    // Una ventana ya creada opaca no se vuelve translúcida (Qt no la rehace): sin el atributo, con el
+    // que lo transparente saldría negro, hasta volver a abrir Kaint.
+    if (translucent && !testAttribute(Qt::WA_TranslucentBackground) && windowHandle() && windowHandle()->handle()
+        && !windowHandle()->format().hasAlpha())
+        translucent = false;
+    setAttribute(Qt::WA_TranslucentBackground, translucent);
     setAttribute(Qt::WA_NoSystemBackground, false);
 }
 
@@ -6471,11 +6648,23 @@ void MainWindow::changeEvent(QEvent* e)
 
 void MainWindow::applyCanvasAppearance()
 {
+    // El brillo del tablero de la transparencia vale también para las vistas previas (miniaturas de
+    // las capas y las pestañas, guardar, cambios sin guardar...): antes eran siempre claras, aunque
+    // el lienzo fuera oscuro (1.3.1).
+    const bool checkerChanged = Raster::checkerBrightness() != m_settings.checkerBrightness;
+    Raster::setCheckerBrightness(m_settings.checkerBrightness);
     // El color propio del fondo es el del brillo del tema (también al cambiar el del sistema).
     m_canvas->setAppearance(m_settings.dropShadow, Theme::isDark() ? m_settings.canvasBorderDark : m_settings.canvasBorderLight,
                             m_settings.checkerBrightness);
     if (m_gifEditor)
         m_gifEditor->setCheckerBrightness(m_settings.checkerBrightness);
+    if (checkerChanged) {
+        for (Document* doc : std::as_const(m_docs))
+            updateTab(doc);
+        if (m_layers)
+            m_layers->refreshThumbnails();
+        AppState::instance()->refreshRecentThumbnails();
+    }
 }
 
 void MainWindow::applyThemeLayout()
@@ -6563,6 +6752,8 @@ void MainWindow::applyMobileStatusBar()
     // El giro de la vista, solo con sus grados (con el icono, el tamaño de la imagen quedaba cortado).
     if (m_rotationButton)
         m_rotationButton->setToolButtonStyle(m_mobile ? Qt::ToolButtonTextOnly : Qt::ToolButtonTextBesideIcon);
+    if (m_rotationChip && !m_mobile)
+        m_rotationChip->hide();
 }
 
 void MainWindow::setMobileMode(bool on)
@@ -6713,6 +6904,8 @@ void MainWindow::applySettings()
         m_media->setOptions(m_settings.spotifyArt, m_settings.spotifyArtist, m_settings.spotifyButtons, m_settings.spotifyTextWidth);
         m_media->setEnabledFeature(m_settings.kaintFeatures.contains(QStringLiteral("spotify")));
     }
+    if (m_layer3d)
+        m_layer3d->setBrushAvailable(m_settings.kaintFeatures.contains(QStringLiteral("brush3d")));
     applySearchBars();
     m_canvas->setAutoScroll(m_settings.autoScroll);
     m_canvas->setTouchRotate(m_settings.touchRotate);
@@ -6792,10 +6985,21 @@ void MainWindow::applySettings()
     // Windows 10, también con «Bordes: redondeados» (antes, tras pasar por un tema de Windows 7, que
     // los redondea, quedaban los de Windows 11).
     WindowFrame::setAutoFallback(WindowFrame::Buttons::Windows10);
-#ifdef Q_OS_WIN
-    // Windows 11 redondea (o no) las esquinas de las ventanas con el marco de Kaint al momento.
-    WindowFrame::setRoundedCorners(m_settings.roundedWindows());
-#endif
+    // Bordes rectos o redondeados, al momento: en Windows los redondea Windows 11 y en Linux Kaint
+    // (sus ventanas ya son translúcidas).
+    {
+        const bool rounded = WindowFrame::enabled() && m_settings.roundedWindows();
+        static int applied = -1;
+        if (applied != int(rounded)) {
+            const bool first = applied < 0;
+            applied = int(rounded);
+            WindowFrame::setRoundedCorners(rounded);
+            if (!first) {
+                keepOpaque();
+                WindowFrame::refreshAll();
+            }
+        }
+    }
     WindowFrame::setButtonsOnLeft(m_settings.titleButtonsLeft);
     WindowFrame::setTitleAlignment(m_settings.titleAlignment);
     if (m_captionTitle)
@@ -6823,20 +7027,15 @@ void MainWindow::applySettings()
     bool glassChanged = Theme::setAeroTransparency(m_settings.aeroTransparency);
     glassChanged = Theme::setWin7Glass(m_settings.win7Glass) || glassChanged;
     glassChanged = Theme::setWin8Color(m_settings.win8Color) || glassChanged;
+    glassChanged = Theme::setWin8AeroLite(m_settings.win8AeroLite) || glassChanged;
+    glassChanged = Theme::setHighContrast(m_settings.highContrast, Theme::contrastFromList(m_settings.highContrastColors)) || glassChanged;
     const bool selectionChanged = Theme::setSelectionColors(m_settings.selectionColorLight, m_settings.selectionColorDark);
     if (Theme::current() != Theme::Scheme(m_settings.colorScheme) || Theme::look() != Theme::Look(m_settings.uiStyle)
         || fontChanged || titleChanged || glassChanged || selectionChanged) {
         Theme::setLook(Theme::Look(m_settings.uiStyle));
         Theme::apply(Theme::Scheme(m_settings.colorScheme));
-        // Con el tema nuevo: sus esquinas (redondeadas con Windows 7; en Linux solo se quitan al
-        // momento, ponerlas necesita reiniciar) y sus botones de la barra de título.
-        const bool rounded = m_settings.roundedWindows();
-#ifdef Q_OS_WIN
-        WindowFrame::setRoundedCorners(rounded);
-#else
-        if (!rounded)
-            WindowFrame::setRoundedCorners(false);
-#endif
+        // Con el tema nuevo: sus esquinas y sus botones de la barra de título.
+        WindowFrame::setRoundedCorners(WindowFrame::enabled() && m_settings.roundedWindows());
         keepOpaque();
         placeCaptionButtons();
         WindowFrame::refreshAll();

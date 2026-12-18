@@ -775,6 +775,61 @@ void drawWaves(QPainter& p)
     }
 }
 
+void drawPerspectiveWarp(QPainter& p)
+{
+    // Una hoja azul con su rejilla, vista en perspectiva, y los cuatro tiradores de las esquinas.
+    aa(p);
+    const QPointF tl(4.5, 2.5), tr(11.5, 2.5), br(14.5, 13.5), bl(1.5, 13.5);
+    QLinearGradient fill(0, 2, 0, 14);
+    fill.setColorAt(0, QColor(0xb9, 0xdc, 0xfa));
+    fill.setColorAt(1, QColor(0x4c, 0x93, 0xdb));
+    p.setPen(Qt::NoPen);
+    p.setBrush(fill);
+    p.drawPolygon(QPolygonF{tl, tr, br, bl});
+    p.setPen(QPen(QColor(255, 255, 255, 170), 0.8));
+    for (int k = 1; k < 3; ++k) {
+        const double t = k / 3.0;
+        p.drawLine(tl + (tr - tl) * t, bl + (br - bl) * t);
+        // (Las horizontales, más juntas arriba: así se ve la profundidad.)
+        const double s = t * t * 0.4 + t * 0.6;
+        p.drawLine(tl + (bl - tl) * s, tr + (br - tr) * s);
+    }
+    p.setPen(QPen(QColor(0x1c, 0x4f, 0x96), 1));
+    p.setBrush(Qt::NoBrush);
+    p.drawPolygon(QPolygonF{tl, tr, br, bl});
+    p.setBrush(Qt::white);
+    for (const QPointF& c : {tl, tr, br, bl})
+        p.drawRect(QRectF(c.x() - 1.5, c.y() - 1.5, 3, 3));
+}
+
+void drawPuppetWarp(QPainter& p)
+{
+    // Una rejilla doblada, como si se estirara, con dos alfileres que la sujetan.
+    aa(p);
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(0x2f, 0x7f, 0xd0), 1));
+    for (int k = 0; k < 4; ++k) {
+        const double x = 2.5 + k * 3.7;
+        QPainterPath v;
+        v.moveTo(x, 1.5);
+        v.cubicTo(x + 2.5, 5.5, x - 1.5, 10, x + 1.5, 14.5);
+        p.drawPath(v);
+        const double y = 2.5 + k * 3.7;
+        QPainterPath h;
+        h.moveTo(1.5, y);
+        h.cubicTo(5.5, y + 2.5, 10, y - 2, 14.5, y + 1);
+        p.drawPath(h);
+    }
+    for (const QPointF& c : {QPointF(5.2, 5.4), QPointF(10.8, 10.6)}) {
+        QRadialGradient head(c - QPointF(0.7, 0.7), 2.4);
+        head.setColorAt(0, QColor(0xff, 0xd0, 0xc0));
+        head.setColorAt(1, QColor(0xd2, 0x2b, 0x1f));
+        p.setPen(QPen(QColor(0x7a, 0x12, 0x0c), 0.8));
+        p.setBrush(head);
+        p.drawEllipse(c, 2.1, 2.1);
+    }
+}
+
 void drawOrderedDither(QPainter& p)
 {
     // Un degradado de negro a blanco hecho con la trama de Bayer.
@@ -1350,6 +1405,8 @@ const QHash<QString, Entry>& table()
         {QStringLiteral("object-locked"), {BS, drawLock, ""}},
         {QStringLiteral("effect-spherize"), {BS, drawSpherize, ""}},
         {QStringLiteral("effect-waves"), {BS, drawWaves, ""}},
+        {QStringLiteral("effect-perspectivewarp"), {BS, drawPerspectiveWarp, ""}},
+        {QStringLiteral("effect-puppetwarp"), {BS, drawPuppetWarp, ""}},
         {QStringLiteral("effect-ordereddither"), {BS, drawOrderedDither, ""}},
         {QStringLiteral("effect-halftone"), {BS, drawHalftone, ""}},
         {QStringLiteral("effect-linocut"), {BS, drawLinocut, ""}},

@@ -1,4 +1,5 @@
 #include "core/plugins/PaintJs.h"
+#include "core/plugins/CatalogEffects.h"
 #include "core/plugins/TiledPaletteQuant.h"
 
 #include "core/Document.h"
@@ -36,7 +37,6 @@ namespace {
 
 constexpr qint64 kMaxPackage = 5 * 1024 * 1024;
 constexpr qint64 kMaxImageFile = 1024LL * 1024 * 1024;
-constexpr int kMaxLayers = 64;
 // Lo que puede tardar en cargarse un paquete (al buscar complementos) o en abrir o guardar un
 // archivo antes de darlo por colgado (los efectos se pueden cancelar).
 constexpr int kLoadTimeoutMs = 15000;
@@ -1673,6 +1673,7 @@ public:
     }
     void render(const RenderArgs& args) const override;
     void renderPixels(const RenderArgs& args, const QByteArray& valuesJson) const;
+    bool renderNative(const RenderArgs& args, const QByteArray& valuesJson) const;
 
     // Valores de Kaint → los que espera el paquete (cadenas para las listas, #rrggbb los colores).
     QJsonObject pluginValues(const ParamValues& given) const
@@ -1869,6 +1870,39 @@ void PaintJsEffect::renderPixels(const RenderArgs& args, const QByteArray& value
         args.ctx.progress->done = args.ctx.progress->total.load();
 }
 
+// Kaint Looks y PhotoCraft Render: lo mismo que su plugin.js, en C++ (CatalogEffects). Con una
+// selección más pequeña que la imagen trabaja en su rectángulo, como render() de la caja con los
+// efectos que no miran la selección. false: que lo haga el plugin.js.
+bool PaintJsEffect::renderNative(const RenderArgs& args, const QByteArray& valuesJson) const
+{
+    const int w = args.src.width(), h = args.src.height();
+    const Selection* sel = args.selection;
+    const bool crop = sel && !sel->isEmpty() && sel->mask().size() == args.src.size() && (args.roi.width() < w || args.roi.height() < h);
+    const QRect area = crop ? args.roi : QRect(0, 0, w, h);
+    const QByteArray rgba = rgbaBytes(crop ? args.src.copy(area) : args.src);
+    QByteArray out = rgba;
+    EffectProgress* progress = args.ctx.progress;
+    if (progress && progress->total.load() < 100)
+        progress->total = 1000;
+    const auto report = [progress](double f) {
+        if (progress)
+            progress->done = qint64(std::clamp(f, 0.0, 0.999) * double(progress->total.load()));
+    };
+    out.detach();
+    if (!CatalogEffects::render(m_pkg->id, m_spec.id, reinterpret_cast<const uint8_t*>(rgba.constData()), area.width(), area.height(),
+                                QJsonDocument::fromJson(valuesJson).object(), reinterpret_cast<uint8_t*>(out.data()), m_pkg->source,
+                                report, args.cancel))
+        return args.cancel.load();
+    const QImage converted =
+        imageFromRgba(reinterpret_cast<const uint8_t*>(out.constData()), area.width(), area.height()).convertToFormat(args.dst.format());
+    for (int y = args.roi.top(); y <= args.roi.bottom(); ++y)
+        std::memcpy(args.dst.scanLine(y) + qsizetype(args.roi.left()) * 4,
+                    converted.constScanLine(y - area.top()) + qsizetype(args.roi.left() - area.left()) * 4, size_t(args.roi.width()) * 4);
+    if (progress)
+        progress->done = progress->total.load();
+    return true;
+}
+
 void PaintJsEffect::render(const RenderArgs& args) const
 {
     // Con configure(), los valores son lo que devolvió; si no, los del diálogo de Kaint.
@@ -1882,6 +1916,8 @@ void PaintJsEffect::render(const RenderArgs& args) const
         renderPixels(args, valuesJson);
         return;
     }
+    if (m_pkg && CatalogEffects::has(m_pkg->id, m_pkg->version, m_spec.id) && renderNative(args, valuesJson))
+        return;
     // Tiled Palette Quant: en C++ (en QuickJS, sin JIT, tardaba minutos).
     if (m_pkg && m_pkg->id == QLatin1String(TiledPaletteQuant::kPluginId) && m_spec.id == QLatin1String(TiledPaletteQuant::kEffectId)) {
         const int w = args.src.width(), h = args.src.height();

@@ -13,6 +13,7 @@
 #include "app/IconPacks.h"
 #include "app/Icons.h"
 #include "app/MainWindow.h"
+#include "app/Layer3D.h"
 #include "app/Recovery.h"
 #include "app/Ruler.h"
 #include "app/Shortcuts.h"
@@ -26,6 +27,7 @@
 #include "app/collab/CollabController.h"
 #include "app/collab/CollabDialogs.h"
 #include "app/dialogs/AboutDialog.h"
+#include "app/dialogs/ContrastEditor.h"
 #include "app/dialogs/EffectDialog.h"
 #include "app/dialogs/PluginCatalogDialog.h"
 #include "app/CustomLanguages.h"
@@ -53,6 +55,7 @@
 #include "core/Document.h"
 #include "app/tools/TextTool.h"
 #include "core/Ora.h"
+#include "core/Raster.h"
 #include "core/Palette.h"
 #include "core/effects/Effect.h"
 #include "core/Zip.h"
@@ -88,6 +91,7 @@
 #include <QMenuBar>
 #include <QMimeData>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QPointingDevice>
 #include <QPrinter>
 #include <QMessageBox>
@@ -735,6 +739,79 @@ static void testTheme()
     CHECK(corner.alpha() == 255 && corner.red() == 10 && corner.green() == 20 && corner.blue() == 30);
 }
 
+// Alto contraste (1.3.1): solo con Claro, Oscuro y Seguir al sistema; sus colores en la paleta; y la
+// ventana del personalizado (pulsar un rectángulo, elegir en la cuadrícula de colores).
+static void testHighContrast(const QString& outDir)
+{
+    auto click = [](QWidget* w, const QPoint& at) {
+        for (auto type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
+            QMouseEvent e(type, QPointF(at), QPointF(w->mapToGlobal(at)), Qt::LeftButton,
+                          type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton, Qt::NoModifier);
+            QApplication::sendEvent(w, &e);
+        }
+        settle();
+    };
+    // El primer píxel de un color (de arriba abajo, en la columna x o en toda la imagen).
+    auto find = [](const QImage& image, QRgb rgb, int column = -1) {
+        for (int y = 0; y < image.height(); ++y)
+            for (int x = column < 0 ? 0 : column; x < (column < 0 ? image.width() : column + 1); ++x)
+                if ((image.pixel(x, y) & 0xffffff) == (rgb & 0xffffff))
+                    return QPoint(x + 4, y + 4);
+        return QPoint(-1, -1);
+    };
+
+    Theme::setHighContrast(1, Theme::contrastColors(Theme::kContrastCustom));
+    Theme::apply(Theme::Scheme::Light);
+    QPalette p = QApplication::palette();
+    CHECK(Theme::active().highContrast && p.color(QPalette::Window) == QColor(0x20, 0x20, 0x20));
+    CHECK(p.color(QPalette::HighlightedText) == QColor(0x26, 0x3b, 0x50) && p.color(QPalette::Link) == QColor(0x75, 0xe9, 0xfc));
+    CHECK(p.color(QPalette::Disabled, QPalette::Text) == QColor(0xa6, 0xa6, 0xa6));
+    CHECK(qApp->styleSheet().contains(QStringLiteral("QToolBar QLabel")));
+    Theme::apply(Theme::Scheme::Windows7);
+    CHECK(!Theme::active().highContrast);
+    Theme::Contrast own = Theme::contrastColors(Theme::kContrastCustom);
+    own[Theme::ContrastText] = QColor(0xff, 0x00, 0x00);
+    CHECK(Theme::setHighContrast(Theme::kContrastCustom, own));
+    CHECK(!Theme::setHighContrast(Theme::kContrastCustom, own));
+    Theme::apply(Theme::Scheme::Dark);
+    CHECK(QApplication::palette().color(QPalette::WindowText) == QColor(0xff, 0x00, 0x00));
+    CHECK(Theme::contrastFromList({QColor(0x12, 0x34, 0x56)})[Theme::ContrastText] == QColor(0x12, 0x34, 0x56));
+    CHECK(Theme::contrastFromList({})[Theme::ContrastLink] == QColor(0xff, 0xff, 0x00));
+
+    // El editor parte de Negro en alto contraste (texto blanco): se pulsa el rectángulo del texto y en
+    // la cuadrícula, el amarillo.
+    ContrastEditor editor(Theme::contrastColors(Theme::kContrastCustom));
+    editor.show();
+    settle();
+    QWidget* panel = editor.layout()->itemAt(0)->widget();
+    const QPoint textRect = find(panel->grab().toImage(), 0xffffff, 60);
+    CHECK(textRect.y() > 0);
+    click(panel, textRect);
+    // (Se borra sola al cerrarse.)
+    QPointer<QWidget> popup;
+    for (QWidget* w : QApplication::topLevelWidgets())
+        if (w->isVisible() && w->windowType() == Qt::Popup)
+            popup = w;
+    CHECK(popup);
+    if (popup) {
+        const QImage swatches = popup->grab().toImage();
+        if (!outDir.isEmpty())
+            swatches.save(outDir + QStringLiteral("/contrast-swatches.png"));
+        const QPoint yellow = find(swatches, 0xffff00);
+        CHECK(yellow.x() > 0);
+        click(popup, yellow);
+        CHECK(!popup || !popup->isVisible());
+    }
+    CHECK(editor.colors()[Theme::ContrastText] == QColor(0xff, 0xff, 0x00));
+    if (!outDir.isEmpty())
+        editor.grab().save(outDir + QStringLiteral("/contrast-editor.png"));
+    editor.close();
+
+    Theme::setHighContrast(0, Theme::contrastColors(Theme::kContrastCustom));
+    Theme::apply(Theme::Scheme::Light);
+    CHECK(!Theme::active().highContrast);
+}
+
 int main(int argc, char** argv)
 {
     // (Con los dos lados QByteArray: con MSVC, «"offscreen" : QByteArray» es ambiguo.)
@@ -807,6 +884,44 @@ int main(int argc, char** argv)
         return 1;
     Document* doc = canvas->document();
     AppState* state = AppState::instance();
+    // Pincel 3D (1.3.1): con el complemento, en una capa 3D el Pincel no sale en gris, lleva «3D» al lado
+    // del icono y al elegirlo se dibuja en 3D; sin la capa 3D, vuelve a ser el de siempre.
+    if (auto* layer3d = w.findChild<Layer3D*>()) {
+        auto* toolsPanel = w.findChild<ToolsPanel*>();
+        bool panelWanted = false;
+        const auto spy = QObject::connect(layer3d, &Layer3D::brushPanelWanted, [&panelWanted](bool on) { panelWanted = on; });
+        const ToolId previousTool = tools->current() ? tools->current()->id() : ToolId::Paintbrush;
+        tools->select(ToolId::RectSelect);
+        layer3d->setBrushAvailable(true);
+        const int before = doc->undoStack()->index();
+        layer3d->addEmptyLayer(doc);
+        settle();
+        CHECK(layer3d->active());
+        // (Con otra herramienta, ni la ventana del Pincel 3D.)
+        CHECK(!panelWanted);
+        CHECK(!tools->isBlocked(tools->tool(ToolId::Paintbrush)) && tools->isBlocked(tools->tool(ToolId::Eraser)));
+        QLabel* badge = toolsPanel ? toolsPanel->findChild<QLabel*>(QStringLiteral("ToolBadge")) : nullptr;
+        CHECK(badge && badge->isVisibleTo(toolsPanel) && badge->text() == QStringLiteral("3D"));
+        if (toolsPanel && !outDir.isEmpty())
+            toolsPanel->grab().save(outDir + QStringLiteral("/tools-3d.png"));
+        tools->select(ToolId::Paintbrush);
+        settle();
+        CHECK(tools->current() && tools->current()->id() == ToolId::Paintbrush && layer3d->brushAction()->isChecked());
+        CHECK(panelWanted);
+        tools->select(ToolId::RectSelect);
+        settle();
+        CHECK(!panelWanted);
+        doc->undoStack()->setIndex(before);
+        settle();
+        CHECK(!layer3d->active() && !tools->isBlocked(tools->tool(ToolId::Eraser)));
+        CHECK(!badge || !badge->isVisibleTo(toolsPanel));
+        layer3d->setBrushAvailable(false);
+        QObject::disconnect(spy);
+        tools->select(previousTool);
+        settle();
+    } else {
+        CHECK(false);
+    }
     // Pantallas táctiles: dos dedos que se separan al doble acercan al doble, sin pintar nada (el
     // primer dedo espera un momento por si llega el segundo); con uno solo se pinta.
     {
@@ -1614,13 +1729,19 @@ int main(int argc, char** argv)
             CHECK(bundled.open(QIODevice::ReadOnly));
             const auto entries = PluginCatalogDialog::parseKaintCatalog(bundled.readAll());
             int photocraft = 0, paintnet = 0, builtin = 0;
+            bool looks = false, render = false;
             for (const auto& e : entries) {
                 CHECK(!e.author.isEmpty());
                 photocraft += e.section == PluginCatalogDialog::Section::PhotoCraft;
                 paintnet += e.section == PluginCatalogDialog::Section::PaintNet;
                 builtin += !e.builtin.isEmpty();
+                // Los efectos de paint.js hechos para Kaint, en la sección Kaint; el porte de PhotoCraft,
+                // en la de PhotoCraft y con su crédito (autores, licencia y web).
+                looks |= e.id == QLatin1String("kaint.looks") && e.section == PluginCatalogDialog::Section::Kaint;
+                render |= e.id == QLatin1String("kaint.photocraft.render") && e.section == PluginCatalogDialog::Section::PhotoCraft
+                          && e.author.contains(QLatin1String("PhotoCraft")) && !e.license.isEmpty() && !e.website.isEmpty();
             }
-            CHECK(photocraft >= 10 && paintnet >= 90 && builtin >= 7);
+            CHECK(photocraft >= 10 && paintnet >= 90 && builtin >= 7 && looks && render);
         }
         // Complementos: el botón «Explorar complementos…» se ve por defecto y se esconde con su
         // casilla (en Interfaz de usuario).
@@ -1719,6 +1840,7 @@ int main(int argc, char** argv)
     testTransformBox();
     testCallouts(outDir);
     testTheme();
+    testHighContrast(outDir);
 
     // Acerca de: el logo se aclara (desenfoque animado), la firma enlaza a la web del autor y su
     // ola se mueve.
@@ -1773,6 +1895,28 @@ int main(int argc, char** argv)
                 ++withIcon;
         }
         CHECK(builtIn > 40 && withIcon >= builtIn - 1);
+    }
+
+    // Las vistas previas con el brillo del tablero de la transparencia del lienzo (1.3.1): la
+    // miniatura de «Cambios no guardados» era blanca aunque el lienzo fuera oscuro.
+    {
+        const int before = Raster::checkerBrightness();
+        Raster::setCheckerBrightness(60);
+        QImage clear(64, 64, QImage::Format_ARGB32);
+        clear.fill(Qt::transparent);
+        TaskDialog dlg(QStringLiteral("t"), QIcon(), clear, QStringLiteral("t"));
+        QPixmap shown;
+        for (QLabel* label : dlg.findChildren<QLabel*>())
+            if (!label->pixmap().isNull())
+                shown = label->pixmap();
+        const QImage thumb = shown.toImage();
+        const QRgb light = Raster::checkerLight().rgb(), dark = Raster::checkerDark().rgb();
+        const QRgb a = thumb.isNull() ? 0 : thumb.pixel(3, 3), b = thumb.isNull() ? 0 : thumb.pixel(9, 3);
+        CHECK(!thumb.isNull() && qRed(light) == 60 && (a | 0xff000000) != 0xffffffff
+              && ((a == light && b == dark) || (a == dark && b == light)));
+        const QImage small = Raster::thumbnail(clear, QSize(32, 32));
+        CHECK(small.pixel(1, 1) == light || small.pixel(1, 1) == dark);
+        Raster::setCheckerBrightness(before);
         CHECK(!Icons::pdn(QStringLiteral("pan-grab")).isNull());
         CHECK(!Icons::handCursor(true).pixmap().isNull() && !Icons::handCursor(false).pixmap().isNull());
         const QIcon pressure = Icons::png(QStringLiteral("tool_config_strip_brush_enable_pressure_sensitivity_false"),

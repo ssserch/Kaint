@@ -51,6 +51,12 @@ struct AppSettings {
     QColor win7Glass;
     // Windows 8: el color de las ventanas (no válido: el de fábrica).
     QColor win8Color;
+    bool win8AeroLite = false; // Aero Lite con los temas Windows 8
+    // Alto contraste con los temas Claro, Oscuro y Seguir al sistema: 0, sin él; 1-4, los de Windows 11
+    // (Acuático, Desierto, Anochecer y Cielo nocturno); 5, el propio, con sus colores (en el orden de
+    // Theme::ContrastRole; vacío: los de fábrica).
+    int highContrast = 0;
+    QList<QColor> highContrastColors;
     bool translucentPanels = true;
     // Como Paint.NET: las ventanas translúcidas solo lo son mientras tapan la imagen (al cruzar
     // su borde o encima de ella); fuera de la imagen, opacas.

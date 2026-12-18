@@ -1558,6 +1558,73 @@ Ctrl: только тон · Alt: только насыщенность · Shift
     </message>
 </context>
 <context>
+    <name>ContrastEditor</name>
+    <message>
+        <source>Texto</source>
+        <translation>Текст</translation>
+    </message>
+    <message>
+        <source>Hipervínculos</source>
+        <translation>Гиперссылки</translation>
+    </message>
+    <message>
+        <source>Texto deshabilitado</source>
+        <translation>Отключённый текст</translation>
+    </message>
+    <message>
+        <source>Texto seleccionado</source>
+        <translation>Выделенный текст</translation>
+    </message>
+    <message>
+        <source>Fondo del texto seleccionado</source>
+        <translation>Фон выделенного текста</translation>
+    </message>
+    <message>
+        <source>Texto del botón</source>
+        <translation>Текст кнопки</translation>
+    </message>
+    <message>
+        <source>Fondo del botón</source>
+        <translation>Фон кнопки</translation>
+    </message>
+    <message>
+        <source>Fondo</source>
+        <translation>Фон</translation>
+    </message>
+    <message>
+        <source>Más colores…</source>
+        <translation>Другие цвета…</translation>
+    </message>
+    <message>
+        <source>Selecciona un rectángulo de color para personalizar los colores de contraste alto.</source>
+        <translation>Выберите цветной прямоугольник, чтобы настроить цвета высокой контрастности.</translation>
+    </message>
+    <message>
+        <source>Elegir color: %1</source>
+        <translation>Выбор цвета: %1</translation>
+    </message>
+    <message>
+        <source>Alto contraste personalizado</source>
+        <translation>Своя высокая контрастность</translation>
+    </message>
+    <message>
+        <source>Restablecer</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Volver a los colores de fábrica: Negro en alto contraste de Windows 10.</source>
+        <translation>Вернуть исходные цвета: «Контрастный чёрный» из Windows 10.</translation>
+    </message>
+    <message>
+        <source>Aplicar</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Cancelar</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
     <name>CurvesEditor</name>
     <message>
         <source>Luminosidad</source>
@@ -3654,6 +3721,10 @@ Ctrl: только тон · Alt: только насыщенность · Shift
         <translation>Размер</translation>
     </message>
     <message>
+        <source>Pincel 3D</source>
+        <translation>3D-кисть</translation>
+    </message>
+    <message>
         <source>Arrastra en el lienzo para girar el modelo (con Mayús, se mueve; con Ctrl, cambia de tamaño).</source>
         <translation>Перетаскивайте по холсту, чтобы вращать модель (с Shift — перемещать; с Ctrl — менять размер).</translation>
     </message>
@@ -3664,6 +3735,10 @@ Ctrl: только тон · Alt: только насыщенность · Shift
     <message>
         <source>Arrastra hacia arriba o hacia abajo para cambiar el tamaño del modelo.</source>
         <translation>Перетаскивайте вверх или вниз, чтобы изменить размер модели.</translation>
+    </message>
+    <message>
+        <source>Arrastra en el lienzo para dibujar un tubo en 3D. Arrastra los puntos blancos (los nodos) para moverlos (con Mayús, hacia delante o hacia atrás); un clic fuera de ellos suelta el trazo y Ctrl+clic en un trazo lo vuelve a elegir.</source>
+        <translation>Проведите по холсту, чтобы нарисовать трубку в 3D. Перетаскивайте белые точки (узлы), чтобы двигать их (с Shift — вперёд или назад); щелчок вне них отпускает штрих, а Ctrl+щелчок по штриху снова выбирает его.</translation>
     </message>
     <message>
         <source>Textura…</source>
@@ -3748,6 +3823,122 @@ Ctrl: только тон · Alt: только насыщенность · Shift
         <translation>Сглаженные текстуры</translation>
     </message>
     <message>
+        <source>Agregar nueva capa 3D</source>
+        <translation>Добавить новый 3D-слой</translation>
+    </message>
+    <message>
+        <source>El color del trazo.</source>
+        <translation>Цвет штриха.</translation>
+    </message>
+    <message>
+        <source>Color:</source>
+        <translation>Цвет:</translation>
+    </message>
+    <message>
+        <source>El grosor del trazo.</source>
+        <translation>Толщина штриха.</translation>
+    </message>
+    <message>
+        <source>Grosor:</source>
+        <translation>Толщина:</translation>
+    </message>
+    <message>
+        <source>Tubo</source>
+        <translation>Трубка</translation>
+    </message>
+    <message>
+        <source>Cinta</source>
+        <translation>Лента</translation>
+    </message>
+    <message>
+        <source>Cuadrado</source>
+        <translation>Квадрат</translation>
+    </message>
+    <message>
+        <source>Estrella</source>
+        <translation>Звезда</translation>
+    </message>
+    <message>
+        <source>La forma del trazo por dentro: redonda, plana, cuadrada o de estrella.</source>
+        <translation>Сечение штриха: круглое, плоское, квадратное или звёздчатое.</translation>
+    </message>
+    <message>
+        <source>Estilo:</source>
+        <translation>Стиль:</translation>
+    </message>
+    <message>
+        <source>Mate</source>
+        <translation>Матовый</translation>
+    </message>
+    <message>
+        <source>Brillante</source>
+        <translation>Глянцевый</translation>
+    </message>
+    <message>
+        <source>Metálico</source>
+        <translation>Металлический</translation>
+    </message>
+    <message>
+        <source>Acabado:</source>
+        <translation>Отделка:</translation>
+    </message>
+    <message>
+        <source>Lo finas que acaban las puntas del trazo.</source>
+        <translation>Насколько тонкими становятся концы штриха.</translation>
+    </message>
+    <message>
+        <source>Puntas finas:</source>
+        <translation>Тонкие концы:</translation>
+    </message>
+    <message>
+        <source>A qué profundidad se dibujan los trazos nuevos: 0 es el centro de la escena; más, más cerca; menos, más lejos.</source>
+        <translation>На какой глубине рисуются новые штрихи: 0 — центр сцены; больше — ближе; меньше — дальше.</translation>
+    </message>
+    <message>
+        <source>Profundidad:</source>
+        <translation>Глубина:</translation>
+    </message>
+    <message>
+        <source>Curva suave entre los nodos</source>
+        <translation>Плавная кривая между узлами</translation>
+    </message>
+    <message>
+        <source>Eliminar el trazo</source>
+        <translation>Удалить штрих</translation>
+    </message>
+    <message>
+        <source>Eliminar todos</source>
+        <translation>Удалить все</translation>
+    </message>
+    <message>
+        <source>Eliminar un trazo 3D</source>
+        <translation>Удалить 3D-штрих</translation>
+    </message>
+    <message>
+        <source>Eliminar los trazos 3D</source>
+        <translation>Удалить 3D-штрихи</translation>
+    </message>
+    <message numerus="yes">
+        <source>Trazo elegido (%n nodos): lo que cambies aquí se le aplica.</source>
+        <translation>
+            <numerusform>Выбран штрих (%n узел): изменения здесь применяются к нему.</numerusform>
+            <numerusform>Выбран штрих (%n узла): изменения здесь применяются к нему.</numerusform>
+            <numerusform>Выбран штрих (%n узлов): изменения здесь применяются к нему.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Sin trazo elegido: lo de aquí es para el próximo que dibujes.</source>
+        <translation>Штрих не выбран: эти настройки — для следующего, который вы нарисуете.</translation>
+    </message>
+    <message>
+        <source>Cambiar el trazo 3D</source>
+        <translation>Изменить 3D-штрих</translation>
+    </message>
+    <message>
+        <source>Mover un nodo 3D</source>
+        <translation>Переместить 3D-узел</translation>
+    </message>
+    <message>
         <source>Dirección de la luz (horizontal):</source>
         <translation>Направление света (по горизонтали):</translation>
     </message>
@@ -3801,6 +3992,14 @@ Ctrl: только тон · Alt: только насыщенность · Shift
 </context>
 <context>
     <name>LayersPanel</name>
+    <message>
+        <source>Capa normal</source>
+        <translation>Обычный слой</translation>
+    </message>
+    <message>
+        <source>Capa 3D</source>
+        <translation>3D-слой</translation>
+    </message>
     <message>
         <source>%1
 Opacidad: %2 · Fusión: %3</source>
@@ -4210,6 +4409,14 @@ Opacidad: %2 · Fusión: %3</source>
         <translation>Добавить &amp;новый слой</translation>
     </message>
     <message>
+        <source>Agregar nueva capa &amp;3D</source>
+        <translation>Добавить новый &amp;3D-слой</translation>
+    </message>
+    <message>
+        <source>Una capa 3D vacía, para dibujar en ella con el pincel 3D o combinar otras capas 3D.</source>
+        <translation>Пустой 3D-слой: чтобы рисовать на нём 3D-кистью или объединять с ним другие 3D-слои.</translation>
+    </message>
+    <message>
         <source>&amp;Eliminar la capa</source>
         <translation>&amp;Удалить слой</translation>
     </message>
@@ -4326,6 +4533,10 @@ Opacidad: %2 · Fusión: %3</source>
         <translation>Группа %1</translation>
     </message>
     <message>
+        <source>Pincel 3D</source>
+        <translation>3D-кисть</translation>
+    </message>
+    <message>
         <source>Ventanas, Configuración y Ayuda</source>
         <translation>Окна, настройки и справка</translation>
     </message>
@@ -4336,6 +4547,10 @@ Opacidad: %2 · Fusión: %3</source>
     <message>
         <source>Giro de la vista (Alt + rueda). Clic: vista sin girar</source>
         <translation>Поворот вида (Alt + колесо). Щелчок: вид без поворота</translation>
+    </message>
+    <message>
+        <source>Una capa 3D solo se combina con otra capa 3D (y una normal, con otra normal). Para combinarlas, convierte antes la capa 3D con «Renderizar como imagen».</source>
+        <translation>3D-слой объединяется только с другим 3D-слоем (а обычный — с обычным). Чтобы объединить их, сначала преобразуйте 3D-слой командой «Отрисовать как изображение».</translation>
     </message>
     <message>
         <source>Editor de GIF</source>
@@ -6633,6 +6848,22 @@ Clic izquierdo: ranura activa · clic derecho: ranura inactiva</source>
     <message>
         <source>Botones de la barra de título a la izquierda en la captura (yes o no).</source>
         <translation>Кнопки заголовка окна слева на снимке (yes или no).</translation>
+    </message>
+    <message>
+        <source>Aero Lite con los temas Windows 8 en la captura (yes o no).</source>
+        <translation>Aero Lite с темами Windows 8 на снимке (yes или no).</translation>
+    </message>
+    <message>
+        <source>Modo móvil en la captura (yes o no).</source>
+        <translation>Мобильный режим на снимке (yes или no).</translation>
+    </message>
+    <message>
+        <source>Vista girada en la captura (grados).</source>
+        <translation>Повёрнутый вид на снимке (градусы).</translation>
+    </message>
+    <message>
+        <source>Alto contraste con los temas Claro, Oscuro y Seguir al sistema en la captura (off, aquatic, desert, dusk, nightsky o custom).</source>
+        <translation>Высокая контрастность со светлой, тёмной и системной темами на снимке (off, aquatic, desert, dusk, nightsky или custom).</translation>
     </message>
     <message>
         <source>Recreación de Windows en la captura (10 u 11).</source>
@@ -12685,8 +12916,44 @@ Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
         <translation>Системное: имеет доступ ко всем папкам телефона, SD-карте и Диску. Если выключено, используется встроенное средство Kaint, которое видит только папки, разрешённые Android.</translation>
     </message>
     <message>
+        <source>Windows Vista</source>
+        <translation>Windows Vista</translation>
+    </message>
+    <message>
+        <source>El de Windows 7 con más cristal: más transparente, con sus vetas, y cerrar sin rojo hasta pasar por encima.</source>
+        <translation>Как Windows 7, но больше стекла: прозрачнее, с прожилками, а «Закрыть» без красного, пока не наведёте курсор.</translation>
+    </message>
+    <message>
+        <source>Windows Vista oscuro</source>
+        <translation>Windows Vista тёмная</translation>
+    </message>
+    <message>
+        <source>El de Windows Vista con el cristal ahumado.</source>
+        <translation>Windows Vista с дымчатым стеклом.</translation>
+    </message>
+    <message>
         <source>Tema propio (Mis temas).</source>
         <translation>Собственная тема (Мои темы).</translation>
+    </message>
+    <message>
+        <source>Aero Lite (marco blanco)</source>
+        <translation>Aero Lite (белая рамка)</translation>
+    </message>
+    <message>
+        <source>El tema Aero Lite de Windows 8: el marco y la barra de título blancos y cerrar sin rojo hasta pasar por encima. Solo con los temas Windows 8.</source>
+        <translation>Тема Aero Lite из Windows 8: белые рамка и заголовок окна, а «Закрыть» без красного, пока не наведёте курсор. Только с темами Windows 8.</translation>
+    </message>
+    <message>
+        <source>Alto contraste</source>
+        <translation>Высокая контрастность</translation>
+    </message>
+    <message>
+        <source>Como los temas de contraste de Windows: el fondo liso, el texto y los bordes muy marcados y lo elegido de un color bien distinto.</source>
+        <translation>Как контрастные темы Windows: однотонный фон, очень чёткие текст и рамки и выбранное — заметно другим цветом.</translation>
+    </message>
+    <message>
+        <source>Elegir los colores del alto contraste personalizado (texto, hipervínculos, texto deshabilitado, texto seleccionado, botones y fondo), partiendo de los del elegido.</source>
+        <translation>Выбрать цвета своей высокой контрастности (текст, гиперссылки, отключённый текст, выделенный текст, кнопки и фон), начиная с цветов выбранной темы.</translation>
     </message>
     <message>
         <source>Utilizar aceleración por hardware en el lienzo</source>
@@ -14292,6 +14559,30 @@ Incluido en Kaint (sección Kaint de Explorar complementos). Se desactiva desde 
     <message>
         <source>Escarcha</source>
         <translation>Иней</translation>
+    </message>
+    <message>
+        <source>Acuático</source>
+        <translation>Водная среда</translation>
+    </message>
+    <message>
+        <source>Desierto</source>
+        <translation>Пустыня</translation>
+    </message>
+    <message>
+        <source>Anochecer</source>
+        <translation>Сумерки</translation>
+    </message>
+    <message>
+        <source>Cielo nocturno</source>
+        <translation>Ночное небо</translation>
+    </message>
+    <message>
+        <source>Personalizado</source>
+        <translation>Своя</translation>
+    </message>
+    <message>
+        <source>Desactivado</source>
+        <translation>Выкл.</translation>
     </message>
     <message>
         <source>Gris</source>
@@ -15942,6 +16233,14 @@ Incluido en Kaint (sección Kaint de Explorar complementos). Se desactiva desde 
     <message>
         <source>Windows 7</source>
         <translation>Windows 7</translation>
+    </message>
+    <message>
+        <source>Windows Vista</source>
+        <translation>Windows Vista</translation>
+    </message>
+    <message>
+        <source>Windows Vista oscuro</source>
+        <translation>Windows Vista тёмная</translation>
     </message>
     <message>
         <source>Windows XP</source>

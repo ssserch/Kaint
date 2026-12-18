@@ -1266,9 +1266,330 @@ struct ScreenTri {
     float invw[3];  // 1/w (perspectiva correcta)
     float u[3], v[3];
     float shade[3][3]; // la luz en cada vértice (r, g, b)
+    float spec[3][3];  // el brillo en cada vértice (se suma)
     int material;
     int minY, maxY;
 };
+
+// --- Pincel 3D --------------------------------------------------------------------------------
+
+// El recorrido del trazo: los nodos, con una curva suave (Catmull-Rom) entre ellos o con rectas
+// (partidas en trozos, para que las puntas finas se vean graduales).
+std::vector<QVector3D> strokePath(const Stroke& s)
+{
+    const std::vector<QVector3D>& n = s.nodes;
+    std::vector<QVector3D> out;
+    if (n.empty())
+        return out;
+    const int steps = s.smooth && n.size() > 2 ? 10 : 4;
+    for (size_t i = 0; i + 1 < n.size(); ++i) {
+        const QVector3D p1 = n[i], p2 = n[i + 1];
+        const QVector3D p0 = i > 0 ? n[i - 1] : p1, p3 = i + 2 < n.size() ? n[i + 2] : p2;
+        for (int k = 0; k < steps; ++k) {
+            const float t = float(k) / steps;
+            if (s.smooth && n.size() > 2) {
+                const float t2 = t * t, t3 = t2 * t;
+                out.push_back(0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3));
+            } else {
+                out.push_back(p1 + (p2 - p1) * t);
+            }
+        }
+    }
+    out.push_back(n.back());
+    // Sin puntos repetidos (darían una dirección nula).
+    std::vector<QVector3D> clean;
+    for (const QVector3D& p : out)
+        if (clean.empty() || (p - clean.back()).lengthSquared() > 1e-12f)
+            clean.push_back(p);
+    return clean;
+}
+
+// Un lado de la sección del trazo: de (x0, y0) a (x1, y1), con la normal de cada punta.
+struct ProfileEdge {
+    QVector2D a, b, na, nb;
+};
+
+std::vector<ProfileEdge> profileOf(Stroke::Style style)
+{
+    std::vector<ProfileEdge> e;
+    auto flat = [&](const std::vector<QVector2D>& poly) {
+        for (size_t i = 0; i < poly.size(); ++i) {
+            const QVector2D a = poly[i], b = poly[(i + 1) % poly.size()];
+            const QVector2D d = b - a;
+            const QVector2D n = QVector2D(d.y(), -d.x()).normalized();
+            e.push_back({a, b, n, n});
+        }
+    };
+    switch (style) {
+    case Stroke::Style::Tube: {
+        constexpr int sides = 14;
+        for (int i = 0; i < sides; ++i) {
+            const float a0 = float(2 * M_PI * i / sides), a1 = float(2 * M_PI * (i + 1) / sides);
+            const QVector2D p0(std::cos(a0), std::sin(a0)), p1(std::cos(a1), std::sin(a1));
+            e.push_back({p0, p1, p0, p1});
+        }
+        break;
+    }
+    case Stroke::Style::Ribbon: flat({{1, -0.12f}, {1, 0.12f}, {-1, 0.12f}, {-1, -0.12f}}); break;
+    case Stroke::Style::Square: flat({{0.9f, -0.9f}, {0.9f, 0.9f}, {-0.9f, 0.9f}, {-0.9f, -0.9f}}); break;
+    case Stroke::Style::Star: {
+        std::vector<QVector2D> poly;
+        for (int i = 0; i < 10; ++i) {
+            const float a = float(M_PI / 2 + M_PI * i / 5), r = i % 2 ? 0.45f : 1.1f;
+            poly.emplace_back(r * std::cos(a), r * std::sin(a));
+        }
+        // (En el sentido contrario a las agujas del reloj, como los demás.)
+        flat(poly);
+        break;
+    }
+    }
+    return e;
+}
+
+void strokeTriangle(Model& m, const QVector3D& a, const QVector3D& na, const QVector3D& b, const QVector3D& nb, const QVector3D& c,
+                    const QVector3D& nc, int material)
+{
+    if ((b - a).lengthSquared() <= 0 && (c - a).lengthSquared() <= 0)
+        return;
+    m.vertices.push_back({a, na, {}});
+    m.vertices.push_back({b, nb, {}});
+    m.vertices.push_back({c, nc, {}});
+    m.materialOf.push_back(material);
+}
+
+void addSphere(Model& m, const QVector3D& center, float r, int material)
+{
+    constexpr int lat = 8, lon = 14;
+    auto at = [&](int i, int j) {
+        const float th = float(M_PI * i / lat), ph = float(2 * M_PI * j / lon);
+        return QVector3D(std::sin(th) * std::cos(ph), std::cos(th), std::sin(th) * std::sin(ph));
+    };
+    for (int i = 0; i < lat; ++i)
+        for (int j = 0; j < lon; ++j) {
+            const QVector3D a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
+            strokeTriangle(m, center + a * r, a, center + b * r, b, center + c * r, c, material);
+            strokeTriangle(m, center + a * r, a, center + c * r, c, center + d * r, d, material);
+        }
+}
+
+} // namespace
+
+std::shared_ptr<const Model> emptyModel()
+{
+    static const std::shared_ptr<const Model> model = [] {
+        auto m = std::make_shared<Model>();
+        m->center = QVector3D();
+        m->radius = 1.0f;
+        return m;
+    }();
+    return model;
+}
+
+void addStrokes(Model& into, const std::vector<Stroke>& strokes, float radius)
+{
+    for (const Stroke& s : strokes) {
+        if (s.nodes.empty())
+            continue;
+        Material mat;
+        mat.name = QStringLiteral("stroke");
+        mat.color = s.color;
+        mat.color.setAlpha(255);
+        mat.stroke = true;
+        if (s.finish == Stroke::Finish::Glossy) {
+            mat.specular = 0.55f;
+            mat.shininess = 48.0f;
+        } else if (s.finish == Stroke::Finish::Metal) {
+            mat.specular = 0.9f;
+            mat.shininess = 22.0f;
+            mat.metal = true;
+        }
+        const int material = int(into.materials.size());
+        into.materials.push_back(mat);
+        const float r = std::max(1e-5f, s.thickness * radius);
+        const std::vector<QVector3D> path = strokePath(s);
+        if (path.size() < 2) {
+            addSphere(into, path.front(), r, material);
+            continue;
+        }
+        // Las distancias (para las puntas finas) y los marcos de cada punto (transporte paralelo:
+        // la sección no se retuerce).
+        const size_t n = path.size();
+        std::vector<float> along(n, 0.0f);
+        for (size_t i = 1; i < n; ++i)
+            along[i] = along[i - 1] + (path[i] - path[i - 1]).length();
+        const float total = std::max(1e-9f, along.back());
+        std::vector<QVector3D> T(n), N(n), B(n);
+        for (size_t i = 0; i < n; ++i)
+            T[i] = (path[std::min(i + 1, n - 1)] - path[i > 0 ? i - 1 : 0]).normalized();
+        {
+            const QVector3D up = std::abs(T[0].y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0);
+            N[0] = QVector3D::crossProduct(T[0], up).normalized();
+            B[0] = QVector3D::crossProduct(T[0], N[0]);
+        }
+        for (size_t i = 1; i < n; ++i) {
+            QVector3D v = N[i - 1] - T[i] * QVector3D::dotProduct(N[i - 1], T[i]);
+            if (v.lengthSquared() < 1e-10f) {
+                const QVector3D up = std::abs(T[i].y()) < 0.9f ? QVector3D(0, 1, 0) : QVector3D(1, 0, 0);
+                v = QVector3D::crossProduct(T[i], up);
+            }
+            N[i] = v.normalized();
+            B[i] = QVector3D::crossProduct(T[i], N[i]);
+        }
+        const float taper = std::clamp(s.taper, 0.0f, 1.0f);
+        std::vector<float> rad(n);
+        for (size_t i = 0; i < n; ++i) {
+            const float t = along[i] / total;
+            rad[i] = r * std::max(0.02f, 1 - taper * (1 - std::sqrt(std::clamp(4 * t * (1 - t), 0.0f, 1.0f))));
+        }
+        const std::vector<ProfileEdge> profile = profileOf(s.style);
+        auto point = [&](size_t i, QVector2D p) { return path[i] + (N[i] * p.x() + B[i] * p.y()) * rad[i]; };
+        auto normal = [&](size_t i, QVector2D q) { return (N[i] * q.x() + B[i] * q.y()).normalized(); };
+        for (size_t i = 0; i + 1 < n; ++i)
+            for (const ProfileEdge& e : profile) {
+                const QVector3D a0 = point(i, e.a), b0 = point(i, e.b), a1 = point(i + 1, e.a), b1 = point(i + 1, e.b);
+                const QVector3D na0 = normal(i, e.na), nb0 = normal(i, e.nb), na1 = normal(i + 1, e.na), nb1 = normal(i + 1, e.nb);
+                strokeTriangle(into, a0, na0, b0, nb0, b1, nb1, material);
+                strokeTriangle(into, a0, na0, b1, nb1, a1, na1, material);
+            }
+        // Las puntas: redondas en el tubo; planas en los demás.
+        for (int end = 0; end < 2; ++end) {
+            const size_t i = end ? n - 1 : 0;
+            const QVector3D out = end ? T[i] : -T[i];
+            if (s.style == Stroke::Style::Tube) {
+                constexpr int rings = 4;
+                for (int k = 0; k < rings; ++k) {
+                    const float f0 = float(M_PI / 2 * k / rings), f1 = float(M_PI / 2 * (k + 1) / rings);
+                    for (const ProfileEdge& e : profile) {
+                        auto cap = [&](QVector2D p, float f, QVector3D* nrm) {
+                            const QVector3D dir = (N[i] * p.x() + B[i] * p.y()) * std::cos(f) + out * std::sin(f);
+                            *nrm = dir;
+                            return path[i] + dir * rad[i];
+                        };
+                        QVector3D na0, nb0, na1, nb1;
+                        const QVector3D a0 = cap(e.a, f0, &na0), b0 = cap(e.b, f0, &nb0), a1 = cap(e.a, f1, &na1), b1 = cap(e.b, f1, &nb1);
+                        strokeTriangle(into, a0, na0, b0, nb0, b1, nb1, material);
+                        if (k + 1 < rings)
+                            strokeTriangle(into, a0, na0, b1, nb1, a1, na1, material);
+                    }
+                }
+            } else {
+                for (const ProfileEdge& e : profile)
+                    strokeTriangle(into, path[i], out, point(i, e.a), out, point(i, e.b), out, material);
+            }
+        }
+    }
+}
+
+namespace {
+
+// Lo que hace la vista con el espacio del modelo (lo mismo que render(), sin el dibujo al doble).
+struct Frame {
+    QVector3D center;
+    float radius = 1.0f;
+    float fit = 1.0f;
+    QMatrix4x4 rot;
+    float camera = 1.0f;
+    float cx = 0, cy = 0;
+    bool perspective = true;
+};
+
+Frame frameOf(const Scene& scene, QSize size)
+{
+    Frame f;
+    if (const Model* m = scene.model.get()) {
+        f.center = m->center;
+        f.radius = m->radius;
+    }
+    const View& view = scene.view;
+    f.fit = 0.4f * std::min(size.width(), size.height()) / std::max(1e-6f, f.radius) * std::max(0.01f, view.scale);
+    f.rot.rotate(view.roll, 0, 0, 1);
+    f.rot.rotate(view.pitch, 1, 0, 0);
+    f.rot.rotate(view.yaw, 0, 1, 0);
+    f.camera = 3.0f * f.radius * f.fit;
+    f.cx = size.width() / 2.0f + float(view.offset.x());
+    f.cy = size.height() / 2.0f + float(view.offset.y());
+    f.perspective = view.perspective;
+    return f;
+}
+
+} // namespace
+
+QPointF project(const Scene& scene, QSize size, const QVector3D& point, float* depth)
+{
+    const Frame f = frameOf(scene, size);
+    const QVector3D p = f.rot.map(point - f.center) * f.fit;
+    const float w = f.perspective ? f.camera / std::max(f.camera - p.z(), 1e-3f) : 1.0f;
+    if (depth)
+        *depth = p.z();
+    return QPointF(f.cx + p.x() * w, f.cy - p.y() * w);
+}
+
+QVector3D unproject(const Scene& scene, QSize size, QPointF pos, float depth)
+{
+    const Frame f = frameOf(scene, size);
+    const float w = f.perspective ? f.camera / std::max(f.camera - depth, 1e-3f) : 1.0f;
+    const QVector3D p(float(pos.x() - f.cx) / w, -float(pos.y() - f.cy) / w, depth);
+    return f.rot.inverted().map(p / f.fit) + f.center;
+}
+
+float pixelsPerUnit(const Scene& scene, QSize size)
+{
+    return frameOf(scene, size).fit;
+}
+
+Scene merged(const Scene& lower, const Scene& upper, QSize size)
+{
+    Scene out = lower;
+    const Frame fl = frameOf(lower, size), fu = frameOf(upper, size);
+    const QMatrix4x4 back = fl.rot.inverted();
+    const QVector3D shift(fu.cx - fl.cx, -(fu.cy - fl.cy), 0);
+    auto place = [&](const QVector3D& x) { return back.map((fu.rot.map(x - fu.center) * fu.fit + shift) / fl.fit) + fl.center; };
+    auto turn = [&](const QVector3D& v) { return v.isNull() ? v : back.mapVector(fu.rot.mapVector(v)); };
+    const Model* top = upper.model.get();
+    if (top && !top->vertices.empty()) {
+        auto m = std::make_shared<Model>(lower.model ? *lower.model : *emptyModel());
+        // La textura elegida a mano de cada una, ya en sus materiales (si no, la de abajo taparía
+        // también los de arriba).
+        auto bake = [](std::vector<Material>& mats, const QImage& texture) {
+            if (texture.isNull())
+                return;
+            for (Material& mat : mats)
+                if (!mat.stroke) {
+                    mat.texture = texture;
+                    mat.color = QColor(255, 255, 255, mat.color.alpha());
+                }
+        };
+        bake(m->materials, lower.texture);
+        out.texture = QImage();
+        const int base = int(m->materials.size());
+        std::vector<Material> mats = top->materials;
+        bake(mats, upper.texture);
+        // (Lo que no tenía material, con el gris de render(), o con la textura elegida a mano.)
+        Material plain;
+        plain.color = upper.texture.isNull() ? QColor::fromRgbF(0.85f, 0.85f, 0.85f) : QColor(Qt::white);
+        plain.texture = upper.texture;
+        mats.push_back(plain);
+        m->materials.insert(m->materials.end(), mats.begin(), mats.end());
+        for (const Vertex& v : top->vertices)
+            m->vertices.push_back({place(v.pos), turn(v.normal), v.uv});
+        for (int mat : top->materialOf)
+            m->materialOf.push_back(mat >= 0 ? base + mat : base + int(mats.size()) - 1);
+        m->warnings << top->warnings;
+        out.model = m;
+    }
+    const float ratio = (fu.fit * fu.radius) / std::max(1e-9f, fl.fit * fl.radius);
+    for (Stroke s : upper.strokes) {
+        for (QVector3D& node : s.nodes)
+            node = place(node);
+        s.thickness *= ratio;
+        out.strokes.push_back(s);
+    }
+    if (out.source.isEmpty())
+        out.source = upper.source;
+    return out;
+}
+
+namespace {
 
 inline QRgb sample(const QImage& tex, float u, float v, bool smooth)
 {
@@ -1303,6 +1624,14 @@ QImage render(const Scene& scene, QSize size, bool fast)
     QImage out(size, kLayerFormat);
     out.fill(kTransparent);
     const Model* model = scene.model.get();
+    // Con trazos del pincel 3D: el modelo y sus tubos (con el centro y el radio del modelo, para
+    // que dibujar no cambie el tamaño de lo que ya hay).
+    Model combined;
+    if (!scene.strokes.empty()) {
+        combined = model ? *model : *emptyModel();
+        addStrokes(combined, scene.strokes, combined.radius);
+        model = &combined;
+    }
     if (!model || model->vertices.empty() || size.isEmpty())
         return out;
     // Bordes suaves: se dibuja al doble y se reduce (si no es enorme).
@@ -1321,6 +1650,8 @@ QImage render(const Scene& scene, QSize size, bool fast)
     const float lr = view.lightColor.redF() * view.lightIntensity, lg = view.lightColor.greenF() * view.lightIntensity,
                 lb = view.lightColor.blueF() * view.lightIntensity;
     const float ambient = std::clamp(view.ambient, 0.0f, 1.0f);
+    // (Para el brillo: entre la luz y la cámara, que mira por el eje z.)
+    const QVector3D half = (light + QVector3D(0, 0, 1)).normalized();
 
     const int triCount = model->triangleCount();
     std::vector<ScreenTri> tris;
@@ -1355,6 +1686,13 @@ QImage render(const Scene& scene, QSize size, bool fast)
         fn.normalize();
         if (fn.z() < 0)
             fn = -fn;
+        st.material = model->materialOf[size_t(t)];
+        const Material* mat = st.material >= 0 && st.material < int(model->materials.size()) ? &model->materials[size_t(st.material)] : nullptr;
+        const float specular = mat ? mat->specular : 0.0f;
+        // Lo metálico: menos luz difusa y el brillo del color del material.
+        const float diffuse = mat && mat->metal ? 0.55f : 1.0f;
+        const float sr = mat && mat->metal ? float(mat->color.redF()) : 1.0f, sg = mat && mat->metal ? float(mat->color.greenF()) : 1.0f,
+                    sb = mat && mat->metal ? float(mat->color.blueF()) : 1.0f;
         for (int k = 0; k < 3; ++k) {
             const Vertex& v = model->vertices[size_t(t) * 3 + k];
             QVector3D n = fn;
@@ -1363,14 +1701,19 @@ QImage render(const Scene& scene, QSize size, bool fast)
                 if (QVector3D::dotProduct(n, fn) < 0)
                     n = -n;
             }
-            const float d = std::max(0.0f, QVector3D::dotProduct(n, light));
+            const float d = std::max(0.0f, QVector3D::dotProduct(n, light)) * diffuse;
             st.shade[k][0] = ambient + d * lr;
             st.shade[k][1] = ambient + d * lg;
             st.shade[k][2] = ambient + d * lb;
             for (float& c : st.shade[k])
                 c *= st.invw[k];
+            float glint = 0;
+            if (specular > 0)
+                glint = specular * std::pow(std::max(0.0f, QVector3D::dotProduct(n, half)), mat->shininess);
+            st.spec[k][0] = glint * lr * sr * st.invw[k];
+            st.spec[k][1] = glint * lg * sg * st.invw[k];
+            st.spec[k][2] = glint * lb * sb * st.invw[k];
         }
-        st.material = model->materialOf[size_t(t)];
         const float y0 = std::min({st.y[0], st.y[1], st.y[2]}), y1 = std::max({st.y[0], st.y[1], st.y[2]});
         st.minY = std::max(0, int(std::floor(y0)));
         st.maxY = std::min(H - 1, int(std::ceil(y1)));
@@ -1387,8 +1730,8 @@ QImage render(const Scene& scene, QSize size, bool fast)
     };
     std::vector<Mat> mats;
     for (const Material& m : model->materials) {
-        const QImage* tex = !scene.texture.isNull() ? &scene.texture : (m.texture.isNull() ? nullptr : &m.texture);
-        const bool tinted = scene.texture.isNull();
+        const QImage* tex = !scene.texture.isNull() && !m.stroke ? &scene.texture : (m.texture.isNull() ? nullptr : &m.texture);
+        const bool tinted = scene.texture.isNull() || m.stroke;
         mats.push_back({tex, tinted ? float(m.color.redF()) : 1.f, tinted ? float(m.color.greenF()) : 1.f,
                         tinted ? float(m.color.blueF()) : 1.f, float(m.color.alphaF())});
     }
@@ -1446,8 +1789,11 @@ QImage render(const Scene& scene, QSize size, bool fast)
                     const float sr = (w0 * st.shade[0][0] + w1 * st.shade[1][0] + w2 * st.shade[2][0]) * k;
                     const float sg = (w0 * st.shade[0][1] + w1 * st.shade[1][1] + w2 * st.shade[2][1]) * k;
                     const float sb = (w0 * st.shade[0][2] + w1 * st.shade[1][2] + w2 * st.shade[2][2]) * k;
-                    line[x] = qRgba(std::clamp(int(r * sr * 255.0f + 0.5f), 0, 255), std::clamp(int(g * sg * 255.0f + 0.5f), 0, 255),
-                                    std::clamp(int(b * sb * 255.0f + 0.5f), 0, 255), 255);
+                    const float pr = (w0 * st.spec[0][0] + w1 * st.spec[1][0] + w2 * st.spec[2][0]) * k;
+                    const float pg = (w0 * st.spec[0][1] + w1 * st.spec[1][1] + w2 * st.spec[2][1]) * k;
+                    const float pb = (w0 * st.spec[0][2] + w1 * st.spec[1][2] + w2 * st.spec[2][2]) * k;
+                    line[x] = qRgba(std::clamp(int((r * sr + pr) * 255.0f + 0.5f), 0, 255), std::clamp(int((g * sg + pg) * 255.0f + 0.5f), 0, 255),
+                                    std::clamp(int((b * sb + pb) * 255.0f + 0.5f), 0, 255), 255);
                 }
             }
         }

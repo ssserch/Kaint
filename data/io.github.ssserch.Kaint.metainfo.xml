@@ -109,6 +109,24 @@
   </keywords>
 
   <releases>
+    <release version="1.3.1" date="2026-12-18">
+      <description>
+        <p>Hardware acceleration for the canvas, a Color Management page, Perspective Warp and Puppet Warp, new plugins in Browse Plugins, and fixes for Paint.NET plugins, the KDE theme and Kaint.App.</p>
+        <ul>
+          <li>Settings → Graphics: the canvas can be drawn with the GPU (OpenGL), with a choice of rendering device (system default, performance, power saving or CPU)</li>
+          <li>Settings → Color Management: how Kaint shows colors; on Windows, advanced color with HDR or wide gamut displays</li>
+          <li>Perspective Warp and Puppet Warp in Effects → Distort</li>
+          <li>Paint.NET plugins: Paint.NET 5 plugins work on Windows without installing anything and on Linux with .NET 10 or newer; Kris Vandermotten's plugins in Browse Plugins; fixes for Object Align, Oil Painting+, Outline Object and Floyd-Steinberg Dithering</li>
+          <li>KDE theme: no white bar at the top, transparency with translucent Plasma styles, and the Colors window no longer grows when leaving it</li>
+          <li>Themes: Windows Vista and Windows Vista dark, Aero Lite as an option of the Windows 8 themes, a High Contrast option for the Light and Dark themes (Aquatic, Desert, Dusk, Night sky or your own colors), your own themes in the Theme list of Settings, and theme previews that look like the theme in use</li>
+          <li>Empty 3D layers (Shift+click on the new layer button) and the 3D Brush plugin: tubes and other shapes drawn in 3D, with nodes that move in 3D; 3D layers merge only with 3D layers</li>
+          <li>New in Browse Plugins: Kaint Looks (Moonlight, Sunny Afternoon, Grainy Night, TV Monitor, Scratches, Comic and HDR Look) and PhotoCraft Render (PhotoCraft's Lighting Effects, Lens Flare and Fibers), fast on the desktop</li>
+          <li>Previews use the checkerboard brightness of the canvas</li>
+          <li>Italian (by giallorosso84) and Russian translations</li>
+          <li>Kaint.App: export to PNG and other formats, popups that close when tapping outside, long windows that fit the screen, and plugins in Kaint.APK in C++</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-10">
       <description>
         <p>3D layers, many more file formats, archives, an auto-updater, new retouching tools, search bars and a GIF editor that works as a video editor.</p>

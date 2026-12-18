@@ -219,6 +219,8 @@ public:
     void addRecentFile(const QString& path, const QImage& thumbnail = QImage());
     void removeRecentFile(const QString& path);
     void clearRecentFiles();
+    // Las miniaturas de las recientes otra vez (al cambiar el brillo del tablero de la transparencia).
+    void refreshRecentThumbnails();
     QIcon recentThumbnail(const QString& path);
 
     void load();

@@ -18,6 +18,7 @@
 #include "app/collab/CollabDialogs.h"
 #include "app/collab/CollabSession.h"
 #include "app/dialogs/DialogExec.h"
+#include "app/dialogs/ContrastEditor.h"
 #include "app/dialogs/TaskDialog.h"
 #include "app/dialogs/ThemeDialog.h"
 #include "app/dialogs/ThemeGalleryDialog.h"
@@ -129,13 +130,9 @@ namespace {
 
 bool frameNeedsRestart(const AppSettings& s)
 {
+    // (Los bordes rectos o redondeados cambian al momento.)
     const bool frame = s.customFrame && s.colorScheme != int(Theme::Scheme::Kde);
-#ifdef Q_OS_WIN
-    const bool rounded = false;
-#else
-    const bool rounded = frame && s.roundedWindows();
-#endif
-    return frame != WindowFrame::enabled() || rounded != WindowFrame::roundedCorners();
+    return frame != WindowFrame::enabled();
 }
 
 } // namespace
@@ -155,6 +152,11 @@ AppSettings AppSettings::load()
     a.aeroTransparency = get("aeroTransparency", a.aeroTransparency);
     a.win7Glass = s.value(QStringLiteral("win7Glass"), QColor()).value<QColor>();
     a.win8Color = s.value(QStringLiteral("win8Color"), QColor()).value<QColor>();
+    a.win8AeroLite = s.value(QStringLiteral("win8AeroLite"), false).toBool();
+    a.highContrast = std::clamp(s.value(QStringLiteral("highContrast"), 0).toInt(), 0, Theme::kContrastCustom);
+    a.highContrastColors.clear();
+    for (const QString& name : s.value(QStringLiteral("highContrastColors")).toStringList())
+        a.highContrastColors.append(QColor::fromString(name));
     a.translucentPanels = get("translucentPanels", a.translucentPanels);
     a.translucentOverImage = get("translucentOverImage", a.translucentOverImage);
     a.overscroll = get("overscroll", a.overscroll);
@@ -355,6 +357,12 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("aeroTransparency"), aeroTransparency);
     s.setValue(QStringLiteral("win7Glass"), win7Glass);
     s.setValue(QStringLiteral("win8Color"), win8Color);
+    s.setValue(QStringLiteral("win8AeroLite"), win8AeroLite);
+    s.setValue(QStringLiteral("highContrast"), highContrast);
+    QStringList contrastNames;
+    for (const QColor& color : highContrastColors)
+        contrastNames.append(color.name());
+    s.setValue(QStringLiteral("highContrastColors"), contrastNames);
     s.setValue(QStringLiteral("translucentPanels"), translucentPanels);
     s.setValue(QStringLiteral("translucentOverImage"), translucentOverImage);
     s.setValue(QStringLiteral("overscroll"), overscroll);
@@ -1160,6 +1168,9 @@ QWidget* SettingsDialog::createInterfacePage()
     addScheme(tr("Windows 7"), Theme::Scheme::Windows7, tr("Gris claro con los botones de cristal y el azul de Aero, con los colores de 7.css."));
     addScheme(tr("Windows 7 oscuro"), Theme::Scheme::Windows7Dark,
               tr("El de Windows 7 en grises oscuros, con el cristal ahumado."));
+    addScheme(tr("Windows Vista"), Theme::Scheme::WindowsVista,
+              tr("El de Windows 7 con más cristal: más transparente, con sus vetas, y cerrar sin rojo hasta pasar por encima."));
+    addScheme(tr("Windows Vista oscuro"), Theme::Scheme::WindowsVistaDark, tr("El de Windows Vista con el cristal ahumado."));
     addScheme(tr("Windows XP"), Theme::Scheme::WindowsXP, tr("El beige de Luna con las ventanas azules y los botones de XP, con los colores de XP.css."));
     addScheme(tr("Windows 98"), Theme::Scheme::Windows98, tr("El clásico gris con relieve. También es una plantilla del personalizado."));
     addScheme(tr("Windows 98 ALT"), Theme::Scheme::Windows98Alt,
@@ -1195,6 +1206,7 @@ QWidget* SettingsDialog::createInterfacePage()
     static constexpr int kOwnTheme = -2;
     const int ownStart = scheme->count();
     auto fillOwn = [this, scheme, ownStart] {
+        Q_UNUSED(this); // (en Android no se usa)
         while (scheme->count() > ownStart)
             scheme->removeItem(scheme->count() - 1);
         const QList<ThemeGalleryDialog::Own> own = ThemeGalleryDialog::loadOwn();
@@ -1271,7 +1283,7 @@ QWidget* SettingsDialog::createInterfacePage()
         m_settings.aeroTransparency = on;
         changed();
     });
-    // Windows 7: el cristal solo en el marco (como una ventana normal) o extendido por los menús.
+    // Windows 7 y Vista: el cristal solo en el marco (como una ventana normal) o extendido por los menús.
     auto* extendedGlass = new QCheckBox(tr("Extender el cristal por la franja de los menús"), page.widget);
     extendedGlass->setChecked(m_settings.win7ExtendedGlass);
     extendedGlass->setToolTip(tr("Desactivado (lo de fábrica), el cristal solo está en el borde y la barra de título, como "
@@ -1408,27 +1420,110 @@ QWidget* SettingsDialog::createInterfacePage()
         m_settings.win8Color = win8Own->color();
         changed();
     });
-    auto syncWin8 = [this, win8Row] {
-        win8Row->setVisible(m_settings.colorScheme == int(Theme::Scheme::Windows8)
-                            || m_settings.colorScheme == int(Theme::Scheme::Windows8Dark));
+    // Aero Lite: el tema oculto de Windows 8 (el marco blanco), como opción de sus temas (como Basic con
+    // los de Windows 7).
+    auto* aeroLite = new QCheckBox(tr("Aero Lite (marco blanco)"), page.widget);
+    aeroLite->setToolTip(tr("El tema Aero Lite de Windows 8: el marco y la barra de título blancos y cerrar sin rojo hasta "
+                            "pasar por encima. Solo con los temas Windows 8."));
+    aeroLite->setChecked(m_settings.win8AeroLite);
+    {
+        auto* indent = new QHBoxLayout;
+        indent->setContentsMargins(20, 0, 0, 0);
+        indent->addWidget(aeroLite);
+        page.layout->addLayout(indent);
+    }
+    connect(aeroLite, &QCheckBox::toggled, this, [this](bool on) {
+        m_settings.win8AeroLite = on;
+        changed();
+    });
+    auto syncWin8 = [this, win8Row, aeroLite] {
+        const bool win8 = m_settings.colorScheme == int(Theme::Scheme::Windows8)
+                          || m_settings.colorScheme == int(Theme::Scheme::Windows8Dark);
+        win8Row->setVisible(win8);
+        // (Con Aero Lite el marco es blanco: el color de las ventanas no se usa.)
+        win8Row->setEnabled(!m_settings.win8AeroLite);
+        aeroLite->setVisible(win8);
     };
     syncWin8();
     connect(this, &SettingsDialog::settingsChanged, this, syncWin8);
+    // Alto contraste (1.3.1): como Basic con los temas Windows 7, una opción de los temas Claro, Oscuro y
+    // Seguir al sistema (los de Windows 10). Los cuatro temas de contraste de Windows 11 y uno propio, que
+    // se edita en una ventana como la de Windows 10 («Editar…» parte de los colores del elegido).
+    auto* contrastRowWidget = new QWidget(page.widget);
+    auto* contrastRow = new QHBoxLayout(contrastRowWidget);
+    contrastRow->setContentsMargins(20, 0, 0, 0);
+    auto* contrastOn = new QCheckBox(tr("Alto contraste"), contrastRowWidget);
+    contrastOn->setToolTip(tr("Como los temas de contraste de Windows: el fondo liso, el texto y los bordes muy marcados y "
+                              "lo elegido de un color bien distinto."));
+    auto* contrastCombo = new QComboBox(contrastRowWidget);
+    contrastCombo->setIconSize(QSize(36, 18));
+    for (int v = 1; v <= Theme::kContrastCustom; ++v)
+        contrastCombo->addItem(ContrastEditor::icon(v == Theme::kContrastCustom ? Theme::contrastFromList(m_settings.highContrastColors)
+                                                                               : Theme::contrastColors(v)),
+                               QCoreApplication::translate("Theme", Theme::contrastName(v)), v);
+    contrastCombo->setCurrentIndex(std::max(0, contrastCombo->findData(m_settings.highContrast)));
+    auto* contrastEdit = new QPushButton(tr("Editar…"), contrastRowWidget);
+    contrastEdit->setToolTip(tr("Elegir los colores del alto contraste personalizado (texto, hipervínculos, texto deshabilitado, "
+                                "texto seleccionado, botones y fondo), partiendo de los del elegido."));
+    contrastRow->addWidget(contrastOn);
+    contrastRow->addWidget(contrastCombo);
+    contrastRow->addWidget(contrastEdit);
+    contrastRow->addStretch();
+    page.layout->addWidget(contrastRowWidget);
+    auto syncContrast = [this, contrastRowWidget, contrastOn, contrastCombo, contrastEdit] {
+        contrastRowWidget->setVisible(Theme::contrastScheme(Theme::Scheme(m_settings.colorScheme)));
+        const bool on = m_settings.highContrast > 0;
+        const QSignalBlocker blockOn(contrastOn);
+        contrastOn->setChecked(on);
+        contrastCombo->setEnabled(on);
+        contrastEdit->setEnabled(on);
+        // (Apagado, la lista se queda con el último elegido.)
+        if (on)
+            contrastCombo->setCurrentIndex(std::max(0, contrastCombo->findData(m_settings.highContrast)));
+        contrastCombo->setItemIcon(contrastCombo->count() - 1,
+                                   ContrastEditor::icon(Theme::contrastFromList(m_settings.highContrastColors)));
+    };
+    syncContrast();
+    connect(this, &SettingsDialog::settingsChanged, this, syncContrast);
+    connect(contrastOn, &QCheckBox::toggled, this, [this, contrastCombo](bool on) {
+        m_settings.highContrast = on ? contrastCombo->currentData().toInt() : 0;
+        changed();
+    });
+    connect(contrastCombo, &QComboBox::activated, this, [this, contrastCombo](int i) {
+        m_settings.highContrast = contrastCombo->itemData(i).toInt();
+        changed();
+    });
+    connect(contrastEdit, &QPushButton::clicked, this, [this] {
+        const int variant = m_settings.highContrast > 0 ? m_settings.highContrast : Theme::kContrastCustom;
+        ContrastEditor editor(variant == Theme::kContrastCustom ? Theme::contrastFromList(m_settings.highContrastColors)
+                                                                : Theme::contrastColors(variant),
+                              this);
+        if (editor.exec() != QDialog::Accepted)
+            return;
+        m_settings.highContrast = Theme::kContrastCustom;
+        m_settings.highContrastColors.clear();
+        for (const QColor& color : editor.colors())
+            m_settings.highContrastColors.append(color);
+        changed();
+    });
     auto syncAeroGlass = [this, aeroGlass, panelCloseRow, glassRow, win7Basic, extendedGlass] {
         // (También el personalizado con el estilo de Windows 7.)
         const bool basic = m_settings.colorScheme == int(Theme::Scheme::Windows7Basic)
                            || m_settings.colorScheme == int(Theme::Scheme::Windows7BasicDark);
-        const bool win7 = basic || m_settings.colorScheme == int(Theme::Scheme::Windows7)
+        const bool vista = m_settings.colorScheme == int(Theme::Scheme::WindowsVista)
+                           || m_settings.colorScheme == int(Theme::Scheme::WindowsVistaDark);
+        const bool win7 = basic || vista || m_settings.colorScheme == int(Theme::Scheme::Windows7)
                           || m_settings.colorScheme == int(Theme::Scheme::Windows7Dark)
                           || (m_settings.colorScheme == int(Theme::Scheme::Custom) && Theme::custom().win7 && !Theme::custom().classic);
         // El Basic no tiene cristal: sin «Habilitar transparencia».
         aeroGlass->setEnabled(win7 && !basic);
         aeroGlass->setVisible(win7 && !basic);
         // (El personalizado con el estilo de Windows 7 no tiene versión Basic.)
-        win7Basic->setVisible(win7 && m_settings.colorScheme != int(Theme::Scheme::Custom));
+        win7Basic->setVisible(win7 && !vista && m_settings.colorScheme != int(Theme::Scheme::Custom));
         const QSignalBlocker block(win7Basic);
         win7Basic->setChecked(basic);
         panelCloseRow->setVisible(win7);
+        // (También con Vista.)
         extendedGlass->setVisible(win7 && !basic);
         glassRow->setVisible(win7);
     };
@@ -1456,8 +1551,7 @@ QWidget* SettingsDialog::createInterfacePage()
         if (chosen == m_settings.uiStyle)
             return;
         m_settings.uiStyle = chosen;
-        // La barra de título de Kaint y sus esquinas (las redondeadas de Windows 11 en Linux) se ponen
-        // o se quitan al abrir Kaint: se ofrece reiniciar si cambian.
+        // La barra de título de Kaint se pone o se quita al abrir Kaint: se ofrece reiniciar si cambia.
         if (frameNeedsRestart(m_settings)
             && askRestart(tr("La barra de título de la ventana cambia al abrir Kaint. ¿Quieres reiniciarlo ahora?"),
                           tr("Kaint se cerrará y se abrirá de nuevo con el estilo elegido. Si hay cambios sin guardar, te lo "
@@ -1837,14 +1931,16 @@ QWidget* SettingsDialog::createInterfacePage()
         darkSelection->setColor(Theme::defaultSelectionColor(true));
         ownSelection->setChecked(false);
     });
-    // Solo con los temas Claro, Oscuro y Seguir al sistema.
+    // Solo con los temas Claro, Oscuro y Seguir al sistema (con el alto contraste no se usa).
     auto syncSelectionRow = [this, selectionRowWidget] {
         const auto scheme = Theme::Scheme(m_settings.colorScheme);
         selectionRowWidget->setVisible(scheme == Theme::Scheme::System || scheme == Theme::Scheme::Light
                                        || scheme == Theme::Scheme::Dark);
+        selectionRowWidget->setEnabled(m_settings.highContrast == 0);
     };
     syncSelectionRow();
     connect(this, &SettingsDialog::settingsChanged, this, syncSelectionRow);
+
 
     // Paquete de iconos (como en paint.js; se administran en su página).
     auto* packRow = new QHBoxLayout;
@@ -1940,7 +2036,7 @@ QWidget* SettingsDialog::createInterfacePage()
     page.layout->addLayout(titleForm);
     check(tr("Acoplar las ventanas a los bordes y a las demás ventanas al moverlas"), &AppSettings::snapPanels,
           tr("Al soltar una ventana cerca de un borde del área de trabajo o de otra ventana, se coloca junto a él."));
-    // Poner o quitar la barra de Kaint (o, en Linux, las esquinas redondeadas) pide reiniciar. Si se
+    // Poner o quitar la barra de Kaint pide reiniciar (los bordes, no: cambian al momento). Si se
     // dice que no, todo vuelve a como estaba (la casilla, los botones de antes y su recreación).
     auto applyTitleChange = [this, customFrame, buttonsStyle, recreation](const AppSettings& before) {
         if (frameNeedsRestart(m_settings)) {
@@ -2046,6 +2142,8 @@ QWidget* SettingsDialog::createInterfacePage()
     // Entrar en el tema KDE o salir de él, y cambiar el idioma, reinicia Kaint: se pregunta antes
     // y, si no se acepta, se queda como estaba.
     auto chooseScheme = [this, scheme, listedScheme, selectCurrent](int i) {
+        Q_UNUSED(scheme); // (en Android no se usan)
+        Q_UNUSED(listedScheme);
         // Con Windows 7 Basic marcado, pasar entre Windows 7 y su oscuro sigue siendo Basic.
         const bool basicNow = m_settings.colorScheme == int(Theme::Scheme::Windows7Basic)
                               || m_settings.colorScheme == int(Theme::Scheme::Windows7BasicDark);
@@ -2073,7 +2171,10 @@ QWidget* SettingsDialog::createInterfacePage()
             return false;
         }
         // Los temas de Windows 7 traen los bordes redondeados (se pueden volver a poner rectos).
-        const auto isWin7 = [](int s) { return s == int(Theme::Scheme::Windows7) || s == int(Theme::Scheme::Windows7Dark); };
+        const auto isWin7 = [](int s) {
+            return s == int(Theme::Scheme::Windows7) || s == int(Theme::Scheme::Windows7Dark) || s == int(Theme::Scheme::WindowsVista)
+                || s == int(Theme::Scheme::WindowsVistaDark);
+        };
         if (isWin7(i) && !isWin7(m_settings.colorScheme))
             m_settings.windowsVersion = 11;
         m_settings.colorScheme = i;
@@ -2681,6 +2782,12 @@ QWidget* SettingsDialog::createGraphicsPage()
         pending->setVisible(restartNeeded);
         QIcon icon = infoIcon;
         QString text;
+        // (Los motivos son frases con su punto; entre paréntesis, sin él: «(… sin la GPU). El lienzo…».)
+        const auto withoutPeriod = [](QString why) {
+            while (why.endsWith(QLatin1Char('.')))
+                why.chop(1);
+            return why;
+        };
         if (!Graphics::startupHardware()) {
             text = tr("La aceleración por hardware está desactivada: el lienzo se dibuja con el procesador.");
         } else if (Graphics::startupDevice() == Graphics::Device::Cpu) {
@@ -2688,11 +2795,11 @@ QWidget* SettingsDialog::createGraphicsPage()
         } else if (!Graphics::useGpu()) {
             icon = warnIcon;
             text = tr("No se pudo usar la aceleración por hardware (%1). El lienzo se dibuja con el procesador.")
-                       .arg(Graphics::probe().error);
+                       .arg(withoutPeriod(Graphics::probe().error));
         } else if (!Graphics::canvasActive() && !Graphics::canvasError().isEmpty()) {
             icon = warnIcon;
             text = tr("No se pudo usar la aceleración por hardware (%1). El lienzo se dibuja con el procesador.")
-                       .arg(Graphics::canvasError());
+                       .arg(withoutPeriod(Graphics::canvasError()));
         } else {
             icon = okIcon;
             text = tr("La aceleración por hardware se habilitó correctamente utilizando %1.").arg(Graphics::probe().renderer);
@@ -3630,6 +3737,7 @@ QWidget* SettingsDialog::createCustomizePage(ToolManager* tools)
         return ids;
     };
     auto syncButtons = [this, moveTo, resetSelected, resetAll, selectedEffects] {
+        Q_UNUSED(this); // (en Android no se usa)
         const QStringList ids = selectedEffects();
         moveTo->setEnabled(!ids.isEmpty());
         bool changed = false;

@@ -1,0 +1,11 @@
+{
+    "id": "kaint.looks",
+    "name": "Kaint Looks",
+    "version": "1.0.0",
+    "apiVersion": 1,
+    "author": "SSSerch",
+    "copyright": "Copyright (c) 2026 SSSerch",
+    "license": "MIT",
+    "website": "https://github.com/ssserch/Kaint",
+    "description": "Seven light and style effects: Moonlight, Sunny Afternoon, Grainy Night, TV Monitor, Scratches, Comic and HDR Look."
+}

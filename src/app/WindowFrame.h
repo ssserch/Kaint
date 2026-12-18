@@ -46,11 +46,14 @@ bool buttonsOnLeft();
 // 1 en el centro, 2 a la derecha.
 void setTitleAlignment(int alignment);
 int titleAlignment();
-// Recreación de Windows 11 (estilo Paint.NET): esquinas redondeadas en modo ventana. En Linux se
-// decide al arrancar, antes de crear las ventanas (necesitan fondo translúcido); en Windows las
-// redondea el propio Windows 11 y cambia al momento (roundedCorners() es entonces false).
+// Recreación de Windows 11 (estilo Paint.NET): esquinas redondeadas en modo ventana. Cambia al
+// momento: en Linux las ventanas con el marco de Kaint son siempre translúcidas (liveCorners) y en
+// Windows las redondea el propio Windows 11 (roundedCorners() es entonces false).
 void setRoundedCorners(bool on);
 bool roundedCorners();
+// Linux: las ventanas con el marco de Kaint se crean translúcidas aunque tengan las esquinas rectas,
+// para poder redondearlas sin volver a abrir Kaint.
+bool liveCorners();
 // Las ventanas con el marco de Kaint se vuelven a dibujar (cambió el estilo o el lado de los botones).
 void refreshAll();
 
@@ -90,6 +93,9 @@ bool aeroTitle();
 // el brillo de la barra de título, a la medida de la ventana) en 'r' de 'widget', una parte de su
 // fila de arriba: la barra de título y la franja de los menús siguen el cristal de los lados.
 void paintMainGlass(QPainter& p, const QRect& r, const QWidget* widget);
+// La ventana principal con Windows 7 o Vista y «Habilitar transparencia» (y creada translúcida): su
+// cristal deja ver lo de detrás.
+bool mainGlass(const QWidget* window);
 // El título sobre el cristal de Aero, con su halo (claro detrás del texto oscuro y al revés), alineado
 // a la izquierda y centrado en 'r'.
 void paintAeroTitleText(QPainter& p, const QRect& r, const QString& text, bool active);
@@ -98,7 +104,7 @@ void paintAeroTitleText(QPainter& p, const QRect& r, const QString& text, bool a
 // de arriba (cuelga de él, como la de cerrar de los diálogos), un rectángulo suelto o un cuadrado
 // suelto (como las de Paint.NET en Windows 7).
 enum class PanelClose7 { Hanging = 0, Rectangle = 1, Square = 2 };
-// Windows 7: el cristal solo en el marco y la barra de título, como una ventana normal (lo de
+// Windows 7 y Vista: el cristal solo en el marco y la barra de título, como una ventana normal (lo de
 // fábrica), o extendido también por la franja de los menús.
 void setAeroExtended(bool on);
 bool aeroExtended();

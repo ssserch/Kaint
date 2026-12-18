@@ -32,6 +32,9 @@ public:
     int columnsFor(int width) const;
     int columns() const { return columnsFor(width()); }
     void setIconSize(int size);
+    // Una etiqueta pequeña al lado del icono de una herramienta («3D» en el Pincel con el Pincel 3D en
+    // una capa 3D); vacía, sin ella.
+    void setToolBadge(int toolId, const QString& text);
     // El candado de la cabecera (lo pone MainWindow en la de su ventana).
     QAbstractButton* lockButton() const;
     // «Personalizar…» del menú del clic derecho (abre Configuración > Personalización).

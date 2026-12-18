@@ -38,6 +38,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets PrintSupport Network LinguistTools)
+# Las rutas de Android de las propiedades del ejecutable son cadenas JSON válidas (sin el aviso de
+# Qt al compilar Kaint.APK en C++).
+if(COMMAND qt_policy)
+    qt_policy(SET QTP0002 NEW)
+endif()
 find_package(Threads REQUIRED)
 
 # zlib (del sistema o descargada)
@@ -234,6 +239,7 @@ add_library(kaintcore STATIC
     src/core/plugins/PluginManager.cpp
     src/core/plugins/PaintJs.cpp
     src/core/plugins/TiledPaletteQuant.cpp
+    src/core/plugins/CatalogEffects.cpp
     src/core/plugins/PaintJsCanvas.cpp
     src/core/plugins/Wasm.cpp
 )
@@ -364,6 +370,7 @@ add_library(kaintui STATIC
     src/app/collab/CollabDialogs.cpp
     src/app/collab/P2P.cpp
     src/app/dialogs/SaveConfigDialog.cpp
+    src/app/dialogs/ContrastEditor.cpp
     src/app/dialogs/SettingsDialog.cpp
     src/app/dialogs/TaskDialog.cpp
     src/app/dialogs/ThemeDialog.cpp
@@ -518,6 +525,14 @@ if(ANDROID)
                            "${_kaint_pkg}/res/mipmap-${_kaint_density}/ic_launcher.png" COPYONLY)
         endif()
     endforeach()
+    # La plantilla de Gradle de Qt 6.10 compila el Java con la versión 8, que el JDK 21 da por obsoleta
+    # (avisos al compilar): la misma plantilla, con Java 17 (la de Qt 6.12 ya lo trae).
+    set(_kaint_gradle "${QT6_INSTALL_PREFIX}/src/android/templates/build.gradle")
+    if(EXISTS "${_kaint_gradle}")
+        file(READ "${_kaint_gradle}" _kaint_gradle_text)
+        string(REPLACE "JavaVersion.VERSION_1_8" "JavaVersion.VERSION_17" _kaint_gradle_text "${_kaint_gradle_text}")
+        file(WRITE "${_kaint_pkg}/build.gradle" "${_kaint_gradle_text}")
+    endif()
     set_target_properties(kaint PROPERTIES
         QT_ANDROID_PACKAGE_NAME "io.github.ssserch.kaint"
         QT_ANDROID_APP_NAME "Kaint"

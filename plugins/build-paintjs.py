@@ -8,7 +8,8 @@ plugin.js) y pone su SHA-256 y su tamaño en plugins/catalog.json y en la copia 
         # vuelve a sacar plugins/photocraft/src/photocraft-render/lens-flare-data.json de las
         # tablas de Lens Flare de PhotoCraft (MIT OR Apache-2.0) antes de empaquetar
 
-El ZIP sale siempre igual (fecha fija), así que el SHA-256 solo cambia si cambia el código.
+El ZIP sale siempre igual (fecha fija, UTF-8 y finales LF dentro, en cualquier sistema), así que
+el SHA-256 solo cambia si cambia el código.
 """
 import hashlib
 import json
@@ -30,7 +31,7 @@ FLARE_JSON = ROOT / "photocraft" / "src" / "photocraft-render" / "lens-flare-dat
 
 def flare_tables(rust: Path) -> dict:
     """Las tablas de lens_flare_data.rs de PhotoCraft como {objetivo: [{b, r, s, y}, ...]}."""
-    src = rust.read_text()
+    src = rust.read_text(encoding="utf-8")
     num = r"(-?[\d.]+(?:e-?\d+)?)"
 
     def n(x):
@@ -68,20 +69,34 @@ def flare_tables(rust: Path) -> dict:
     return out
 
 
+def read_lf(path: Path) -> str:
+    """El texto en UTF-8 con finales LF, aunque el checkout (Windows, core.autocrlf) tenga CRLF."""
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+
+
+def write_keeping_eol(path: Path, text: str) -> None:
+    """Escribe en UTF-8 con los finales de línea que ya tenía el archivo (LF o CRLF)."""
+    if path.exists() and b"\r\n" in path.read_bytes():
+        text = text.replace("\n", "\r\n")
+    path.write_bytes(text.encode("utf-8"))
+
+
 def build(name: str) -> tuple:
     src_dir, out = PACKAGES[name]
     src = ROOT / src_dir
-    manifest = json.loads((src / "plugin.json").read_text())
-    code = (src / "plugin.js").read_text()
+    manifest_text = read_lf(src / "plugin.json")
+    manifest = json.loads(manifest_text)
+    code = read_lf(src / "plugin.js")
     if FLARE_MARK in code:
-        code = code.replace(FLARE_MARK, FLARE_JSON.read_text().strip())
+        code = code.replace(FLARE_MARK, read_lf(FLARE_JSON).strip())
     target = ROOT / out
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, "w") as z:
-        for file_name, data in (("plugin.json", (src / "plugin.json").read_bytes()), ("plugin.js", code.encode())):
+        for file_name, data in (("plugin.json", manifest_text.encode()), ("plugin.js", code.encode())):
             info = zipfile.ZipInfo(file_name, date_time=(2026, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
+            info.create_system = 3  # "hecho en Unix" también en Windows, para que el ZIP no cambie
             z.writestr(info, data, compresslevel=9)
     data = target.read_bytes()
     return manifest, out, hashlib.sha256(data).hexdigest(), len(data)
@@ -91,8 +106,7 @@ def update_catalogs(manifest: dict, path: str, sha: str, size: int) -> None:
     for catalog in CATALOGS:
         if not catalog.exists():
             continue
-        text = catalog.read_text()
-        data = json.loads(text)
+        data = json.loads(read_lf(catalog))
         found = False
         for section in ("kaint", "photocraft", "paintnet"):
             for entry in data.get(section, []):
@@ -103,12 +117,12 @@ def update_catalogs(manifest: dict, path: str, sha: str, size: int) -> None:
         if not found:
             print(f"  (falta {manifest['id']} en {catalog.relative_to(ROOT.parent)}: añádelo a mano)")
             continue
-        catalog.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        write_keeping_eol(catalog, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def main(args: list) -> None:
     if args[:1] == ["--flare"]:
-        FLARE_JSON.write_text(json.dumps(flare_tables(Path(args[1])), separators=(",", ":")))
+        write_keeping_eol(FLARE_JSON, json.dumps(flare_tables(Path(args[1])), separators=(",", ":")))
         args = args[2:]
     for name in args or list(PACKAGES):
         manifest, path, sha, size = build(name)

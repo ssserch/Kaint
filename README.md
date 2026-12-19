@@ -44,15 +44,18 @@ browser and, as Kaint.APK, on Android phones and tablets.
 
 <p align="center"><img src="img/other/netscreenshot.png" alt="Kaint with the Paint.NET 5 style" width="90%"></p>
 
-<p align="center">
-  <a href="#the-windows"><b>The windows</b></a> ·
-  <a href="#make-it-yours"><b>Make it yours</b></a> ·
-  <a href="#features"><b>Features</b></a> ·
-  <a href="#gif-editor"><b>GIF Editor</b></a> ·
-  <a href="#web-version"><b>Web and Android</b></a> ·
-  <a href="#opening-and-saving"><b>Formats</b></a> ·
-  <a href="#-install"><b>Install</b></a>
-</p>
+<table align="center">
+  <tr>
+    <td align="center" width="110"><a href="#the-windows"><img src="data/ui-icons/menu_window_colors_icon.png" alt="" width="32"><br><sub><b>The windows</b></sub></a></td>
+    <td align="center" width="110"><a href="#make-it-yours"><img src="data/ui-icons/menu_utilities_settings_icon.png" alt="" width="32"><br><sub><b>Make it yours</b></sub></a></td>
+    <td align="center" width="110"><a href="#features"><img src="img/kaint-32.png" alt="" width="32"><br><sub><b>Features</b></sub></a></td>
+    <td align="center" width="110"><a href="#gif-editor"><img src="data/ui-icons/menu_window_layers_icon.png" alt="" width="32"><br><sub><b>GIF Editor</b></sub></a></td>
+    <td align="center" width="110"><a href="#web-version"><img src="data/ui-icons/menu_help_pdn_website_icon.png" alt="" width="32"><br><sub><b>Web and Android</b></sub></a></td>
+    <td align="center" width="110"><a href="#opening-and-saving"><img src="data/ui-icons/menu_file_open_icon.png" alt="" width="32"><br><sub><b>Formats</b></sub></a></td>
+    <td align="center" width="110"><a href="#-install"><img src="data/ui-icons/menu_file_save_icon.png" alt="" width="32"><br><sub><b>Install</b></sub></a></td>
+    <td align="center" width="110"><a href="#license"><img src="data/ui-icons/menu_help_about_icon.png" alt="" width="32"><br><sub><b>License</b></sub></a></td>
+  </tr>
+</table>
 
 ## ✨ At a glance
 

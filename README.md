@@ -29,14 +29,6 @@ https://github.com/user-attachments/assets/f09fb353-c9d4-4195-9e35-df1dc4c0a02c
 
 ---
 
-<div align="center">
-  <a href="https://ssserch.github.io/kainthtml/"><img src="img/other/tryitonline.png" alt="Try Kaint online" width="250"></a>
-</div>
-
----
-
-# Kaint
-
 **Kaint** recreates the look, the tools and the workflow of [Paint.NET](https://www.getpaint.net/)
 as a native application. It is made for KDE Plasma on Wayland, and the same code builds for other
 Linux desktops, Windows 10 and 11, macOS and FreeBSD, on x86-64 and ARM64. Its web version runs in any
@@ -56,6 +48,14 @@ browser and, as Kaint.APK, on Android phones and tablets.
     <td align="center" width="110"><a href="#license"><img src="data/ui-icons/menu_help_about_icon.png" alt="" width="32"><br><sub><b>License</b></sub></a></td>
   </tr>
 </table>
+
+---
+
+<div align="center">
+  <a href="https://ssserch.github.io/kainthtml/"><img src="img/other/tryitonline.png" alt="Try Kaint online" width="250"></a>
+</div>
+
+---
 
 ## ✨ At a glance
 

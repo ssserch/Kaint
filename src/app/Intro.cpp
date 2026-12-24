@@ -1,6 +1,7 @@
 #include "app/Intro.h"
 
 #include "app/Animations.h"
+#include "app/VideoFrameImage.h"
 
 #include <QDir>
 #include <QFile>
@@ -17,7 +18,12 @@
 #include <QStandardPaths>
 #include <QThread>
 #include <QVariantAnimation>
+#include <QTimer>
 #include <QWaitCondition>
+
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 
 #ifdef KAINT_HAVE_QTMULTIMEDIA
 #include <QAudioOutput>
@@ -121,7 +127,7 @@ void convertFrames(IntroFrames* f)
         const QSize target = f->target;
         const qreal dpr = f->dpr;
         lock.unlock();
-        QImage image = frame.toImage();
+        QImage image = kaint::videoFrameToImage(frame);
         frame = QVideoFrame();
         if (!image.isNull())
             image = fittedFrame(image, target.isEmpty() ? image.size() : target, dpr);
@@ -237,6 +243,12 @@ Intro::~Intro()
     m_frames->wake.wakeAll();
     if (m_frames->thread)
         m_frames->thread->wait();
+#if defined(__GLIBC__)
+    // Decodificar el vídeo deja decenas de MB libres en el montón de glibc (los hilos de FFmpeg
+    // reservan y sueltan fotogramas enteros) que no vuelven al sistema solos. Cuando el
+    // reproductor ya ha terminado de cerrarse, se devuelven.
+    QTimer::singleShot(1500, qApp, [] { malloc_trim(0); });
+#endif
 }
 
 void Intro::resizeEvent(QResizeEvent* e)

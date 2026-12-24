@@ -80,6 +80,19 @@ public:
     // La esquina de la ventana (acoplada, la que tenía antes).
     Corner corner() const { return m_docked ? m_dockSaved.corner : m_corner; }
     QRect workArea() const { return area(); }
+    // Fuera de la ventana principal (1.3.2, como en Paint.NET; issue #17): al soltarla fuera de
+    // Kaint pasa a ser una ventana propia (siempre encima de Kaint, se oculta al minimizarlo) que se
+    // puede llevar a otro monitor; al soltarla otra vez sobre el área de trabajo vuelve dentro.
+    // Recuerda dónde estaba y vuelve dentro si ese monitor ya no está. No en Wayland (ahí una
+    // aplicación no puede colocar sus ventanas) ni en Android.
+    static bool canDetach();
+    bool isDetached() const { return m_detached; }
+    void setDetached(bool on, QPoint globalTopLeft = {});
+    // Al mostrarse la ventana de Kaint: las que se guardaron fuera salen donde estaban (si su
+    // monitor sigue conectado).
+    void restoreDetached();
+    // Si ya no queda en ningún monitor (se desconectó): vuelve dentro.
+    void ensureOnScreen();
 
     void saveState() const;
     void restoreState(Corner defaultCorner, QPoint defaultOffset, QSize defaultSize);
@@ -165,6 +178,11 @@ private:
     };
     Placement currentPlacement() const;
     void restorePlacement(const Placement& placement);
+    // El área de trabajo (aunque esté fuera, cuando su padre es la ventana de Kaint).
+    class Workspace* workspace() const;
+    // Fuera: se devuelve la activación a Kaint (los atajos y el título activo) salvo si se está
+    // escribiendo en un campo de la ventana.
+    void returnActivation();
 
     QString m_id;
     QString m_fullTitle;
@@ -180,6 +198,7 @@ private:
     QPoint m_pressGlobal;
     QRect m_pressGeometry;
     QPoint m_dragOffset;
+    QPoint m_dragGrab;
     Corner m_defaultCorner = TopLeft;
     QPoint m_defaultOffset;
     QSize m_defaultSize;
@@ -197,6 +216,13 @@ private:
     bool m_docked = false;
     bool m_dockWasMaximized = false;
     Placement m_dockSaved;
+    QPointer<class Workspace> m_workspace;
+    bool m_detached = false;
+    // Guardada fuera: dónde (en la pantalla) y si falta sacarla al mostrarse Kaint.
+    bool m_wantDetached = false;
+    QPoint m_detachedPos;
+    // Arrastrándola fuera: la cabecera recibe el ratón aunque cambie de ventana.
+    bool m_grabbing = false;
 };
 
 // Contenedor: el lienzo ocupa todo y los paneles flotan encima.
@@ -219,6 +245,7 @@ public:
 
 protected:
     void resizeEvent(QResizeEvent* e) override;
+    void showEvent(QShowEvent* e) override;
 
 private:
     Canvas* m_canvas;

@@ -922,7 +922,7 @@ export async function settingsDialog(app = null, startPage = "interface") {
                     return;
                 }
                 // Los temas de Windows 7 traen los bordes redondeados (se pueden volver a poner rectos).
-                const win7 = (s) => s === 7 || s === 10 || s === 13 || s === 14;
+                const win7 = (s) => s === 7 || s === 10 || s === 13 || s === 14 || s === 29 || s === 30;
                 const before = Number(Settings.get("colorScheme")) || 0;
                 let chosen = Number(scheme.value);
                 // Con Windows 7 Basic marcado, pasar entre Windows 7 y su oscuro sigue siendo Basic.
@@ -972,7 +972,7 @@ export async function settingsDialog(app = null, startPage = "interface") {
                     Settings.set("colorScheme", 5);
                 refillSchemes();
             });
-            const languageOptions = () => [["en", "English"], ["es", "Español"], ["pt-BR", "Português (Brasil)"],
+            const languageOptions = () => [["en", "English"], ["es", "Español"], ["it", "Italiano"], ["pt-BR", "Português (Brasil)"], ["ru", "Русский"],
                                            ...CustomLanguages.list().map((l) => [`custom:${l.id}`, l.name])];
             const language = select(languageOptions(), Settings.get("language"));
             const reload = el("button", { className: "pushbutton", textContent: tr("Recargar"), style: { visibility: "hidden" } });
@@ -1149,11 +1149,24 @@ export async function settingsDialog(app = null, startPage = "interface") {
             win8Input.addEventListener("input", () => Settings.set("win8Color", win8Input.value));
             const themeWin8Row = el("label", { style: { marginLeft: "20px" } }, [tr("Color de las ventanas:"), win8Choice, win8Input]);
             themeWin8Row.title = tr("El marco y la barra de título de las ventanas, como en Windows 8. Solo con los temas Windows 8.");
+            // Aero Lite: el tema oculto de Windows 8, como opción de sus temas (como Basic con los de
+            // Windows 7). Con un color de las ventanas elegido, lo toma; si no, el celeste de Aero Lite.
+            const aeroLite = checkbox(tr("Aero Lite"), !!Settings.get("win8AeroLite"));
+            aeroLite.title = tr("El tema Aero Lite de Windows 8: el marco y los botones planos, el título en negro, cerrar en rojo apagado y los menús en gris claro. Solo con los temas Windows 8.");
+            aeroLite.style.marginLeft = "20px";
+            aeroLite.input.addEventListener("change", () => Settings.set("win8AeroLite", aeroLite.input.checked));
+            // macOS «Old» (1.3.2): como Aero Lite con los de Windows 8, una opción de los temas macOS.
+            const macOld = checkbox(tr("Old"), !!Settings.get("macOld"));
+            macOld.title = tr("El aspecto de OS X Lion a Mavericks: la barra de título y la de herramientas en un degradado gris, los botones de colores con brillo, los botones de Aqua y la barra de estado en degradado. Solo con los temas macOS.");
+            macOld.style.marginLeft = "20px";
+            macOld.input.addEventListener("change", () => Settings.set("macOld", macOld.input.checked));
             const syncThemeWin7 = () => {
                 const id = Number(Settings.get("colorScheme")) || 0;
                 win7Basic.style.display = [7, 10, 13, 14].includes(id) ? "" : "none";
                 win7Basic.input.checked = id === 13 || id === 14;
                 themeWin8Row.style.display = resolveScheme(Number(Settings.get("colorScheme")) || 0).win8 ? "" : "none";
+                aeroLite.style.display = id === 11 || id === 12 ? "" : "none";
+                macOld.style.display = id === 24 || id === 25 ? "" : "none";
                 themeWin7Row.style.display = resolveScheme(Number(Settings.get("colorScheme")) || 0).win7 ? "" : "none";
                 // (También el personalizado con base Windows 7 u oscuro; si en Personalizar… tiene un
                 // cristal propio, manda ese.) 1.3.1: también con Windows 7 Basic (su marco opaco toma el
@@ -1362,7 +1375,7 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 check(tr("Mostrar los colores semitransparentes de la paleta en la vista ampliada de Colores"), "paletteTranslucent",
                       tr("Las filas de abajo de la paleta de fábrica, como en Paint.NET. El blanco con que se rellenan las paletas de menos colores no se muestra nunca.")),
                 el("label", {}, [tr("Tema:"), scheme, customize, allThemes]),
-                win7Basic, themeWin7Row, themeGlassRow, themeWin8Row,
+                win7Basic, themeWin7Row, themeGlassRow, aeroLite, macOld, themeWin8Row,
                 el("label", {}, [tr("Estilo de la interfaz:"), look]),
                 el("label", {}, [tr("Cursores:"), cursors]),
                 el("label", {}, [tr("Idioma:"), language, reload]),
@@ -1388,6 +1401,8 @@ export async function settingsDialog(app = null, startPage = "interface") {
                 check(tr("Usar el selector de archivos nativo del sistema"), "nativeFilePicker",
                       window.showOpenFilePicker ? tr("Abre y guarda con la ventana de archivos del sistema: deja guardar encima del archivo y elegir la carpeta de «Guardar todos». Desactivado, se elige el archivo y lo que se guarda se descarga.")
                           : tr("Este navegador no lo tiene: se elige el archivo y lo que se guarda se descarga.")),
+                check(tr("Guardar con el diálogo de Kaint (como el de Windows 10)"), "ownSaveDialog",
+                      tr("Al guardar como: los accesos a las carpetas, la barra de dirección con atrás, adelante y subir, «Nueva carpeta», solo los archivos del tipo elegido, el aviso antes de reemplazar y la última carpeta usada. En el teléfono, a pantalla completa.")),
                 heading(tr("Al iniciar")),
                 check(tr("Volver a abrir las imágenes de la última sesión"), "reopenLast",
                       window.showOpenFilePicker ? "" : tr("Este navegador no deja volver a abrir los archivos: solo funciona en los que tienen acceso a los archivos del sistema.")),
@@ -1517,20 +1532,29 @@ export async function settingsDialog(app = null, startPage = "interface") {
         ["plugins", "settings-plugins", tr("Complementos"), () => pluginsPage(() => show("plugins"))],
         ["collab", "collab", tr("Colaboración"), () => collabSettingsPage(app, () => show("collab"))],
         ["updates", "settings-updates", tr("Actualizaciones"), () => {
+            // (1.3.2, Updater.js: la versión publicada junto a esta página, la que se cargaría al recargar.)
             const status = el("p", { textContent: "" });
             const now = button(tr("Buscar ahora"), "", async () => {
                 status.textContent = tr("Buscando…");
-                try {
-                    const r = await fetch("https://raw.githubusercontent.com/ssserch/Kaint/main/version.json", { cache: "no-store" });
-                    const latest = (await r.json()).version;
-                    status.textContent = latest && latest !== VERSION ? tr("Hay una versión nueva: %1. Recarga la página para usarla.", latest)
-                        : tr("Kaint está al día.");
-                } catch {
-                    status.textContent = tr("No se pudo comprobar. Inténtalo más tarde.");
-                }
+                const { Updater, versionNewer } = await import("../Updater.js");
+                const latest = await Updater.check(app, true);
+                status.textContent = !latest ? tr("No se pudo comprobar. Inténtalo más tarde.")
+                    : versionNewer(latest, VERSION) ? tr("Hay una versión nueva: %1. Recarga la página para usarla.", latest)
+                    : tr("Kaint está al día.");
             });
+            const auto = checkbox(tr("Buscar actualizaciones automáticamente"), Settings.get("checkUpdates") !== false);
+            auto.input.addEventListener("change", () => Settings.set("checkUpdates", auto.input.checked));
+            const remind = checkbox(tr("Recordar las versiones nuevas"), Settings.get("updateReminder") !== false);
+            remind.input.addEventListener("change", () => Settings.set("updateReminder", remind.input.checked));
+            const local = window.KaintAndroid || location.protocol === "file:";
+            if (local) {
+                auto.input.disabled = true;
+                remind.input.disabled = true;
+            }
             return [el("p", { textContent: tr("Versión instalada: %1", VERSION) }),
-                    el("p", { textContent: tr("La versión web se actualiza sola: al recargar la página se usa la última publicada.") }),
+                    el("p", { textContent: local ? tr("Esta copia de Kaint se actualiza con la app o volviendo a descargarla.")
+                        : tr("Cuando hay una versión nueva, Kaint la ofrece: al aceptar, guarda las imágenes abiertas en el navegador, carga la versión nueva y las vuelve a abrir.") }),
+                    auto, remind,
                     el("div", { className: "row-buttons" }, [now]), status];
         }],
         ["diagnostics", "settings-diagnostics", tr("Diagnósticos"), () => {
@@ -3596,10 +3620,12 @@ export async function welcomeDialog() {
     const cursors = select([[0, "Kaint"], [1, "Paint.NET"]], Settings.get("cursorStyle"));
     cursors.title = tr("Los de Paint.NET, en pixel art: la cruz con el dibujo de la herramienta.");
     cursors.addEventListener("change", () => Settings.set("cursorStyle", Number(cursors.value)));
-    const language = select([["en", "English"], ["es", "Español"], ["pt-BR", "Português (Brasil)"]], startLanguage);
+    const language = select([["en", "English"], ["es", "Español"], ["it", "Italiano"], ["pt-BR", "Português (Brasil)"], ["ru", "Русский"]],
+                            startLanguage);
     // El aviso va en el idioma elegido, no en el actual: es el que entiende quien lo cambia.
     const notes = { en: "The language is applied when the page reloads.", es: "El idioma se aplica al recargar la página.",
-                    "pt-BR": "O idioma é aplicado ao recarregar a página." };
+                    it: "La lingua viene applicata al ricaricamento della pagina.", "pt-BR": "O idioma é aplicado ao recarregar a página.",
+                    ru: "Язык применится после перезагрузки страницы." };
     const note = el("small", { style: { opacity: 0.7, display: "none" } });
     language.addEventListener("change", () => {
         Settings.set("language", language.value);

@@ -98,11 +98,36 @@ QColor overlay(int alpha)
     return title.lightness() < 128 ? QColor(255, 255, 255, alpha) : QColor(0, 0, 0, alpha);
 }
 
+// Aero Lite (Windows 8, 1.3.2): el marco plano del color de las ventanas (de fábrica, el celeste
+// #63ACF8) y, inactiva, un gris azulado muy claro (#C1D0DF), con todos sus botones del mismo color.
+bool aeroLite()
+{
+    return metro() && Theme::active().aeroLite;
+}
+
+QColor aeroLiteColor(bool active)
+{
+    return active ? Theme::active().panelTitle : QColor(0xc1, 0xd0, 0xdf);
+}
+
+// El filo de fuera del marco y el contorno de los botones: el mismo tono, más oscuro y más intenso
+// (#14579D con el celeste de fábrica; inactiva, #6B86A5).
+QColor aeroLiteOutline(bool active)
+{
+    if (!active)
+        return QColor(0x6b, 0x86, 0xa5);
+    float h = 0, sat = 0, v = 0;
+    Theme::active().panelTitle.getHsvF(&h, &sat, &v);
+    if (h < 0)
+        h = 0.58f;
+    return QColor::fromHsvF(h, std::min(1.0f, sat + 0.27f), v * 0.64f);
+}
+
 QColor borderColor()
 {
-    // Aero Lite: la línea gris fina por fuera del marco blanco.
-    if (metro() && Theme::active().aeroLite)
-        return QColor(0x9a, 0x9a, 0x9a);
+    // Aero Lite: el filo oscuro por fuera del marco de color.
+    if (aeroLite())
+        return aeroLiteOutline(true);
     // Alto contraste: el borde del color de selección, como en Windows 10.
     if (Theme::active().highContrast)
         return Theme::active().selection;
@@ -335,6 +360,42 @@ void paintGlyph8(QPainter& p, const QRect& box, int which, bool maximized, const
     p.restore();
 }
 
+// Aero Lite: los de Windows 8 algo más pequeños (como en las capturas N2 a N4): una barra baja, una
+// ventana con el borde de arriba grueso y una X de dos píxeles.
+void paintGlyphAeroLite(QPainter& p, const QRect& box, int which, bool maximized, const QColor& color)
+{
+    p.save();
+    const int cx = box.left() + box.width() / 2, cy = box.top() + box.height() / 2;
+    auto window = [&p, &color](const QRect& r) {
+        p.fillRect(QRect(r.left(), r.top(), r.width(), 3), color);
+        p.fillRect(QRect(r.left(), r.bottom(), r.width(), 1), color);
+        p.fillRect(QRect(r.left(), r.top(), 1, r.height()), color);
+        p.fillRect(QRect(r.right(), r.top(), 1, r.height()), color);
+    };
+    switch (which) {
+    case 0:
+        p.fillRect(QRect(cx - 4, cy + 2, 8, 3), color);
+        break;
+    case 1:
+        if (maximized) {
+            p.fillRect(QRect(cx - 1, cy - 5, 7, 2), color);
+            p.fillRect(QRect(cx + 5, cy - 5, 1, 6), color);
+            p.fillRect(QRect(cx - 1, cy - 5, 1, 2), color);
+            window(QRect(cx - 5, cy - 2, 8, 7));
+        } else {
+            window(QRect(cx - 5, cy - 4, 10, 8));
+        }
+        break;
+    default:
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(color, 2.0, Qt::SolidLine, Qt::FlatCap));
+        p.drawLine(QPointF(cx - 3.5, cy - 3), QPointF(cx + 3.5, cy + 4));
+        p.drawLine(QPointF(cx + 3.5, cy - 3), QPointF(cx - 3.5, cy + 4));
+        break;
+    }
+    p.restore();
+}
+
 // --- Windows 11 ------------------------------------------------------------------------------
 
 // Como los de Windows 10 pero más finos y con las esquinas del cuadrado redondeadas.
@@ -376,6 +437,28 @@ void paintGlyph11(QPainter& p, const QRect& box, int which, bool maximized, cons
 
 // --- macOS -----------------------------------------------------------------------------------
 
+// macOS «Old»: la barra de título de los diálogos en el degradado gris de OS X (sin color propio de
+// la barra de título), con la línea clara arriba y la oscura debajo.
+bool macOldTitle()
+{
+    return Theme::active().macOld && !Theme::active().highContrast && !Theme::titleBarColor().isValid();
+}
+
+void paintMacOldTitle(QPainter& p, const QRect& r)
+{
+    const Theme::Spec& s = Theme::active();
+    QLinearGradient g(QPointF(0, r.top()), QPointF(0, r.bottom() + 1));
+    g.setColorAt(0, s.menuBar);
+    g.setColorAt(1, Theme::macOldBarMiddle(s));
+    p.fillRect(r, g);
+    p.save();
+    p.setPen(s.dark ? QColor(255, 255, 255, 40) : QColor(255, 255, 255, 200));
+    p.drawLine(r.left(), r.top() + 1, r.right(), r.top() + 1);
+    p.setPen(s.dark ? QColor(0x26, 0x26, 0x26) : QColor(0xa8, 0xa8, 0xa8));
+    p.drawLine(r.left(), r.bottom(), r.right(), r.bottom());
+    p.restore();
+}
+
 // Los semáforos: cerrar rojo, minimizar amarillo y zoom verde, cada uno con su dibujo solo bajo el
 // puntero; con la ventana inactiva, grises (salvo con el puntero sobre el grupo).
 void paintMac(QPainter& p, const QRect& box, int which, bool hot, bool down, bool active, bool groupHot)
@@ -387,6 +470,58 @@ void paintMac(QPainter& p, const QRect& box, int which, bool hot, bool down, boo
     p.setRenderHint(QPainter::Antialiasing);
     const qreal d = std::min(box.width(), box.height());
     const QRectF circle(QRectF(box).center() - QPointF(d / 2, d / 2), QSizeF(d, d));
+    // macOS «Old» (OS X Lion a Mavericks): las gotas de Aqua, más oscuras arriba y claras abajo, con
+    // el brillo blanco arriba y una línea clara debajo, como hundidas en la barra.
+    if (Theme::active().macOld) {
+        struct Gloss {
+            QColor rim, top, bottom;
+        };
+        static const Gloss gloss[] = {{QColor(0xa2, 0x74, 0x15), QColor(0xe2, 0x9e, 0x1c), QColor(0xff, 0xe2, 0x8c)},
+                                      {QColor(0x37, 0x84, 0x22), QColor(0x4c, 0xa8, 0x30), QColor(0xab, 0xe6, 0x80)},
+                                      {QColor(0x9a, 0x2a, 0x24), QColor(0xd9, 0x3d, 0x36), QColor(0xff, 0x9a, 0x92)}};
+        static const Gloss off{QColor(0x8c, 0x8c, 0x8c), QColor(0xb4, 0xb4, 0xb4), QColor(0xee, 0xee, 0xee)};
+        Gloss g = (!active && !groupHot) ? off : gloss[which];
+        if (down && (active || groupHot)) {
+            g.top = g.top.darker(125);
+            g.bottom = g.bottom.darker(118);
+        }
+        const bool darkBar = titleColor().lightness() < 128;
+        const QRectF body = circle.adjusted(0.5, 0.5, -0.5, -0.5);
+        // La línea clara de debajo (con la barra oscura, una sombra).
+        p.setPen(Qt::NoPen);
+        p.setBrush(darkBar ? QColor(0, 0, 0, 70) : QColor(255, 255, 255, 170));
+        p.drawEllipse(body.translated(0, 0.9));
+        QRadialGradient fillGradient(QPointF(body.center().x(), body.bottom() - d * 0.12), d * 0.78);
+        fillGradient.setColorAt(0, g.bottom);
+        fillGradient.setColorAt(1, g.top);
+        p.setPen(QPen(g.rim, 0.9));
+        p.setBrush(fillGradient);
+        p.drawEllipse(body);
+        // El brillo de arriba.
+        const QRectF shine(body.center().x() - d * 0.3, body.top() + d * 0.07, d * 0.6, d * 0.4);
+        QLinearGradient shineGradient(shine.topLeft(), shine.bottomLeft());
+        shineGradient.setColorAt(0, QColor(255, 255, 255, 235));
+        shineGradient.setColorAt(1, QColor(255, 255, 255, 25));
+        p.setPen(Qt::NoPen);
+        p.setBrush(shineGradient);
+        p.drawEllipse(shine);
+        if (hot || down) {
+            const QPointF c = circle.center();
+            const qreal k = d * 0.2;
+            p.setPen(QPen(inks[which], std::max(1.0, d / 11), Qt::SolidLine, Qt::RoundCap));
+            if (which == 2) {
+                p.drawLine(c + QPointF(-k, -k), c + QPointF(k, k));
+                p.drawLine(c + QPointF(-k, k), c + QPointF(k, -k));
+            } else if (which == 0) {
+                p.drawLine(c + QPointF(-k * 1.2, 0), c + QPointF(k * 1.2, 0));
+            } else {
+                p.drawLine(c + QPointF(-k * 1.2, 0), c + QPointF(k * 1.2, 0));
+                p.drawLine(c + QPointF(0, -k * 1.2), c + QPointF(0, k * 1.2));
+            }
+        }
+        p.restore();
+        return;
+    }
     QColor fill = fills[which], rim = rims[which];
     if (!active && !groupHot) {
         const bool dark = titleColor().lightness() < 128;
@@ -469,8 +604,56 @@ void paintVistaStreaks(QPainter& p, const QRectF& r)
     p.restore();
 }
 
+// Los símbolos de Vista: más pequeños y finos que los de Windows 7, blancos con un contorno oscuro
+// de un píxel (minimizar, una barra baja; maximizar, una ventana con el borde de arriba grueso;
+// restaurar, dos; cerrar, una X).
+void paintGlyphVista(QPainter& p, const QRect& box, int which, bool maximized)
+{
+    p.save();
+    const int cx = box.left() + box.width() / 2, cy = box.top() + box.height() / 2;
+    QPainterPath g;
+    g.setFillRule(Qt::OddEvenFill);
+    auto ring = [](const QRectF& outer, qreal top) {
+        QPainterPath r;
+        r.addRect(outer);
+        QPainterPath hole;
+        hole.addRect(outer.adjusted(1, top, -1, -1));
+        return r.subtracted(hole);
+    };
+    bool smooth = false;
+    if (which == 0) {
+        g.addRect(QRectF(cx - 4, cy + 1, 8, 2));
+    } else if (which == 1) {
+        if (maximized) {
+            const QRectF front(cx - 5, cy - 1, 8, 6);
+            QPainterPath frontFill;
+            frontFill.addRect(front);
+            g = ring(QRectF(cx - 2, cy - 4, 8, 6), 2).subtracted(frontFill).united(ring(front, 2));
+        } else {
+            g = ring(QRectF(cx - 5, cy - 4, 10, 8), 2);
+        }
+    } else {
+        smooth = true;
+        QPainterPath x;
+        x.moveTo(cx - 3.5, cy - 3);
+        x.lineTo(cx + 3.5, cy + 4);
+        x.moveTo(cx + 3.5, cy - 3);
+        x.lineTo(cx - 3.5, cy + 4);
+        QPainterPathStroker stroker;
+        stroker.setWidth(2.0);
+        stroker.setCapStyle(Qt::FlatCap);
+        g = stroker.createStroke(x).simplified();
+    }
+    p.setRenderHint(QPainter::Antialiasing, smooth);
+    p.setPen(QPen(QColor(0, 0, 0, 0x9c), 2, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
+    p.setBrush(Qt::NoBrush);
+    p.drawPath(g);
+    p.fillPath(g, Qt::white);
+    p.restore();
+}
+
 void paintGlass7(QPainter& p, const QRect& box, int which, bool maximized, bool hot, bool down, bool active, bool roundLeft,
-                 bool roundRight, bool roundTop = false)
+                 bool roundRight, bool roundTop = false, bool vista = false)
 {
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
@@ -500,7 +683,6 @@ void paintGlass7(QPainter& p, const QRect& box, int which, bool maximized, bool 
     }
     p.setClipPath(shape);
     // Vista: cerrar es de cristal como los demás hasta que se pasa por encima (rojo solo así).
-    const bool vista = Theme::active().vista;
     const bool close = which == 2 && (!vista || hot || down);
     // El fondo del grupo: un velo blanco sobre la barra. En Vista, sin pasar por encima, apenas (el
     // botón es del mismo cristal que el marco, algo más oscuro, no blanco).
@@ -589,11 +771,17 @@ void paintGlass7(QPainter& p, const QRect& box, int which, bool maximized, bool 
         p.drawArc(QRectF(box.right() - 2 * rad + 0.5, box.bottom() - 2 * rad + 0.5, 2 * rad, 2 * rad), 0, -90 * 16);
     if (roundLeft)
         p.drawArc(QRectF(box.left() + 0.5, box.bottom() - 2 * rad + 0.5, 2 * rad, 2 * rad), 180 * 16, 90 * 16);
+    p.setOpacity(active || hot ? 1.0 : 0.85);
+    // Vista: sus símbolos, más pequeños.
+    if (vista) {
+        paintGlyphVista(p, box, which, maximized);
+        p.restore();
+        return;
+    }
     // El dibujo de 7.css, centrado (el de minimizar, abajo).
     const QImage g = glyph7(which, maximized);
     const int x = box.left() + (box.width() - g.width()) / 2;
     const int y = which == 0 ? box.top() + box.height() * 10 / 19 : box.top() + (box.height() - g.height()) / 2;
-    p.setOpacity(active || hot ? 1.0 : 0.85);
     p.drawImage(QPoint(x, y), g);
     p.restore();
 }
@@ -948,9 +1136,12 @@ public:
         case QEvent::ActivationChange:
         case QEvent::WindowTitleChange:
         case QEvent::WindowIconChange:
-            // La principal con Windows 7: el cristal de todo el marco cambia con el foco.
-            if (mainAero())
-                m_window->update(QRegion(m_window->rect()) - QRegion(clientRect()));
+            // La principal con Windows 7: el cristal de todo el marco cambia con el foco. Con Windows 8
+            // también (sobre todo Aero Lite, gris azulado inactiva): solo se repintaba la barra de
+            // título y los lados y el borde de abajo se quedaban del color de antes (1.3.2). (Con
+            // la línea suave de dentro, que va pegada al contenido.)
+            if (mainAero() || metro())
+                m_window->update(QRegion(m_window->rect()) - QRegion(clientRect().adjusted(1, 1, -1, -1)));
             else
                 m_window->update(QRect(0, 0, m_window->width(), titleRect().bottom() + 2));
             break;
@@ -1508,6 +1699,8 @@ private:
                 p.setClipPath(path);
                 if (luna())
                     paintTitleXP(p, titleRect().adjusted(-1, -1, 1, 0), active);
+                else if (macOldTitle())
+                    paintMacOldTitle(p, titleRect().adjusted(-1, -1, 1, 0));
                 else
                     p.fillRect(titleRect().adjusted(-1, -1, 1, 0), classic() ? QColor() : titleColor());
                 p.restore();
@@ -1533,7 +1726,10 @@ private:
                 // (La principal, siempre del color de su franja de arriba: al apagarse solo el marco,
                 // los lados no coincidían con la barra de título.)
                 QColor color = titleColor();
-                if (!active && m_titleBar) {
+                if (aeroLite()) {
+                    // Aero Lite: inactiva, también la principal (su barra de título se apaga con ella).
+                    color = aeroLiteColor(active);
+                } else if (!active && m_titleBar) {
                     const QColor w = m_window->palette().color(QPalette::Window);
                     color = QColor((color.red() * 55 + w.red() * 45) / 100, (color.green() * 55 + w.green() * 45) / 100,
                                    (color.blue() * 55 + w.blue() * 45) / 100);
@@ -1546,13 +1742,13 @@ private:
                     p.fillRect(QRect(f.left(), f.bottom() - b + 1, f.width(), b), color);
                     p.fillRect(QRect(f.left(), f.top(), b, f.height()), color);
                     p.fillRect(QRect(f.right() - b + 1, f.top(), b, f.height()), color);
-                    p.setPen(borderColor());
+                    p.setPen(aeroLite() ? aeroLiteOutline(active) : borderColor());
                     p.drawRect(f.adjusted(0, 0, -1, -1));
                 }
                 // Y otra línea, más suave, alrededor del contenido (bajo la barra de título).
                 if (!isMaximized(m_window)) {
                     const QRect client = m_titleBar ? m_window->contentsRect() : clientRect();
-                    p.setPen(color.darker(118));
+                    p.setPen(aeroLite() ? color.darker(112) : color.darker(118));
                     p.drawRect(client.adjusted(-1, -1, 0, 0));
                 }
             } else if (!isMaximized(m_window)) {
@@ -1572,8 +1768,10 @@ private:
             paintTitle98(p, t, active);
         else if (luna() && !rounded())
             paintTitleXP(p, t, active);
+        else if (!rounded() && !aero() && macOldTitle())
+            paintMacOldTitle(p, t);
         else if (!rounded() && !aero())
-            p.fillRect(t, titleColor());
+            p.fillRect(t, aeroLite() ? aeroLiteColor(active) : titleColor());
         // El icono solo si el diálogo tiene el suyo (si no, Windows tampoco lo muestra).
         if (m_window->testAttribute(Qt::WA_SetWindowIcon)) {
             m_window->windowIcon().paint(&p, QRect(x, t.top() + (t.height() - 16) / 2, 16, 16));
@@ -1818,7 +2016,7 @@ Buttons effectiveButtons()
     if (classic())
         return Buttons::Windows98;
     if (Theme::active().win7)
-        return Buttons::Windows7;
+        return Theme::active().vista ? Buttons::WindowsVista : Buttons::Windows7;
     if (Theme::active().xp)
         return Buttons::WindowsXP;
     if (metro())
@@ -2041,6 +2239,11 @@ Metrics metricsFor(Buttons style, int h)
         const int bh = std::min(19, h - 2);
         return {29, 48, bh, 0, 0, 6, true};
     }
+    case Buttons::WindowsVista: {
+        // Los de Vista, más pequeños que los de Windows 7: 25 x 17 y cerrar de 43.
+        const int bh = std::min(17, h - 2);
+        return {25, 43, bh, 0, 0, 6, true};
+    }
     case Buttons::WindowsXP: {
         const int side = std::min(21, h - 4);
         return {side, side, side, 2, 0, 4, false};
@@ -2110,12 +2313,13 @@ void paintButton(QPainter& p, const QRect& box, int which, bool maximized, bool 
     case Buttons::Windows98: paintButton98(p, box, which, maximized, down); return;
     case Buttons::MacOS: paintMac(p, box, which, hot, down, active, groupHot); return;
     case Buttons::WindowsXP: paintLuna(p, box, which, maximized, hot, down, active); return;
-    case Buttons::Windows7: {
+    case Buttons::Windows7:
+    case Buttons::WindowsVista: {
         // Las esquinas de abajo de fuera del grupo, redondeadas.
         // Solo (el de cerrar de los diálogos), con las dos esquinas redondeadas.
         const bool first = alone || (g_left ? which == 2 : which == 0);
         const bool last = alone || (g_left ? which == 1 : which == 2);
-        paintGlass7(p, box, which, maximized, hot, down, active, first, last);
+        paintGlass7(p, box, which, maximized, hot, down, active, first, last, false, style == Buttons::WindowsVista);
         return;
     }
     case Buttons::Windows11: {
@@ -2165,13 +2369,33 @@ void paintButton(QPainter& p, const QRect& box, int which, bool maximized, bool 
         // ventana inactiva) con la X blanca; los demás, planos sobre el color de las ventanas.
         // (Cerrar, rojo también en las ventanas inactivas, como en Windows 8.)
         QColor glyph = titleTextColor(active);
-        if (which == 2 && Theme::active().aeroLite) {
-            // Aero Lite: cerrar, plano sobre el blanco; rojo (los de aerolite.msstyles) bajo el puntero.
-            if (hot || down) {
-                p.fillRect(box, down ? QColor(0xba, 0x0e, 0x1c, 0xcc) : QColor(0xe8, 0x11, 0x23));
-                glyph = Qt::white;
-            }
-        } else if (which == 2) {
+        if (aeroLite()) {
+            // Aero Lite (capturas N2 a N4): cuelgan del filo de arriba, del color del marco con un
+            // contorno fino oscuro y los símbolos negros; cerrar, más ancho y en rojo apagado
+            // (#C8644E; bajo el puntero, más intenso). Inactiva, los tres del gris azulado del marco.
+            const QColor frame = aeroLiteColor(active);
+            QColor fill = frame;
+            if (which == 2 && (active || hot || down))
+                fill = down ? QColor(0xa3, 0x4d, 0x39) : hot ? QColor(0xbc, 0x5c, 0x46) : QColor(0xc8, 0x64, 0x4e);
+            else if (down)
+                fill = frame.darker(112);
+            else if (hot)
+                fill = frame.lighter(108);
+            p.fillRect(box, fill);
+            p.save();
+            p.setPen(aeroLiteOutline(active));
+            // Un solo trazo entre dos botones: cada uno lleva el de su izquierda y el de abajo; el
+            // último, también el de la derecha.
+            const bool last = alone || (g_left ? which == 1 : which == 2);
+            p.drawLine(box.topLeft(), box.bottomLeft());
+            p.drawLine(box.bottomLeft(), box.bottomRight());
+            if (last)
+                p.drawLine(box.topRight(), box.bottomRight());
+            p.restore();
+            paintGlyphAeroLite(p, box.adjusted(0, 0, 0, -1), which, maximized, QColor(Qt::black));
+            return;
+        }
+        if (which == 2) {
             const QColor red = down ? QColor(0x99, 0x3d, 0x3d) : hot ? QColor(0xe0, 0x43, 0x43) : QColor(0xc7, 0x50, 0x50);
             p.fillRect(box, red);
             glyph = Qt::white;
@@ -2278,6 +2502,9 @@ bool isDecorated(const QWidget* window)
 
 QColor titleColor()
 {
+    // Aero Lite: la barra del color de las ventanas (la franja de los menús, gris claro, va aparte).
+    if (aeroLite())
+        return aeroLiteColor(true);
     // La de la franja de los menús (negra con los temas oscuros de Paint.NET), así la barra de
     // título y la franja se ven seguidas, como en paint.js; o el color propio de la barra superior.
     const QColor title = Theme::titleBarColor();
@@ -2293,11 +2520,19 @@ QColor titleTextColor(bool active)
     // Alto contraste: el color del texto; inactiva, el del texto deshabilitado.
     if (Theme::active().highContrast)
         return active ? Theme::active().text : Theme::active().disabledText;
+    // Aero Lite: el título negro, también inactiva (sobre el gris azulado claro).
+    if (aeroLite())
+        return QColor(Qt::black);
     QColor c = titleColor().lightness() < 128 ? QColor(Qt::white) : QColor(Qt::black);
     // Inactiva, el título y los botones se apagan.
     if (!active)
         c.setAlphaF(0.45);
     return c;
+}
+
+QColor captionRowColor(bool active)
+{
+    return aeroLite() ? aeroLiteColor(active) : QColor();
 }
 
 bool classicTitle()
@@ -2467,7 +2702,9 @@ void paintPanelClose(QPainter& p, const QRect& box, Buttons style, bool hot, boo
     // Unida al borde: sin contorno arriba y con las esquinas de abajo redondeadas; suelta (rectángulo
     // o cuadrado): con las cuatro.
     case Buttons::Windows7:
-        paintGlass7(p, box, 2, false, hot, down, true, true, true, g_panelClose7 != PanelClose7::Hanging);
+    case Buttons::WindowsVista:
+        paintGlass7(p, box, 2, false, hot, down, true, true, true, g_panelClose7 != PanelClose7::Hanging,
+                    style == Buttons::WindowsVista || Theme::active().vista);
         return;
     default: paintButton(p, box, 2, false, hot, down, true, hot, true); return;
     }

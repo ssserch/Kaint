@@ -29,8 +29,16 @@ public:
     QSize sizeForLayout(const QVariant& state) const override;
     QSize maximizedSize(int height) const override;
     void setMaximized(bool on) override;
+    // Las columnas para una ventana de 'width' de ancho, con las mínimas para que quepan a lo alto
+    // (para el tamaño de la ventana).
     int columnsFor(int width) const;
-    int columns() const { return columnsFor(width()); }
+    // Las columnas que caben en 'width', sin más (para colocar los botones).
+    int fittingColumns(int width) const;
+    // 1.3.2: las de la rejilla tal como está, las que caben en su ancho. Antes eran las de
+    // columnsFor(), que dependen del alto del área en ese momento: al abrir Kaint, con el área todavía
+    // pequeña, los botones se colocaban en 3 columnas dentro de una ventana de 2 (la tercera quedaba
+    // fuera y sobraba sitio abajo) y así se quedaban.
+    int columns() const { return fittingColumns(width()); }
     void setIconSize(int size);
     // Una etiqueta pequeña al lado del icono de una herramienta («3D» en el Pincel con el Pincel 3D en
     // una capa 3D); vacía, sin ella.

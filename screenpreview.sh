@@ -40,6 +40,8 @@ THEMES=(
     "windows7basicdark|Windows 7 Basic oscuro|windows7-basic-dark"
     "windows8|Windows 8|windows8"
     "windows8dark|Windows 8 oscuro|windows8-dark"
+    "windowsvista|Windows Vista|windowsvista"
+    "windowsvistadark|Windows Vista oscuro|windowsvista-dark"
     "ubuntu|Ubuntu|ubuntu"
     "ubuntudark|Ubuntu oscuro|ubuntu-dark"
     "gnome|GNOME|gnome"

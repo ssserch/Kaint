@@ -3,12 +3,19 @@ package io.github.ssserch.kaint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.content.UriPermission;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -24,6 +31,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,6 +56,7 @@ public class MainActivity extends Activity {
     private static final String START = "https://" + HOST + "/www/index.html";
     private static final int PICK_FILES = 1;
     private static final int SAVE_FILE = 2;
+    private static final int PICK_FOLDER = 3;
 
     private static final Map<String, String> TYPES = new HashMap<>();
 
@@ -241,6 +253,186 @@ public class MainActivity extends Activity {
         public String platform() {
             return "android";
         }
+
+        // --- El «Guardar como» de Kaint (1.3.2, js/ui/FileSaveDialog.js) -------------------------
+        // Las carpetas se eligen con el selector de Android (ACTION_OPEN_DOCUMENT_TREE) y el acceso
+        // se conserva (takePersistableUriPermission); dentro, se lista, se crean carpetas y se
+        // escriben archivos con DocumentsContract. Los identificadores son los de los documentos.
+
+        // Elegir una carpeta, empezando por 'hint' (Pictures, DCIM, Documents...): la respuesta llega
+        // a window.kaintFolderPicked(uri, nombre), o (null) si se cancela.
+        @JavascriptInterface
+        public void pickFolder(String hint) {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                if (Build.VERSION.SDK_INT >= 26 && hint != null && !hint.isEmpty())
+                    intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                            DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE, "primary:" + hint));
+                try {
+                    startActivityForResult(intent, PICK_FOLDER);
+                } catch (ActivityNotFoundException e) {
+                    folderPicked(null, null);
+                }
+            });
+        }
+
+        // Las carpetas con acceso: [{uri, name}].
+        @JavascriptInterface
+        public String folders() {
+            JSONArray out = new JSONArray();
+            for (UriPermission p : getContentResolver().getPersistedUriPermissions()) {
+                Uri uri = p.getUri();
+                if (!p.isWritePermission() || !DocumentsContract.isTreeUri(uri))
+                    continue;
+                try {
+                    out.put(new JSONObject().put("uri", uri.toString()).put("name", treeName(uri)));
+                } catch (JSONException e) {
+                    // (No pasa con cadenas.)
+                }
+            }
+            return out.toString();
+        }
+
+        @JavascriptInterface
+        public void forgetFolder(String tree) {
+            try {
+                getContentResolver().releasePersistableUriPermission(Uri.parse(tree),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (SecurityException e) {
+                // Ya no tenía acceso.
+            }
+        }
+
+        // Lo que hay en una carpeta ('id' vacío: la carpeta elegida): [{id, name, dir, size, modified}].
+        @JavascriptInterface
+        public String listFolder(String tree, String id) {
+            JSONArray out = new JSONArray();
+            try {
+                Uri treeUri = Uri.parse(tree);
+                String parent = id == null || id.isEmpty() ? DocumentsContract.getTreeDocumentId(treeUri) : id;
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parent);
+                String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                                    DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE,
+                                    DocumentsContract.Document.COLUMN_LAST_MODIFIED};
+                try (Cursor c = getContentResolver().query(children, columns, null, null, null)) {
+                    while (c != null && c.moveToNext() && out.length() < 3000) {
+                        boolean dir = DocumentsContract.Document.MIME_TYPE_DIR.equals(c.getString(2));
+                        JSONObject e = new JSONObject().put("id", c.getString(0)).put("name", c.getString(1)).put("dir", dir);
+                        if (!dir && !c.isNull(3))
+                            e.put("size", c.getLong(3));
+                        if (!c.isNull(4))
+                            e.put("modified", c.getLong(4));
+                        out.put(e);
+                    }
+                }
+            } catch (RuntimeException | JSONException e) {
+                // Sin acceso (se quitó desde los ajustes de Android) o carpeta borrada: vacía.
+            }
+            return out.toString();
+        }
+
+        // Crea una carpeta dentro de 'id' y devuelve su identificador ("" si no se pudo).
+        @JavascriptInterface
+        public String makeFolder(String tree, String id, String name) {
+            try {
+                Uri created = DocumentsContract.createDocument(getContentResolver(), documentUri(tree, id),
+                        DocumentsContract.Document.MIME_TYPE_DIR, name);
+                return created == null ? "" : DocumentsContract.getDocumentId(created);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        // Escribe un archivo en la carpeta 'id' ('existing': el documento que se reemplaza) y devuelve
+        // su identificador ("" si no se pudo).
+        @JavascriptInterface
+        public String writeFile(String tree, String id, String name, String mime, String base64, String existing) {
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                Uri target;
+                if (existing != null && !existing.isEmpty()) {
+                    target = DocumentsContract.buildDocumentUriUsingTree(Uri.parse(tree), existing);
+                } else {
+                    target = DocumentsContract.createDocument(getContentResolver(), documentUri(tree, id),
+                            mime == null || mime.isEmpty() ? "application/octet-stream" : mime, name);
+                }
+                if (target == null)
+                    return "";
+                try (OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
+                    if (out == null)
+                        return "";
+                    out.write(data);
+                }
+                return DocumentsContract.getDocumentId(target);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        // «Descargas»: directamente en la carpeta Descargas del teléfono (Android 10 y después, sin
+        // permisos, con MediaStore); antes, con el selector de «Guardar como».
+        @JavascriptInterface
+        public boolean saveToDownloads(String name, String mime, String base64) {
+            if (Build.VERSION.SDK_INT < 29) {
+                saveFile(name, mime, base64);
+                return true;
+            }
+            try {
+                byte[] data = Base64.decode(base64, Base64.DEFAULT);
+                ContentResolver resolver = getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null)
+                    return false;
+                try (OutputStream out = resolver.openOutputStream(uri, "w")) {
+                    if (out == null)
+                        return false;
+                    out.write(data);
+                }
+                values.clear();
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                resolver.update(uri, values, null, null);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, name, Toast.LENGTH_SHORT).show());
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    private static final String EXTERNAL_STORAGE = "com.android.externalstorage.documents";
+
+    // El documento 'id' de una carpeta con acceso ('id' vacío: la carpeta elegida).
+    private static Uri documentUri(String tree, String id) {
+        Uri treeUri = Uri.parse(tree);
+        return DocumentsContract.buildDocumentUriUsingTree(treeUri,
+                id == null || id.isEmpty() ? DocumentsContract.getTreeDocumentId(treeUri) : id);
+    }
+
+    // El nombre de una carpeta con acceso (el de su documento; si no se puede leer, el del final de la ruta).
+    private String treeName(Uri tree) {
+        String id = DocumentsContract.getTreeDocumentId(tree);
+        try (Cursor c = getContentResolver().query(DocumentsContract.buildDocumentUriUsingTree(tree, id),
+                new String[] {DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0))
+                return c.getString(0);
+        } catch (RuntimeException e) {
+            // Sin acceso.
+        }
+        int colon = id.lastIndexOf(':');
+        String tail = colon >= 0 ? id.substring(colon + 1) : id;
+        return tail.isEmpty() ? id : tail.substring(tail.lastIndexOf('/') + 1);
+    }
+
+    private void folderPicked(String uri, String name) {
+        web.evaluateJavascript("window.kaintFolderPicked && window.kaintFolderPicked(" + (uri == null ? "null" : JSONObject.quote(uri))
+                + ", " + (name == null ? "null" : JSONObject.quote(name)) + ")", null);
     }
 
     @Override
@@ -259,6 +451,19 @@ public class MainActivity extends Activity {
             }
             pendingPick.onReceiveValue(uris);
             pendingPick = null;
+        } else if (request == PICK_FOLDER) {
+            Uri tree = result == RESULT_OK && data != null ? data.getData() : null;
+            if (tree == null) {
+                folderPicked(null, null);
+                return;
+            }
+            try {
+                getContentResolver().takePersistableUriPermission(tree,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (SecurityException e) {
+                // (Sin acceso duradero: sirve para esta vez.)
+            }
+            folderPicked(tree.toString(), treeName(tree));
         } else if (request == SAVE_FILE) {
             byte[] bytes = pendingSave;
             pendingSave = null;

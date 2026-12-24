@@ -187,7 +187,8 @@ export const Recovery = {
     // se guardan y se leen con "Volver a abrir las imágenes de la última sesión" activado.
     async rememberSession(docs) {
         try {
-            const handles = docs.map((d) => d.fileHandle).filter(Boolean);
+            // (Solo los del navegador: los de Android del «Guardar como» de Kaint no se pueden guardar.)
+            const handles = docs.map((d) => d.fileHandle).filter((h) => h && !h.android);
             await request(SESSION, "readwrite", (s) => s.put(handles, "files"));
         } catch {
             // Sin IndexedDB o sin archivos del sistema.

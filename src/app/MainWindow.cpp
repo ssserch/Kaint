@@ -42,6 +42,7 @@
 #include "app/dialogs/SaveAllDialog.h"
 #include "app/widgets/BarSlider.h"
 #include "app/dialogs/SaveConfigDialog.h"
+#include "app/dialogs/FileSaveDialog.h"
 #include "app/dialogs/TaskDialog.h"
 #include "app/dialogs/WelcomeDialog.h"
 #include "app/panels/ColorsPanel.h"
@@ -1512,6 +1513,20 @@ protected:
         if (Theme::current() == Theme::Scheme::Kde && window()->testAttribute(Qt::WA_TranslucentBackground))
             return;
         QPainter p(this);
+        // macOS «Old»: toda la fila (el título, los menús y la barra principal) en el degradado gris de
+        // OS X, que sigue en la barra de opciones; arriba, la línea clara del borde de la ventana.
+        if (Theme::active().macOld && !Theme::active().highContrast && !Theme::titleBarColor().isValid()) {
+            const Theme::Spec& s = Theme::active();
+            QLinearGradient g(QPointF(0, 0), QPointF(0, height()));
+            g.setColorAt(0, s.menuBar);
+            g.setColorAt(1, Theme::macOldBarMiddle(s));
+            p.fillRect(rect(), g);
+            if (m_caption && !WindowFrame::isMaximized(window())) {
+                p.setPen(s.dark ? QColor(255, 255, 255, 40) : QColor(255, 255, 255, 200));
+                p.drawLine(0, 0, width(), 0);
+            }
+            return;
+        }
         // (La fila de los menús del modo móvil va dentro de la suya.)
         const int split = m_menu ? m_menu->mapTo(this, QPoint(0, m_menu->height())).y() : height() / 2;
         // Windows 7 con la barra de título simulada: su fila se deja sin pintar y se ve el cristal de
@@ -1539,6 +1554,12 @@ protected:
             WindowFrame::paintMainGlass(p, QRect(0, 0, width(), extended ? split : top), this);
         if (!extended)
             p.fillRect(QRect(0, top, width(), split - top), bandColor());
+        // Aero Lite: la fila del título, del color del marco (gris azulado inactiva); la franja de los
+        // menús, gris clara, debajo.
+        if (m_caption) {
+            if (const QColor row = WindowFrame::captionRowColor(window()->isActiveWindow()); row.isValid())
+                p.fillRect(QRect(0, 0, width(), m_caption->geometry().bottom() + 1), row);
+        }
         // Las líneas del marco de Windows 7 que este cristal tapaba (como en Kaint 1.1.8): la blanca
         // de dentro del contorno, arriba, y bajo la barra de título el borde del contenido, blanco y
         // por dentro oscuro.
@@ -1560,6 +1581,14 @@ protected:
         // (degradado azul) y debajo sigue la franja gris de los menús.
         if (m_caption && WindowFrame::classicTitle())
             WindowFrame::paintClassicTitle(p, QRect(0, 0, width(), m_caption->geometry().bottom() + 1), window()->isActiveWindow());
+    }
+
+    void changeEvent(QEvent* e) override
+    {
+        QWidget::changeEvent(e);
+        // (Aero Lite: la fila del título cambia de color al activarse o no la ventana.)
+        if (e->type() == QEvent::ActivationChange)
+            update();
     }
 
     // Los botones de la ventana a la derecha van pegados a la esquina de arriba a la derecha (no en
@@ -3007,11 +3036,11 @@ void MainWindow::createPanels()
                 brush->reposition();
                 // De fábrica sale debajo de Historial; con poco alto (1600×900) tapaba la cabecera de Capas y la
                 // fila de la capa 3D. Entonces va a la izquierda de las dos (y ahí se queda).
-                const QRect layers = m_layersPanel->isHidden() ? QRect() : m_layersPanel->geometry();
+                const QRect layers = m_layersPanel->isHidden() || m_layersPanel->isDetached() ? QRect() : m_layersPanel->geometry();
                 if (brush->atDefaultPlace() && !(m_mobilePanels && m_mobilePanels->isActive())
                     && brush->geometry().intersects(layers)) {
                     int left = layers.left();
-                    if (!m_historyPanel->isHidden())
+                    if (!m_historyPanel->isHidden() && !m_historyPanel->isDetached())
                         left = std::min(left, m_historyPanel->geometry().left());
                     const QRect a = brush->workArea();
                     brush->setAnchor(FloatingPanel::TopRight,
@@ -4288,6 +4317,11 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
     // Todo seleccionado (las hormigas del contorno, con y sin la GPU).
     if (popup == QLatin1String("select") && m_doc)
         selectAll();
+    // La ventana Colores con «Más >>» (sus barras y valores).
+    if (popup == QLatin1String("colors-more") && m_colors) {
+        if (auto* more = m_colors->findChild<QPushButton*>(QStringLiteral("ColorsMoreButton")))
+            more->setChecked(true);
+    }
     if (popup == QLatin1String("collab") && m_doc) {
         const qreal w = m_doc->size().width(), h = m_doc->size().height();
         const qreal size = std::max<qreal>(3, std::min(w, h) / 90.0);
@@ -4317,6 +4351,12 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
         koishi.pos = koishi.path.last();
         koishi.bubble = QStringLiteral("I'm making the sun!");
         m_canvas->setRemotePointers({satori, koishi});
+        // Que se vea la sesión (1.3.2): la imagen amarilla con la corona en la tira (la del
+        // anfitrión, guardada) y, en la barra de estado, los tres participantes y el chat.
+        m_previewCollab.insert(m_doc, {2, 0});
+        updateTab(m_doc);
+        if (m_collab)
+            m_collab->previewStatus(3, 2);
     }
     // Un modelo 3D encima de la imagen (para el README): «3d:modelo[@nombre]», girado un poco, con
     // toda la luz ambiente y sin la direccional (se ven los colores de su textura tal cual), y su capa
@@ -4578,7 +4618,8 @@ bool MainWindow::saveAs(Document* doc, const QString& suffix)
     finishTool();
     QString selected;
     const QString filters = ImageIO::saveFilter(&selected);
-    if (suffix.isEmpty() && useExportScreen()) {
+    // (Con el diálogo de guardar de Kaint, que ya trae el tipo, sin la pantalla de los formatos.)
+    if (suffix.isEmpty() && useExportScreen() && !FileSaveDialog::isEnabled()) {
         // kaint.app: primero el formato; después, el selector de Android solo con ese.
         const QString chosen = chooseExportFormat(this, filters, doc->layerCount() > 1);
         if (chosen.isEmpty())
@@ -4607,7 +4648,8 @@ bool MainWindow::saveAs(Document* doc, const QString& suffix)
         for (const QString& f : filters.split(QStringLiteral(";;")))
             if (f.contains(QStringLiteral("*.") + suffix))
                 selected = f;
-        const QString path = QFileDialog::getSaveFileName(this, tr("Exportar GIF"), suggestion, filters, &selected);
+        const QString path = FileSaveDialog::getSaveFileName(this, tr("Exportar GIF"), suggestion, filters, &selected,
+                                                             doc->filePath().isEmpty());
         if (path.isEmpty())
             return false;
         return writeFile(doc, QFileInfo(path).suffix().isEmpty() ? path + QLatin1Char('.') + suffix : path);
@@ -4647,7 +4689,7 @@ bool MainWindow::saveAs(Document* doc, const QString& suffix)
     const QString initialFilter = selected;
     // Invitado de una sesión colaborativa: solo una copia (la imagen la guarda el anfitrión).
     const QString title = m_collab->isGuestDocument(doc) ? tr("Exportar una copia") : tr("Guardar como");
-    QString path = QFileDialog::getSaveFileName(this, title, suggestion, filters, &selected);
+    QString path = FileSaveDialog::getSaveFileName(this, title, suggestion, filters, &selected, doc->filePath().isEmpty());
     if (path.isEmpty())
         return false;
     const QStringList chosen = extensionsOf(selected);
@@ -6496,6 +6538,10 @@ void MainWindow::showSettings(SettingsDialog::Page page, const QString& section)
         m_settings.save();
         applySettings();
     });
+    // La fuente de la interfaz de antes (para ofrecer reiniciar si cambia: muchas ventanas ya
+    // abiertas se quedaban con la de antes hasta volver a abrir Kaint).
+    const QString fontBefore = m_settings.uiFontFamily;
+    const int fontSizeBefore = m_settings.uiFontSize;
     dlg.exec();
     if (dlg.resetAllRequested()) {
         // Se cierra como siempre (pregunta por los cambios sin guardar); si se cancela, nada cambia.
@@ -6507,8 +6553,24 @@ void MainWindow::showSettings(SettingsDialog::Page page, const QString& section)
         }
         return;
     }
-    if (dlg.restartRequested())
+    if (dlg.restartRequested()) {
         restartWith(dlg.settings());
+        return;
+    }
+#ifndef Q_OS_ANDROID
+    if (m_settings.uiFontFamily != fontBefore || m_settings.uiFontSize != fontSizeBefore) {
+        TaskDialog ask(tr("Reiniciar Kaint"), Icons::theme({"view-refresh"}), QImage(),
+                       tr("La fuente de la interfaz se ve entera al reiniciar Kaint. ¿Quieres reiniciarlo ahora?"), this);
+        const int restart = ask.addChoice(Icons::theme({"view-refresh"}), tr("Reiniciar ahora"),
+                                          tr("Kaint se cerrará y se abrirá de nuevo con la fuente elegida. Si hay cambios sin "
+                                             "guardar, te lo preguntará antes."),
+                                          true);
+        ask.addChoice(Icons::theme({"appointment-soon", "dialog-cancel"}), tr("Más tarde"),
+                      tr("Usar la fuente nueva la próxima vez que se abra Kaint."));
+        if (ask.choose() == restart)
+            restartWith(m_settings);
+    }
+#endif
 }
 
 void MainWindow::showAndroidHome(bool animate)
@@ -6914,7 +6976,8 @@ void MainWindow::applySettings()
     m_canvas->setSmoothNavigation(m_settings.smoothNavigation);
     m_canvas->setSmoothDrag(m_settings.smoothDrag);
     if (m_media) {
-        m_media->setOptions(m_settings.spotifyArt, m_settings.spotifyArtist, m_settings.spotifyButtons, m_settings.spotifyTextWidth);
+        m_media->setOptions(m_settings.spotifyArt, m_settings.spotifyArtist, m_settings.spotifyButtons, m_settings.spotifyTextWidth,
+                            m_settings.spotifyArtistBelow);
         m_media->setEnabledFeature(m_settings.kaintFeatures.contains(QStringLiteral("spotify")));
     }
     if (m_layer3d)
@@ -6925,6 +6988,7 @@ void MainWindow::applySettings()
     // (En kaint.app, el selector de Android de fábrica: solo él llega a todos los archivos del teléfono.
     // Se puede cambiar por el de Kaint en Configuración desde 1.3.1.)
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, !m_settings.systemFileDialogs);
+    FileSaveDialog::setEnabled(m_settings.ownSaveDialog);
     Icons::setSystemPointer(m_settings.systemPointer);
     Icons::setCursorStyle(Icons::CursorStyle(m_settings.cursorStyle));
     Theme::setUnderlineShortcuts(m_settings.menuMnemonics);
@@ -7041,6 +7105,7 @@ void MainWindow::applySettings()
     glassChanged = Theme::setWin7Glass(m_settings.win7Glass) || glassChanged;
     glassChanged = Theme::setWin8Color(m_settings.win8Color) || glassChanged;
     glassChanged = Theme::setWin8AeroLite(m_settings.win8AeroLite) || glassChanged;
+    glassChanged = Theme::setMacOld(m_settings.macOld) || glassChanged;
     glassChanged = Theme::setHighContrast(m_settings.highContrast, Theme::contrastFromList(m_settings.highContrastColors)) || glassChanged;
     const bool selectionChanged = Theme::setSelectionColors(m_settings.selectionColorLight, m_settings.selectionColorDark);
     if (Theme::current() != Theme::Scheme(m_settings.colorScheme) || Theme::look() != Theme::Look(m_settings.uiStyle)

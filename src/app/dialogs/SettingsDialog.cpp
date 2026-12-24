@@ -153,6 +153,7 @@ AppSettings AppSettings::load()
     a.win7Glass = s.value(QStringLiteral("win7Glass"), QColor()).value<QColor>();
     a.win8Color = s.value(QStringLiteral("win8Color"), QColor()).value<QColor>();
     a.win8AeroLite = s.value(QStringLiteral("win8AeroLite"), false).toBool();
+    a.macOld = s.value(QStringLiteral("macOld"), false).toBool();
     a.highContrast = std::clamp(s.value(QStringLiteral("highContrast"), 0).toInt(), 0, Theme::kContrastCustom);
     a.highContrastColors.clear();
     for (const QString& name : s.value(QStringLiteral("highContrastColors")).toStringList())
@@ -171,6 +172,7 @@ AppSettings AppSettings::load()
 #else
     a.systemFileDialogs = get("systemFileDialogs", a.systemFileDialogs);
 #endif
+    a.ownSaveDialog = get("ownSaveDialog", a.ownSaveDialog);
     a.hardwareAcceleration = get("hardwareAcceleration", a.hardwareAcceleration);
     a.renderDevice = std::clamp(get("renderDevice", a.renderDevice), 0, 3);
     a.advancedColor = get("advancedColor", a.advancedColor);
@@ -210,6 +212,7 @@ AppSettings AppSettings::load()
     a.spotifyArtist = s.value(QStringLiteral("spotifyArtist"), true).toBool();
     a.spotifyButtons = s.value(QStringLiteral("spotifyButtons"), true).toBool();
     a.spotifyTextWidth = std::clamp(s.value(QStringLiteral("spotifyTextWidth"), 220).toInt(), 60, 600);
+    a.spotifyArtistBelow = s.value(QStringLiteral("spotifyArtistBelow"), true).toBool();
     a.searchMenuBar = s.value(QStringLiteral("searchMenuBar"), true).toBool();
     a.searchEffects = s.value(QStringLiteral("searchEffects"), true).toBool();
     a.searchSettings = s.value(QStringLiteral("searchSettings"), true).toBool();
@@ -358,6 +361,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("win7Glass"), win7Glass);
     s.setValue(QStringLiteral("win8Color"), win8Color);
     s.setValue(QStringLiteral("win8AeroLite"), win8AeroLite);
+    s.setValue(QStringLiteral("macOld"), macOld);
     s.setValue(QStringLiteral("highContrast"), highContrast);
     QStringList contrastNames;
     for (const QColor& color : highContrastColors)
@@ -376,6 +380,7 @@ void AppSettings::save() const
 #else
     s.setValue(QStringLiteral("systemFileDialogs"), systemFileDialogs);
 #endif
+    s.setValue(QStringLiteral("ownSaveDialog"), ownSaveDialog);
     s.setValue(QStringLiteral("hardwareAcceleration"), hardwareAcceleration);
     s.setValue(QStringLiteral("renderDevice"), renderDevice);
     s.setValue(QStringLiteral("advancedColor"), advancedColor);
@@ -403,6 +408,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("spotifyArtist"), spotifyArtist);
     s.setValue(QStringLiteral("spotifyButtons"), spotifyButtons);
     s.setValue(QStringLiteral("spotifyTextWidth"), spotifyTextWidth);
+    s.setValue(QStringLiteral("spotifyArtistBelow"), spotifyArtistBelow);
     s.setValue(QStringLiteral("searchMenuBar"), searchMenuBar);
     s.setValue(QStringLiteral("searchEffects"), searchEffects);
     s.setValue(QStringLiteral("searchSettings"), searchSettings);
@@ -1027,6 +1033,10 @@ QWidget* SettingsDialog::createInterfacePage()
     check(tr("Usar el diálogo de archivos del sistema para abrir y guardar"), &AppSettings::systemFileDialogs,
           tr("El mismo que usan Firefox y los demás programas del escritorio. Desactivado, se usa el de Qt que trae Kaint."));
 #endif
+    check(tr("Guardar con el diálogo de Kaint (como el de Windows 10)"), &AppSettings::ownSaveDialog,
+          tr("Al guardar como: los accesos a las carpetas, la barra de dirección con atrás, adelante y subir, «Nueva carpeta», "
+             "solo los archivos del tipo elegido, el aviso antes de reemplazar y la última carpeta usada. En el teléfono, a "
+             "pantalla completa."));
     check(tr("Al arrastrar una capa, marcar con una línea dónde quedará"), &AppSettings::layerDropLine,
           tr("Desactivado, la capa se mueve en la lista con el ratón mientras se arrastra."));
     {
@@ -1420,11 +1430,11 @@ QWidget* SettingsDialog::createInterfacePage()
         m_settings.win8Color = win8Own->color();
         changed();
     });
-    // Aero Lite: el tema oculto de Windows 8 (el marco blanco), como opción de sus temas (como Basic con
-    // los de Windows 7).
-    auto* aeroLite = new QCheckBox(tr("Aero Lite (marco blanco)"), page.widget);
-    aeroLite->setToolTip(tr("El tema Aero Lite de Windows 8: el marco y la barra de título blancos y cerrar sin rojo hasta "
-                            "pasar por encima. Solo con los temas Windows 8."));
+    // Aero Lite: el tema oculto de Windows 8, como opción de sus temas (como Basic con los de Windows 7).
+    // (1.3.2: ya no es el marco blanco; con un color de las ventanas elegido lo toma, si no, el celeste.)
+    auto* aeroLite = new QCheckBox(tr("Aero Lite"), page.widget);
+    aeroLite->setToolTip(tr("El tema Aero Lite de Windows 8: el marco y los botones planos, el título en negro, cerrar en rojo "
+                            "apagado y los menús en gris claro. Solo con los temas Windows 8."));
     aeroLite->setChecked(m_settings.win8AeroLite);
     {
         auto* indent = new QHBoxLayout;
@@ -1440,12 +1450,32 @@ QWidget* SettingsDialog::createInterfacePage()
         const bool win8 = m_settings.colorScheme == int(Theme::Scheme::Windows8)
                           || m_settings.colorScheme == int(Theme::Scheme::Windows8Dark);
         win8Row->setVisible(win8);
-        // (Con Aero Lite el marco es blanco: el color de las ventanas no se usa.)
-        win8Row->setEnabled(!m_settings.win8AeroLite);
         aeroLite->setVisible(win8);
     };
     syncWin8();
     connect(this, &SettingsDialog::settingsChanged, this, syncWin8);
+    // macOS «Old» (1.3.2): como Aero Lite con los de Windows 8, una opción de los temas macOS.
+    auto* macOld = new QCheckBox(tr("Old"), page.widget);
+    macOld->setToolTip(tr("El aspecto de OS X Lion a Mavericks: la barra de título y la de herramientas en un degradado gris, "
+                          "los botones de colores con brillo, los botones de Aqua y la barra de estado en degradado. Solo con "
+                          "los temas macOS."));
+    macOld->setChecked(m_settings.macOld);
+    {
+        auto* indent = new QHBoxLayout;
+        indent->setContentsMargins(20, 0, 0, 0);
+        indent->addWidget(macOld);
+        page.layout->addLayout(indent);
+    }
+    connect(macOld, &QCheckBox::toggled, this, [this](bool on) {
+        m_settings.macOld = on;
+        changed();
+    });
+    auto syncMac = [this, macOld] {
+        macOld->setVisible(m_settings.colorScheme == int(Theme::Scheme::MacSierra)
+                           || m_settings.colorScheme == int(Theme::Scheme::MacSierraDark));
+    };
+    syncMac();
+    connect(this, &SettingsDialog::settingsChanged, this, syncMac);
     // Alto contraste (1.3.1): como Basic con los temas Windows 7, una opción de los temas Claro, Oscuro y
     // Seguir al sistema (los de Windows 10). Los cuatro temas de contraste de Windows 11 y uno propio, que
     // se edita en una ventana como la de Windows 10 («Editar…» parte de los colores del elegido).
@@ -2716,6 +2746,13 @@ QWidget* SettingsDialog::createGraphicsPage()
                                       "problemas de representación o estabilidad causados por controladores antiguos. Antes de "
                                       "desactivarlo, asegúrate de haber instalado los controladores de GPU más recientes."),
                                    page.widget));
+#ifndef KAINT_ANDROID
+    // (1.3.2: de fábrica, desactivada; Graphics::prepare.)
+    page.layout->addWidget(wrapped(tr("Viene desactivada de fábrica: con OpenGL, el controlador de la GPU hace que Kaint use "
+                                      "bastante más memoria y, con algunas GPU (AMD sobre todo), el lienzo puede ir a tirones. "
+                                      "Actívala si trabajas con imágenes muy grandes y tu GPU va bien con OpenGL."),
+                                   page.widget));
+#endif
     QLabel* statusText = nullptr;
     auto* status = statusLine(okIcon, &statusText, page.widget);
     auto* statusMark = status->findChild<QLabel*>();

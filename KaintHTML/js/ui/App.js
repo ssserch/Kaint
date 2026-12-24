@@ -277,6 +277,9 @@ export class App extends EventTarget {
             this.refreshHint();
         });
         window.addEventListener("beforeunload", (e) => {
+            // (Actualizando: las imágenes ya están guardadas para la versión nueva, Updater.js.)
+            if (this.updating)
+                return;
             if (this.collab?.active || this.docs.some((d) => d.isModified() && !this.collab?.isGuestDocument(d))) {
                 e.preventDefault();
                 e.returnValue = "";
@@ -303,7 +306,7 @@ export class App extends EventTarget {
     applyTheme() {
         const root = document.documentElement;
         const key = JSON.stringify([Settings.get("colorScheme"), Settings.get("customTheme"), Settings.get("canvasBorderLight"),
-                                    Settings.get("canvasBorderDark"), Settings.get("titleBarColor"), Settings.get("titleBarMode"), Settings.get("win7Glass"), Settings.get("win8Color"),
+                                    Settings.get("canvasBorderDark"), Settings.get("titleBarColor"), Settings.get("titleBarMode"), Settings.get("win7Glass"), Settings.get("win8Color"), Settings.get("win8AeroLite"), Settings.get("macOld"),
                                     Settings.get("selectionColorLight"), Settings.get("selectionColorDark"),
                                     matchMedia("(prefers-color-scheme: dark)").matches]);
         if (this.themeKey !== key) {
@@ -1982,6 +1985,12 @@ export class App extends EventTarget {
     // escritorio, con el estilo del tema): maximizar pasa a pantalla completa y cerrar solo sale en
     // la aplicación instalada (una pestaña del navegador no se puede cerrar desde la página).
     installCaptionButtons() {
+        // La ventana sin el foco (como la barra de título inactiva de Windows: con Aero Lite, el marco
+        // pasa al gris azulado).
+        const focus = () => document.documentElement.classList.toggle("window-inactive", !document.hasFocus());
+        window.addEventListener("focus", focus);
+        window.addEventListener("blur", focus);
+        focus();
         const max = el("button", { className: "caption-button max", type: "button", title: tr("Pantalla completa") });
         max.addEventListener("click", () => {
             if (document.fullscreenElement)
@@ -2391,6 +2400,12 @@ export class App extends EventTarget {
             name = `${baseName(name)}.${ext}`;
         if (!this.formatOf(name))
             name = `${baseName(name)}.ora`;
+        // El «Guardar como» de Kaint (1.3.2, Configuración › Interfaz de usuario).
+        if (Settings.get("ownSaveDialog")) {
+            const { fileSaveDialog } = await import("./FileSaveDialog.js");
+            const r = await fileSaveDialog(this.saveFormats(), name);
+            return r ? this.writeFile(doc, r.name, r.handle) : false;
+        }
         if (nativePicker("showSaveFilePicker") && !window.KaintAndroid?.saveFile) {
             const formats = this.saveFormats(), chosen = this.formatOf(name);
             try {
@@ -2434,7 +2449,10 @@ export class App extends EventTarget {
             if (choice === oraChoice) {
                 name = oraName;
                 format = this.formatOf(name);
-                if (handle && nativePicker("showSaveFilePicker") && !window.KaintAndroid?.saveFile) {
+                // (Del «Guardar como» de Kaint: el .ora, en la misma carpeta.)
+                if (handle?.sibling) {
+                    handle = handle.sibling(oraName);
+                } else if (handle && nativePicker("showSaveFilePicker") && !window.KaintAndroid?.saveFile) {
                     try {
                         handle = await window.showSaveFilePicker({ suggestedName: oraName, types: [{ description: tr(format.name), accept: { [format.mime]: [".ora"] } }] });
                         name = handle.name;
@@ -2496,7 +2514,8 @@ export class App extends EventTarget {
             this.collab.markExported(doc);
             return true;
         }
-        doc.fileHandle = handle;
+        // (Del «Guardar como» de Kaint: el archivo ya creado, el que se puede recordar.)
+        doc.fileHandle = handle?.real || handle;
         doc.fileName = name;
         doc.markSaved();
         // Kaint.APK: también en las imágenes recientes de la bienvenida.

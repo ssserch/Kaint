@@ -8203,3 +8203,263 @@ body:has(#kaint-welcome) > .backdrop { z-index: 6000; }
     justify-content: flex-end;
     margin-top: 8px;
 }
+
+/* El aviso de una versión nueva (Updater.js, 1.3.2): el icono a la izquierda del texto, como el de
+   Kaint para escritorio. */
+.update-dialog {
+    max-width: 520px;
+}
+
+.update-dialog .update-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 10px;
+}
+
+.update-dialog .update-row > svg,
+.update-dialog .update-row > img,
+.update-dialog .update-row > .icon {
+    flex: none;
+}
+
+.update-dialog .update-text p {
+    margin: 0 0 8px;
+}
+
+.update-dialog .update-text p.note {
+    opacity: 0.8;
+}
+
+/* El «Guardar como» de Kaint (FileSaveDialog.js, 1.3.2), como el de Windows 10: la barra de
+   dirección, «Nueva carpeta», los accesos a la izquierda y la lista con sus columnas. En el
+   teléfono, a pantalla completa, con los accesos en una fila arriba. */
+.file-save-dialog {
+    width: min(860px, calc(100vw - 32px));
+}
+
+.file-save-dialog > .body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: min(520px, calc(100vh - 160px));
+    min-height: 0;
+}
+
+.fsd-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.fsd-address {
+    flex: 1;
+    min-width: 0;
+    min-height: 24px;
+    box-sizing: border-box;
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    background: var(--base);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* (Si no cabe, se ve el final: la carpeta en la que se está.) */
+    direction: rtl;
+    text-align: left;
+    unicode-bidi: plaintext;
+}
+
+.fsd-commands .pushbutton.flat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-color: transparent;
+    background: transparent;
+}
+
+.fsd-commands .pushbutton.flat:hover:not(:disabled) {
+    background: var(--hover);
+}
+
+.fsd-main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    border: 1px solid var(--line);
+    background: var(--base);
+}
+
+.fsd-places {
+    flex: none;
+    width: 180px;
+    overflow: auto;
+    padding: 4px 0;
+    border-right: 1px solid var(--line);
+}
+
+.fsd-place {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.fsd-place > span {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fsd-place:hover {
+    background: var(--hover);
+}
+
+.fsd-place.selected {
+    background: var(--selection);
+    box-shadow: inset 0 0 0 1px var(--selection-border);
+}
+
+.fsd-forget {
+    visibility: hidden;
+    padding: 0 3px;
+    border: none;
+    background: none;
+    color: inherit;
+}
+
+.fsd-place:hover .fsd-forget {
+    visibility: visible;
+}
+
+.fsd-right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.fsd-list {
+    flex: 1;
+    overflow: auto;
+    outline: none;
+}
+
+.fsd-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) 140px 120px 80px;
+    gap: 10px;
+    align-items: center;
+    padding: 2px 8px;
+    white-space: nowrap;
+    cursor: default;
+}
+
+.fsd-row > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fsd-row > span:nth-child(4) {
+    text-align: right;
+}
+
+.fsd-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    background: var(--base);
+    border-bottom: 1px solid var(--line);
+    opacity: 0.85;
+}
+
+.fsd-row:not(.fsd-head):hover {
+    background: var(--hover);
+}
+
+.fsd-row.selected {
+    background: var(--selection);
+}
+
+.fsd-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fsd-rename {
+    flex: 1;
+    min-width: 0;
+}
+
+.fsd-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+}
+
+.fsd-status:empty {
+    display: none;
+}
+
+.fsd-empty {
+    padding: 12px;
+    opacity: 0.7;
+}
+
+.fsd-note {
+    font-size: 0.92em;
+    opacity: 0.75;
+}
+
+.dialog.file-save-dialog.phone-full {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    scale: none;
+}
+
+.file-save-dialog.phone-full > .body {
+    flex: 1;
+    height: auto;
+}
+
+.phone-full .fsd-main {
+    flex-direction: column;
+}
+
+.phone-full .fsd-places {
+    display: flex;
+    width: auto;
+    overflow-x: auto;
+    padding: 4px;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+}
+
+.phone-full .fsd-place {
+    padding: 8px 10px;
+}
+
+.phone-full .fsd-forget {
+    visibility: visible;
+}
+
+.phone-full .fsd-row {
+    grid-template-columns: 1fr 80px;
+    padding: 8px;
+}
+
+.phone-full .fsd-row > span:nth-child(2),
+.phone-full .fsd-row > span:nth-child(3) {
+    display: none;
+}

@@ -26,6 +26,8 @@
 #include <QUrl>
 #include <QVideoFrame>
 #include <QVideoSink>
+
+#include "app/VideoFrameImage.h"
 #endif
 
 namespace {
@@ -550,7 +552,7 @@ VideoFrames::VideoFrames(const QString& path, int maxSide, QObject* parent)
         if (!f.isValid() || now - d->lastFrame < kMinFrameGap)
             return;
         d->lastFrame = now;
-        const QImage image = fitted(f.toImage(), d->maxSide);
+        const QImage image = fitted(kaint::videoFrameToImage(f), d->maxSide);
         if (!image.isNull())
             emit frame(image);
     });

@@ -22,6 +22,10 @@ QImage imageFromMimeData(const QMimeData* data);
 // Pone 'image' en 'data' para el portapapeles: la imagen (en Windows, el mapa de bits) y un PNG, con
 // la transparencia que entienden los demás programas.
 void setClipboardImage(QMimeData* data, const QImage& image);
+// Al cerrar Kaint: en Windows, lo copiado se pasa entero al portapapeles del sistema (OleFlushClipboard)
+// para que siga ahí (y en el historial, Win+V) cuando Kaint ya no está. En los demás, nada (en X11
+// lo hace Qt con el gestor del portapapeles; en Wayland, el gestor lo leyó al copiar).
+void keepClipboardAfterExit();
 
 QString openFilter();
 QString saveFilter(QString* defaultFilter = nullptr);

@@ -81,7 +81,7 @@ browser and, as Kaint.APK, on Android phones and tablets.
     <td valign="top" align="center">
       <img src="img/themes/windows7.png" alt="" height="120"><br>
       <b>🎨 Your look</b><br>
-      <sub>Windows 7, 8, XP and 98, Linux desktops, your own theme, icons and cursors.</sub>
+      <sub>Windows 7, Vista, 8, XP and 98, Linux desktops, your own theme, icons and cursors.</sub>
     </td>
     <td valign="top" align="center">
       <img src="img/other/3d-model.png" alt="" height="120"><br>
@@ -181,11 +181,12 @@ at once:
   **Windows 7** and **Windows 7 Dark** (with 7.css's colors and glass buttons), **Windows 7 Basic**
   (light and dark, without glass), **Windows Vista** and **Windows Vista Dark** (more glass, with its
   streaks, and a close button that turns red only under the pointer), **Aero Lite** as an option of the
-  Windows 8 themes (the white frame), **High contrast** as an option of the light and dark themes
+  Windows 8 themes (a flat light blue frame), **High contrast** as an option of the light and dark themes
   (Windows 11's Aquatic, Desert, Dusk and Night sky, or your own colors), **Windows XP** (Luna, with XP.css's), the classic gray
   of **Windows 98** and **Windows 98 ALT** (the classic look of Windows 2000 and XP), the Linux
   desktops **Ubuntu** (Yaru), **GNOME** (Adwaita), **Linux Mint** (Mint-Y) and **elementary OS**, each
-  light and dark, **CachyOS** (dark, with its arrow-shaped window buttons), the real **KDE** theme on Linux, and a **custom theme** editor with every color,
+  light and dark, **CachyOS** (dark, with its arrow-shaped window buttons), **macOS Sierra** (light and dark, with its colored
+  buttons, and **Old** as an option: OS X Lion to Mavericks, with the gray gradient bar and glossy buttons), the real **KDE** theme on Linux, and a **custom theme** editor with every color,
   the toolbar layout and a canvas background (placement, scale, blur and tint), which you can
   export and share. The custom theme can start from any of them, Windows 7 (light or dark) and XP
   included with their style of buttons, menus and windows, and its background can be an image, an
@@ -289,8 +290,8 @@ bars. Effect dialogs have a **Preview** box to compare with the original image.
 <br>
 
 With **Automatic** title bar buttons (the default), each theme brings its own: the flat ones with
-Windows 8, the blue Luna ones with Windows XP, the glass ones with Windows 7, the raised ones with
-Windows 98 and round ones with the Linux themes. Any other style can be
+Windows 8, the blue Luna ones with Windows XP, the glass ones with Windows 7, the smaller Vista ones
+with Windows Vista, the raised ones with Windows 98 and round ones with the Linux themes. Any other style can be
 chosen in **Settings → User interface → Title bar** with any theme. The **KDE** theme follows the
 colors of your Plasma desktop. All screenshots are 1920 × 1080, made with
 `./screenpreview.sh --all --win7-colors`.
@@ -335,6 +336,16 @@ colors of your Plasma desktop. All screenshots are 1920 × 1080, made with
     <td align="center"><sub>Windows 8 Dark</sub></td>
     <td align="center"><sub>Windows 98</sub></td>
     <td align="center"><sub>Windows 98 ALT</sub></td>
+  </tr>
+  <tr>
+    <td><img src="img/themes/windowsvista.png" alt="Windows Vista theme"></td>
+    <td><img src="img/themes/windowsvista-dark.png" alt="Windows Vista Dark theme"></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Windows Vista</sub></td>
+    <td align="center"><sub>Windows Vista Dark</sub></td>
+    <td></td>
   </tr>
 </table>
 
@@ -476,7 +487,7 @@ color you choose for the glass of the windows (**Settings → User interface**).
   <tr>
     <td valign="top">
       <h4>3D layers</h4>
-      Open or import glTF, GLB, OBJ (with its MTL) and FBX models into a red <b>(3D)</b> layer: drag to
+      Open or import glTF, GLB, OBJ (with its MTL), FBX and COLLADA models into a red <b>(3D)</b> layer: drag to
       turn, move or resize the model, pick a texture, change the light, and <b>Render as Image</b>
       when you want to paint on it. See <a href="#3d-models">3D models</a>.
     </td>
@@ -890,6 +901,7 @@ name, and the images that go in it.
 | glTF and binary glTF (with their textures) | `.gltf` `.glb` | ✔ | ✔ / ✔ |
 | Wavefront OBJ with its MTL materials | `.obj` `.mtl` | ✔ | ✔ / ✔ |
 | FBX (binary and text, with embedded or separate textures) | `.fbx` | ✔ | ✔ / ✔ |
+| COLLADA (with its textures; rigged models in the pose of the file, without animations) | `.dae` | ✔ | — / — |
 
 Opening a model creates a new image with it in a **3D layer**; **Layers → Import From File** (or
 dropping it on the image) adds it as a 3D layer over the current one. 3D layers are red in the
@@ -1002,7 +1014,7 @@ code from GitHub). Add it as a local repository and emerge it:
 ```bash
 sudo mkdir -p /etc/portage/repos.conf
 printf '[kaint]\nlocation = %s\n' "$PWD/packaging/gentoo" | sudo tee /etc/portage/repos.conf/kaint.conf
-sudo ebuild packaging/gentoo/media-gfx/kaint/kaint-1.3.1.ebuild manifest
+sudo ebuild packaging/gentoo/media-gfx/kaint/kaint-1.3.2.ebuild manifest
 sudo emerge --ask media-gfx/kaint
 ```
 

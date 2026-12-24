@@ -379,5 +379,6 @@ private:
         bool regionValid = false;
     } m_antsCache;
     QRegion antsRegion() const;
+    void forgetSelectionCaches();
     QList<RemotePointer> m_remotePointers;
 };

@@ -3538,7 +3538,7 @@ export class GifEditor {
             bytes = 800 + (sampled / samples) * frames;
         }
         const limit = 10 * 1024 * 1024, mb = bytes / (1024 * 1024);
-        const lang = currentLanguage() === "es" || currentLanguage() === "pt-BR" ? currentLanguage() : "en";
+        const lang = ["es", "it", "pt-BR", "ru"].includes(currentLanguage()) ? currentLanguage() : "en";
         const fmt = (v) => v.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
         this.sizeFill.style.width = `${Math.min(100, (bytes / limit) * 100)}%`;
         this.sizeMeter.classList.toggle("warn", bytes >= limit * 0.6 && bytes < limit);

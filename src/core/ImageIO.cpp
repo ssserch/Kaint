@@ -21,6 +21,8 @@
 
 #include <algorithm>
 #include <QBuffer>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -29,6 +31,9 @@
 #include <QMimeData>
 #include <QObject>
 #include <QPainter>
+#ifdef Q_OS_WIN
+#include <ole2.h>
+#endif
 #ifdef KAINT_HAVE_QTPDF
 #include <QPdfDocument>
 #elif defined(KAINT_HAVE_POPPLER)
@@ -489,9 +494,15 @@ void setClipboardImage(QMimeData* data, const QImage& source)
     data->setImageData(QImage(premultiplied.constBits(), premultiplied.width(), premultiplied.height(),
                               premultiplied.bytesPerLine(), QImage::Format_ARGB32)
                            .copy());
-#else
+#elif defined(Q_OS_MACOS)
     data->setImageData(image);
 #endif
+    // 1.3.2: en Linux y FreeBSD, solo el PNG. Con setImageData Qt ofrecía la imagen en todos los
+    // formatos que sabe escribir (AVIF, JPEG XL, HEIF, TIFF...) y la convertía al pedirla: el gestor
+    // del portapapeles (Klipper en KDE, o el de X11 al cerrar Kaint) tardaba o se rendía con los
+    // lentos, y lo copiado desaparecía del historial al cerrar Kaint. El PNG ya está hecho y lo
+    // leen todos los programas de imagen y los navegadores (Qt, en otro programa, lo convierte en
+    // imagen). Dentro de Kaint, QMimeData::hasImage() no lo ve: se lee con imageFromMimeData().
     // Además, un PNG (con su alfa tal cual): lo leen los programas de imagen y el pegado de Kaint.
     QByteArray png;
     QBuffer buffer(&png);
@@ -501,6 +512,16 @@ void setClipboardImage(QMimeData* data, const QImage& source)
         data->setData(QStringLiteral("application/x-qt-windows-mime;value=\"PNG\""), png);
 #endif
     }
+}
+
+void keepClipboardAfterExit()
+{
+#ifdef Q_OS_WIN
+    // Qt pone en el portapapeles un objeto que da los datos al pedirlos (CF_DIB, PNG): sin Kaint,
+    // nadie los da, y Windows quitaba lo copiado (también de su historial).
+    if (QClipboard* clipboard = QGuiApplication::clipboard(); clipboard && clipboard->ownsClipboard())
+        OleFlushClipboard();
+#endif
 }
 
 QStringList supportedReadSuffixes()
@@ -569,7 +590,7 @@ QString openFilter()
     all << archives;
     filters << QObject::tr("Archivos comprimidos (%1)").arg(archives);
     // Los modelos 3D (se abren en una capa 3D); el .mtl, para elegirlo junto con su .obj.
-    const QString models = QStringLiteral("*.glb *.gltf *.obj *.fbx *.mtl");
+    const QString models = QStringLiteral("*.glb *.gltf *.obj *.fbx *.dae *.mtl");
     all << models;
     filters << QObject::tr("Modelos 3D (%1)").arg(models);
     filters.prepend(QObject::tr("Todos los tipos de imagen (%1)").arg(all.join(QLatin1Char(' '))));

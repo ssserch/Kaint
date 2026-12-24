@@ -53,6 +53,7 @@
 #include "app/widgets/WaveLabel.h"
 #include "core/CustomShapes.h"
 #include "core/Document.h"
+#include "core/ImageIO.h"
 #include "app/tools/TextTool.h"
 #include "core/Ora.h"
 #include "core/Raster.h"
@@ -2904,7 +2905,8 @@ int main(int argc, char** argv)
         CHECK(cutAct && cutAct->isEnabled());
         findAction(&w, QStringLiteral("Copiar"))->trigger();
         const QMimeData* copied = QApplication::clipboard()->mimeData();
-        CHECK(copied && copied->hasImage() && copied->hasFormat(QStringLiteral("image/png")));
+        // (hasImage() solo en Windows y macOS: en Linux va solo el PNG, que lee imageFromMimeData.)
+        CHECK(copied && copied->hasFormat(QStringLiteral("image/png")) && !ImageIO::imageFromMimeData(copied).isNull());
         if (copied)
             CHECK(QImage::fromData(copied->data(QStringLiteral("image/png")), "PNG").hasAlphaChannel());
         findAction(&w, QStringLiteral("Anular la selección"))->trigger();

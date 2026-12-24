@@ -1632,7 +1632,7 @@ QList<EffectParam> paramsFor(const QJsonArray& controls, QHash<QString, QStringL
             params << EffectParam::choice(key, label, names, def);
             choices->insert(key, values);
         } else if (type == QLatin1String("color")) {
-            EffectParam p = EffectParam::color(key, label, EffectParam::ColorDefault::Black);
+            EffectParam p = EffectParam::color(key, label, EffectParam::ColorDefault::Black).inlineColor(false);
             p.defaultValue = colorFromJson(c.value(QStringLiteral("defaultValue")), Qt::black);
             params << p;
         } else if (type == QLatin1String("text")) {

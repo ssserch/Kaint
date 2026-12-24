@@ -63,6 +63,9 @@ public:
     bool leave(bool ask);
     void showSessionWindow();
     QWidget* statusWidget() const;
+    // Solo para las capturas del README (--preview-popup collab): el botón de la barra de estado
+    // como en una sesión (participantes y mensajes sin leer del chat), sin sesión de verdad.
+    void previewStatus(int people, int unread);
     // Una línea con el estado de la sesión (para Configuración y la ventana de la sesión).
     QString statusText() const;
     QIcon toolIcon(const QString& name) const;

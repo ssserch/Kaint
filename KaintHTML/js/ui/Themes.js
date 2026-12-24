@@ -75,6 +75,12 @@ const Win98AltColors = { accent: "#0a246a", window: "#d4d0c8", text: "#000000", 
 const Win7BasicColors = { ...Win7Colors, glass: "#b9d1ea", menuBar: "#c9dcf2", panelTitle: "#c4d8ee", panelTitleEnd: "#b2cbe8" };
 const Win7BasicDarkColors = { ...Win7DarkColors, glass: "#46505e", menuBar: "#323b47", panelTitle: "#46505e", panelTitleEnd: "#39424e" };
 
+// Windows Vista (Theme::windowsVista de Kaint, 1.3.2): los controles de Windows 7 con el cristal de
+// Vista, más transparente y algo más verdoso (el «Predeterminado» de Vista), con sus vetas blancas y
+// sus botones de la barra de título más pequeños; el oscuro, ahumado.
+const VistaColors = { ...Win7Colors, glass: "#6ea3c4", menuBar: "#bfd7e6", panelTitle: "#c8dcea", panelTitleEnd: "#a8c6dc" };
+const VistaDarkColors = { ...Win7DarkColors, glass: "#34404a", menuBar: "#26303a", panelTitle: "#37475a", panelTitleEnd: "#2a3746" };
+
 // Windows 8 (Theme::windows8 de Kaint): el marco ancho y la barra de título planos del color de las
 // ventanas (de fábrica, el celeste de la primera captura), el título centrado y Segoe UI.
 export const Win8DefaultColor = "#6badf6";
@@ -101,14 +107,20 @@ const mixHex = (a, b, t) => {
     return hexOf(x.map((v, i) => v * t + y[i] * (1 - t)));
 };
 
-function win8Colors(dark, color) {
-    const window = /^#[0-9a-f]{6}$/i.test(color || "") ? color.toLowerCase() : Win8DefaultColor;
-    const out = { accent: "#3399ff", menuBar: window, panelTitle: window, panelTitleEnd: window,
+// Aero Lite (1.3.2, como el de Kaint): el marco, la barra de título y sus botones planos del color de
+// las ventanas (de fábrica, el celeste #63acf8), el título negro y, con el claro, los menús y las
+// barras de herramientas en gris muy claro (#f6f6f6).
+export const AeroLiteDefaultColor = "#63acf8";
+
+function win8Colors(dark, color, aeroLite = false) {
+    const own = /^#[0-9a-f]{6}$/i.test(color || "") ? color.toLowerCase() : null;
+    const window = own || (aeroLite ? AeroLiteDefaultColor : Win8DefaultColor);
+    const out = { accent: "#3399ff", menuBar: aeroLite && !dark ? "#f6f6f6" : window, panelTitle: window, panelTitleEnd: window,
                   panelTitleText: lightness(window) < 150 ? "#ffffff" : "#000000", menuBarText: dark ? Presets.dark.menuBarText : "#000000",
-                  win8: window, panelClose: "#c75050" };
+                  win8: window, panelClose: aeroLite ? "#c8644e" : "#c75050" };
     if (!dark)
         Object.assign(out, { selection: "#cce8ff", selectionBorder: "#99d1ff", hover: "#e5f3ff", button: "#e1e1e1", border: "#acacac",
-                             toolBar: "#f5f6f7", statusBar: "#f0f0f0" });
+                             toolBar: aeroLite ? "#f6f6f6" : "#f5f6f7", statusBar: "#f0f0f0" });
     return out;
 }
 
@@ -135,6 +147,21 @@ const LinuxDesktops = {
             dark: ["#d97757", "#262624", "#30302e", "#1f1e1d", "#f5f4ef", "#3a3936", "#4a4844", "#1a1918"], font: "Inter", radius: 8 },
 };
 
+// macOS «Old» (Theme::macOsOld de Kaint): OS X de Lion a Mavericks. El gris de sus ventanas, el
+// degradado de la barra de título unida a la de herramientas (de --menubar arriba a --toolbar abajo),
+// el azul de su selección y Lucida Grande; el oscuro, un grafito.
+function macOldColors(dark) {
+    const c = linuxColors("macos", dark);
+    return dark ? { ...c, accent: "#5a95e6", window: "#3c3c3c", base: "#2a2a2a", text: "#e6e6e6", button: "#525252", border: "#5c5c5c",
+                    menuBar: "#5e5e5e", menuBarText: "#e6e6e6", toolBar: "#464646", statusBar: "#404040", panel: "#3c3c3c",
+                    panelTitle: "#5a5a5a", panelTitleEnd: "#464646", panelTitleText: "#e6e6e6", panelClose: "#d8443d",
+                    selection: "#2f5b9c", selectionBorder: "#5a95e6", hover: "#4a5566", workspace: "#2b2b2b" }
+                : { ...c, accent: "#3875d7", window: "#ececec", base: "#ffffff", text: "#1a1a1a", button: "#f6f6f6", border: "#a9a9a9",
+                    menuBar: "#ececec", menuBarText: "#1a1a1a", toolBar: "#d4d4d4", statusBar: "#dcdcdc", panel: "#ececec",
+                    panelTitle: "#f0f0f0", panelTitleEnd: "#d6d6d6", panelTitleText: "#1a1a1a", panelClose: "#d8443d",
+                    selection: "#b5d5ff", selectionBorder: "#3875d7", hover: "#dde9f9", workspace: "#c4c6ca" };
+}
+
 function linuxColors(desktop, dark) {
     const d = LinuxDesktops[desktop] || LinuxDesktops.adwaita;
     const [accent, window, header, base, text, button, border, workspace] = dark ? d.dark : d.light;
@@ -159,7 +186,7 @@ export function listedScheme(id) {
 // La lista de temas de Configuración y de la bienvenida (como la de Kaint), agrupados.
 export function themeChoices(tr) {
     return [[0, tr("Seguir al sistema")], [1, tr("Claro")], [2, tr("Oscuro")], [6, tr("Azul")],
-            [7, tr("Windows 7")], [10, tr("Windows 7 oscuro")],
+            [7, tr("Windows 7")], [10, tr("Windows 7 oscuro")], [29, tr("Windows Vista")], [30, tr("Windows Vista oscuro")],
             [11, tr("Windows 8")], [12, tr("Windows 8 oscuro")], [8, tr("Windows XP")], [4, tr("Windows 98")], [9, tr("Windows 98 ALT")],
             [15, "Ubuntu"], [16, tr("Ubuntu oscuro")], [17, "GNOME"], [18, tr("GNOME oscuro")], [19, "Linux Mint"], [20, tr("Linux Mint oscuro")],
             [21, "elementary OS"], [22, tr("elementary OS oscuro")], [23, "CachyOS"], [24, "macOS Sierra"], [25, tr("macOS Sierra oscuro")],
@@ -260,8 +287,14 @@ function glassFrame(glass, dark) {
 
 // Esquema guardado → { base: "light" | "dark" | "win98", colors, estilo... }.
 export function resolveScheme(scheme, systemDark) {
-    if (scheme === 11 || scheme === 12)
-        return { base: scheme === 12 ? "dark" : "light", colors: win8Colors(scheme === 12, Settings.get("win8Color")), win8: true };
+    if (scheme === 11 || scheme === 12) {
+        const aeroLite = !!Settings.get("win8AeroLite");
+        return { base: scheme === 12 ? "dark" : "light", colors: win8Colors(scheme === 12, Settings.get("win8Color"), aeroLite), win8: true, aeroLite };
+    }
+    // Windows Vista: el de Windows 7 con su cristal (también toma el color de las ventanas).
+    if (scheme === 29 || scheme === 30)
+        return { base: scheme === 30 ? "dark" : "light", colors: withWin7Glass(scheme === 30 ? VistaDarkColors : VistaColors, Settings.get("win7Glass"), scheme === 30),
+                 win7: true, vista: true };
     // (1.3.1: también con el color de las ventanas de Configuración, como en Kaint: antes el Basic no
     // lo tomaba y la opción no salía.)
     if (scheme === 13 || scheme === 14)
@@ -269,6 +302,8 @@ export function resolveScheme(scheme, systemDark) {
                  win7: true, basic: true };
     if (LinuxSchemes[scheme]) {
         const dark = scheme >= 23 ? DarkSchemes.has(scheme) : scheme % 2 === 0, desktop = LinuxSchemes[scheme];
+        if (desktop === "macos" && Settings.get("macOld"))
+            return { base: dark ? "dark" : "light", colors: macOldColors(dark), linux: desktop, macOld: true };
         return { base: dark ? "dark" : "light", colors: linuxColors(desktop, dark), linux: desktop };
     }
     if (scheme === 4)
@@ -330,7 +365,7 @@ export function applyWindowButtons(root) {
 // Aplica el tema: clases del documento (oscuro, clásico) y, con Windows 98 y el personalizado, los
 // colores en las variables de CSS.
 export function applyThemeColors(root, scheme, systemDark) {
-    const { base, colors, blue, win7, xp, alt, win8, basic, linux } = resolveScheme(scheme, systemDark);
+    const { base, colors, blue, win7, xp, alt, win8, basic, linux, vista, aeroLite, macOld } = resolveScheme(scheme, systemDark);
     const classic = base === "win98";
     root.classList.toggle("dark", base === "dark");
     root.classList.toggle("classic", classic);
@@ -338,6 +373,9 @@ export function applyThemeColors(root, scheme, systemDark) {
     root.classList.toggle("win7", !!win7);
     root.classList.toggle("win7basic", !!basic);
     root.classList.toggle("win8", !!win8);
+    root.classList.toggle("vista", !!vista);
+    root.classList.toggle("aerolite", !!aeroLite);
+    root.classList.toggle("mac-old", !!macOld);
     root.classList.toggle("linux", !!linux);
     for (const desktop of Object.keys(LinuxDesktops))
         root.classList.toggle(`desk-${desktop}`, linux === desktop);
@@ -349,7 +387,7 @@ export function applyThemeColors(root, scheme, systemDark) {
     else
         root.style.removeProperty("--win8");
     if (linux) {
-        root.style.setProperty("--linux-font", `"${LinuxDesktops[linux].font}"`);
+        root.style.setProperty("--linux-font", macOld ? `"Lucida Grande"` : `"${LinuxDesktops[linux].font}"`);
         root.style.setProperty("--linux-radius", `${LinuxDesktops[linux].radius}px`);
     } else {
         root.style.removeProperty("--linux-font");

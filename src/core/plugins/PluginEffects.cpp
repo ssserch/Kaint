@@ -99,7 +99,8 @@ PdnEffect::PdnEffect(const QString& assembly, const QString& pluginName, const Q
             } else if (control == QLatin1String("ColorWheel")) {
                 const bool alpha = min < 0 || max > 0xffffff;
                 m_colorAlpha.insert(key, alpha);
-                p = EffectParam::color(key, label, EffectParam::ColorDefault::Primary);
+                // Como el ColorWheel de Paint.NET: la rueda, las barras y los valores en el diálogo.
+                p = EffectParam::color(key, label, EffectParam::ColorDefault::Primary).inlineColor(alpha);
                 p.defaultValue = QColor::fromRgba(alpha ? QRgb(uint32_t(def)) : (QRgb(uint32_t(def)) | 0xff000000u));
             } else {
                 p = EffectParam::integer(key, label, int(min), int(max), def);
@@ -135,7 +136,7 @@ PdnEffect::PdnEffect(const QString& assembly, const QString& pluginName, const Q
         } else if (type == QLatin1String("color")) {
             // El color de una ventana propia (0xRRGGBB), leída por el proceso de .NET.
             m_colorHex.insert(key);
-            p = EffectParam::color(key, label, EffectParam::ColorDefault::Primary);
+            p = EffectParam::color(key, label, EffectParam::ColorDefault::Primary).inlineColor(false);
             p.defaultValue = QColor::fromRgb(QRgb(uint32_t(o.value(QStringLiteral("default")).toDouble())) | 0xff000000u);
         } else {
             continue;
@@ -380,7 +381,7 @@ NativeEffect::NativeEffect(const KaintEffectInfo& info, const QString& folder, c
             break;
         case KAINT_PARAM_ANGLE: p = EffectParam::angle(key, label, kp.min, kp.max, kp.def); break;
         case KAINT_PARAM_COLOR:
-            p = EffectParam::color(key, label, EffectParam::ColorDefault::Primary);
+            p = EffectParam::color(key, label, EffectParam::ColorDefault::Primary).inlineColor(true);
             p.defaultValue = QColor::fromRgba(QRgb(uint32_t(kp.def)));
             break;
         case KAINT_PARAM_SEED:

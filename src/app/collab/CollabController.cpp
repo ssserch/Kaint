@@ -158,6 +158,17 @@ void CollabController::applySettings(const Collab::Settings& settings)
     emit changed();
 }
 
+void CollabController::previewStatus(int people, int unread)
+{
+    m_statusButton->setText(people == 1 ? tr("1 participante") : tr("%1 participantes").arg(people));
+    m_proposeButton->hide();
+    m_discardButton->hide();
+    m_chatButton->setToolButtonStyle(unread > 0 ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
+    m_chatButton->setText(unread > 0 ? QString::number(unread) : QString());
+    m_chatButton->show();
+    m_status->show();
+}
+
 QWidget* CollabController::statusWidget() const
 {
     return m_status;

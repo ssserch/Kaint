@@ -109,6 +109,22 @@
   </keywords>
 
   <releases>
+    <release version="1.3.2" date="2026-12-24">
+      <description>
+        <p>COLLADA models, floating windows outside the main window, Kaint's own Save As dialog, a faster updater and many fixes.</p>
+        <ul>
+          <li>3D layers open COLLADA (.dae) models with their textures</li>
+          <li>The floating windows (Tools, Colors, Layers, History) can be dragged out of the main window, for example to another monitor (X11 and Windows)</li>
+          <li>An optional Save As dialog of Kaint's own, like Windows 10's, on the desktop, the web version and Kaint.APK</li>
+          <li>Updater: Arch and Debian/Ubuntu packages are installed directly, the Windows installer and portable .zip are found again, and the cancel button asks first</li>
+          <li>Kaint.HTML updates itself without losing open images, and gets the Windows Vista, Vista dark and Aero Lite themes</li>
+          <li>Aero Lite and Windows Vista title bars closer to the originals, and Old as an option of the macOS themes (the look of OS X Lion to Mavericks)</li>
+          <li>Plugin colors are edited right in the plugin window, with a color wheel, bars and R, G, B values like in Paint.NET</li>
+          <li>Spotify Controls: long titles scroll, and the artist can go below or beside the title</li>
+          <li>Fixes: the magic wand outline, the Tools window columns, copied images vanishing from the clipboard history on exit, a restart prompt after changing the interface font, and much lower memory use (the canvas uses the CPU by default again, and the intro no longer leaves the GPU driver loaded)</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.1" date="2026-12-18">
       <description>
         <p>Hardware acceleration for the canvas, a Color Management page, Perspective Warp and Puppet Warp, new plugins in Browse Plugins, and fixes for Paint.NET plugins, the KDE theme and Kaint.App.</p>

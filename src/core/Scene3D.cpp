@@ -15,7 +15,9 @@
 #include <QObject>
 #include <QQuaternion>
 #include <QSet>
+#include <QRegularExpression>
 #include <QUrl>
+#include <QXmlStreamReader>
 #include <QtEndian>
 #include <QtMath>
 
@@ -26,6 +28,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <optional>
 
 namespace Scene3D {
 
@@ -48,7 +51,7 @@ void Model::finish()
 const QStringList& suffixes()
 {
     static const QStringList list = {QStringLiteral("glb"), QStringLiteral("gltf"), QStringLiteral("obj"), QStringLiteral("fbx"),
-                                     QStringLiteral("mtl")};
+                                     QStringLiteral("dae"), QStringLiteral("mtl")};
     return list;
 }
 
@@ -59,7 +62,7 @@ bool isModelFile(const QString& path)
 
 QString openFilter()
 {
-    return QObject::tr("Modelos 3D") + QStringLiteral(" (*.glb *.gltf *.obj *.fbx)");
+    return QObject::tr("Modelos 3D") + QStringLiteral(" (*.glb *.gltf *.obj *.fbx *.dae)");
 }
 
 namespace {
@@ -1202,6 +1205,771 @@ std::shared_ptr<Model> loadFbx(const QByteArray& data, const std::function<QByte
     return model;
 }
 
+// --- COLLADA (.dae) -----------------------------------------------------------------------------
+//
+// XML que se enlaza por id («#algo») por todo el archivo: se lee entero a un árbol pequeño y se
+// busca en él. Mallas en triángulos, polígonos (polylist, polygons), tiras y abanicos; normales y
+// coordenadas UV; materiales con su color o su textura (la imagen, por su ruta relativa); la
+// colocación de cada nodo (matrix, translate, rotate, scale, lookat); el eje vertical (up_axis) y
+// la unidad. Los modelos con esqueleto (instance_controller, como los que exporta Blender o los de
+// The Models Resource) se ven en la pose de la escena, con sus pesos; las animaciones, no.
+
+struct DaeNode {
+    QString name; // sin el prefijo del espacio de nombres
+    std::vector<std::pair<QString, QString>> attrs;
+    QByteArray text;
+    std::vector<std::unique_ptr<DaeNode>> children;
+    DaeNode* parent = nullptr;
+
+    QString attr(const char* key) const
+    {
+        for (const auto& [k, v] : attrs)
+            if (k == QLatin1String(key))
+                return v;
+        return {};
+    }
+    const DaeNode* child(const char* n) const
+    {
+        for (const auto& c : children)
+            if (c->name == QLatin1String(n))
+                return c.get();
+        return nullptr;
+    }
+    std::vector<const DaeNode*> all(const char* n) const
+    {
+        std::vector<const DaeNode*> out;
+        for (const auto& c : children)
+            if (c->name == QLatin1String(n))
+                out.push_back(c.get());
+        return out;
+    }
+    QString trimmed() const { return QString::fromUtf8(text).trimmed(); }
+};
+
+std::unique_ptr<DaeNode> parseDae(const QByteArray& data, QString* error)
+{
+    QXmlStreamReader xml(data);
+    auto root = std::make_unique<DaeNode>();
+    DaeNode* cur = root.get();
+    while (!xml.atEnd()) {
+        switch (xml.readNext()) {
+        case QXmlStreamReader::StartElement: {
+            auto n = std::make_unique<DaeNode>();
+            n->name = xml.name().toString();
+            const QXmlStreamAttributes attributes = xml.attributes();
+            n->attrs.reserve(size_t(attributes.size()));
+            for (const QXmlStreamAttribute& a : attributes)
+                n->attrs.emplace_back(a.name().toString(), a.value().toString());
+            n->parent = cur;
+            DaeNode* raw = n.get();
+            cur->children.push_back(std::move(n));
+            cur = raw;
+            break;
+        }
+        case QXmlStreamReader::EndElement:
+            if (cur->parent)
+                cur = cur->parent;
+            break;
+        case QXmlStreamReader::Characters:
+            // (Todo, también los espacios: un número largo puede llegar partido en dos trozos.)
+            if (cur != root.get())
+                cur->text += xml.text().toUtf8();
+            break;
+        default:
+            break;
+        }
+    }
+    if (xml.hasError()) {
+        *error = QObject::tr("El archivo COLLADA está dañado (línea %1: %2).").arg(xml.lineNumber()).arg(xml.errorString());
+        return {};
+    }
+    return root;
+}
+
+std::vector<float> daeFloats(const QByteArray& t)
+{
+    std::vector<float> out;
+    out.reserve(size_t(t.size() / 6));
+    const char* p = t.constData();
+    const char* e = p + t.size();
+    while (p < e) {
+        while (p < e && std::isspace(static_cast<unsigned char>(*p)))
+            ++p;
+        if (p >= e)
+            break;
+        double v = 0;
+        const char* q = parseNumber(p, e, &v);
+        if (q == p) {
+            // NaN, INF... o algo que no es un número: cuenta como 0 y se salta.
+            while (q < e && !std::isspace(static_cast<unsigned char>(*q)))
+                ++q;
+            v = 0;
+        }
+        out.push_back(float(v));
+        p = q;
+    }
+    return out;
+}
+
+std::vector<int> daeInts(const QByteArray& t)
+{
+    std::vector<int> out;
+    out.reserve(size_t(t.size() / 3));
+    const char* p = t.constData();
+    const char* e = p + t.size();
+    while (p < e) {
+        while (p < e && std::isspace(static_cast<unsigned char>(*p)))
+            ++p;
+        if (p >= e)
+            break;
+        bool negative = false;
+        if (*p == '-' || *p == '+')
+            negative = *p++ == '-';
+        long v = 0;
+        const char* start = p;
+        while (p < e && *p >= '0' && *p <= '9')
+            v = v * 10 + (*p++ - '0');
+        if (p == start) {
+            while (p < e && !std::isspace(static_cast<unsigned char>(*p)))
+                ++p;
+            continue;
+        }
+        out.push_back(int(negative ? -v : v));
+    }
+    return out;
+}
+
+QString daeRef(const QString& url)
+{
+    return url.startsWith(QLatin1Char('#')) ? url.mid(1) : url;
+}
+
+// La normal con la matriz del vértice (la inversa traspuesta de su parte 3×3).
+QVector3D normalTransform(const QMatrix4x4& m, const QVector3D& n)
+{
+    const QMatrix3x3 nm = m.normalMatrix();
+    const float* d = nm.constData(); // por columnas
+    const QVector3D r(d[0] * n.x() + d[3] * n.y() + d[6] * n.z(), d[1] * n.x() + d[4] * n.y() + d[7] * n.z(),
+                      d[2] * n.x() + d[5] * n.y() + d[8] * n.z());
+    return r.isNull() ? QVector3D() : r.normalized();
+}
+
+// Una matriz de COLLADA: 16 números por filas (como espera QMatrix4x4).
+QMatrix4x4 daeMatrix(const float* v)
+{
+    return QMatrix4x4(v);
+}
+
+std::shared_ptr<Model> loadDae(const QByteArray& data, const std::function<QByteArray(const QString&)>& companion, QString* error)
+{
+    const std::unique_ptr<DaeNode> doc = parseDae(data, error);
+    if (!doc)
+        return {};
+    const DaeNode* collada = doc->child("COLLADA");
+    if (!collada) {
+        *error = QObject::tr("No es un archivo COLLADA.");
+        return {};
+    }
+    // Todo lo que tiene id, para seguir los «#algo».
+    QHash<QString, const DaeNode*> ids;
+    {
+        std::vector<const DaeNode*> stack{collada};
+        while (!stack.empty()) {
+            const DaeNode* n = stack.back();
+            stack.pop_back();
+            const QString id = n->attr("id");
+            if (!id.isEmpty() && !ids.contains(id))
+                ids.insert(id, n);
+            for (const auto& c : n->children)
+                stack.push_back(c.get());
+        }
+    }
+    auto byRef = [&](const QString& url) -> const DaeNode* { return ids.value(daeRef(url)); };
+
+    auto model = std::make_shared<Model>();
+
+    // El eje vertical y la unidad del archivo: Kaint usa Y hacia arriba.
+    QMatrix4x4 up;
+    bool blender = false;
+    if (const DaeNode* asset = collada->child("asset")) {
+        if (const DaeNode* contributor = asset->child("contributor"))
+            if (const DaeNode* tool = contributor->child("authoring_tool"))
+                blender = tool->trimmed().contains(QLatin1String("Blender"), Qt::CaseInsensitive);
+        if (const DaeNode* axis = asset->child("up_axis")) {
+            const QString a = axis->trimmed().toUpper();
+            if (a == QLatin1String("Z_UP"))
+                up.rotate(-90.0f, 1, 0, 0);
+            else if (a == QLatin1String("X_UP"))
+                up.rotate(90.0f, 0, 0, 1);
+        }
+        if (const DaeNode* unit = asset->child("unit")) {
+            bool ok = false;
+            const double meter = unit->attr("meter").toDouble(&ok);
+            if (ok && meter > 0 && std::isfinite(meter))
+                up.scale(float(meter));
+        }
+    }
+
+    // Los datos (<source>): números con su accessor (cuántos por elemento).
+    struct Source {
+        std::vector<float> data;
+        int stride = 1;
+        int offset = 0;
+        int count = 0;
+        float at(int index, int k) const
+        {
+            const size_t i = size_t(offset) + size_t(index) * size_t(stride) + size_t(k);
+            return index >= 0 && k < stride && i < data.size() ? data[i] : 0.0f;
+        }
+        int size() const { return stride > 0 ? int((data.size() - std::min(data.size(), size_t(offset))) / size_t(stride)) : 0; }
+    };
+    QHash<QString, std::shared_ptr<Source>> sources;
+    auto source = [&](const QString& url) -> std::shared_ptr<Source> {
+        const QString id = daeRef(url);
+        if (auto it = sources.constFind(id); it != sources.constEnd())
+            return *it;
+        auto s = std::make_shared<Source>();
+        if (const DaeNode* n = ids.value(id)) {
+            if (const DaeNode* fa = n->child("float_array"))
+                s->data = daeFloats(fa->text);
+            else if (const DaeNode* ia = n->child("int_array"))
+                for (int v : daeInts(ia->text))
+                    s->data.push_back(float(v));
+            if (const DaeNode* tc = n->child("technique_common"))
+                if (const DaeNode* acc = tc->child("accessor")) {
+                    s->stride = std::max(1, acc->attr("stride").toInt());
+                    s->offset = std::max(0, acc->attr("offset").toInt());
+                    s->count = acc->attr("count").toInt();
+                }
+        }
+        sources.insert(id, s);
+        return s;
+    };
+    auto names = [&](const QString& url) -> QStringList {
+        const DaeNode* n = byRef(url);
+        const DaeNode* na = n ? n->child("Name_array") : nullptr;
+        if (!na)
+            na = n ? n->child("IDREF_array") : nullptr;
+        return na ? na->trimmed().split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts) : QStringList();
+    };
+
+    // --- Mallas -------------------------------------------------------------------------------
+    struct Corner {
+        int pos = -1;
+        QVector3D normal;
+        QVector2D uv;
+    };
+    struct Group {
+        QString material; // el símbolo (lo enlaza bind_material)
+        std::vector<Corner> corners; // de tres en tres
+    };
+    struct Mesh {
+        std::shared_ptr<Source> positions;
+        std::vector<Group> groups;
+    };
+    QHash<QString, std::shared_ptr<Mesh>> meshes;
+    auto meshFor = [&](const QString& url) -> std::shared_ptr<Mesh> {
+        const QString id = daeRef(url);
+        if (auto it = meshes.constFind(id); it != meshes.constEnd())
+            return *it;
+        auto mesh = std::make_shared<Mesh>();
+        meshes.insert(id, mesh);
+        const DaeNode* geometry = ids.value(id);
+        const DaeNode* m = geometry ? geometry->child("mesh") : nullptr;
+        if (!m)
+            return mesh; // (convex_mesh, spline, brep: no se dibujan)
+        // <vertices>: la posición (y a veces la normal y la UV) por el índice VERTEX.
+        const DaeNode* vertices = m->child("vertices");
+        std::shared_ptr<Source> vNormal, vUv;
+        if (vertices)
+            for (const DaeNode* in : vertices->all("input")) {
+                const QString sem = in->attr("semantic");
+                if (sem == QLatin1String("POSITION"))
+                    mesh->positions = source(in->attr("source"));
+                else if (sem == QLatin1String("NORMAL"))
+                    vNormal = source(in->attr("source"));
+                else if (sem == QLatin1String("TEXCOORD") && !vUv)
+                    vUv = source(in->attr("source"));
+            }
+        if (!mesh->positions)
+            return mesh;
+        for (const auto& c : m->children) {
+            const QString kind = c->name;
+            const bool triangles = kind == QLatin1String("triangles");
+            const bool polylist = kind == QLatin1String("polylist");
+            const bool polygons = kind == QLatin1String("polygons");
+            const bool strips = kind == QLatin1String("tristrips");
+            const bool fans = kind == QLatin1String("trifans");
+            if (!triangles && !polylist && !polygons && !strips && !fans)
+                continue; // (lines, linestrips: sin superficie)
+            int stride = 1, vOffset = -1, nOffset = -1, tOffset = -1, tSet = std::numeric_limits<int>::max();
+            std::shared_ptr<Source> normals = vNormal, uvs = vUv;
+            for (const DaeNode* in : c->all("input")) {
+                const int off = in->attr("offset").toInt();
+                stride = std::max(stride, off + 1);
+                const QString sem = in->attr("semantic");
+                if (sem == QLatin1String("VERTEX")) {
+                    vOffset = off;
+                } else if (sem == QLatin1String("NORMAL")) {
+                    nOffset = off;
+                    normals = source(in->attr("source"));
+                } else if (sem == QLatin1String("TEXCOORD")) {
+                    // La primera colección de UV (set 0, o la de número más bajo).
+                    const int set = in->attr("set").isEmpty() ? 0 : in->attr("set").toInt();
+                    if (set < tSet) {
+                        tSet = set;
+                        tOffset = off;
+                        uvs = source(in->attr("source"));
+                    }
+                }
+            }
+            if (vOffset < 0)
+                continue;
+            Group g;
+            g.material = c->attr("material");
+            auto corner = [&](const std::vector<int>& p, size_t i) {
+                Corner k;
+                const size_t base = i * size_t(stride);
+                if (base + size_t(stride) > p.size())
+                    return k;
+                const int vi = p[base + size_t(vOffset)];
+                k.pos = vi >= 0 && vi < mesh->positions->size() ? vi : -1;
+                const int ni = nOffset >= 0 ? p[base + size_t(nOffset)] : vi;
+                if (normals && (nOffset >= 0 || vNormal))
+                    k.normal = QVector3D(normals->at(ni, 0), normals->at(ni, 1), normals->at(ni, 2));
+                const int ti = tOffset >= 0 ? p[base + size_t(tOffset)] : vi;
+                if (uvs && (tOffset >= 0 || vUv))
+                    k.uv = QVector2D(uvs->at(ti, 0), 1.0f - uvs->at(ti, 1)); // en la imagen, de arriba abajo
+                return k;
+            };
+            auto push = [&](const Corner& a, const Corner& b, const Corner& d) {
+                if (a.pos < 0 || b.pos < 0 || d.pos < 0)
+                    return;
+                g.corners.push_back(a);
+                g.corners.push_back(b);
+                g.corners.push_back(d);
+            };
+            auto fan = [&](const std::vector<int>& p, size_t first, size_t n) {
+                if (n < 3)
+                    return;
+                const Corner a = corner(p, first);
+                Corner prev = corner(p, first + 1);
+                for (size_t k = 2; k < n; ++k) {
+                    const Corner cur = corner(p, first + k);
+                    push(a, prev, cur);
+                    prev = cur;
+                }
+            };
+            if (triangles) {
+                for (const DaeNode* pn : c->all("p")) {
+                    const std::vector<int> p = daeInts(pn->text);
+                    const size_t n = p.size() / size_t(stride);
+                    for (size_t i = 0; i + 2 < n; i += 3)
+                        push(corner(p, i), corner(p, i + 1), corner(p, i + 2));
+                }
+            } else if (polylist) {
+                const DaeNode* vc = c->child("vcount");
+                const DaeNode* pn = c->child("p");
+                if (!pn)
+                    continue;
+                const std::vector<int> p = daeInts(pn->text);
+                const std::vector<int> counts = vc ? daeInts(vc->text) : std::vector<int>();
+                size_t at = 0;
+                for (int n : counts) {
+                    if (n <= 0)
+                        continue;
+                    fan(p, at, size_t(n));
+                    at += size_t(n);
+                }
+            } else if (polygons) {
+                // Cada <p>, un polígono; <ph> trae el contorno en su <p> (los agujeros, <h>, no).
+                std::vector<const DaeNode*> parts = c->all("p");
+                for (const DaeNode* ph : c->all("ph"))
+                    if (const DaeNode* pp = ph->child("p"))
+                        parts.push_back(pp);
+                for (const DaeNode* pn : parts) {
+                    const std::vector<int> p = daeInts(pn->text);
+                    fan(p, 0, p.size() / size_t(stride));
+                }
+            } else if (strips) {
+                for (const DaeNode* pn : c->all("p")) {
+                    const std::vector<int> p = daeInts(pn->text);
+                    const size_t n = p.size() / size_t(stride);
+                    for (size_t k = 2; k < n; ++k) {
+                        if (k % 2 == 0)
+                            push(corner(p, k - 2), corner(p, k - 1), corner(p, k));
+                        else
+                            push(corner(p, k - 1), corner(p, k - 2), corner(p, k));
+                    }
+                }
+            } else if (fans) {
+                for (const DaeNode* pn : c->all("p")) {
+                    const std::vector<int> p = daeInts(pn->text);
+                    fan(p, 0, p.size() / size_t(stride));
+                }
+            }
+            if (!g.corners.empty())
+                mesh->groups.push_back(std::move(g));
+        }
+        return mesh;
+    };
+
+    // --- Materiales ---------------------------------------------------------------------------
+    QHash<QString, int> materialIndex; // por id de <material>
+    QHash<QString, QImage> images;     // por ruta, para no leer dos veces la misma textura
+    QSet<QString> missing;
+    auto imagePath = [&](const DaeNode* image) -> QString {
+        if (!image)
+            return {};
+        const DaeNode* init = image->child("init_from");
+        if (!init)
+            return {};
+        QString path = init->trimmed();
+        if (const DaeNode* ref = init->child("ref")) // COLLADA 1.5
+            path = ref->trimmed();
+        if (path.startsWith(QLatin1String("file:"), Qt::CaseInsensitive)) {
+            const QUrl url(path);
+            path = url.isLocalFile() ? url.toLocalFile() : url.path();
+            // («file:///C:/...» se queda en «/C:/...»: sin la barra de delante.)
+            if (path.size() > 2 && path[0] == QLatin1Char('/') && path[2] == QLatin1Char(':'))
+                path = path.mid(1);
+        }
+        return path;
+    };
+    // De «texture="algo"» a la imagen: el sampler2D y su surface (1.4), o la imagen directamente.
+    auto textureImage = [&](const DaeNode* effect, const QString& tex) -> const DaeNode* {
+        auto findParam = [&](const QString& sid) -> const DaeNode* {
+            std::vector<const DaeNode*> stack{effect};
+            while (!stack.empty()) {
+                const DaeNode* n = stack.back();
+                stack.pop_back();
+                if (n->name == QLatin1String("newparam") && n->attr("sid") == sid)
+                    return n;
+                for (const auto& c : n->children)
+                    stack.push_back(c.get());
+            }
+            return nullptr;
+        };
+        if (const DaeNode* param = findParam(tex)) {
+            if (const DaeNode* sampler = param->child("sampler2D")) {
+                if (const DaeNode* inst = sampler->child("instance_image")) // 1.5
+                    return byRef(inst->attr("url"));
+                if (const DaeNode* src = sampler->child("source"))
+                    if (const DaeNode* surfaceParam = findParam(src->trimmed()))
+                        if (const DaeNode* surface = surfaceParam->child("surface"))
+                            if (const DaeNode* init = surface->child("init_from"))
+                                return ids.value(init->trimmed());
+            }
+            if (const DaeNode* surface = param->child("surface"))
+                if (const DaeNode* init = surface->child("init_from"))
+                    return ids.value(init->trimmed());
+        }
+        return ids.value(tex);
+    };
+    auto color = [](const DaeNode* c) -> QColor {
+        const std::vector<float> v = c ? daeFloats(c->text) : std::vector<float>();
+        if (v.size() < 3)
+            return {};
+        auto ch = [](float x) { return std::clamp(x, 0.0f, 1.0f); };
+        return QColor::fromRgbF(ch(v[0]), ch(v[1]), ch(v[2]), v.size() > 3 ? ch(v[3]) : 1.0f);
+    };
+    auto material = [&](const QString& materialId) -> int {
+        if (materialId.isEmpty())
+            return -1;
+        if (auto it = materialIndex.constFind(materialId); it != materialIndex.constEnd())
+            return *it;
+        Material mat;
+        const DaeNode* node = ids.value(materialId);
+        mat.name = node && !node->attr("name").isEmpty() ? node->attr("name") : materialId;
+        const DaeNode* effect = nullptr;
+        if (node)
+            if (const DaeNode* ie = node->child("instance_effect"))
+                effect = byRef(ie->attr("url"));
+        const DaeNode* profile = effect ? effect->child("profile_COMMON") : nullptr;
+        const DaeNode* technique = profile ? profile->child("technique") : nullptr;
+        const DaeNode* shading = nullptr;
+        if (technique)
+            for (const char* kind : {"phong", "blinn", "lambert", "constant"})
+                if ((shading = technique->child(kind)))
+                    break;
+        if (shading) {
+            const DaeNode* diffuse = shading->child("diffuse");
+            if (!diffuse)
+                diffuse = shading->child("emission"); // (constant)
+            if (diffuse) {
+                if (const DaeNode* c = diffuse->child("color"); c && color(c).isValid())
+                    mat.color = color(c);
+                if (const DaeNode* t = diffuse->child("texture")) {
+                    const QString path = imagePath(textureImage(effect, t->attr("texture")));
+                    if (!path.isEmpty()) {
+                        auto it = images.constFind(path);
+                        if (it == images.constEnd())
+                            it = images.insert(path, decodeImage(fetch(companion, path)));
+                        mat.texture = *it;
+                        if (mat.texture.isNull())
+                            missing.insert(path.section(QLatin1Char('/'), -1).section(QLatin1Char('\\'), -1));
+                    }
+                }
+            }
+            if (shading->name != QLatin1String("lambert") && shading->name != QLatin1String("constant")) {
+                const QColor spec = color(shading->child("specular") ? shading->child("specular")->child("color") : nullptr);
+                if (spec.isValid())
+                    mat.specular = float(std::max({spec.redF(), spec.greenF(), spec.blueF()})) * 0.6f;
+                if (const DaeNode* sh = shading->child("shininess"))
+                    if (const DaeNode* f = sh->child("float")) {
+                        const std::vector<float> v = daeFloats(f->text);
+                        if (!v.empty() && v[0] > 0)
+                            mat.shininess = std::clamp(v[0] <= 1.0f ? v[0] * 128.0f : v[0], 2.0f, 256.0f);
+                    }
+            }
+        }
+        const int index = int(model->materials.size());
+        model->materials.push_back(mat);
+        materialIndex.insert(materialId, index);
+        return index;
+    };
+
+    // --- Esqueletos (instance_controller) -----------------------------------------------------
+    struct Skin {
+        QString geometry;
+        QMatrix4x4 bindShape;
+        QStringList joints;
+        std::vector<QMatrix4x4> inverseBind;
+        std::vector<std::vector<std::pair<int, float>>> weights; // por vértice (índice de posición)
+    };
+    auto readSkin = [&](const DaeNode* controller) -> std::optional<Skin> {
+        const DaeNode* skin = controller ? controller->child("skin") : nullptr;
+        if (!skin) {
+            // (morph: la malla de base.)
+            if (const DaeNode* morph = controller ? controller->child("morph") : nullptr) {
+                Skin s;
+                s.geometry = daeRef(morph->attr("source"));
+                return s;
+            }
+            return std::nullopt;
+        }
+        Skin s;
+        s.geometry = daeRef(skin->attr("source"));
+        if (const DaeNode* bsm = skin->child("bind_shape_matrix")) {
+            const std::vector<float> v = daeFloats(bsm->text);
+            if (v.size() >= 16)
+                s.bindShape = daeMatrix(v.data());
+        }
+        if (const DaeNode* joints = skin->child("joints"))
+            for (const DaeNode* in : joints->all("input")) {
+                const QString sem = in->attr("semantic");
+                if (sem == QLatin1String("JOINT")) {
+                    s.joints = names(in->attr("source"));
+                } else if (sem == QLatin1String("INV_BIND_MATRIX")) {
+                    const auto src = source(in->attr("source"));
+                    for (size_t i = 0; i + 16 <= src->data.size(); i += 16)
+                        s.inverseBind.push_back(daeMatrix(src->data.data() + i));
+                }
+            }
+        if (const DaeNode* vw = skin->child("vertex_weights")) {
+            int stride = 1, jOffset = -1, wOffset = -1;
+            std::shared_ptr<Source> weights;
+            for (const DaeNode* in : vw->all("input")) {
+                const int off = in->attr("offset").toInt();
+                stride = std::max(stride, off + 1);
+                if (in->attr("semantic") == QLatin1String("JOINT"))
+                    jOffset = off;
+                else if (in->attr("semantic") == QLatin1String("WEIGHT")) {
+                    wOffset = off;
+                    weights = source(in->attr("source"));
+                }
+            }
+            const std::vector<int> counts = vw->child("vcount") ? daeInts(vw->child("vcount")->text) : std::vector<int>();
+            const std::vector<int> v = vw->child("v") ? daeInts(vw->child("v")->text) : std::vector<int>();
+            if (jOffset >= 0 && wOffset >= 0 && weights) {
+                s.weights.resize(counts.size());
+                size_t at = 0;
+                for (size_t i = 0; i < counts.size(); ++i)
+                    for (int k = 0; k < counts[i] && at + size_t(stride) <= v.size(); ++k, at += size_t(stride))
+                        s.weights[i].emplace_back(v[at + size_t(jOffset)], weights->at(v[at + size_t(wOffset)], 0));
+            }
+        }
+        return s;
+    };
+
+    // --- La escena ----------------------------------------------------------------------------
+    // Primero se recorren los nodos (con su colocación en el mundo) para tener los de los huesos;
+    // después, lo que se dibuja.
+    struct Placed {
+        const DaeNode* node;
+        QMatrix4x4 world;
+    };
+    std::vector<Placed> placed;
+    QHash<const DaeNode*, QMatrix4x4> worldOf;
+    std::function<void(const DaeNode*, const QMatrix4x4&, int)> visit = [&](const DaeNode* node, const QMatrix4x4& parent, int depth) {
+        if (depth > 64)
+            return; // (instance_node que se llaman a sí mismos)
+        QMatrix4x4 local;
+        for (const auto& t : node->children) {
+            const std::vector<float> v = (t->name == QLatin1String("matrix") || t->name == QLatin1String("translate")
+                                          || t->name == QLatin1String("rotate") || t->name == QLatin1String("scale")
+                                          || t->name == QLatin1String("lookat"))
+                                             ? daeFloats(t->text)
+                                             : std::vector<float>();
+            if (t->name == QLatin1String("matrix") && v.size() >= 16) {
+                local *= daeMatrix(v.data());
+            } else if (t->name == QLatin1String("translate") && v.size() >= 3) {
+                local.translate(v[0], v[1], v[2]);
+            } else if (t->name == QLatin1String("rotate") && v.size() >= 4) {
+                local.rotate(v[3], v[0], v[1], v[2]);
+            } else if (t->name == QLatin1String("scale") && v.size() >= 3) {
+                local.scale(v[0], v[1], v[2]);
+            } else if (t->name == QLatin1String("lookat") && v.size() >= 9) {
+                QMatrix4x4 look;
+                look.lookAt(QVector3D(v[0], v[1], v[2]), QVector3D(v[3], v[4], v[5]), QVector3D(v[6], v[7], v[8]));
+                local *= look.inverted();
+            }
+        }
+        const QMatrix4x4 world = parent * local;
+        worldOf.insert(node, world);
+        placed.push_back({node, world});
+        for (const auto& c : node->children) {
+            if (c->name == QLatin1String("node")) {
+                visit(c.get(), world, depth + 1);
+            } else if (c->name == QLatin1String("instance_node")) {
+                if (const DaeNode* other = byRef(c->attr("url")))
+                    visit(other, world, depth + 1);
+            }
+        }
+    };
+    const DaeNode* sceneNode = nullptr;
+    if (const DaeNode* scene = collada->child("scene"))
+        if (const DaeNode* ivs = scene->child("instance_visual_scene"))
+            sceneNode = byRef(ivs->attr("url"));
+    if (!sceneNode)
+        if (const DaeNode* lib = collada->child("library_visual_scenes"))
+            sceneNode = lib->child("visual_scene");
+    if (sceneNode)
+        for (const DaeNode* n : sceneNode->all("node"))
+            visit(n, QMatrix4x4(), 0);
+
+    // Los huesos por su sid (dentro del esqueleto que diga instance_controller), su nombre o su id.
+    auto findJoint = [&](const QString& name, const std::vector<const DaeNode*>& roots) -> const DaeNode* {
+        auto search = [&](const DaeNode* root, const char* key) -> const DaeNode* {
+            std::vector<const DaeNode*> stack{root};
+            while (!stack.empty()) {
+                const DaeNode* n = stack.back();
+                stack.pop_back();
+                if (n->name == QLatin1String("node") && n->attr(key) == name)
+                    return n;
+                for (const auto& c : n->children)
+                    stack.push_back(c.get());
+            }
+            return nullptr;
+        };
+        for (const char* key : {"sid", "name", "id"}) {
+            for (const DaeNode* r : roots)
+                if (const DaeNode* j = search(r, key))
+                    return j;
+            if (sceneNode)
+                if (const DaeNode* j = search(sceneNode, key))
+                    return j;
+        }
+        return nullptr;
+    };
+
+    auto addMesh = [&](const Mesh& mesh, const DaeNode* instance, const std::function<QMatrix4x4(int)>& matrixFor) {
+        // Del símbolo de cada grupo de triángulos al material (bind_material de la instancia).
+        QHash<QString, QString> bound;
+        if (const DaeNode* bm = instance ? instance->child("bind_material") : nullptr)
+            if (const DaeNode* tc = bm->child("technique_common"))
+                for (const DaeNode* im : tc->all("instance_material"))
+                    bound.insert(im->attr("symbol"), daeRef(im->attr("target")));
+        for (const Group& g : mesh.groups) {
+            const int mat = material(bound.value(g.material, g.material));
+            for (size_t i = 0; i + 2 < g.corners.size(); i += 3) {
+                Vertex v[3];
+                for (int k = 0; k < 3; ++k) {
+                    const Corner& c = g.corners[i + size_t(k)];
+                    const QMatrix4x4 m = up * matrixFor(c.pos);
+                    const QVector3D p(mesh.positions->at(c.pos, 0), mesh.positions->at(c.pos, 1), mesh.positions->at(c.pos, 2));
+                    v[k].pos = m.map(p);
+                    v[k].normal = c.normal.isNull() ? QVector3D() : normalTransform(m, c.normal);
+                    v[k].uv = c.uv;
+                }
+                addTriangle(*model, v[0], v[1], v[2], mat);
+            }
+        }
+    };
+
+    bool any = false;
+    for (const Placed& pl : placed) {
+        for (const auto& c : pl.node->children) {
+            if (c->name == QLatin1String("instance_geometry")) {
+                const auto mesh = meshFor(c->attr("url"));
+                const QMatrix4x4 world = pl.world;
+                addMesh(*mesh, c.get(), [&world](int) { return world; });
+                any = true;
+            } else if (c->name == QLatin1String("instance_controller")) {
+                const std::optional<Skin> skin = readSkin(byRef(c->attr("url")));
+                if (!skin)
+                    continue;
+                const auto mesh = meshFor(skin->geometry);
+                any = true;
+                std::vector<const DaeNode*> roots;
+                for (const DaeNode* sk : c->all("skeleton"))
+                    if (const DaeNode* r = byRef(sk->trimmed()))
+                        roots.push_back(r);
+                // Cada hueso: su sitio en la escena por la inversa de su sitio al enlazar la malla.
+                // Sin el hueso, el de enlazar (la malla se queda como en bind_shape_matrix).
+                // Los .dae de Blender: bind_shape_matrix es el sitio de la malla dentro de su nodo (el
+                // objeto del esqueleto, «Armature», si cuelga de él), que Blender vuelve a aplicar al
+                // importarlo; la norma de COLLADA no lo aplica. Como Blender: si no, los modelos de The
+                // Models Resource salían boca abajo (su Armature los gira 180° y los escala).
+                const QMatrix4x4 bindShape = blender ? pl.world * skin->bindShape : skin->bindShape;
+                std::vector<QMatrix4x4> jointMatrix(size_t(skin->joints.size()));
+                for (int j = 0; j < skin->joints.size(); ++j) {
+                    const QMatrix4x4 inverseBind = size_t(j) < skin->inverseBind.size() ? skin->inverseBind[size_t(j)] : QMatrix4x4();
+                    const DaeNode* joint = findJoint(skin->joints[j], roots);
+                    jointMatrix[size_t(j)] = joint && worldOf.contains(joint) ? worldOf.value(joint) * inverseBind : QMatrix4x4();
+                }
+                if (skin->weights.empty() || jointMatrix.empty()) {
+                    // (Sin pesos, o un morph: la malla en el sitio del nodo.)
+                    const QMatrix4x4 world = blender ? bindShape : pl.world * bindShape;
+                    addMesh(*mesh, c.get(), [&world](int) { return world; });
+                    continue;
+                }
+                const Skin& s = *skin;
+                QHash<int, QMatrix4x4> cache;
+                const QMatrix4x4 base = bindShape;
+                addMesh(*mesh, c.get(), [&](int pos) -> QMatrix4x4 {
+                    if (auto it = cache.constFind(pos); it != cache.constEnd())
+                        return *it;
+                    QMatrix4x4 blended;
+                    blended.fill(0.0f);
+                    float total = 0.0f;
+                    if (pos >= 0 && size_t(pos) < s.weights.size())
+                        for (const auto& [j, w] : s.weights[size_t(pos)]) {
+                            if (w == 0.0f)
+                                continue;
+                            const QMatrix4x4 jm = j >= 0 && size_t(j) < jointMatrix.size() ? jointMatrix[size_t(j)] : QMatrix4x4();
+                            blended += jm * w;
+                            total += w;
+                        }
+                    QMatrix4x4 result = total > 1e-6f ? (blended * (1.0f / total)) * base : pl.world * base;
+                    cache.insert(pos, result);
+                    return result;
+                });
+            }
+        }
+    }
+    // Sin escena (o sin nada en ella): todas las mallas, tal cual.
+    if (!any)
+        if (const DaeNode* lib = collada->child("library_geometries"))
+            for (const DaeNode* g : lib->all("geometry")) {
+                const auto mesh = meshFor(g->attr("id"));
+                addMesh(*mesh, nullptr, [](int) { return QMatrix4x4(); });
+            }
+    for (const QString& file : std::as_const(missing))
+        model->warnings << QObject::tr("No se encontró la textura «%1».").arg(file);
+    return model;
+}
+
 } // namespace
 
 std::shared_ptr<Model> load(const QByteArray& data, const QString& suffixIn, const std::function<QByteArray(const QString&)>& companion,
@@ -1222,6 +1990,8 @@ std::shared_ptr<Model> load(const QByteArray& data, const QString& suffixIn, con
         m = loadFbx(data, companion, error);
     else if (suffix == QLatin1String("obj"))
         m = loadObj(data, companion);
+    else if (suffix == QLatin1String("dae") || data.left(512).contains("<COLLADA"))
+        m = loadDae(data, companion, error);
     else
         *error = QObject::tr("Kaint no abre modelos .%1.").arg(suffix);
     if (!m)

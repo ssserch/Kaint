@@ -86,11 +86,21 @@ void prepare(int argc, char** argv)
     g_preview = rawFlag(argc, argv, "--screenpreview")
                 && (platform.isEmpty() || platform.startsWith("offscreen") || platform.startsWith("minimal"));
     QSettings s(QSettings::defaultFormat(), QSettings::UserScope, QStringLiteral("Kaint"), QStringLiteral("Kaint"));
-#ifdef KAINT_ANDROID
+#if defined(KAINT_ANDROID)
     // kaint.app: de fábrica, con el procesador (OpenGL ES en los teléfonos aún no se ha probado bastante).
     constexpr bool kDefaultHardware = false;
 #else
-    constexpr bool kDefaultHardware = true;
+    // Escritorio (1.3.2): de fábrica, con el procesador, como en la 1.2.1. Con OpenGL, el controlador
+    // de la GPU se queda con mucha memoria al abrir Kaint (en Windows, de 34 MB a 185 MB en el
+    // administrador de tareas; en Linux con Mesa carga además LLVM y sus búferes, y Kaint pasaba de
+    // unos 135 MB a 210 MB o mucho más) y Qt compone toda la ventana con OpenGL, que en las GPU AMD va
+    // a tirones. Quien venía de la 1.3.1 (activada sin elegirla) la recibe desactivada una vez; se
+    // puede volver a activar en Configuración › Gráficos.
+    constexpr bool kDefaultHardware = false;
+    if (!g_preview && !s.contains(QStringLiteral("settings/defaults132"))) {
+        s.setValue(QStringLiteral("settings/hardwareAcceleration"), false);
+        s.setValue(QStringLiteral("settings/defaults132"), true);
+    }
 #endif
     g_startupHardware = !g_preview && s.value(QStringLiteral("settings/hardwareAcceleration"), kDefaultHardware).toBool();
     g_startupDevice = Device(std::clamp(s.value(QStringLiteral("settings/renderDevice"), 0).toInt(), 0, 3));
@@ -106,6 +116,18 @@ void prepare(int argc, char** argv)
             qputenv("DRI_PRIME", "1");
         else if (g_startupDevice == Device::PowerSaving)
             qputenv("DRI_PRIME", "0");
+    }
+#endif
+#if !defined(KAINT_ANDROID)
+    // Qt Multimedia (la intro, los fondos de vídeo): su FFmpeg prueba VA-API, Vulkan, CUDA... para
+    // decodificar con la GPU, y eso carga el controlador (Mesa + LLVM en Linux) aunque el lienzo vaya
+    // por el procesador; se queda cargado hasta cerrar Kaint. Con la aceleración desactivada, los
+    // vídeos se decodifican con el procesador. Quien fije estas variables fuera de Kaint manda.
+    if (!g_startupHardware) {
+        for (const char* var : {"QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "QT_FFMPEG_ENCODING_HW_DEVICE_TYPES"}) {
+            if (!qEnvironmentVariableIsSet(var))
+                qputenv(var, "none");
+        }
     }
 #endif
 }

@@ -1,12 +1,23 @@
 // Traducciones: los textos están en español, como en el código de Kaint, y el inglés (el idioma
 // predeterminado) sale de translations/kaint_en.ts (js/i18n/en.js) más los textos propios de la
-// web (extra). El portugués de Brasil (de Mildanner), de translations/kaint_pt_BR.ts
-// (js/i18n/pt-BR.js, que solo se carga si se elige) y sus textos propios de la web (extraPt); lo
-// que no tenga sale en inglés.
+// web (extra). Los demás idiomas solo se cargan si se eligen (Languages): el portugués de Brasil (de
+// Mildanner, translations/kaint_pt_BR.ts → js/i18n/pt-BR.js), el italiano (js/i18n/it.js, de
+// giallorosso84, y debajo el de translations/kaint_it.ts para lo que le falte, it-desktop.js) y el
+// ruso (translations/kaint_ru.ts → ru.js), cada uno con sus textos propios de la web (*-web.js); lo
+// que no tengan sale en inglés.
 import en from "./i18n/en.js";
-import extraPt from "./i18n/pt-BR-web.js";
 
-let pt = null;
+// Cada idioma: [su tabla de Kaint, la de los textos propios de la web].
+const Languages = {
+    "pt-BR": async () => [(await import("./i18n/pt-BR.js")).default, (await import("./i18n/pt-BR-web.js")).default],
+    it: async () => {
+        const [own, desktop, web] = await Promise.all([import("./i18n/it.js"), import("./i18n/it-desktop.js"), import("./i18n/it-web.js")]);
+        return [{ ...desktop.default, ...own.default }, web.default];
+    },
+    ru: async () => [(await import("./i18n/ru.js")).default, (await import("./i18n/ru-web.js")).default],
+};
+// Las tablas del idioma cargado (no el inglés ni el español).
+let table = null, tableWeb = null;
 
 const extra = {
     // 1.3.1: Kaint para escritorio cambió este texto (ahora puede mostrar el lienzo con la GPU); la web
@@ -406,6 +417,50 @@ const extra = {
         "Remove from recent images",
     "Usar el selector de archivos nativo del sistema":
         "Use the system's native file picker",
+    // 1.3.2: la actualización de la web (Updater.js).
+    "Actualizando Kaint…":
+        "Updating Kaint…",
+    "Actualizar ahora":
+        "Update now",
+    "Buscar actualizaciones automáticamente":
+        "Check for updates automatically",
+    "Cuando hay una versión nueva, Kaint la ofrece: al aceptar, guarda las imágenes abiertas en el navegador, carga la versión nueva y las vuelve a abrir.":
+        "When there is a new version, Kaint offers it: if you accept, it saves the open images in the browser, loads the new version and opens them again.",
+    "Esta copia de Kaint se actualiza con la app o volviendo a descargarla.":
+        "This copy of Kaint is updated with the app or by downloading it again.",
+    "Guarda las imágenes abiertas en el navegador, carga la versión nueva y las vuelve a abrir.":
+        "Saves the open images in the browser, loads the new version and opens them again.",
+    "Kaint se actualizó a la versión %1.":
+        "Kaint was updated to version %1.",
+    "Las imágenes abiertas se vuelven a abrir como están, con sus cambios sin guardar, al cargar la versión nueva.":
+        "The open images are opened again as they are, with their unsaved changes, when the new version loads.",
+    "No se pudo preparar la actualización (%1). Guarda tus imágenes y recarga la página.":
+        "The update could not be prepared (%1). Save your images and reload the page.",
+    "Recordar las versiones nuevas":
+        "Remind me of new versions",
+    // 1.3.2: el «Guardar como» de Kaint en la web (FileSaveDialog.js).
+    "Android no dejó escribir en esta carpeta.":
+        "Android did not allow writing in this folder.",
+    "Añadir carpeta…":
+        "Add folder…",
+    "El navegador lo guarda en su carpeta de descargas.":
+        "The browser saves it in its downloads folder.",
+    "Kaint necesita permiso para guardar en «%1».":
+        "Kaint needs permission to save in “%1”.",
+    "No hay archivos de este tipo en esta carpeta.":
+        "There are no files of this type in this folder.",
+    "No se pudo abrir la carpeta (%1).":
+        "The folder could not be opened (%1).",
+    "No se pudo crear la carpeta (%1).":
+        "The folder could not be created (%1).",
+    "No se pudo leer la carpeta (%1).":
+        "The folder could not be read (%1).",
+    "Permitir":
+        "Allow",
+    "Quitar de la lista (la carpeta no se borra)":
+        "Remove from the list (the folder is not deleted)",
+    "Se guarda en la carpeta Descargas del teléfono.":
+        "It is saved in the phone's Downloads folder.",
 };
 
 let language = "en";
@@ -464,14 +519,16 @@ export const CustomLanguages = {
 
 export async function setLanguage(lang) {
     custom = null;
-    if (lang === "pt-BR") {
+    table = tableWeb = null;
+    if (Object.hasOwn(Languages, lang)) {
         try {
-            pt ||= (await import("./i18n/pt-BR.js")).default;
-            language = "pt-BR";
-            document.documentElement.lang = "pt-BR";
+            [table, tableWeb] = await Languages[lang]();
+            language = lang;
+            document.documentElement.lang = lang;
             return;
         } catch {
             // Sin la tabla (no se pudo cargar), en inglés.
+            table = tableWeb = null;
         }
     }
     if (typeof lang === "string" && lang.startsWith("custom:")) {
@@ -504,8 +561,8 @@ export function tr(text, ...args) {
             out = out[0];
     } else if (language === "en") {
         out = en[text] ?? extra[text] ?? text;
-    } else if (language === "pt-BR") {
-        out = pt[text] ?? extraPt[text] ?? en[text] ?? extra[text] ?? text;
+    } else if (table) {
+        out = table[text] ?? tableWeb[text] ?? en[text] ?? extra[text] ?? text;
         if (Array.isArray(out))
             out = out[0];
     }
@@ -515,12 +572,22 @@ export function tr(text, ...args) {
     return out;
 }
 
+// La forma del plural, en el orden de las de Qt (numerusform): el ruso tiene tres (1 файл, 2 файла,
+// 5 файлов); los demás, una y varias.
+function pluralForm(n) {
+    if (language === "ru" && table) {
+        const ten = n % 10, hundred = n % 100;
+        return ten === 1 && hundred !== 11 ? 0 : ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14) ? 1 : 2;
+    }
+    return n === 1 ? 0 : 1;
+}
+
 // Como tr() para un texto con plural: %n es el número (en inglés, con la forma que toca).
 export function trn(text, n, ...args) {
-    const own = language === "custom" ? custom.strings[text] : language === "pt-BR" ? pt[text] ?? extraPt[text] : null;
+    const own = language === "custom" ? custom.strings[text] : table ? table[text] ?? tableWeb[text] : null;
     const forms = own && (typeof own === "string" || own.length) ? (typeof own === "string" ? [own] : own)
         : language !== "es" ? en[text] ?? extra[text] : null;
-    let out = Array.isArray(forms) ? forms[n === 1 ? 0 : Math.min(1, forms.length - 1)] : text;
+    let out = Array.isArray(forms) ? forms[Math.min(pluralForm(n), forms.length - 1)] : text;
     out = out.split("%n").join(String(n));
     args.forEach((a, i) => {
         out = out.split(`%${i + 1}`).join(String(a));
@@ -532,7 +599,7 @@ export function trn(text, n, ...args) {
 // en Kaint): "V:" es el verde en RGB y el valor en MSV.
 export function trc(comment, text, ...args) {
     const key = `${comment}\u0004${text}`;
-    const own = language === "custom" ? custom.strings[key] : language === "pt-BR" ? pt[key] : null;
+    const own = language === "custom" ? custom.strings[key] : table ? table[key] : null;
     if (!own && (language === "es" || !(key in en)))
         return tr(text, ...args);
     let out = own || en[key];

@@ -361,6 +361,7 @@ add_library(kaintui STATIC
     src/app/dialogs/LanguageEditorDialog.cpp
     src/app/CustomLanguages.cpp
     src/app/dialogs/SaveAllDialog.cpp
+    src/app/dialogs/FileSaveDialog.cpp
     src/app/collab/WebSocket.cpp
     src/app/collab/CollabProtocol.cpp
     src/app/collab/CollabServer.cpp
@@ -687,6 +688,15 @@ endif()
 # al usarlo. En Windows (1.3.1) se publica con su propio .NET, como paint.rs: los complementos de
 # Paint.NET 5 funcionan sin instalar nada, con el Direct2D, DirectWrite y GDI+ de Windows; el de
 # .NET Framework (kaint-pdn-host.exe) queda de respaldo.
+# Los pasos largos (el sistema de complementos .NET y OpenD2D) escriben en la terminal mientras
+# compilan (USES_TERMINAL). Mientras tanto Ninja no escribe nada de los demás pasos, aunque sigan
+# compilando: el actualizador de Kaint (1.3.2) lo desactiva para que su registro no parezca parado.
+option(KAINT_CONSOLE_STEPS "Los pasos largos (.NET, OpenD2D) escriben en la terminal mientras compilan" ON)
+if(KAINT_CONSOLE_STEPS)
+    set(KAINT_USES_TERMINAL USES_TERMINAL)
+else()
+    set(KAINT_USES_TERMINAL)
+endif()
 option(KAINT_PDN5_HOST "Compilar el sistema de complementos .NET (Paint.NET 5)" ON)
 find_program(KAINT_DOTNET dotnet)
 set(KAINT_DOTNET_SDK FALSE)
@@ -723,7 +733,7 @@ if(KAINT_PDN5_HOST AND KAINT_DOTNET_SDK AND WIN32)
                 ${PDN5_FLAGS} -o "${PDN5_OUT}/plugin-shims"
         COMMAND ${CMAKE_COMMAND} -E touch "${PDN5_OUT}/PdnBridge.dll"
         DEPENDS ${PDN5_SOURCES}
-        COMMENT "Compilando el sistema de complementos .NET (kaint-pdn5-host, ${PDN5_RID})" VERBATIM USES_TERMINAL)
+        COMMENT "Compilando el sistema de complementos .NET (kaint-pdn5-host, ${PDN5_RID})" VERBATIM ${KAINT_USES_TERMINAL})
     add_custom_target(pdnhost5 ALL DEPENDS "${PDN5_OUT}/PdnBridge.dll")
     install(DIRECTORY "${PDN5_OUT}/" DESTINATION ${CMAKE_INSTALL_DATADIR}/kaint/pdnhost5 PATTERN "*.pdb" EXCLUDE)
     install(FILES third_party/pdn5/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/kaint/pdnhost5 RENAME LICENSE-paint.rs.txt)
@@ -739,7 +749,7 @@ elseif(KAINT_PDN5_HOST AND KAINT_DOTNET_SDK AND NOT WIN32)
         COMMAND ${CMAKE_COMMAND} -E env "DOTNET=${KAINT_DOTNET}" sh "${CMAKE_CURRENT_SOURCE_DIR}/src/pdnhost5/publish.sh" "${PDN5_OUT}"
         COMMAND ${CMAKE_COMMAND} -E touch "${PDN5_OUT}/PdnBridge.dll"
         DEPENDS ${PDN5_SOURCES} "${CMAKE_CURRENT_SOURCE_DIR}/src/pdnhost5/publish.sh"
-        COMMENT "Compilando el sistema de complementos .NET (kaint-pdn5-host)" VERBATIM USES_TERMINAL)
+        COMMENT "Compilando el sistema de complementos .NET (kaint-pdn5-host)" VERBATIM ${KAINT_USES_TERMINAL})
     add_custom_target(pdnhost5 ALL DEPENDS "${PDN5_OUT}/PdnBridge.dll")
     install(DIRECTORY "${PDN5_OUT}/" DESTINATION ${CMAKE_INSTALL_DATADIR}/kaint/pdnhost5 USE_SOURCE_PERMISSIONS
             PATTERN "*.pdb" EXCLUDE)
@@ -785,7 +795,7 @@ if(NOT WIN32)
                     "-DREF=${KAINT_OPEND2D_REF}" "-DSOURCE=${KAINT_OPEND2D_SOURCE}" "-DWORK=${CMAKE_BINARY_DIR}/opend2d-build"
                     "-DOUT=${OPEND2D_OUT}" "-DREQUIRED=${KAINT_OPEND2D}"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BuildOpenD2D.cmake"
-            COMMENT "OpenD2D (${_kaint_opend2d_what})" VERBATIM USES_TERMINAL)
+            COMMENT "OpenD2D (${_kaint_opend2d_what})" VERBATIM ${KAINT_USES_TERMINAL})
         install(DIRECTORY "${OPEND2D_OUT}/" DESTINATION ${CMAKE_INSTALL_LIBDIR}/kaint/opend2d OPTIONAL
                 USE_SOURCE_PERMISSIONS)
         message(STATUS "Kaint: OpenD2D para los complementos de Paint.NET (${_kaint_opend2d_what}, con ${KAINT_CARGO})")

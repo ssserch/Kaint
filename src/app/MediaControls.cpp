@@ -1,11 +1,17 @@
 #include "app/MediaControls.h"
 
 #include <algorithm>
+#include <vector>
 
 #include "app/Icons.h"
 
+#include <QElapsedTimer>
+#include <QEvent>
 #include <QHBoxLayout>
+#include <QImage>
+#include <QtMath>
 #include <QLabel>
+#include <QLinearGradient>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QPainter>
@@ -458,6 +464,260 @@ void MediaControls::SystemMedia::run(MediaControls* owner)
 }
 #endif
 
+// El nombre de la canción y el artista (1.3.2): en una línea («Canción — Artista») o en dos (el
+// artista debajo, más pequeño y apagado, como en Spotify). Cada línea que no cabe en el ancho máximo
+// se desplaza como un rótulo: espera un poco al principio, avanza hacia la izquierda y vuelve a
+// empezar sin saltos (el texto se repite detrás). Con el ratón encima se detiene, para leerlo.
+class MarqueeText : public QWidget {
+public:
+    explicit MarqueeText(QWidget* parent)
+        : QWidget(parent)
+    {
+        setAttribute(Qt::WA_Hover);
+        m_timer.setInterval(33);
+        QObject::connect(&m_timer, &QTimer::timeout, this, [this] { step(); });
+    }
+
+    void setText(const QString& title, const QString& artist, bool showArtist, bool below)
+    {
+        const QString shownArtist = showArtist ? artist : QString();
+        if (title == m_title && shownArtist == m_artist && below == m_below)
+            return;   // (Se vuelve a leer cada 1,5 s: la misma canción no vuelve a empezar el rótulo.)
+        m_title = title;
+        m_artist = shownArtist;
+        m_below = below;
+        const QString tip = m_artist.isEmpty() ? m_title : QStringLiteral("%1 — %2").arg(m_title, m_artist);
+        setToolTip(tip);
+        relayout();
+    }
+
+    void setMaxTextWidth(int width)
+    {
+        m_maxWidth = std::max(40, width);
+        relayout();
+    }
+
+    QSize sizeHint() const override
+    {
+        return {m_width, m_height};
+    }
+    QSize minimumSizeHint() const override
+    {
+        return {std::min(m_width, 40), m_height};
+    }
+
+protected:
+    void changeEvent(QEvent* e) override
+    {
+        if (e->type() == QEvent::FontChange || e->type() == QEvent::StyleChange)
+            relayout();
+        QWidget::changeEvent(e);
+    }
+    void showEvent(QShowEvent* e) override
+    {
+        QWidget::showEvent(e);
+        updateTimer();
+    }
+    void hideEvent(QHideEvent* e) override
+    {
+        QWidget::hideEvent(e);
+        m_timer.stop();
+    }
+    void enterEvent(QEnterEvent* e) override
+    {
+        QWidget::enterEvent(e);
+        m_hovered = true;
+    }
+    void leaveEvent(QEvent* e) override
+    {
+        QWidget::leaveEvent(e);
+        m_hovered = false;
+    }
+    void resizeEvent(QResizeEvent* e) override
+    {
+        QWidget::resizeEvent(e);
+        updateTimer();
+    }
+
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::TextAntialiasing);
+        const QColor text = palette().color(QPalette::WindowText);
+        QColor dim = text;
+        dim.setAlphaF(0.68);
+        if (m_lines.empty())
+            return;
+        int y = (height() - m_height) / 2;
+        for (const Line& line : m_lines) {
+            p.setFont(line.font);
+            p.setPen(line.secondary ? dim : text);
+            const QRect band(0, y, width(), line.height);
+            if (line.width <= width()) {
+                p.drawText(band, Qt::AlignLeft | Qt::AlignVCenter, line.text);
+            } else {
+                // Dos copias seguidas, separadas por un hueco: al llegar al final de la primera, la
+                // segunda está justo donde empezó (offset vuelve a 0 sin que se note). Se dibujan en
+                // una imagen aparte para difuminar los bordes (el texto entra y sale suavemente) sin
+                // borrar el fondo de la barra.
+                const qreal dpr = devicePixelRatioF();
+                QImage strip(QSize(qCeil(width() * dpr), qCeil(line.height * dpr)), QImage::Format_ARGB32_Premultiplied);
+                strip.setDevicePixelRatio(dpr);
+                strip.fill(Qt::transparent);
+                {
+                    QPainter sp(&strip);
+                    sp.setRenderHint(QPainter::TextAntialiasing);
+                    sp.setFont(line.font);
+                    sp.setPen(line.secondary ? dim : text);
+                    const int x = -int(line.offset);
+                    sp.drawText(QRect(x, 0, line.width + 2, line.height), Qt::AlignLeft | Qt::AlignVCenter, line.text);
+                    sp.drawText(QRect(x + line.width + gap(), 0, line.width + 2, line.height), Qt::AlignLeft | Qt::AlignVCenter, line.text);
+                    const int fade = std::min(10, width() / 6);
+                    if (fade > 1) {
+                        sp.setCompositionMode(QPainter::CompositionMode_DestinationOut);
+                        QLinearGradient left(0, 0, fade, 0);
+                        left.setColorAt(0, QColor(0, 0, 0, line.offset > 0.5 ? 255 : 0));
+                        left.setColorAt(1, QColor(0, 0, 0, 0));
+                        sp.fillRect(QRect(0, 0, fade, line.height), left);
+                        QLinearGradient right(width() - fade, 0, width(), 0);
+                        right.setColorAt(0, QColor(0, 0, 0, 0));
+                        right.setColorAt(1, QColor(0, 0, 0, 255));
+                        sp.fillRect(QRect(width() - fade, 0, fade, line.height), right);
+                    }
+                }
+                p.drawImage(QPoint(0, y), strip);
+            }
+            y += line.height;
+        }
+    }
+
+private:
+    struct Line {
+        QString text;
+        QFont font;
+        int width = 0;
+        int height = 0;
+        bool secondary = false;
+        double offset = 0;
+        qint64 waitUntil = 0;
+    };
+
+    int gap() const
+    {
+        return QFontMetrics(font()).horizontalAdvance(QStringLiteral("M")) * 3;
+    }
+
+    void relayout()
+    {
+        m_lines.clear();
+        auto add = [this](const QString& text, const QFont& f, bool secondary) {
+            Line line;
+            line.text = text;
+            line.font = f;
+            const QFontMetrics fm(f);
+            line.width = fm.horizontalAdvance(text);
+            line.height = fm.height();
+            line.secondary = secondary;
+            line.waitUntil = kStartPause;
+            m_lines.push_back(line);
+        };
+        const QFont base = font();
+        if (m_below && !m_artist.isEmpty()) {
+            // Dos líneas en el alto de la barra de menús: un poco más pequeñas que el resto.
+            QFont title = base;
+            QFont artist = base;
+            if (base.pointSizeF() > 0) {
+                title.setPointSizeF(base.pointSizeF() * 0.9);
+                artist.setPointSizeF(base.pointSizeF() * 0.78);
+            } else if (base.pixelSize() > 0) {
+                title.setPixelSize(std::max(8, qRound(base.pixelSize() * 0.9)));
+                artist.setPixelSize(std::max(7, qRound(base.pixelSize() * 0.78)));
+            }
+            add(m_title, title, false);
+            add(m_artist, artist, true);
+            // (Las dos líneas, juntas: sin el interlineado de abajo de la primera.)
+            m_lines.front().height = std::max(1, QFontMetrics(title).ascent() + QFontMetrics(title).descent() - 1);
+        } else {
+            add(m_artist.isEmpty() ? m_title : QStringLiteral("%1 — %2").arg(m_title, m_artist), base, false);
+        }
+        int natural = 0;
+        m_height = 0;
+        for (const Line& l : m_lines) {
+            natural = std::max(natural, l.width);
+            m_height += l.height;
+        }
+        m_width = std::clamp(natural + 1, 1, m_maxWidth);
+        m_clock.restart();
+        m_last = 0;
+        setMinimumHeight(m_height);
+        updateGeometry();
+        update();
+        updateTimer();
+    }
+
+    void updateTimer()
+    {
+        bool overflow = false;
+        for (const Line& l : m_lines)
+            overflow = overflow || l.width > width();
+        if (overflow && isVisible()) {
+            if (!m_timer.isActive()) {
+                m_clock.restart();
+                m_last = 0;
+                for (Line& l : m_lines) {
+                    l.offset = 0;
+                    l.waitUntil = kStartPause;
+                }
+                m_timer.start();
+            }
+        } else {
+            m_timer.stop();
+            for (Line& l : m_lines)
+                l.offset = 0;
+            update();
+        }
+    }
+
+    void step()
+    {
+        const qint64 now = m_clock.elapsed();
+        const qint64 dt = std::clamp<qint64>(now - m_last, 0, 100);
+        m_last = now;
+        if (m_hovered)
+            return;
+        bool changed = false;
+        for (Line& l : m_lines) {
+            if (l.width <= width() || now < l.waitUntil)
+                continue;
+            l.offset += kSpeed * double(dt) / 1000.0;
+            const int loop = l.width + gap();
+            if (l.offset >= loop) {
+                // Una vuelta entera: otra pausa, con el principio a la vista.
+                l.offset = 0;
+                l.waitUntil = now + kStartPause;
+            }
+            changed = true;
+        }
+        if (changed)
+            update();
+    }
+
+    static constexpr qint64 kStartPause = 1800;   // ms con el principio quieto antes de moverse
+    static constexpr double kSpeed = 28.0;          // px por segundo
+
+    QString m_title;
+    QString m_artist;
+    bool m_below = true;
+    bool m_hovered = false;
+    int m_maxWidth = 220;
+    int m_width = 1;
+    int m_height = 1;
+    std::vector<Line> m_lines;
+    QTimer m_timer;
+    QElapsedTimer m_clock;
+    qint64 m_last = 0;
+};
+
 MediaControls::MediaControls(QWidget* parent)
     : QWidget(parent)
     , m_net(new QNetworkAccessManager(this))
@@ -468,9 +728,10 @@ MediaControls::MediaControls(QWidget* parent)
     layout->setSpacing(4);
     m_art = new QLabel(this);
     m_art->setFixedSize(22, 22);
-    m_text = new QLabel(this);
+    m_text = new MarqueeText(this);
+    m_text->setMaxTextWidth(220);
     m_text->setMaximumWidth(220);
-    m_text->setMinimumWidth(40);
+    m_text->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     auto button = [this](const QIcon& icon, const QString& tip, const char* method) {
         auto* b = new QToolButton(this);
         b->setIcon(icon);
@@ -614,9 +875,7 @@ void MediaControls::setTrack(const QString& title, const QString& artist, bool p
     }
     m_title = title;
     m_artist = artist;
-    const QString text = artist.isEmpty() || !m_showArtist ? title : QStringLiteral("%1 — %2").arg(title, artist);
-    m_text->setText(m_text->fontMetrics().elidedText(text, Qt::ElideRight, m_text->maximumWidth()));
-    m_text->setToolTip(text);
+    m_text->setText(title, artist, m_showArtist, m_artistBelow);
     m_play->setIcon(Icons::theme({playing ? "media-playback-pause" : "media-playback-start"}));
     // La carátula (de los servidores de Spotify, en https): solo cuando cambia.
     if (artUrl != m_artUrl) {
@@ -640,19 +899,20 @@ void MediaControls::setTrack(const QString& title, const QString& artist, bool p
     show();
 }
 
-void MediaControls::setOptions(bool art, bool artist, bool buttons, int textWidth)
+void MediaControls::setOptions(bool art, bool artist, bool buttons, int textWidth, bool artistBelow)
 {
     m_showArt = art;
     m_showArtist = artist;
     m_showButtons = buttons;
-    m_text->setMaximumWidth(std::clamp(textWidth, 60, 600));
+    m_artistBelow = artistBelow;
+    const int width = std::clamp(textWidth, 60, 600);
+    m_text->setMaxTextWidth(width);
+    m_text->setMaximumWidth(width);
     m_art->setVisible(art);
     for (QToolButton* b : {m_prev, m_play, m_next})
         b->setVisible(buttons);
-    if (!m_title.isEmpty() || !m_artist.isEmpty()) {
-        const QString text = m_artist.isEmpty() || !artist ? m_title : QStringLiteral("%1 — %2").arg(m_title, m_artist);
-        m_text->setText(m_text->fontMetrics().elidedText(text, Qt::ElideRight, m_text->maximumWidth()));
-    }
+    if (!m_title.isEmpty() || !m_artist.isEmpty())
+        m_text->setText(m_title, m_artist, artist, artistBelow);
 }
 
 void MediaControls::command(const char* method)

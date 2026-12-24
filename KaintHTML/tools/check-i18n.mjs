@@ -55,4 +55,17 @@ const extra = new Set([...i18n.matchAll(new RegExp(String.raw`^\s*` + str + ":",
 const missing = [...texts].filter((t) => !(t in en) && !extra.has(t) && /[a-záéíóúñ]/i.test(t)).sort();
 console.log(`${texts.size} textos · ${missing.length} sin traducir`);
 for (const t of missing) console.log(JSON.stringify(t));
-process.exitCode = missing.length ? 1 : 0;
+// Los demás idiomas: los textos de la web que tienen inglés (de Kaint o propio) y no tienen traducción
+// en el idioma (ni en su tabla de Kaint ni en la de la web; el italiano, también en it.js).
+const load = async (f) => (await import(pathToFileURL(join(root, "js/i18n", f)).href)).default;
+const languages = { "pt-BR": [await load("pt-BR.js"), await load("pt-BR-web.js")],
+                    it: [{ ...(await load("it-desktop.js")), ...(await load("it.js")) }, await load("it-web.js")],
+                    ru: [await load("ru.js"), await load("ru-web.js")] };
+let untranslated = 0;
+for (const [lang, [table, web]] of Object.entries(languages)) {
+    const gaps = [...texts].filter((t) => (t in en || extra.has(t)) && !(t in table) && !(t in web) && /[a-záéíóúñ]/i.test(t)).sort();
+    console.log(`${lang}: ${gaps.length} sin traducir`);
+    for (const t of gaps) console.log(`  ${JSON.stringify(t)}`);
+    untranslated += gaps.length;
+}
+process.exitCode = missing.length || untranslated ? 1 : 0;

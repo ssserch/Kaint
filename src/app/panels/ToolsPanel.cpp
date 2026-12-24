@@ -245,6 +245,13 @@ int ToolsPanel::columnsFor(int width) const
     return std::clamp((width - 2 * kMargin + kSpacing) / c, std::min(n, minColumns()), n);
 }
 
+int ToolsPanel::fittingColumns(int width) const
+{
+    const int n = std::max<int>(1, int(m_buttons.size()));
+    const int c = cell().width() + kSpacing;
+    return std::clamp((width - 2 * kMargin + kSpacing) / c, 1, n);
+}
+
 QSize ToolsPanel::sizeHint() const
 {
     return sizeFor(2);

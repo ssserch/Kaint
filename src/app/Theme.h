@@ -116,9 +116,14 @@ struct Spec {
     // Windows Vista: el de Windows 7 con más cristal (más transparente, con sus vetas, también en la
     // franja de los menús) y el botón de cerrar sin rojo hasta pasar por encima (no se guarda).
     bool vista = false;
-    // Aero Lite (Windows 8): el marco y la barra de título blancos y cerrar sin rojo hasta pasar por
-    // encima (no se guarda; lo pone la opción de los temas Windows 8).
+    // Aero Lite (Windows 8): el marco, la barra de título y sus botones planos del color de las
+    // ventanas (panelTitle), con cerrar en rojo apagado, y los menús en gris muy claro (no se guarda;
+    // lo pone la opción de los temas Windows 8).
     bool aeroLite = false;
+    // macOS «Old» (OS X Lion a Mavericks): la barra de arriba (título, menús y barra principal) en un
+    // degradado gris, los semáforos con brillo, los botones de Aqua y la barra de estado en
+    // degradado (no se guarda; lo pone la opción de los temas macOS).
+    bool macOld = false;
     // Alto contraste (la opción de los temas Claro, Oscuro y Seguir al sistema, los de Windows 10; no
     // se guarda): bordes del color del texto y sus colores para los enlaces, el texto deshabilitado,
     // el texto seleccionado y el de los botones.
@@ -164,6 +169,11 @@ Spec windowsVista(bool dark);
 // de 1.3.0: "macos" (macOS Sierra, con sus botones de colores), "artcraft" (los de PhotoCraft:
 // ArtCraft oscuro y Pro claro) y "rust" (oscuro cálido con el naranja óxido).
 Spec linuxDesktop(const QString& desktop, bool dark);
+// macOS «Old» (OS X Lion a Mavericks), claro u oscuro (grafito).
+Spec macOsOld(bool dark);
+// Su barra de arriba: el degradado va de 'menuBar' (arriba del todo) a este color (abajo de la fila de
+// los menús y la barra principal) y sigue en la barra de opciones hasta 'toolBar'.
+QColor macOldBarMiddle(const Spec& s);
 // El tema del que salen los colores sin cambiar del personalizado: el claro o el oscuro de
 // Paint.NET o, con su estilo, Windows 7 (claro u oscuro) o Windows XP.
 Spec customBase(const Spec& custom);
@@ -246,6 +256,9 @@ bool setWin8Color(const QColor& color);
 // Aero Lite en los temas Windows 8 (true si cambió).
 bool setWin8AeroLite(bool on);
 bool win8AeroLite();
+// «Old» en los temas macOS: el aspecto de OS X Lion a Mavericks (true si cambió).
+bool setMacOld(bool on);
+bool macOld();
 // Alto contraste, como en Windows: con los temas Claro, Oscuro y Seguir al sistema (los de Windows
 // 10), los colores de uno de los temas de contraste de Windows 11 (Acuático, Desierto, Anochecer y
 // Cielo nocturno) o los propios. Sus colores, en el orden de la ventana de Windows.

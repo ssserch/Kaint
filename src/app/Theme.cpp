@@ -97,6 +97,7 @@ bool g_aeroTransparency = true;
 QColor g_win7Glass;
 QColor g_win8Color;
 bool g_win8AeroLite = false;
+bool g_macOld = false;
 // Alto contraste de los temas Claro, Oscuro y Seguir al sistema (0: sin él) y los colores propios.
 int g_highContrast = 0;
 Contrast g_contrastCustom = contrastColors(kContrastCustom);
@@ -1244,13 +1245,19 @@ Spec windows8(bool dark, const QColor& window)
     s.metro = true;
     s.radius = 0;
     QColor color = window.isValid() ? window : defaultWin8Color();
-    // Aero Lite: el marco blanco (con cualquier color de las ventanas, como en Windows 8).
-    if (g_win8AeroLite) {
-        s.aeroLite = true;
-        color = QColor(Qt::white);
-    }
     // (El texto de los menús va sobre su pestaña, del color de las barras: el del tema.)
     s.menuBar = color;
+    // Aero Lite (1.3.2, como el de Windows 8 de las capturas N2 a N4): el marco, la barra de título y
+    // sus botones planos del color de las ventanas (de fábrica, el celeste #63ACF8), sin degradado ni
+    // transparencia, con el título en negro; los menús y las barras de herramientas, en gris muy
+    // claro. Antes era blanco entero, como el de Windows 10.
+    if (g_win8AeroLite) {
+        s.aeroLite = true;
+        if (!window.isValid())
+            color = rgb(0x63acf8);
+        if (!dark)
+            s.menuBar = rgb(0xf6f6f6);
+    }
     s.panelTitle = s.panelTitleEnd = color;
     s.panelTitleText = color.lightness() < 150 ? QColor(Qt::white) : QColor(Qt::black);
     s.accent = rgb(0x3399ff);
@@ -1260,7 +1267,7 @@ Spec windows8(bool dark, const QColor& window)
         s.hover = rgb(0xe5f3ff);
         s.button = rgb(0xe1e1e1);
         s.border = rgb(0xacacac);
-        s.toolBar = rgb(0xf5f6f7);
+        s.toolBar = s.aeroLite ? rgb(0xf6f6f6) : rgb(0xf5f6f7);
         s.statusBar = rgb(0xf0f0f0);
     }
     s.fontFamily = QStringLiteral("Segoe UI");
@@ -1358,6 +1365,57 @@ Spec linuxDesktop(const QString& desktop, bool dark)
     s.panelOpacity = 90;
     s.fontFamily = QString::fromLatin1(c.font);
     s.fontSize = 10;
+    return s;
+}
+
+// macOS «Old»: OS X de Lion a Mavericks (10.7-10.9). El gris de sus ventanas, el degradado de la
+// barra de título unida a la de herramientas (de #ececec arriba a #d4d4d4 abajo), el azul de su
+// selección (#3875d7, con el celeste #b5d5ff de la selección de texto) y Lucida Grande. OS X no tenía
+// modo oscuro: el oscuro es un grafito con el mismo degradado, apagado.
+Spec macOsOld(bool dark)
+{
+    Spec s = linuxDesktop(QStringLiteral("macos"), dark);
+    s.macOld = true;
+    s.radius = 4;
+    s.fontFamily = QStringLiteral("Lucida Grande");
+    if (dark) {
+        s.accent = rgb(0x5a95e6);
+        s.window = rgb(0x3c3c3c);
+        s.base = rgb(0x2a2a2a);
+        s.text = rgb(0xe6e6e6);
+        s.button = rgb(0x525252);
+        s.border = rgb(0x5c5c5c);
+        s.menuBar = rgb(0x5e5e5e);    // arriba del degradado
+        s.toolBar = rgb(0x464646);    // abajo
+        s.statusBar = rgb(0x404040);
+        s.panel = rgb(0x3c3c3c);
+        s.panelTitle = rgb(0x5a5a5a);
+        s.panelTitleEnd = rgb(0x464646);
+        s.workspace = rgb(0x2b2b2b);
+        s.selection = rgb(0x2f5b9c);
+        s.selectionBorder = rgb(0x5a95e6);
+        s.hover = rgb(0x4a5566);
+    } else {
+        s.accent = rgb(0x3875d7);
+        s.window = rgb(0xececec);
+        s.base = rgb(0xffffff);
+        s.text = rgb(0x1a1a1a);
+        s.button = rgb(0xf6f6f6);
+        s.border = rgb(0xa9a9a9);
+        s.menuBar = rgb(0xececec);    // arriba del degradado
+        s.toolBar = rgb(0xd4d4d4);    // abajo
+        s.statusBar = rgb(0xdcdcdc);
+        s.panel = rgb(0xececec);
+        s.panelTitle = rgb(0xf0f0f0);
+        s.panelTitleEnd = rgb(0xd6d6d6);
+        s.workspace = rgb(0xc4c6ca);
+        s.selection = rgb(0xb5d5ff);
+        s.selectionBorder = rgb(0x3875d7);
+        s.hover = rgb(0xdde9f9);
+    }
+    s.menuBarText = s.text;
+    s.panelTitleText = s.text;
+    s.panelClose = rgb(0xd8443d);
     return s;
 }
 
@@ -2234,6 +2292,13 @@ QToolBar QLabel, QStatusBar QLabel { color: %2; }
 
 } // namespace
 
+// macOS «Old»: dónde acaba el degradado de la barra de arriba (TopRow) y empieza el de la barra de
+// opciones, que sigue hasta 'toolBar'.
+QColor macOldBarMiddle(const Spec& s)
+{
+    return mix(s.menuBar, s.toolBar, 0.72);
+}
+
 QString styleSheet(const Spec& s)
 {
     const int d = int(s.density);
@@ -2490,6 +2555,91 @@ QWidget#PanelButtons { background: #d5dde7; border-top: 1px solid #58769c; }
     // el resto de la hoja (la flecha de abajo de las cajas numéricas salía con el dibujo de Qt).
     if (s.paintNet && !s.classic)
         qss.remove(QRegularExpression(QStringLiteral("^QSlider[^{]*\\{[^}]*\\}[^\n]*\n?"), QRegularExpression::MultilineOption));
+    // macOS «Old» (OS X Lion a Mavericks): la barra de arriba la pinta TopRow en un degradado (el
+    // título, los menús y la barra principal, transparentes encima) que sigue en la barra de opciones;
+    // los botones de Aqua (blanco a gris claro, el predeterminado y el pulsado en azul) y la barra de
+    // estado también en degradado.
+    if (s.macOld && !s.highContrast) {
+        const QColor mid = macOldBarMiddle(s);
+        const QColor edge = s.dark ? QColor(0x26, 0x26, 0x26) : QColor(0xa4, 0xa4, 0xa4);
+        const QColor statusTop = s.dark ? QColor(0x4c, 0x4c, 0x4c) : QColor(0xe9, 0xe9, 0xe9);
+        const QColor statusBottom = s.dark ? QColor(0x3a, 0x3a, 0x3a) : QColor(0xcf, 0xcf, 0xcf);
+        const QColor buttonTop = s.dark ? QColor(0x6a, 0x6a, 0x6a) : QColor(0xff, 0xff, 0xff);
+        const QColor buttonBottom = s.dark ? QColor(0x52, 0x52, 0x52) : QColor(0xec, 0xec, 0xec);
+        const QColor buttonEdge = s.dark ? QColor(0x2c, 0x2c, 0x2c) : QColor(0xa6, 0xa6, 0xa6);
+        const QColor buttonEdgeLow = s.dark ? QColor(0x22, 0x22, 0x22) : QColor(0x8e, 0x8e, 0x8e);
+        // El azul de Aqua: el botón predeterminado, con el brillo partido por la mitad, y el pulsado.
+        const QColor aquaTop = s.dark ? QColor(0x6d, 0x9c, 0xdc) : QColor(0xd4, 0xe7, 0xfb);
+        const QColor aquaMid = s.dark ? QColor(0x4b, 0x7e, 0xc8) : QColor(0xa5, 0xcc, 0xf4);
+        const QColor aquaLow = s.dark ? QColor(0x3d, 0x70, 0xbc) : QColor(0x8c, 0xbc, 0xf0);
+        const QColor aquaBottom = s.dark ? QColor(0x56, 0x8a, 0xd2) : QColor(0xbd, 0xdb, 0xf8);
+        const QColor aquaEdge = s.dark ? QColor(0x23, 0x4a, 0x80) : QColor(0x5b, 0x87, 0xbf);
+        qss += QStringLiteral(R"(
+QWidget#TopRow { background: transparent; }
+QMenuBar { background: transparent; border: none; }
+QToolBar#MainToolBar { background: transparent; border: none; }
+QToolBar#ToolOptionsBar { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2); border-bottom: 1px solid %3; }
+QStatusBar { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %4, stop:1 %5); border-top: 1px solid %3; }
+QPushButton { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %6, stop:1 %7); color: %8; border: 1px solid %9;
+    border-bottom-color: %10; border-radius: 4px; padding: 3px 14px; }
+QPushButton:hover { border-color: %9; border-bottom-color: %10; }
+QPushButton:default { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %11, stop:0.5 %12, stop:0.51 %13, stop:1 %14);
+    border-color: %15; }
+QPushButton:pressed, QPushButton:checked { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %12, stop:1 %13);
+    border-color: %15; }
+QPushButton:disabled { background: %16; color: %17; border-color: %18; }
+)")
+                   .arg(css(mid), css(s.toolBar), css(edge), css(statusTop), css(statusBottom), css(buttonTop),
+                        css(buttonBottom), css(s.text), css(buttonEdge))
+                   .arg(css(buttonEdgeLow), css(aquaTop), css(aquaMid), css(aquaLow), css(aquaBottom), css(aquaEdge),
+                        css(mix(s.button, s.window, 0.5)), css(disabled), css(mix(buttonEdge, s.window, 0.5)));
+    }
+    // El editor de color de los efectos y complementos (1.3.2), como el ColorWheel de Paint.NET en
+    // claro: los valores R, V, A con sus dos botones con recuadro y triángulos rellenos; el que ya no
+    // puede subir (255) o bajar (0), con el triángulo gris. En oscuro, Paint.NET se parece a la
+    // ventana Colores, así que se quedan como allí. (Los temas de Windows clásico, XP y 7 ya tienen
+    // los suyos.)
+    if (!s.dark && !s.classic && !s.xp && !s.win7 && !s.highContrast) {
+        const QColor spinButton = mix(s.button, s.window, 0.5);
+        const QColor spinEdge = mix(field, s.window, 0.35);
+        const QColor spinArrow(0x1a, 0x1a, 0x1a);
+        const QColor spinOff = mix(s.text, s.window, 0.7);
+        qss += QStringLiteral(R"(
+InlineColorEditor QAbstractSpinBox { padding-right: 17px; }
+InlineColorEditor QAbstractSpinBox::up-button, InlineColorEditor QAbstractSpinBox::down-button { subcontrol-origin: border;
+    width: 14px; background: %1; border: 1px solid %2; }
+InlineColorEditor QAbstractSpinBox::up-button { subcontrol-position: top right; margin: 1px 1px 0px 0px; }
+InlineColorEditor QAbstractSpinBox::down-button { subcontrol-position: bottom right; margin: 0px 1px 1px 0px; }
+InlineColorEditor QAbstractSpinBox::up-button:hover, InlineColorEditor QAbstractSpinBox::down-button:hover { background: %3; }
+InlineColorEditor QAbstractSpinBox::up-button:pressed, InlineColorEditor QAbstractSpinBox::down-button:pressed { background: %4; }
+InlineColorEditor QAbstractSpinBox::up-arrow { image: url("%5"); width: 9px; height: 9px; }
+InlineColorEditor QAbstractSpinBox::down-arrow { image: url("%6"); width: 9px; height: 9px; }
+InlineColorEditor QAbstractSpinBox::up-arrow:disabled, InlineColorEditor QAbstractSpinBox::up-arrow:off { image: url("%7"); }
+InlineColorEditor QAbstractSpinBox::down-arrow:disabled, InlineColorEditor QAbstractSpinBox::down-arrow:off { image: url("%8"); }
+)")
+                   .arg(css(spinButton), css(spinEdge), css(buttonHover), css(buttonPressed), indicatorImage("tri-up", spinArrow),
+                        indicatorImage("tri-down", spinArrow), indicatorImage("tri-up", spinOff), indicatorImage("tri-down", spinOff));
+    }
+    if (s.dark && !s.classic && !s.xp && !s.win7 && !s.highContrast) {
+        // En oscuro, como las casillas de la ventana Colores (no las de los diálogos de efectos, con
+        // las flechas sobre blanco).
+        const QColor arrow = mix(s.text, s.window, 0.25);
+        qss += QStringLiteral(R"(
+InlineColorEditor QAbstractSpinBox { padding-right: 15px; }
+InlineColorEditor QAbstractSpinBox::up-button, InlineColorEditor QAbstractSpinBox::down-button { subcontrol-origin: border;
+    width: 15px; margin: 0px; border: none; border-left: 1px solid %1; background: transparent; }
+InlineColorEditor QAbstractSpinBox::up-button { subcontrol-position: top right; }
+InlineColorEditor QAbstractSpinBox::down-button { subcontrol-position: bottom right; }
+InlineColorEditor QAbstractSpinBox::up-button:hover, InlineColorEditor QAbstractSpinBox::down-button:hover { background: %2; }
+InlineColorEditor QAbstractSpinBox::up-button:pressed, InlineColorEditor QAbstractSpinBox::down-button:pressed { background: %3; }
+InlineColorEditor QAbstractSpinBox::up-arrow { image: url("%4"); width: 9px; height: 9px; }
+InlineColorEditor QAbstractSpinBox::down-arrow { image: url("%5"); width: 9px; height: 9px; }
+InlineColorEditor QAbstractSpinBox::up-arrow:disabled, InlineColorEditor QAbstractSpinBox::up-arrow:off { image: url("%6"); }
+InlineColorEditor QAbstractSpinBox::down-arrow:disabled, InlineColorEditor QAbstractSpinBox::down-arrow:off { image: url("%7"); }
+)")
+                   .arg(css(mix(field, s.base, 0.5)), css(s.hover), css(s.selection), indicatorImage("up", arrow),
+                        indicatorImage("down", arrow), indicatorImage("up", disabled), indicatorImage("down", disabled));
+    }
     // Alto contraste: lo último, para que mande.
     if (s.highContrast)
         qss += highContrastStyleSheet(s);
@@ -2600,7 +2750,8 @@ void apply(Scheme scheme)
     else if (scheme == Scheme::CachyOS)
         g_active = linuxDesktop(QStringLiteral("cachyos"), true);
     else if (scheme == Scheme::MacSierra || scheme == Scheme::MacSierraDark)
-        g_active = linuxDesktop(QStringLiteral("macos"), scheme == Scheme::MacSierraDark);
+        g_active = g_macOld ? macOsOld(scheme == Scheme::MacSierraDark)
+                            : linuxDesktop(QStringLiteral("macos"), scheme == Scheme::MacSierraDark);
     else if (scheme == Scheme::ArtCraft || scheme == Scheme::ArtCraftLight)
         g_active = linuxDesktop(QStringLiteral("artcraft"), scheme == Scheme::ArtCraft);
     else if (scheme == Scheme::Rust)
@@ -2774,7 +2925,8 @@ Spec specFor(Scheme scheme)
         return linuxDesktop(QStringLiteral("cachyos"), true);
     case Scheme::MacSierra:
     case Scheme::MacSierraDark:
-        return linuxDesktop(QStringLiteral("macos"), scheme == Scheme::MacSierraDark);
+        return g_macOld ? macOsOld(scheme == Scheme::MacSierraDark)
+                        : linuxDesktop(QStringLiteral("macos"), scheme == Scheme::MacSierraDark);
     case Scheme::ArtCraft:
     case Scheme::ArtCraftLight:
         return linuxDesktop(QStringLiteral("artcraft"), scheme == Scheme::ArtCraft);
@@ -2888,6 +3040,18 @@ bool setAeroTransparency(bool on)
     const bool changed = g_aeroTransparency != on;
     g_aeroTransparency = on;
     return changed;
+}
+
+bool setMacOld(bool on)
+{
+    const bool changed = g_macOld != on;
+    g_macOld = on;
+    return changed;
+}
+
+bool macOld()
+{
+    return g_macOld;
 }
 
 bool setWin7Glass(const QColor& color)

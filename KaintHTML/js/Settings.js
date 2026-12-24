@@ -79,6 +79,10 @@ const defaults = {
     reopenLast: false,
     // El selector de archivos del sistema (con acceso a los archivos: guardar encima, elegir carpeta).
     nativeFilePicker: false,
+    // «Guardar como» con el diálogo de Kaint, como el de Windows 10 (1.3.2, FileSaveDialog.js), y la
+    // última carpeta en la que se guardó con él.
+    ownSaveDialog: false,
+    saveDialogLast: null,
     saveAllArchive: "",
     saveAllArchiveName: "",
     autosaveMinutes: 5,
@@ -162,6 +166,11 @@ const defaults = {
     win7Glass: "",
     // El color de las ventanas de los temas Windows 8 (#rrggbb; vacío, el celeste de siempre).
     win8Color: "",
+    // Aero Lite con los temas Windows 8 (1.3.2): el marco plano celeste, el título negro, cerrar en rojo
+    // apagado y los menús en gris claro.
+    win8AeroLite: false,
+    // macOS «Old» (1.3.2): el aspecto de OS X Lion a Mavericks con los temas macOS.
+    macOld: false,
     // El programa personalizado: el nombre de la barra de título y el icono (una imagen data:); vacíos,
     // los de Kaint.
     programTitle: "",

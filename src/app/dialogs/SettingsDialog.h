@@ -52,6 +52,7 @@ struct AppSettings {
     // Windows 8: el color de las ventanas (no válido: el de fábrica).
     QColor win8Color;
     bool win8AeroLite = false; // Aero Lite con los temas Windows 8
+    bool macOld = false;       // «Old» (OS X Lion a Mavericks) con los temas macOS
     // Alto contraste con los temas Claro, Oscuro y Seguir al sistema: 0, sin él; 1-4, los de Windows 11
     // (Acuático, Desierto, Anochecer y Cielo nocturno); 5, el propio, con sus colores (en el orden de
     // Theme::ContrastRole; vacío: los de fábrica).
@@ -77,14 +78,14 @@ struct AppSettings {
 #else
     bool systemFileDialogs = false;
 #endif
+    // «Guardar como» con el diálogo propio de Kaint, parecido al de Windows 10 (1.3.2, FileSaveDialog):
+    // desactivado de fábrica.
+    bool ownSaveDialog = false;
     // Configuración › Gráficos (1.3.1, como en Paint.NET; se aplica al abrir Kaint): el lienzo con
     // la GPU (OpenGL) y qué GPU usa (Graphics::Device: la de Windows, la de alto rendimiento, la de
-    // bajo consumo o el procesador). En kaint.app, de fábrica con el procesador.
-#ifdef KAINT_ANDROID
+    // bajo consumo o el procesador). De fábrica, con el procesador (1.3.2, por la memoria y las GPU
+    // AMD: Graphics::prepare).
     bool hardwareAcceleration = false;
-#else
-    bool hardwareAcceleration = true;
-#endif
     int renderDevice = 0;
     // Gestión de colores (Windows): el color avanzado (HDR y gama amplia) si la pantalla lo tiene.
     bool advancedColor = false;
@@ -149,6 +150,8 @@ struct AppSettings {
     bool spotifyArtist = true;
     bool spotifyButtons = true;
     int spotifyTextWidth = 220;
+    // 1.3.2: el artista debajo del nombre de la canción (con letra más pequeña) o al lado («—»).
+    bool spotifyArtistBelow = true;
     // Configuración de Barras de búsqueda («search»): dónde hay barra de búsqueda. En la barra de
     // menús (busca en todos los menús, también con Ctrl+K), arriba de Ajustes y Efectos, en
     // Configuración y en los menús de la barra principal (Archivo, Edición...).

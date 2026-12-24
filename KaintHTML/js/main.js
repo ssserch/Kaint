@@ -17,13 +17,19 @@ Plugins.installApi(window.kaint);
 await Plugins.load();
 // Los archivos de la última sesión, si se quiere.
 await window.kaint.restoreSession();
+// Tras «Actualizar ahora» (Updater.js): las imágenes que estaban abiertas, otra vez abiertas; y la
+// búsqueda de versiones nuevas.
+const { Updater } = await import("./Updater.js");
+const afterUpdate = await Updater.restore(window.kaint);
+Updater.start(window.kaint);
 // La primera vez, la bienvenida con lo básico de la configuración; si no, las copias de
 // recuperación si Kaint se cerró de golpe.
 if (!Settings.get("welcomed")) {
     const { welcomeDialog } = await import("./ui/Dialogs.js");
     welcomeDialog();
 } else {
-    await window.kaint.offerRecovery();
+    if (!afterUpdate)
+        await window.kaint.offerRecovery();
     // Kaint.APK: la pantalla de bienvenida (como la de ibis Paint), si no se quitó.
     if (window.KaintAndroid && Settings.get("androidWelcome") !== false) {
         const { showWelcome } = await import("./ui/Welcome.js");

@@ -1844,6 +1844,210 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
     </message>
 </context>
 <context>
+    <name>FeatureSettings</name>
+    <message>
+        <source>Barras de búsqueda</source>
+        <translation>Search bars</translation>
+    </message>
+    <message>
+        <source>Configuración de %1</source>
+        <translation>%1 Settings</translation>
+    </message>
+    <message>
+        <source>Qué se ve de la canción que suena, arriba a la derecha:</source>
+        <translation>What is shown of the song playing, at the top right:</translation>
+    </message>
+    <message>
+        <source>La carátula</source>
+        <translation>The cover art</translation>
+    </message>
+    <message>
+        <source>El artista</source>
+        <translation>The artist</translation>
+    </message>
+    <message>
+        <source>Debajo del nombre de la canción</source>
+        <translation>Below the song name</translation>
+    </message>
+    <message>
+        <source>Al lado del nombre de la canción</source>
+        <translation>Next to the song name</translation>
+    </message>
+    <message>
+        <source>Los botones de anterior, reproducir o pausar y siguiente</source>
+        <translation>The previous, play or pause and next buttons</translation>
+    </message>
+    <message>
+        <source> px</source>
+        <translation> px</translation>
+    </message>
+    <message>
+        <source>Ancho máximo del texto:</source>
+        <translation>Maximum text width:</translation>
+    </message>
+    <message>
+        <source>Si el nombre no cabe, se desplaza como un rótulo.</source>
+        <translation>If the name doesn&apos;t fit, it scrolls like a marquee.</translation>
+    </message>
+    <message>
+        <source>Dónde hay barra de búsqueda:</source>
+        <translation>Where there is a search bar:</translation>
+    </message>
+    <message>
+        <source>En la barra de menús: busca en todos los menús y opciones (también con Ctrl+K)</source>
+        <translation>In the menu bar: searches all menus and options (also with Ctrl+K)</translation>
+    </message>
+    <message>
+        <source>Arriba de los menús Ajustes y Efectos</source>
+        <translation>Above the Adjustments and Effects menus</translation>
+    </message>
+    <message>
+        <source>Arriba de los demás menús (Archivo, Edición, Ver, Imagen, Capas...)</source>
+        <translation>Above the other menus (File, Edit, View, Image, Layers...)</translation>
+    </message>
+    <message>
+        <source>En Configuración (busca entre todas las opciones)</source>
+        <translation>In Settings (searches all the options)</translation>
+    </message>
+    <message>
+        <source>Explorar complementos siempre tiene su barra de búsqueda.</source>
+        <translation>Browse Plugins always has its search bar.</translation>
+    </message>
+</context>
+<context>
+    <name>FileSaveDialog</name>
+    <message>
+        <source>Nombre</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Tamaño</source>
+        <translation>Size</translation>
+    </message>
+    <message>
+        <source>Tipo</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <source>Fecha de modificación</source>
+        <translation>Date modified</translation>
+    </message>
+    <message>
+        <source>Carpeta de archivos</source>
+        <translation>File folder</translation>
+    </message>
+    <message>
+        <source>Archivo</source>
+        <translation>File</translation>
+    </message>
+    <message>
+        <source>Archivo %1</source>
+        <translation>%1 File</translation>
+    </message>
+    <message>
+        <source>Atrás (Alt+Izquierda)</source>
+        <translation>Back (Alt+Left)</translation>
+    </message>
+    <message>
+        <source>Adelante (Alt+Derecha)</source>
+        <translation>Forward (Alt+Right)</translation>
+    </message>
+    <message>
+        <source>Subir un nivel (Alt+Arriba)</source>
+        <translation>Up one level (Alt+Up)</translation>
+    </message>
+    <message>
+        <source>La carpeta en la que se guarda. Escribe otra y pulsa Intro para ir a ella.</source>
+        <translation>The folder to save in. Type another one and press Enter to go to it.</translation>
+    </message>
+    <message>
+        <source>Nueva carpeta</source>
+        <translation>New folder</translation>
+    </message>
+    <message>
+        <source>Crea una carpeta aquí y deja escribir su nombre.</source>
+        <translation>Creates a folder here and lets you type its name.</translation>
+    </message>
+    <message>
+        <source>&amp;Nombre:</source>
+        <translation>File &amp;name:</translation>
+    </message>
+    <message>
+        <source>&amp;Tipo:</source>
+        <translation>Save as &amp;type:</translation>
+    </message>
+    <message>
+        <source>&amp;Guardar</source>
+        <translation>&amp;Save</translation>
+    </message>
+    <message>
+        <source>Cancelar</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Almacenamiento interno</source>
+        <translation>Internal storage</translation>
+    </message>
+    <message>
+        <source>Descargas</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <source>Imágenes</source>
+        <translation>Pictures</translation>
+    </message>
+    <message>
+        <source>DCIM (cámara)</source>
+        <translation>DCIM (camera)</translation>
+    </message>
+    <message>
+        <source>Documentos</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Escritorio</source>
+        <translation>Desktop</translation>
+    </message>
+    <message>
+        <source>Carpeta personal</source>
+        <translation>Home folder</translation>
+    </message>
+    <message>
+        <source>Sistema de archivos</source>
+        <translation>File system</translation>
+    </message>
+    <message>
+        <source>No se pudo crear una carpeta en «%1».</source>
+        <translation>Could not create a folder in “%1”.</translation>
+    </message>
+    <message>
+        <source>Al guardar se eligen sus opciones (como la calidad o la profundidad de color).</source>
+        <translation>Its options (such as quality or color depth) are chosen when saving.</translation>
+    </message>
+    <message>
+        <source>La carpeta «%1» no existe.</source>
+        <translation>The folder “%1” does not exist.</translation>
+    </message>
+    <message>
+        <source>Confirmar Guardar como</source>
+        <translation>Confirm Save As</translation>
+    </message>
+    <message>
+        <source>«%1» ya existe.
+¿Quieres reemplazarlo?</source>
+        <translation>“%1” already exists.
+Do you want to replace it?</translation>
+    </message>
+    <message>
+        <source>Sí</source>
+        <translation>Yes</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>No</translation>
+    </message>
+</context>
+<context>
     <name>FloatingPanel</name>
     <message>
         <source>Cerrar</source>
@@ -3572,6 +3776,14 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
 <context>
     <name>InlineColorEditor</name>
     <message>
+        <source>Haz clic para elegir el color</source>
+        <translation>Click to choose the color</translation>
+    </message>
+    <message>
+        <source>Elegir color</source>
+        <translation>Choose color</translation>
+    </message>
+    <message>
         <source>Saturación</source>
         <translation>Saturation</translation>
     </message>
@@ -4732,6 +4944,30 @@ Opacity: %2 · Blend: %3</translation>
     <message>
         <source>Desbloquear la transparencia</source>
         <translation>Unlock Transparency</translation>
+    </message>
+    <message>
+        <source>Reiniciar Kaint</source>
+        <translation>Restart Kaint</translation>
+    </message>
+    <message>
+        <source>La fuente de la interfaz se ve entera al reiniciar Kaint. ¿Quieres reiniciarlo ahora?</source>
+        <translation>The interface font is fully applied after restarting Kaint. Do you want to restart it now?</translation>
+    </message>
+    <message>
+        <source>Reiniciar ahora</source>
+        <translation>Restart Now</translation>
+    </message>
+    <message>
+        <source>Kaint se cerrará y se abrirá de nuevo con la fuente elegida. Si hay cambios sin guardar, te lo preguntará antes.</source>
+        <translation>Kaint will close and open again with the chosen font. If there are unsaved changes, it will ask you first.</translation>
+    </message>
+    <message>
+        <source>Más tarde</source>
+        <translation>Later</translation>
+    </message>
+    <message>
+        <source>Usar la fuente nueva la próxima vez que se abra Kaint.</source>
+        <translation>Use the new font the next time Kaint opens.</translation>
     </message>
     <message>
         <source>Recuperar imágenes</source>
@@ -6848,6 +7084,10 @@ Left click: active slot · right click: inactive slot</translation>
     <message>
         <source>Aero Lite con los temas Windows 8 en la captura (yes o no).</source>
         <translation>Aero Lite with the Windows 8 themes in the screenshot (yes or no).</translation>
+    </message>
+    <message>
+        <source>«Old» con los temas macOS en la captura (yes o no).</source>
+        <translation>“Old” with the macOS themes in the screenshot (yes or no).</translation>
     </message>
     <message>
         <source>Modo móvil en la captura (yes o no).</source>
@@ -10395,6 +10635,14 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
         <translation>It isn’t an FBX file that Kaint understands.</translation>
     </message>
     <message>
+        <source>El archivo COLLADA está dañado (línea %1: %2).</source>
+        <translation>The COLLADA file is damaged (line %1: %2).</translation>
+    </message>
+    <message>
+        <source>No es un archivo COLLADA.</source>
+        <translation>It is not a COLLADA file.</translation>
+    </message>
+    <message>
         <source>Un .mtl solo tiene los materiales: abre el .obj (con el .mtl a su lado o junto con él).</source>
         <translation>An .mtl only has the materials: open the .obj (with the .mtl next to it or together with it).</translation>
     </message>
@@ -11978,6 +12226,22 @@ Do you want to replace them?</translation>
         <translation>Use Kaint&apos;s title bar and window frame</translation>
     </message>
     <message>
+        <source>Guardar con el diálogo de Kaint (como el de Windows 10)</source>
+        <translation>Save with Kaint&apos;s dialog (like the Windows 10 one)</translation>
+    </message>
+    <message>
+        <source>Al guardar como: los accesos a las carpetas, la barra de dirección con atrás, adelante y subir, «Nueva carpeta», solo los archivos del tipo elegido, el aviso antes de reemplazar y la última carpeta usada. En el teléfono, a pantalla completa.</source>
+        <translation>When saving as: folder shortcuts, the address bar with back, forward and up, “New folder”, only the files of the chosen type, the warning before replacing and the last folder used. On the phone, full screen.</translation>
+    </message>
+    <message>
+        <source>Aero Lite</source>
+        <translation>Aero Lite</translation>
+    </message>
+    <message>
+        <source>El tema Aero Lite de Windows 8: el marco y los botones planos, el título en negro, cerrar en rojo apagado y los menús en gris claro. Solo con los temas Windows 8.</source>
+        <translation>The Aero Lite theme of Windows 8: a flat frame and buttons, a black title, Close in muted red and the menus in light gray. Only with the Windows 8 themes.</translation>
+    </message>
+    <message>
         <source>Las ventanas llevan la barra de título de Kaint, con los botones elegidos. Si se desactiva, llevan la de Windows.</source>
         <translation>Windows get Kaint&apos;s title bar, with the chosen buttons. When it&apos;s off, they get the Windows one.</translation>
     </message>
@@ -12142,6 +12406,10 @@ Do you want to replace them?</translation>
     <message>
         <source>Abrir la configuración de tableta de KDE</source>
         <translation>Open KDE tablet settings</translation>
+    </message>
+    <message>
+        <source>Viene desactivada de fábrica: con OpenGL, el controlador de la GPU hace que Kaint use bastante más memoria y, con algunas GPU (AMD sobre todo), el lienzo puede ir a tirones. Actívala si trabajas con imágenes muy grandes y tu GPU va bien con OpenGL.</source>
+        <translation>It&apos;s off by default: with OpenGL, the GPU driver makes Kaint use quite a lot more memory and, with some GPUs (AMD above all), the canvas can stutter. Turn it on if you work with very large images and your GPU works well with OpenGL.</translation>
     </message>
     <message>
         <source>Historial</source>
@@ -12925,12 +13193,12 @@ Reset all settings?</translation>
         <translation>Own theme (My Themes).</translation>
     </message>
     <message>
-        <source>Aero Lite (marco blanco)</source>
-        <translation>Aero Lite (white frame)</translation>
+        <source>Old</source>
+        <translation>Old</translation>
     </message>
     <message>
-        <source>El tema Aero Lite de Windows 8: el marco y la barra de título blancos y cerrar sin rojo hasta pasar por encima. Solo con los temas Windows 8.</source>
-        <translation>The Aero Lite theme of Windows 8: a white frame and title bar, and Close without red until you hover over it. Only with the Windows 8 themes.</translation>
+        <source>El aspecto de OS X Lion a Mavericks: la barra de título y la de herramientas en un degradado gris, los botones de colores con brillo, los botones de Aqua y la barra de estado en degradado. Solo con los temas macOS.</source>
+        <translation>The look of OS X Lion to Mavericks: the title bar and the toolbar in one gray gradient, the glossy colored buttons, the Aqua buttons and the status bar in a gradient. Only with the macOS themes.</translation>
     </message>
     <message>
         <source>Alto contraste</source>
@@ -16100,6 +16368,220 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     <message>
         <source>Personalizar la ventana Herramientas…</source>
         <translation>Customize the Tools window…</translation>
+    </message>
+</context>
+<context>
+    <name>Updater</name>
+    <message>
+        <source>Actualizando</source>
+        <translation>Updating</translation>
+    </message>
+    <message>
+        <source>Ver el registro</source>
+        <translation>Show the log</translation>
+    </message>
+    <message>
+        <source>Actualizar Kaint</source>
+        <translation>Update Kaint</translation>
+    </message>
+    <message>
+        <source>Kaint se está instalando: ya no se puede cancelar. Espera a que termine.</source>
+        <translation>Kaint is being installed: it can no longer be canceled. Wait for it to finish.</translation>
+    </message>
+    <message>
+        <source>Cancelar la actualización</source>
+        <translation>Cancel the update</translation>
+    </message>
+    <message>
+        <source>¿Quieres cancelar la actualización?</source>
+        <translation>Do you want to cancel the update?</translation>
+    </message>
+    <message>
+        <source>Kaint se quedará en la versión %1, como estaba, y se borrará lo descargado.</source>
+        <translation>Kaint will stay at version %1, as it was, and what was downloaded will be deleted.</translation>
+    </message>
+    <message>
+        <source>Seguir actualizando</source>
+        <translation>Keep updating</translation>
+    </message>
+    <message>
+        <source>Lleva %1</source>
+        <translation>Elapsed: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n pasos terminados</source>
+        <translation>
+            <numerusform>%n step finished</numerusform>
+            <numerusform>%n steps finished</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>sigue trabajando (este paso no escribe nada hasta terminar)</source>
+        <translation>still working (this step writes nothing until it finishes)</translation>
+    </message>
+    <message>
+        <source>No se pudo ejecutar %1.</source>
+        <translation>Could not run %1.</translation>
+    </message>
+    <message>
+        <source>La orden terminó con el código %1.</source>
+        <translation>The command ended with code %1.</translation>
+    </message>
+    <message>
+        <source>Cancelando…</source>
+        <translation>Canceling…</translation>
+    </message>
+    <message>
+        <source>Se canceló la actualización. Kaint sigue en la versión %1.</source>
+        <translation>The update was canceled. Kaint is still at version %1.</translation>
+    </message>
+    <message>
+        <source>Error: %1</source>
+        <translation>Error: %1</translation>
+    </message>
+    <message>
+        <source>No se pudo actualizar Kaint a la versión %1.</source>
+        <translation>Kaint could not be updated to version %1.</translation>
+    </message>
+    <message>
+        <source>Kaint sigue en la versión %1. El registro está en los detalles.</source>
+        <translation>Kaint is still at version %1. The log is in the details.</translation>
+    </message>
+    <message>
+        <source>Buscando los archivos de la versión %1…</source>
+        <translation>Looking for the files of version %1…</translation>
+    </message>
+    <message>
+        <source>Descargando %1…</source>
+        <translation>Downloading %1…</translation>
+    </message>
+    <message>
+        <source>Descargando %1… %2%</source>
+        <translation>Downloading %1… %2%</translation>
+    </message>
+    <message>
+        <source>%1 no es el archivo publicado (su suma SHA-256 no coincide).</source>
+        <translation>%1 is not the published file (its SHA-256 checksum does not match).</translation>
+    </message>
+    <message>
+        <source>Suma SHA-256 comprobada.</source>
+        <translation>SHA-256 checksum verified.</translation>
+    </message>
+    <message>
+        <source>No se pudo guardar %1 (%2).</source>
+        <translation>Could not save %1 (%2).</translation>
+    </message>
+    <message>
+        <source>La versión %1 no tiene un paquete para este sistema.</source>
+        <translation>Version %1 has no package for this system.</translation>
+    </message>
+    <message>
+        <source>Instalando el paquete (pide la contraseña de administrador)…</source>
+        <translation>Installing the package (it asks for the administrator password)…</translation>
+    </message>
+    <message>
+        <source>Reiniciando Kaint…</source>
+        <translation>Restarting Kaint…</translation>
+    </message>
+    <message>
+        <source>No se pudo actualizar con el paquete: %1</source>
+        <translation>Could not update with the package: %1</translation>
+    </message>
+    <message>
+        <source>Se compilará desde el código.</source>
+        <translation>It will be built from the source code.</translation>
+    </message>
+    <message>
+        <source>Descargando el código de Kaint %1…</source>
+        <translation>Downloading the source code of Kaint %1…</translation>
+    </message>
+    <message>
+        <source>Preparando la compilación…</source>
+        <translation>Preparing the build…</translation>
+    </message>
+    <message>
+        <source>Compilando Kaint %1 (puede tardar varios minutos)…</source>
+        <translation>Building Kaint %1 (it may take several minutes)…</translation>
+    </message>
+    <message>
+        <source>Instalando…</source>
+        <translation>Installing…</translation>
+    </message>
+    <message>
+        <source>Borrando el código descargado…</source>
+        <translation>Deleting the downloaded code…</translation>
+    </message>
+    <message>
+        <source>No se pudo cambiar el ejecutable de Kaint (%1).</source>
+        <translation>Could not replace Kaint&apos;s executable (%1).</translation>
+    </message>
+    <message>
+        <source>No se pudo copiar el ejecutable nuevo.</source>
+        <translation>Could not copy the new executable.</translation>
+    </message>
+    <message>
+        <source>La versión %1 no tiene un archivo para este sistema.</source>
+        <translation>Version %1 has no file for this system.</translation>
+    </message>
+    <message>
+        <source>Abriendo el instalador…</source>
+        <translation>Opening the installer…</translation>
+    </message>
+    <message>
+        <source>No se puede escribir en %1. Descarga el instalador de la versión nueva desde GitHub.</source>
+        <translation>Cannot write to %1. Download the installer of the new version from GitHub.</translation>
+    </message>
+    <message>
+        <source>No se pudo poner el AppImage nuevo en %1.</source>
+        <translation>Could not put the new AppImage in %1.</translation>
+    </message>
+    <message>
+        <source>Kaint se cerrará, se actualizará y se abrirá de nuevo…</source>
+        <translation>Kaint will close, update and open again…</translation>
+    </message>
+    <message>
+        <source>Kaint se actualiza desde el gestor de software del sistema.</source>
+        <translation>Kaint is updated from the system&apos;s software manager.</translation>
+    </message>
+    <message>
+        <source>Para actualizar desde Kaint hace falta git.</source>
+        <translation>Updating from Kaint requires git.</translation>
+    </message>
+    <message>
+        <source>Para actualizar desde Kaint hace falta CMake (y lo necesario para compilar Kaint).</source>
+        <translation>Updating from Kaint requires CMake (and what is needed to build Kaint).</translation>
+    </message>
+    <message>
+        <source>Actualizar ahora</source>
+        <translation>Update now</translation>
+    </message>
+    <message>
+        <source>Descarga el paquete de la versión nueva, lo instala y reinicia Kaint. Si no se puede, compila el código.</source>
+        <translation>Downloads the package of the new version, installs it and restarts Kaint. If that is not possible, it builds the source code.</translation>
+    </message>
+    <message>
+        <source>Descarga el código de la versión nueva, lo compila, lo instala, borra el código y reinicia Kaint.</source>
+        <translation>Downloads the source code of the new version, builds it, installs it, deletes the code and restarts Kaint.</translation>
+    </message>
+    <message>
+        <source>Descarga la versión nueva, la instala y reinicia Kaint.</source>
+        <translation>Downloads the new version, installs it and restarts Kaint.</translation>
+    </message>
+    <message>
+        <source>Actualizando Kaint a la versión %1</source>
+        <translation>Updating Kaint to version %1</translation>
+    </message>
+    <message>
+        <source>Kaint %1 → %2 (%3)</source>
+        <translation>Kaint %1 → %2 (%3)</translation>
+    </message>
+    <message>
+        <source>Kaint se actualizó con éxito a la versión %1.</source>
+        <translation>Kaint was successfully updated to version %1.</translation>
+    </message>
+    <message>
+        <source>La actualización a la versión %1 no terminó: sigues en la %2.</source>
+        <translation>The update to version %1 did not finish: you are still on %2.</translation>
     </message>
 </context>
 <context>

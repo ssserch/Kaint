@@ -5018,18 +5018,17 @@ void GifEditor::pasteFrames()
             props.insert(at + added, p);
             ++added;
         }
-    } else if (data->hasImage()) {
-        // Una imagen de otro programa (o de Kaint): un fotograma con la duración del elegido.
-        const QImage image = ImageIO::imageFromMimeData(data).convertToFormat(kLayerFormat);
-        if (!image.isNull()) {
-            const int delay = selected.isEmpty() ? kDefaultDelay : frameDelay(selected.last());
-            const QString name = Gif::nameWithDelay(tr("Fotograma %1").arg(at + 1), delay);
-            auto layer = std::make_shared<Layer>(name, fitted(image, m_doc->size()));
-            layer->props.track = activeTrack();
-            layers.insert(at, layer);
-            props.insert(at, layer->props);
-            added = 1;
-        }
+    } else if (const QImage image = ImageIO::imageFromMimeData(data).convertToFormat(kLayerFormat); !image.isNull()) {
+        // Una imagen de otro programa (o de Kaint): un fotograma con la duración del elegido. (Con
+        // imageFromMimeData y no hasImage(): en Linux Kaint copia solo el PNG, y su propio QMimeData
+        // no dice que tenga una imagen de Qt.)
+        const int delay = selected.isEmpty() ? kDefaultDelay : frameDelay(selected.last());
+        const QString name = Gif::nameWithDelay(tr("Fotograma %1").arg(at + 1), delay);
+        auto layer = std::make_shared<Layer>(name, fitted(image, m_doc->size()));
+        layer->props.track = activeTrack();
+        layers.insert(at, layer);
+        props.insert(at, layer->props);
+        added = 1;
     }
     if (added == 0) {
         QApplication::beep();

@@ -1,7 +1,8 @@
-// Copia de Kaint lo que comparte con la web: las traducciones al inglés y al portugués de Brasil
-// (translations/kaint_en.ts → js/i18n/en.js y kaint_pt_BR.ts → pt-BR.js; los textos de la web son
-// los mismos que los del programa, en español, como en el código de Kaint) y la versión
-// (version.json → js/version.js).
+// Copia de Kaint lo que comparte con la web: las traducciones al inglés, al portugués de Brasil y al
+// ruso (translations/kaint_en.ts → js/i18n/en.js, kaint_pt_BR.ts → pt-BR.js y kaint_ru.ts → ru.js;
+// los textos de la web son los mismos que los del programa, en español, como en el código de Kaint)
+// y la versión (version.json → js/version.js). El italiano de la web es el de js/i18n/it.js, hecho a
+// mano (de giallorosso84; no se toca aquí); lo que le falte sale de kaint_it.ts (it-desktop.js).
 //   node tools/sync.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -30,9 +31,11 @@ function tableOf(ts) {
     return table;
 }
 
-// Los idiomas incluidos: el inglés (el predeterminado) y el portugués de Brasil (de Mildanner).
+// Los idiomas incluidos: el inglés (el predeterminado), el portugués de Brasil (de Mildanner), el ruso
+// y, debajo del de it.js, el italiano de Kaint.
 const counts = [];
-for (const [file, out] of [["kaint_en.ts", "en.js"], ["kaint_pt_BR.ts", "pt-BR.js"]]) {
+for (const [file, out] of [["kaint_en.ts", "en.js"], ["kaint_pt_BR.ts", "pt-BR.js"], ["kaint_ru.ts", "ru.js"],
+                           ["kaint_it.ts", "it-desktop.js"]]) {
     const table = tableOf(readFileSync(join(here, "../../translations", file), "utf8"));
     const keys = Object.keys(table).sort();
     let js = `// Generado por tools/sync.mjs a partir de translations/${file}: no se edita a mano.\n`;

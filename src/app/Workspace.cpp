@@ -10,7 +10,15 @@
 #include "core/effects/EffectUtils.h"
 
 #include <QAbstractButton>
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QComboBox>
 #include <QGraphicsOpacityEffect>
+#include <QGuiApplication>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QScreen>
+#include <QTextEdit>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMouseEvent>
@@ -369,6 +377,7 @@ FloatingPanel::FloatingPanel(const QString& id, const QString& title, QWidget* c
     , m_id(id)
     , m_fullTitle(title)
     , m_content(content)
+    , m_workspace(qobject_cast<Workspace*>(parent))
 {
     setObjectName(QStringLiteral("FloatingPanel"));
     setFrameShape(QFrame::StyledPanel);
@@ -804,6 +813,12 @@ void FloatingPanel::updateTitleText()
 bool FloatingPanel::event(QEvent* e)
 {
     switch (e->type()) {
+    case QEvent::WindowActivate:
+        // Fuera de Kaint, un clic la activa: Kaint se vería inactivo y sus atajos (Ctrl+Z, las letras
+        // de las herramientas...) no llegarían. Se le devuelve en cuanto se sabe que no se escribe aquí.
+        if (m_detached)
+            QTimer::singleShot(150, this, [this] { returnActivation(); });
+        break;
     case QEvent::Polish:
     case QEvent::StyleChange:
     case QEvent::FontChange: {
@@ -829,6 +844,11 @@ void FloatingPanel::setAnchor(Corner corner, QPoint offset)
 
 QRect FloatingPanel::area() const
 {
+    // Fuera: el monitor en el que está (sin la barra de tareas).
+    if (m_detached) {
+        const QScreen* sc = screen() ? screen() : QGuiApplication::primaryScreen();
+        return sc ? sc->availableGeometry() : QRect();
+    }
     // Como en paint.js, con las reglas visibles las ventanas se colocan junto a ellas, sin taparlas.
     if (const auto* workspace = qobject_cast<const Workspace*>(parentWidget()))
         return workspace->panelArea();
@@ -837,7 +857,7 @@ QRect FloatingPanel::area() const
 
 void FloatingPanel::reposition()
 {
-    if (!parentWidget() || m_docked)
+    if (!parentWidget() || m_docked || m_detached)
         return;
     if (m_maximized && !m_applyingMaximized) {
         applyMaximizedGeometry();
@@ -858,7 +878,8 @@ void FloatingPanel::reposition()
 
 void FloatingPanel::updateAnchorFromGeometry()
 {
-    if (!parentWidget())
+    // (Fuera se conserva el sitio de dentro, para cuando vuelva.)
+    if (!parentWidget() || m_detached)
         return;
     const QRect a = area();
     const QRect g = geometry().translated(-a.topLeft());
@@ -1072,6 +1093,7 @@ bool FloatingPanel::eventFilter(QObject* obj, QEvent* e)
         }
         m_dragging = true;
         m_dragOffset = me->globalPosition().toPoint() - pos();
+        m_dragGrab = mapFromGlobal(me->globalPosition().toPoint());
         raise();
         return true;
     }
@@ -1083,13 +1105,27 @@ bool FloatingPanel::eventFilter(QObject* obj, QEvent* e)
             return true;
         }
         if (m_dragging) {
-            QPoint p = me->globalPosition().toPoint() - m_dragOffset;
+            const QPoint global = me->globalPosition().toPoint();
+            // Con el puntero fuera de la ventana de Kaint, la ventana sale de ella y sigue al ratón.
+            if (!m_detached && canDetach() && m_workspace && !m_workspace->window()->frameGeometry().contains(global)) {
+                // (Por donde se agarró al pulsar: pegada al borde, el puntero ya se había alejado.)
+                const QPoint grab(std::clamp(m_dragGrab.x(), 0, std::max(0, width() - 1)),
+                                  std::clamp(m_dragGrab.y(), 0, std::max(0, height() - 1)));
+                setDetached(true, global - grab);
+                m_dragOffset = grab;
+                m_titleBar->grabMouse();
+                m_grabbing = true;
+                return true;
+            }
+            QPoint p = global - m_dragOffset;
             // Mayús suelta la ventana donde esté, sin acoplarla.
             if (g_snapping && !(me->modifiers() & Qt::ShiftModifier))
                 p = snapped(p);
-            const QRect a = area();
-            p.setX(std::clamp(p.x(), a.left(), std::max(a.left(), a.right() + 1 - width())));
-            p.setY(std::clamp(p.y(), a.top(), std::max(a.top(), a.bottom() + 1 - height())));
+            if (!m_detached) {
+                const QRect a = area();
+                p.setX(std::clamp(p.x(), a.left(), std::max(a.left(), a.right() + 1 - width())));
+                p.setY(std::clamp(p.y(), a.top(), std::max(a.top(), a.bottom() + 1 - height())));
+            }
             move(p);
             return true;
         }
@@ -1104,7 +1140,16 @@ bool FloatingPanel::eventFilter(QObject* obj, QEvent* e)
         }
         if (m_dragging) {
             m_dragging = false;
+            if (m_grabbing) {
+                m_titleBar->releaseMouse();
+                m_grabbing = false;
+            }
+            // Fuera, soltada sobre el área de trabajo de Kaint: vuelve dentro, donde se soltó.
+            if (m_detached && m_workspace && m_workspace->isVisible()
+                && QRect(m_workspace->mapToGlobal(QPoint(0, 0)), m_workspace->size()).contains(me->globalPosition().toPoint()))
+                setDetached(false);
             updateAnchorFromGeometry();
+            saveState();
             return true;
         }
         break;
@@ -1167,6 +1212,11 @@ void FloatingPanel::saveState() const
         s.setValue(QStringLiteral("layout"), p.layout);
     s.setValue(QStringLiteral("visible"), p.visible);
     s.setValue(QStringLiteral("maximized"), m_docked ? m_dockWasMaximized : m_maximized);
+    // Fuera de la ventana: dónde, en la pantalla (el sitio de dentro, arriba, es para cuando vuelva).
+    const bool detached = m_detached || m_wantDetached;
+    s.setValue(QStringLiteral("detached"), detached);
+    if (detached)
+        s.setValue(QStringLiteral("detachedPos"), m_detached ? pos() : m_detachedPos);
     s.endGroup();
 }
 
@@ -1195,6 +1245,9 @@ void FloatingPanel::setMaximized(bool on)
 {
     if (on == m_maximized || (on && (!m_maximizable || m_docked)))
         return;
+    // (Maximizada ocupa el alto del área de trabajo: fuera, primero vuelve dentro.)
+    if (on && m_detached)
+        setDetached(false);
     auto* fit = dynamic_cast<PanelContent*>(m_content);
     if (on) {
         m_restore = currentPlacement();
@@ -1261,6 +1314,9 @@ void FloatingPanel::setDocked(bool on)
     if (on == m_docked)
         return;
     if (on) {
+        if (m_detached)
+            setDetached(false);
+        m_wantDetached = false;
         m_dockWasMaximized = m_maximized;
         if (m_maximized)
             setMaximized(false);
@@ -1301,6 +1357,9 @@ void FloatingPanel::restoreState(Corner defaultCorner, QPoint defaultOffset, QSi
     m_offset = s.value(QStringLiteral("offset"), defaultOffset).toPoint();
     setVisible(s.value(QStringLiteral("visible"), true).toBool());
     m_wantMaximized = s.value(QStringLiteral("maximized"), false).toBool();
+    // Guardada fuera de la ventana: sale al mostrarse Kaint (Workspace::showEvent).
+    m_wantDetached = own && canDetach() && s.value(QStringLiteral("detached"), false).toBool();
+    m_detachedPos = s.value(QStringLiteral("detachedPos")).toPoint();
     s.endGroup();
     fitToContent();
     reposition();
@@ -1310,6 +1369,9 @@ void FloatingPanel::resetToDefault()
 {
     if (m_docked)
         return;
+    m_wantDetached = false;
+    if (m_detached)
+        setDetached(false);
     setMaximized(false);
     resize((m_defaultSize.isValid() ? m_defaultSize : sizeHint()).expandedTo(minimumSizeHint()));
     fitToContent();
@@ -1325,6 +1387,14 @@ void FloatingPanel::setTranslucent(bool on)
     m_translucent = on;
     if (m_fade)
         m_fade->stop();
+    // (Fuera de Kaint no hay imagen debajo: siempre opaca.)
+    if (m_detached) {
+        if (m_opacity) {
+            setGraphicsEffect(nullptr);
+            m_opacity = nullptr;
+        }
+        return;
+    }
     if (on) {
         if (!m_opacity) {
             m_opacity = new QGraphicsOpacityEffect(this);
@@ -1339,7 +1409,7 @@ void FloatingPanel::setTranslucent(bool on)
 
 qreal FloatingPanel::restingOpacity() const
 {
-    const bool translucent = m_translucent && !underMouse() && (!g_overImageOnly || m_overImage);
+    const bool translucent = m_translucent && !m_detached && !underMouse() && (!g_overImageOnly || m_overImage);
     return translucent ? Theme::active().panelOpacity / 100.0 : 1.0;
 }
 
@@ -1406,25 +1476,138 @@ void FloatingPanel::fadeOpacity(qreal from, qreal to)
 
 void FloatingPanel::showAnimated()
 {
+    restoreDetached();
     show();
     raise();
     reposition();
-    if (Animations::enabled())
+    if (Animations::enabled() && !m_detached)
         fadeOpacity(0.0, restingOpacity());
 }
 
 void FloatingPanel::enterEvent(QEnterEvent* e)
 {
-    if (m_translucent && m_opacity)
+    if (m_translucent && m_opacity && !m_detached)
         fadeOpacity(m_opacity->opacity(), 1.0);
     QFrame::enterEvent(e);
 }
 
 void FloatingPanel::leaveEvent(QEvent* e)
 {
-    if (m_translucent && m_opacity)
+    if (m_translucent && m_opacity && !m_detached)
         fadeOpacity(m_opacity->opacity(), restingOpacity());
     QFrame::leaveEvent(e);
+}
+
+Workspace* FloatingPanel::workspace() const
+{
+    return m_workspace;
+}
+
+bool FloatingPanel::canDetach()
+{
+#ifdef KAINT_ANDROID
+    return false;
+#else
+    // Wayland no deja a las aplicaciones colocar sus ventanas (ni saber dónde están): la ventana
+    // saldría donde quisiera el compositor y no se podría recordar su sitio. Sin pantalla, tampoco.
+    const QString platform = QGuiApplication::platformName();
+    return !platform.startsWith(QLatin1String("wayland")) && platform != QLatin1String("offscreen")
+           && platform != QLatin1String("minimal") && !platform.startsWith(QLatin1String("eglfs"))
+           && !platform.startsWith(QLatin1String("linuxfb")) && platform != QLatin1String("vnc");
+#endif
+}
+
+void FloatingPanel::setDetached(bool on, QPoint globalTopLeft)
+{
+    if (on == m_detached || !m_workspace)
+        return;
+    if (on && (!canDetach() || m_docked))
+        return;
+    const bool visible = !isHidden();
+    if (m_fade)
+        m_fade->stop();
+    if (m_opacity) {
+        setGraphicsEffect(nullptr);
+        m_opacity = nullptr;
+    }
+    if (on) {
+        if (m_maximized)
+            setMaximized(false);
+        m_detached = true;
+        m_wantDetached = false;
+        // Una ventana de herramientas de Kaint: siempre encima de ella, se oculta al minimizarla y
+        // se cierra con ella. Sin marco del sistema: el suyo, como dentro.
+        setParent(m_workspace->window(), Qt::Tool | Qt::FramelessWindowHint);
+        setAttribute(Qt::WA_ShowWithoutActivating);
+        move(globalTopLeft);
+        if (visible)
+            show();
+        raise();
+    } else {
+        const QPoint inside = m_workspace->mapFromGlobal(pos());
+        m_detached = false;
+        setAttribute(Qt::WA_ShowWithoutActivating, false);
+        setParent(m_workspace, Qt::SubWindow);
+        const QRect a = area();
+        move(std::clamp(inside.x(), a.left(), std::max(a.left(), a.right() + 1 - width())),
+             std::clamp(inside.y(), a.top(), std::max(a.top(), a.bottom() + 1 - height())));
+        updateAnchorFromGeometry();
+        if (visible)
+            show();
+        raise();
+        // (La translucidez sobre la imagen, otra vez.)
+        setTranslucent(m_translucent);
+        m_workspace->updatePanelsOverImage();
+    }
+}
+
+void FloatingPanel::restoreDetached()
+{
+    if (!m_wantDetached || m_detached || m_docked)
+        return;
+    m_wantDetached = false;
+    // Solo si la cabecera sigue en algún monitor (si no, se queda dentro, en su sitio).
+    const QRect title(m_detachedPos, QSize(width(), std::max(12, m_titleBar->sizeHint().height())));
+    for (const QScreen* sc : QGuiApplication::screens()) {
+        if (sc->availableGeometry().intersects(title.adjusted(16, 0, -16, 0))) {
+            setDetached(true, m_detachedPos);
+            return;
+        }
+    }
+}
+
+void FloatingPanel::ensureOnScreen()
+{
+    if (!m_detached)
+        return;
+    const QRect title(pos(), QSize(width(), std::max(12, m_titleBar->sizeHint().height())));
+    for (const QScreen* sc : QGuiApplication::screens())
+        if (sc->availableGeometry().intersects(title.adjusted(16, 0, -16, 0)))
+            return;
+    // Su monitor se desconectó: vuelve dentro de Kaint, al sitio que tenía dentro.
+    setDetached(false);
+    reposition();
+    saveState();
+}
+
+void FloatingPanel::returnActivation()
+{
+    if (!m_detached || !m_workspace || QApplication::activeWindow() != this)
+        return;
+    // Escribiendo en un campo (el código del color, un número...): la ventana sigue activa.
+    if (const QWidget* f = QApplication::focusWidget(); f && isAncestorOf(f)) {
+        if (qobject_cast<const QLineEdit*>(f) || qobject_cast<const QAbstractSpinBox*>(f) || qobject_cast<const QTextEdit*>(f)
+            || qobject_cast<const QPlainTextEdit*>(f))
+            return;
+        if (const auto* combo = qobject_cast<const QComboBox*>(f); combo && combo->isEditable())
+            return;
+    }
+    if (QApplication::mouseButtons() != Qt::NoButton) {
+        // (Aún con el botón pulsado, arrastrando algo de la ventana: después.)
+        QTimer::singleShot(150, this, [this] { returnActivation(); });
+        return;
+    }
+    m_workspace->window()->activateWindow();
 }
 
 // ---------------------------------------------------------------------------
@@ -1439,6 +1622,31 @@ Workspace::Workspace(Canvas* canvas, QWidget* parent)
             p->reposition();
     });
     connect(m_canvas, &Canvas::viewChanged, this, &Workspace::updatePanelsOverImage);
+    // Un monitor desconectado (o que cambia de tamaño): las ventanas que estaban fuera, en él,
+    // vuelven dentro de Kaint.
+    auto check = [this] {
+        QTimer::singleShot(0, this, [this] {
+            for (FloatingPanel* p : std::as_const(m_panels))
+                p->ensureOnScreen();
+        });
+    };
+    connect(qApp, &QGuiApplication::screenRemoved, this, check);
+    auto watch = [this, check](QScreen* sc) {
+        connect(sc, &QScreen::availableGeometryChanged, this, check);
+    };
+    for (QScreen* sc : QGuiApplication::screens())
+        watch(sc);
+    connect(qApp, &QGuiApplication::screenAdded, this, watch);
+}
+
+void Workspace::showEvent(QShowEvent* e)
+{
+    QWidget::showEvent(e);
+    // Las guardadas fuera, cuando ya se ve la ventana de Kaint (antes, saldrían solas).
+    QTimer::singleShot(0, this, [this] {
+        for (FloatingPanel* p : std::as_const(m_panels))
+            p->restoreDetached();
+    });
 }
 
 void Workspace::updatePanelsOverImage()
@@ -1451,7 +1659,7 @@ void Workspace::updatePanelsOverImage()
         image = m_canvas->imageToView(QRectF(doc->rect())).translated(offset).intersected(QRectF(QRect(offset, vp->size())));
     }
     for (FloatingPanel* p : std::as_const(m_panels))
-        p->setOverImage(!image.isEmpty() && image.intersects(QRectF(p->geometry())));
+        p->setOverImage(!p->isDetached() && !image.isEmpty() && image.intersects(QRectF(p->geometry())));
 }
 
 QRect Workspace::panelArea() const
@@ -1514,7 +1722,7 @@ void Workspace::resizeEvent(QResizeEvent* e)
     const int areaHeight = panelArea().height();
     for (FloatingPanel* p : m_panels) {
         // Más alta que el área (la ventana de Kaint se hizo más baja): se recoloca en más columnas.
-        if (!p->isMaximized() && !p->isDocked() && p->height() > areaHeight)
+        if (!p->isMaximized() && !p->isDocked() && !p->isDetached() && p->height() > areaHeight)
             p->fitToContent();
         p->reposition();
     }

@@ -9,6 +9,7 @@
 class QLabel;
 class QNetworkAccessManager;
 class QToolButton;
+class MarqueeText;
 
 // Complemento «Spotify Controls» (sección Kaint de Explorar complementos, de SSSerch): en la parte
 // de arriba, la canción que suena en Spotify (carátula pequeña, nombre y artista) con los botones
@@ -24,9 +25,9 @@ public:
 
     // Encendido desde Explorar complementos (AppSettings::kaintFeatures contiene "spotify").
     void setEnabledFeature(bool on);
-    // Su configuración (el botón de al lado de «Activar»): la carátula, el artista, los botones y
-    // el ancho máximo del texto.
-    void setOptions(bool art, bool artist, bool buttons, int textWidth);
+    // Su configuración (el botón de al lado de «Activar»): la carátula, el artista (y si va debajo
+    // del nombre de la canción o al lado), los botones y el ancho máximo del texto.
+    void setOptions(bool art, bool artist, bool buttons, int textWidth, bool artistBelow = true);
 
 private:
     void poll();
@@ -42,7 +43,8 @@ private:
 #endif
 
     QLabel* m_art = nullptr;
-    QLabel* m_text = nullptr;
+    // El nombre de la canción y el artista: lo que no cabe se desplaza como un rótulo.
+    MarqueeText* m_text = nullptr;
     QToolButton* m_prev = nullptr;
     QToolButton* m_play = nullptr;
     QToolButton* m_next = nullptr;
@@ -53,6 +55,7 @@ private:
     bool m_showArt = true;
     bool m_showArtist = true;
     bool m_showButtons = true;
+    bool m_artistBelow = true;
     QString m_title;
     QString m_artist;
 };

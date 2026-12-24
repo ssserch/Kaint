@@ -1,6 +1,6 @@
 #pragma once
 
-// Capas 3D: un modelo (glTF/GLB, OBJ con su MTL, FBX) que se ve en la capa desde un ángulo, con un
+// Capas 3D: un modelo (glTF/GLB, OBJ con su MTL, FBX, COLLADA) que se ve en la capa desde un ángulo, con un
 // tamaño, una posición y una luz. La capa guarda la escena (inmutable, como el Motion::Clip del
 // editor de GIF: para cambiarla se pone otra, así entra en el historial como cualquier propiedad) y
 // sus píxeles son la escena dibujada; «Renderizar como imagen» la quita y deja solo los píxeles.

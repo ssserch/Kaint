@@ -312,6 +312,8 @@ void Canvas::setTool(Tool* tool)
     m_toolButton = Qt::NoButton;
     if (m_tool)
         m_tool->activate(this);
+    // (Otra herramienta dibuja la selección a su manera: el recuadro de Mover, el tinte...)
+    forgetSelectionCaches();
     updateCursor();
     viewport()->update();
 }
@@ -362,8 +364,25 @@ void Canvas::onSizeChanged()
     viewport()->update();
 }
 
+void Canvas::forgetSelectionCaches()
+{
+    // El contorno y el tinte guardados, fuera: se vuelven a calcular con la selección de ahora.
+    m_antsCache.selection = Selection();
+    m_antsCache.path = QPainterPath();
+    m_antsCache.dpr = 0;
+    m_antsCache.region = QRegion();
+    m_antsCache.regionValid = false;
+    m_tint = QImage();
+    m_tintSelection = Selection();
+}
+
 void Canvas::onSelectionChanged()
 {
+    // 1.3.2 (fallo de la varita mágica que contó Mildanner: tras una selección rectangular, la varita
+    // sobre un trazo dibujaba el contorno también en otro trazo que no estaba seleccionado, hasta que
+    // algo volvía a pintar): con cada selección nueva, nada de lo guardado de la anterior y la vista
+    // entera otra vez.
+    forgetSelectionCaches();
     if ((m_doc && !m_doc->selection().isEmpty()) || m_overlayAnts) {
         if (!m_antsTimer.isActive())
             m_antsTimer.start(kAntsInterval);

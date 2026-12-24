@@ -22,6 +22,7 @@
 
 #include <array>
 #include <cmath>
+#include <functional>
 
 // ---------------------------------------------------------------------------
 // AngleChooser
@@ -445,22 +446,41 @@ void ColorButton::mousePressEvent(QMouseEvent* e)
 
 namespace {
 
-// La muestra del color (con damero si es transparente).
+// La muestra del color (con damero si es transparente). Como en Paint.NET, al pulsarla se abre el
+// selector de color completo.
 class Swatch : public QWidget {
 public:
-    using QWidget::QWidget;
+    explicit Swatch(QWidget* parent)
+        : QWidget(parent)
+    {
+        setCursor(Qt::PointingHandCursor);
+    }
     QColor color;
+    std::function<void()> clicked;
     QSize sizeHint() const override { return {26, 26}; }
 
 protected:
+    void mousePressEvent(QMouseEvent* e) override
+    {
+        if (e->button() == Qt::LeftButton && clicked)
+            clicked();
+    }
     void paintEvent(QPaintEvent*) override
     {
         QPainter p(this);
         const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
         paintCheckerboard(p, r);
         p.fillRect(r, color);
-        p.setPen(QPen(palette().color(QPalette::Light), 1));
+        // Como la de Paint.NET: un borde oscuro (claro en los temas oscuros) y por dentro una línea
+        // clara, para que se vea también con el blanco o el color de la ventana.
+        const QColor text = palette().color(QPalette::WindowText);
+        const QColor window = palette().color(QPalette::Window);
+        const QColor edge((text.red() * 3 + window.red()) / 4, (text.green() * 3 + window.green()) / 4,
+                          (text.blue() * 3 + window.blue()) / 4);
+        p.setPen(QPen(edge, 1));
         p.drawRect(r);
+        p.setPen(QPen(QColor(255, 255, 255, 110), 1));
+        p.drawRect(r.adjusted(1, 1, -1, -1));
     }
 };
 
@@ -472,6 +492,15 @@ InlineColorEditor::InlineColorEditor(bool alpha, QWidget* parent)
 {
     auto* swatch = new Swatch(this);
     swatch->setFixedSize(26, 26);
+    swatch->setToolTip(tr("Haz clic para elegir el color"));
+    swatch->clicked = [this] {
+        const QColor c = QColorDialog::getColor(m_color, this, tr("Elegir color"),
+                                                m_alpha ? QColorDialog::ShowAlphaChannel : QColorDialog::ColorDialogOptions());
+        if (!c.isValid())
+            return;
+        setColor(c);
+        emit colorChanged(m_color);
+    };
     m_swatch = swatch;
     m_wheel = new ColorWheel(this);
     m_wheel->setClockwise(true);
@@ -497,6 +526,7 @@ InlineColorEditor::InlineColorEditor(bool alpha, QWidget* parent)
         m_spins[i] = new QSpinBox(this);
         m_spins[i]->setRange(0, 255);
         m_spins[i]->setFixedWidth(52);
+        m_spins[i]->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         m_spins[i]->setToolTip(tips[i]);
         auto* label = new QLabel(labels[i], this);
         label->setToolTip(tips[i]);

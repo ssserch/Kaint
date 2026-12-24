@@ -31,7 +31,9 @@ bool isDecorated(const QWidget* window);
 // Auto: los del tema (Windows 7, XP o 98 con sus temas) y, con los demás, los de autoFallback.
 // Windows8 y Gnome (los redondos de los escritorios de Linux) van detrás de Auto: los números de los
 // de antes se guardan en la configuración.
-enum class Buttons { Windows10, Windows11, MacOS, Windows7, WindowsXP, Windows98, Auto, Windows8, Gnome, CachyOS };
+// (1.3.2) WindowsVista: los automáticos del tema Windows Vista (más bajos y estrechos que los de
+// Windows 7, con sus símbolos); no se elige en Configuración, va al final para no mover los demás.
+enum class Buttons { Windows10, Windows11, MacOS, Windows7, WindowsXP, Windows98, Auto, Windows8, Gnome, CachyOS, WindowsVista };
 void setButtons(Buttons style);
 Buttons buttons();
 // Los automáticos con un tema sin botones propios (los de Windows 10, o los de 11 con «Bordes:
@@ -81,6 +83,9 @@ void paintButton(QPainter& p, const QRect& box, int which, bool maximized, bool 
 // Colores de la barra de título (activa o no) y del borde.
 QColor titleColor();
 QColor titleTextColor(bool active);
+// Aero Lite: el color de la fila de la barra de título de la ventana principal (activa o no), que va
+// aparte de la franja de los menús; con los demás temas, inválido (la fila es de la franja).
+QColor captionRowColor(bool active);
 // Con el tema Windows 98, la barra de título es la de Windows 98: degradado azul, botones grises en
 // relieve y el título en negrita; con el tema Windows XP, la de Luna.
 bool classicTitle();

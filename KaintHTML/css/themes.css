@@ -1352,6 +1352,115 @@
     background: linear-gradient(rgba(255, 255, 255, 0.25), transparent 40px), var(--menubar);
 }
 
+/* --- Windows Vista (Theme::windowsVista de Kaint, 1.3.2): el cristal de Windows 7 más transparente
+   y algo más verdoso, con las vetas blancas en diagonal de Vista, y los botones de la barra de título
+   más pequeños que los de Windows 7, con los dibujos blancos de contorno oscuro. ----------------- */
+:root.vista {
+    --vista-streak: 0.1;
+}
+
+:root.vista.dark {
+    --vista-streak: 0.055;
+}
+
+/* Las vetas (como paintVistaStreaks de Kaint): posición (fracción del ancho), ancho y fuerza de cada
+   una, en diagonal; cada una se desvanece hacia sus dos bordes. */
+:root.vista {
+    --vista-streaks: linear-gradient(132deg,
+        transparent 6%, rgb(255 255 255 / calc(var(--vista-streak) * 0.8)) calc(6% + 13px), transparent calc(6% + 26px),
+        transparent 12%, rgb(255 255 255 / var(--vista-streak)) calc(12% + 4.5px), transparent calc(12% + 9px),
+        transparent 34%, rgb(255 255 255 / calc(var(--vista-streak) * 0.6)) calc(34% + 22px), transparent calc(34% + 44px),
+        transparent 41%, rgb(255 255 255 / calc(var(--vista-streak) * 0.9)) calc(41% + 6px), transparent calc(41% + 12px),
+        transparent 63%, rgb(255 255 255 / calc(var(--vista-streak) * 0.7)) calc(63% + 15px), transparent calc(63% + 30px),
+        transparent 71%, rgb(255 255 255 / var(--vista-streak)) calc(71% + 4px), transparent calc(71% + 8px),
+        transparent 90%, rgb(255 255 255 / calc(var(--vista-streak) * 0.6)) calc(90% + 18px), transparent calc(90% + 36px));
+}
+
+:root.win7.vista:not(.classic):not(#k) #top-row {
+    background: var(--vista-streaks),
+                linear-gradient(105deg, rgba(255, 255, 255, 0.3) 0 9%, rgba(255, 255, 255, 0.08) 16%, transparent 28%),
+                linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08) 45%, transparent 60%), var(--menubar);
+}
+
+:root.win7.vista.dark:not(.classic):not(#k) #top-row {
+    background: var(--vista-streaks),
+                linear-gradient(105deg, rgba(255, 255, 255, 0.14) 0 9%, rgba(255, 255, 255, 0.04) 16%, transparent 28%),
+                linear-gradient(rgba(255, 255, 255, 0.12), transparent 55%), var(--menubar);
+}
+
+:root.win7.vista.fake-title:not(.phone):not(#k) #app {
+    background: var(--vista-streaks),
+                linear-gradient(105deg, rgba(255, 255, 255, 0.3) 0 9%, rgba(255, 255, 255, 0.08) 16%, transparent 28%),
+                linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.08) 90px, transparent 180px), var(--menubar);
+}
+
+:root.win7.vista.dark.fake-title:not(.phone):not(#k) #app {
+    background: var(--vista-streaks),
+                linear-gradient(105deg, rgba(255, 255, 255, 0.14) 0 9%, rgba(255, 255, 255, 0.04) 16%, transparent 28%),
+                linear-gradient(rgba(255, 255, 255, 0.12), transparent 120px), var(--menubar);
+}
+
+:root.win7.vista.fake-title:not(.phone):not(#k) #top-row {
+    background: transparent;
+}
+
+/* Las ventanas y los diálogos: el cristal más transparente que el de Windows 7 (alrededor de la mitad
+   de opaco) y sus vetas. */
+:root.win7.vista:not(.dark):not(#k) .floating-panel,
+:root.win7.vista:not(.dark):not(#k) .dialog {
+    background: var(--vista-streaks), linear-gradient(transparent 20%, rgba(255, 255, 255, 0.5) 40%, transparent 41%),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.18)), rgba(90, 140, 175, 0.36);
+    background: var(--vista-streaks), linear-gradient(transparent 20%, rgba(255, 255, 255, 0.5) 40%, transparent 41%),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.18)), rgb(from var(--glass-frame, #5a8caf) r g b / 0.36);
+    backdrop-filter: blur(5px);
+}
+
+:root.win7.vista.dark:not(#k) .floating-panel,
+:root.win7.vista.dark:not(#k) .dialog {
+    background: var(--vista-streaks), linear-gradient(transparent 20%, rgba(255, 255, 255, 0.12) 40%, transparent 41%),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.06)), rgba(28, 36, 44, 0.52);
+    backdrop-filter: blur(5px);
+}
+
+/* Los botones de la barra de título: más pequeños (25 px, cerrar 43 px, y 17 de alto). */
+:root.win7.vista.fake-title:not(#k) .caption-buttons {
+    height: 17px;
+}
+
+:root.win7.vista:not(#k) .caption-button {
+    width: 25px;
+}
+
+:root.win7.vista:not(#k) .caption-button.close {
+    width: 43px;
+}
+
+/* Sus dibujos, blancos con el contorno oscuro de un píxel: maximizar con el borde de arriba grueso y
+   la X más pequeña y gruesa. */
+:root.win7.vista:not(#k) .caption-button::before,
+:root.win7.vista:not(#k) .caption-button::after {
+    filter: drop-shadow(1px 0 0 rgba(0, 0, 0, 0.75)) drop-shadow(-1px 0 0 rgba(0, 0, 0, 0.75))
+            drop-shadow(0 1px 0 rgba(0, 0, 0, 0.75)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.75));
+}
+
+:root.win7.vista:not(#k) .caption-button.max::before,
+:root.win7.vista:not(#k) .caption-button.max.restore::after {
+    border-top-width: 2px;
+}
+
+:root.win7.vista:not(#k) .caption-button.close::before,
+:root.win7.vista:not(#k) .caption-button.close::after {
+    width: 9px;
+    height: 2px;
+    margin: -1px 0 0 -4.5px;
+}
+
+/* La X de los diálogos, también del tamaño de la de Vista. */
+:root.win7.vista.btn-win7:not(#k) .dialog > .title .close {
+    width: 43px;
+    height: 17px;
+}
+
 /* --- Windows 8: el marco plano y ancho del color de las ventanas --------------------------------- */
 :root.win8 {
     --radius: 0px;
@@ -1504,6 +1613,127 @@
 /* Maximizar (aquí, pantalla completa) con el borde de arriba grueso, como en Windows 8. */
 :root.win8:not(#k) .caption-button.max::before {
     border-top-width: 2px;
+}
+
+/* --- Aero Lite (Windows 8, 1.3.2, como el de Kaint y las capturas N2 a N4): el marco, la barra de
+   título y sus botones planos del color de las ventanas (de fábrica, el celeste #63acf8), con el filo
+   de fuera del mismo tono más oscuro e intenso; el título negro; minimizar y maximizar con un
+   contorno fino y los símbolos negros; cerrar, más ancho, en rojo apagado con la X negra; los menús
+   y las barras de herramientas, en gris muy claro. Inactiva, todo en gris azulado muy claro. ---- */
+:root.win8.aerolite {
+    --aerolite-frame: var(--win8);
+    --aerolite-line: color-mix(in srgb, var(--win8) 40%, #003070);
+}
+
+@supports (color: hsl(from red h s l)) {
+    :root.win8.aerolite {
+        --aerolite-line: hsl(from var(--win8) h s calc(l * 0.52));
+    }
+}
+
+:root.win8.aerolite.window-inactive {
+    --aerolite-frame: #c1d0df;
+    --aerolite-line: #6b86a5;
+}
+
+:root.win8.aerolite.fake-title:not(.phone):not(#k) #app {
+    border-color: var(--aerolite-frame);
+    background: var(--aerolite-frame);
+    outline-color: var(--aerolite-line);
+}
+
+/* La fila del título, del color del marco; la franja de los menús, gris clara, debajo. */
+:root.win8.aerolite:not(.classic):not(#k) #top-row {
+    background: var(--menubar);
+}
+
+:root.win8.aerolite.fake-title:not(.phone):not(.classic):not(#k) #top-row {
+    background: linear-gradient(var(--aerolite-frame) 0 30px, var(--menubar) 30px);
+}
+
+:root.win8.aerolite.fake-title:not(#k) .caption-title {
+    color: #000000;
+}
+
+/* Los botones cuelgan del filo de arriba, pegados al borde derecho. */
+:root.win8.aerolite:not(#k) .caption-buttons {
+    right: 0;
+    height: 20px;
+}
+
+:root.win8.aerolite:not(#k) .caption-button {
+    width: 26px;
+    box-sizing: border-box;
+    border: 1px solid var(--aerolite-line);
+    border-top: none;
+    border-right: none;
+    background: var(--aerolite-frame);
+    color: #000000;
+}
+
+:root.win8.aerolite:not(#k) .caption-button:last-child {
+    border-right: 1px solid var(--aerolite-line);
+}
+
+:root.win8.aerolite:not(#k) .caption-button:hover {
+    background: color-mix(in srgb, var(--aerolite-frame) 88%, #ffffff);
+}
+
+:root.win8.aerolite:not(#k) .caption-button:active {
+    background: color-mix(in srgb, var(--aerolite-frame) 89%, #000000);
+}
+
+:root.win8.aerolite:not(#k) .caption-button.close {
+    width: 46px;
+    background: #c8644e;
+    color: #000000;
+}
+
+:root.win8.aerolite:not(#k) .caption-button.close:hover {
+    background: #bc5c46;
+}
+
+:root.win8.aerolite:not(#k) .caption-button.close:active {
+    background: #a34d39;
+}
+
+/* Inactiva, cerrar también del gris azulado (rojo solo bajo el puntero). */
+:root.win8.aerolite.window-inactive:not(#k) .caption-button.close:not(:hover):not(:active) {
+    background: var(--aerolite-frame);
+}
+
+/* Los dibujos de Aero Lite: maximizar con el borde de arriba de 3 px y la X gruesa. */
+:root.win8.aerolite:not(#k) .caption-button.max::before,
+:root.win8.aerolite:not(#k) .caption-button.max.restore::after {
+    border-top-width: 3px;
+}
+
+:root.win8.aerolite:not(#k) .caption-button.close::before,
+:root.win8.aerolite:not(#k) .caption-button.close::after {
+    width: 10px;
+    height: 2px;
+    margin: -1px 0 0 -5px;
+}
+
+/* Las ventanas y los diálogos: el filo oscuro de Aero Lite y cerrar en rojo apagado con la X negra. */
+:root.win8.aerolite:not(#k) .floating-panel {
+    outline-color: var(--aerolite-line);
+}
+
+:root.btn-win8.aerolite:not(#k) :is(.floating-panel, .dialog) > .title .close {
+    background: #c8644e;
+    color: #000000;
+}
+
+:root.btn-win8.aerolite:not(#k) :is(.floating-panel, .dialog) > .title .close:hover {
+    background: #bc5c46;
+}
+
+:root.btn-win8.aerolite:not(#k) .floating-panel > .title .close::before,
+:root.btn-win8.aerolite:not(#k) .floating-panel > .title .close::after {
+    background: #000000;
+    height: 2px;
+    margin-top: -1px;
 }
 
 /* --- Los escritorios de Linux: Ubuntu (Yaru), GNOME (Adwaita), Linux Mint (Mint-Y), elementary OS -- */
@@ -1706,4 +1936,97 @@
 :root.btn-cachyos:not(#k) :is(.floating-panel, .dialog) > .title .close::before,
 :root.btn-cachyos:not(#k) :is(.floating-panel, .dialog) > .title .close::after {
     content: none;
+}
+
+/* macOS «Old» (1.3.2, como Theme::macOsOld de Kaint): OS X de Lion a Mavericks. La fila de arriba
+   (menús y barra principal) en el degradado gris de su barra de título unida a la de herramientas,
+   que sigue en la barra de opciones; la barra de estado en degradado; los botones de Aqua (el
+   predeterminado y el pulsado, azules) y el círculo rojo de cerrar con su brillo. */
+:root.mac-old {
+    --mac-old-mid: color-mix(in srgb, var(--menubar) 28%, var(--toolbar));
+    --mac-old-edge: #a4a4a4;
+    --mac-old-close: radial-gradient(circle at 50% 88%, #ff9a92, #d93d36 72%);
+}
+
+:root.mac-old.dark {
+    --mac-old-edge: #262626;
+}
+
+:root.mac-old:not(#k) #top-row {
+    background: linear-gradient(var(--menubar), var(--mac-old-mid));
+}
+
+:root.mac-old:not(#k) #top-row .menubar,
+:root.mac-old:not(#k) #main-toolbar {
+    background: transparent;
+    border-color: transparent;
+}
+
+:root.mac-old:not(#k) #tool-options {
+    background: linear-gradient(var(--mac-old-mid), var(--toolbar));
+    border-bottom: 1px solid var(--mac-old-edge);
+}
+
+:root.mac-old:not(#k) #status-bar {
+    background: linear-gradient(#e9e9e9, #cfcfcf);
+    border-top: 1px solid var(--mac-old-edge);
+}
+
+:root.mac-old.dark:not(#k) #status-bar {
+    background: linear-gradient(#4c4c4c, #3a3a3a);
+}
+
+:root.mac-old:not(#k) .pushbutton {
+    background: linear-gradient(#ffffff, #ececec);
+    border: 1px solid #a6a6a6;
+    border-bottom-color: #8e8e8e;
+    border-radius: 4px;
+    color: var(--text);
+}
+
+:root.mac-old.dark:not(#k) .pushbutton {
+    background: linear-gradient(#6a6a6a, #525252);
+    border-color: #2c2c2c;
+    border-bottom-color: #222222;
+}
+
+:root.mac-old:not(#k) .pushbutton.default {
+    background: linear-gradient(#d4e7fb, #a5ccf4 50%, #8cbcf0 51%, #bddbf8);
+    border-color: #5b87bf;
+}
+
+:root.mac-old.dark:not(#k) .pushbutton.default {
+    background: linear-gradient(#6d9cdc, #4b7ec8 50%, #3d70bc 51%, #568ad2);
+    border-color: #234a80;
+}
+
+:root.mac-old:not(#k) .pushbutton:active:not(:disabled) {
+    background: linear-gradient(#a5ccf4, #8cbcf0);
+    border-color: #5b87bf;
+}
+
+:root.mac-old.dark:not(#k) .pushbutton:active:not(:disabled) {
+    background: linear-gradient(#4b7ec8, #3d70bc);
+    border-color: #234a80;
+}
+
+:root.mac-old:not(#k) .pushbutton:disabled {
+    background: color-mix(in srgb, var(--button) 50%, var(--window));
+    border-color: color-mix(in srgb, #a6a6a6 50%, var(--window));
+}
+
+:root.mac-old.btn-macos:not(#k) :is(.floating-panel, .dialog) > .title .close {
+    border: 0.5px solid #9a2a24;
+    background: var(--mac-old-close);
+    box-shadow: inset 0 3px 2px -1px rgba(255, 255, 255, 0.8), 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+:root.mac-old.dark.btn-macos:not(#k) :is(.floating-panel, .dialog) > .title .close {
+    box-shadow: inset 0 3px 2px -1px rgba(255, 255, 255, 0.8), 0 1px 0 rgba(0, 0, 0, 0.3);
+}
+
+:root.mac-old.btn-macos:not(#k) :is(.floating-panel, .dialog) > .title .close:hover {
+    background: center / 8px 8px no-repeat
+                url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1.5 1.5l5 5m0-5l-5 5' stroke='%234d0000' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"),
+                var(--mac-old-close);
 }

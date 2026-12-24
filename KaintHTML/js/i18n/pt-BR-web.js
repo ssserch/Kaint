@@ -368,4 +368,48 @@ export default {
         "Sem proteger tons",
     "Sin proteger detalles":
         "Sem proteger detalhes",
+    // 1.3.2: a atualização da web (Updater.js).
+    "Actualizando Kaint…":
+        "Atualizando o Kaint…",
+    "Actualizar ahora":
+        "Atualizar agora",
+    "Buscar actualizaciones automáticamente":
+        "Procurar atualizações automaticamente",
+    "Cuando hay una versión nueva, Kaint la ofrece: al aceptar, guarda las imágenes abiertas en el navegador, carga la versión nueva y las vuelve a abrir.":
+        "Quando há uma versão nova, o Kaint a oferece: ao aceitar, ele salva as imagens abertas no navegador, carrega a versão nova e as abre novamente.",
+    "Esta copia de Kaint se actualiza con la app o volviendo a descargarla.":
+        "Esta cópia do Kaint é atualizada com o app ou baixando-a novamente.",
+    "Guarda las imágenes abiertas en el navegador, carga la versión nueva y las vuelve a abrir.":
+        "Salva as imagens abertas no navegador, carrega a versão nova e as abre novamente.",
+    "Kaint se actualizó a la versión %1.":
+        "O Kaint foi atualizado para a versão %1.",
+    "Las imágenes abiertas se vuelven a abrir como están, con sus cambios sin guardar, al cargar la versión nueva.":
+        "As imagens abertas são reabertas como estão, com suas alterações não salvas, ao carregar a versão nova.",
+    "No se pudo preparar la actualización (%1). Guarda tus imágenes y recarga la página.":
+        "Não foi possível preparar a atualização (%1). Salve suas imagens e recarregue a página.",
+    "Recordar las versiones nuevas":
+        "Lembrar das versões novas",
+    // 1.3.2: o «Salvar como» do Kaint na web (FileSaveDialog.js).
+    "Android no dejó escribir en esta carpeta.":
+        "O Android não permitiu gravar nesta pasta.",
+    "Añadir carpeta…":
+        "Adicionar pasta…",
+    "El navegador lo guarda en su carpeta de descargas.":
+        "O navegador o salva na pasta de downloads dele.",
+    "Kaint necesita permiso para guardar en «%1».":
+        "O Kaint precisa de permissão para salvar em “%1”.",
+    "No hay archivos de este tipo en esta carpeta.":
+        "Não há arquivos deste tipo nesta pasta.",
+    "No se pudo abrir la carpeta (%1).":
+        "Não foi possível abrir a pasta (%1).",
+    "No se pudo crear la carpeta (%1).":
+        "Não foi possível criar a pasta (%1).",
+    "No se pudo leer la carpeta (%1).":
+        "Não foi possível ler a pasta (%1).",
+    "Permitir":
+        "Permitir",
+    "Quitar de la lista (la carpeta no se borra)":
+        "Remover da lista (a pasta não é apagada)",
+    "Se guarda en la carpeta Descargas del teléfono.":
+        "É salvo na pasta Downloads do celular.",
 };

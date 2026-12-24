@@ -92,7 +92,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/ssserch/Kaint.git
-        tag: v1.3.1
+        tag: v1.3.2
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+)$

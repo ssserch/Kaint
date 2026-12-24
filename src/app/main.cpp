@@ -9,6 +9,7 @@
 #include "app/Theme.h"
 #include "app/WindowFrame.h"
 #include "app/dialogs/SettingsDialog.h"
+#include "core/ImageIO.h"
 #include "core/plugins/PluginManager.h"
 
 #include <QApplication>
@@ -345,6 +346,7 @@ int main(int argc, char** argv)
         preset.setValue(QStringLiteral("settings/customWindowFrame"), true);
         yesNo("--preview-title-left", "settings/titleButtonsLeft");
         yesNo("--preview-aero-lite", "settings/win8AeroLite");
+        yesNo("--preview-mac-old", "settings/macOld");
         // Modo móvil (yes: siempre, como en Kaint.APK) y la vista girada en grados.
         const QString mobile = rawOption(argc, argv, QStringLiteral("--preview-mobile")).toLower();
         if (!mobile.isEmpty())
@@ -529,6 +531,8 @@ int main(int argc, char** argv)
                                         QStringLiteral("sí/no")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-aero-lite"),
                                         QObject::tr("Aero Lite con los temas Windows 8 en la captura (yes o no)."), QStringLiteral("sí/no")));
+    parser.addOption(QCommandLineOption(QStringLiteral("preview-mac-old"),
+                                        QObject::tr("«Old» con los temas macOS en la captura (yes o no)."), QStringLiteral("sí/no")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-mobile"), QObject::tr("Modo móvil en la captura (yes o no)."),
                                         QStringLiteral("sí/no")));
     parser.addOption(QCommandLineOption(QStringLiteral("preview-rotation"), QObject::tr("Vista girada en la captura (grados)."),
@@ -576,6 +580,7 @@ int main(int argc, char** argv)
     Theme::setWin7Glass(startup.win7Glass);
     Theme::setWin8Color(startup.win8Color);
     Theme::setWin8AeroLite(startup.win8AeroLite);
+    Theme::setMacOld(startup.macOld);
     Theme::setHighContrast(startup.highContrast, Theme::contrastFromList(startup.highContrastColors));
     Theme::setSelectionColors(startup.selectionColorLight, startup.selectionColorDark);
     Theme::apply(scheme);
@@ -678,6 +683,7 @@ int main(int argc, char** argv)
         }
     });
     const int code = app.exec();
+    ImageIO::keepClipboardAfterExit();
     if (window.resetAllRequested()) {
         // Restablecer toda la configuración: se borra entera (también lo guardado al cerrar) y Kaint se
         // abre de nuevo como recién instalado, sin imágenes.

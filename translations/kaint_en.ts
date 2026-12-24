@@ -2025,6 +2025,10 @@ Ctrl: hue only · Alt: saturation only · Shift: 15° spokes</translation>
         <translation>Its options (such as quality or color depth) are chosen when saving.</translation>
     </message>
     <message>
+        <source>«%1» no es un nombre válido: en Windows no puede llevar &lt; &gt; : &quot; | ? * ni ser un nombre reservado (CON, NUL, COM1…).</source>
+        <translation>“%1” is not a valid name: on Windows it cannot contain &lt; &gt; : &quot; | ? * or be a reserved name (CON, NUL, COM1…).</translation>
+    </message>
+    <message>
         <source>La carpeta «%1» no existe.</source>
         <translation>The folder “%1” does not exist.</translation>
     </message>
@@ -2045,6 +2049,14 @@ Do you want to replace it?</translation>
     <message>
         <source>No</source>
         <translation>No</translation>
+    </message>
+    <message>
+        <source>No se puede guardar «%1» en esta carpeta. Elige otra.</source>
+        <translation>“%1” can’t be saved in this folder. Choose another one.</translation>
+    </message>
+    <message>
+        <source>Android deja guardar imágenes en Imágenes y DCIM, y cualquier archivo en Descargas y Documentos.</source>
+        <translation>Android lets you save images in Pictures and DCIM, and any file in Downloads and Documents.</translation>
     </message>
 </context>
 <context>
@@ -7443,7 +7455,7 @@ Left click: active slot · right click: inactive slot</translation>
     </message>
     <message>
         <source>Color</source>
-        <translation>Coloring</translation>
+        <translation>Color</translation>
     </message>
     <message>
         <source>Pintura al óleo</source>
@@ -10710,6 +10722,34 @@ With FFmpeg (https://ffmpeg.org) next to Kaint, more formats open.</translation>
         <source>FFmpeg no pudo guardar la imagen%1</source>
         <translation>FFmpeg could not save the image%1</translation>
     </message>
+    <message>
+        <source>Ancho</source>
+        <translation>Width</translation>
+    </message>
+    <message>
+        <source>Contorno del objeto</source>
+        <translation>Outline Object</translation>
+    </message>
+    <message>
+        <source>Por fuera</source>
+        <translation>Outside</translation>
+    </message>
+    <message>
+        <source>Por dentro</source>
+        <translation>Inside</translation>
+    </message>
+    <message>
+        <source>Posición</source>
+        <translation>Position</translation>
+    </message>
+    <message>
+        <source>Solo el contorno</source>
+        <translation>Outline only</translation>
+    </message>
+    <message>
+        <source>Este efecto requiere una capa con transparencia. Asegúrese de que el texto o el objeto al que desea poner un contorno esté en su propia capa.</source>
+        <translation>This effect requires a layer with transparency. Make sure that the text or object you want to outline is on its own layer.</translation>
+    </message>
 </context>
 <context>
     <name>QPrintPreviewDialog</name>
@@ -11822,14 +11862,6 @@ Do you want to replace them?</translation>
         <translation>The selection tools, Gradient, Line, Text and Shapes show the arrow (or I-beam) of the desktop cursor theme with their icon beside it. When off, Kaint&apos;s own arrow.</translation>
     </message>
     <message>
-        <source>Usar el diálogo de archivos del sistema para abrir y guardar</source>
-        <translation>Use the system file dialog to open and save</translation>
-    </message>
-    <message>
-        <source>El mismo que usan Firefox y los demás programas del escritorio. Desactivado, se usa el de Qt que trae Kaint.</source>
-        <translation>The same one Firefox and other desktop apps use. When off, Kaint uses the Qt dialog it comes with.</translation>
-    </message>
-    <message>
         <source>Al arrastrar una capa, marcar con una línea dónde quedará</source>
         <translation>When dragging a layer, mark with a line where it will go</translation>
     </message>
@@ -12226,10 +12258,6 @@ Do you want to replace them?</translation>
         <translation>Use Kaint&apos;s title bar and window frame</translation>
     </message>
     <message>
-        <source>Guardar con el diálogo de Kaint (como el de Windows 10)</source>
-        <translation>Save with Kaint&apos;s dialog (like the Windows 10 one)</translation>
-    </message>
-    <message>
         <source>Al guardar como: los accesos a las carpetas, la barra de dirección con atrás, adelante y subir, «Nueva carpeta», solo los archivos del tipo elegido, el aviso antes de reemplazar y la última carpeta usada. En el teléfono, a pantalla completa.</source>
         <translation>When saving as: folder shortcuts, the address bar with back, forward and up, “New folder”, only the files of the chosen type, the warning before replacing and the last folder used. On the phone, full screen.</translation>
     </message>
@@ -12534,10 +12562,6 @@ Do you want to replace them?</translation>
     <message>
         <source>Simple</source>
         <translation>Simple</translation>
-    </message>
-    <message>
-        <source>Cada sección en su pestaña</source>
-        <translation>Each section in its own tab</translation>
     </message>
     <message>
         <source>Todo en una sola página</source>
@@ -13081,12 +13105,12 @@ Reset all settings?</translation>
         <translation>Center</translation>
     </message>
     <message>
-        <source>Dónde van el icono y el nombre de Kaint en la barra de título.</source>
-        <translation>Where Kaint’s icon and name go in the title bar.</translation>
+        <source>Dónde van el icono y el nombre de Kaint en la barra de título. Cada tema guarda la suya: Aero Lite los lleva en el centro y los demás, a la izquierda, hasta que elijas otra.</source>
+        <translation>Where Kaint’s icon and name go in the title bar. Each theme keeps its own: Aero Lite has them in the center and the others on the left, until you choose another.</translation>
     </message>
     <message>
-        <source>Posición del icono y el nombre:</source>
-        <translation>Icon and name position:</translation>
+        <source>Posición del icono y el nombre (en este tema):</source>
+        <translation>Icon and name position (in this theme):</translation>
     </message>
     <message>
         <source>Una ventana que aparece y desaparece con cada clic</source>
@@ -13163,14 +13187,6 @@ Reset all settings?</translation>
     <message>
         <source>Gestión de colores</source>
         <translation>Color Management</translation>
-    </message>
-    <message>
-        <source>Usar el selector de archivos de Android para abrir y guardar</source>
-        <translation>Use the Android file picker to open and save</translation>
-    </message>
-    <message>
-        <source>El del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a Drive. Desactivado, se usa el de Kaint, que solo ve las carpetas a las que Android le deja entrar.</source>
-        <translation>The system one: it reaches every folder on the phone, the SD card and Drive. When off, Kaint&apos;s own is used, which only sees the folders Android lets it into.</translation>
     </message>
     <message>
         <source>Windows Vista</source>
@@ -14510,6 +14526,128 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     <message>
         <source>En tiempo real también entre Kaint y Kaint para la web. Con confirmaciones, el invitado edita un borrador con su propio historial y lo sugiere; al aceptarlo, el cambio aparece para todos y en tu historial como «Cambio hecho por…».</source>
         <translation>In real time also between Kaint and Kaint for the web. With confirmations, the guest edits a draft with its own history and suggests it; when you accept it, the change appears for everyone and in your history as “Change made by…”.</translation>
+    </message>
+    <message>
+        <source>Cada sección aparte, con sus opciones agrupadas</source>
+        <translation>Each section on its own, with its options in groups</translation>
+    </message>
+    <message>
+        <source>Volver</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>Ventanas y animaciones</source>
+        <translation>Windows and animations</translation>
+    </message>
+    <message>
+        <source>Moverse por la imagen</source>
+        <translation>Moving around the image</translation>
+    </message>
+    <message>
+        <source>Capas, historial y colores</source>
+        <translation>Layers, history and colors</translation>
+    </message>
+    <message>
+        <source>Herramientas, menús y botones</source>
+        <translation>Tools, menus and buttons</translation>
+    </message>
+    <message>
+        <source>Guardar y abrir</source>
+        <translation>Saving and opening</translation>
+    </message>
+    <message>
+        <source>La de Kaint</source>
+        <comment>ventana para guardar</comment>
+        <translation>Kaint’s</translation>
+    </message>
+    <message>
+        <source>La de Android</source>
+        <translation>Android’s</translation>
+    </message>
+    <message>
+        <source>El selector de archivos del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a Drive.</source>
+        <translation>The system file picker: it reaches every folder on the phone, the SD card and Drive.</translation>
+    </message>
+    <message>
+        <source>La del sistema</source>
+        <comment>ventana para guardar</comment>
+        <translation>The system’s</translation>
+    </message>
+    <message>
+        <source>La ventana de siempre de Windows o de tu escritorio de Linux, la misma que usan los demás programas.</source>
+        <translation>The usual window of Windows or of your Linux desktop, the same one other programs use.</translation>
+    </message>
+    <message>
+        <source>La de Kaint (como la de Windows 10)</source>
+        <translation>Kaint’s (like the Windows 10 one)</translation>
+    </message>
+    <message>
+        <source>La de Qt</source>
+        <translation>Qt’s</translation>
+    </message>
+    <message>
+        <source>La que trae Qt, igual en todos los sistemas. También para abrir.</source>
+        <translation>The one that comes with Qt, the same on every system. Also used for opening.</translation>
+    </message>
+    <message>
+        <source>La ventana que sale al guardar una imagen con otro nombre o en otra carpeta.</source>
+        <translation>The window that appears when you save an image under another name or in another folder.</translation>
+    </message>
+    <message>
+        <source>Ventana para guardar:</source>
+        <translation>Save window:</translation>
+    </message>
+    <message>
+        <source>Tema</source>
+        <translation>Theme</translation>
+    </message>
+    <message>
+        <source>Estilo y cursores</source>
+        <translation>Style and cursors</translation>
+    </message>
+    <message>
+        <source>Idioma</source>
+        <translation>Language</translation>
+    </message>
+    <message>
+        <source>Letra y tamaño</source>
+        <translation>Font and size</translation>
+    </message>
+    <message>
+        <source>Programa</source>
+        <translation>Program</translation>
+    </message>
+    <message>
+        <source>Colores</source>
+        <translation>Colors</translation>
+    </message>
+    <message>
+        <source>Iconos</source>
+        <translation>Icons</translation>
+    </message>
+    <message>
+        <source>Barra de título</source>
+        <translation>Title bar</translation>
+    </message>
+    <message>
+        <source>Se aparta a la derecha</source>
+        <translation>They move to the right</translation>
+    </message>
+    <message>
+        <source>Queda detrás de las miniaturas</source>
+        <translation>They stay behind the thumbnails</translation>
+    </message>
+    <message>
+        <source>Queda encima de las miniaturas</source>
+        <translation>They stay on top of the thumbnails</translation>
+    </message>
+    <message>
+        <source>Con el icono y el nombre en el centro: qué hacen cuando las miniaturas de las imágenes abiertas llegan hasta ellos. Si queda encima, las X de cerrar las imágenes siguen a la vista.</source>
+        <translation>With the icon and the name in the center: what they do when the thumbnails of the open images reach them. If they stay on top, the X buttons that close the images can still be seen.</translation>
+    </message>
+    <message>
+        <source>Si las miniaturas llegan al centro:</source>
+        <translation>If the thumbnails reach the center:</translation>
     </message>
 </context>
 <context>
@@ -16534,6 +16672,10 @@ Included in Kaint (Kaint section of Browse Plugins). It is turned off from Brows
     <message>
         <source>No se pudo poner el AppImage nuevo en %1.</source>
         <translation>Could not put the new AppImage in %1.</translation>
+    </message>
+    <message>
+        <source>Kaint se está actualizando a la versión %1. Puede tardar un minuto o más y se abrirá solo al terminar: no lo abras mientras tanto.</source>
+        <translation>Kaint is being updated to version %1. It may take a minute or more and will open by itself when finished: do not open it in the meantime.</translation>
     </message>
     <message>
         <source>Kaint se cerrará, se actualizará y se abrirá de nuevo…</source>

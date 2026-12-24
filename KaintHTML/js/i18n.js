@@ -415,6 +415,12 @@ const extra = {
         "Don't ask again",
     "Quitar de las imágenes recientes":
         "Remove from recent images",
+    "Guardar con el diálogo de Kaint (como el de Windows 10)":
+        "Save with Kaint's dialog (like the Windows 10 one)",
+    "Dónde van el icono y el nombre de Kaint en la barra de título.":
+        "Where Kaint’s icon and name go in the title bar.",
+    "Posición del icono y el nombre:":
+        "Icon and name position:",
     "Usar el selector de archivos nativo del sistema":
         "Use the system's native file picker",
     // 1.3.2: la actualización de la web (Updater.js).

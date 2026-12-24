@@ -391,10 +391,12 @@ export class Selection {
     }
 
     // La máscara transformada por una matriz (DOMMatrix) (Mover selección, girar, voltear).
-    transformed(matrix, antialias = false) {
+    // 'width' y 'height': el lienzo del resultado, si no es el de esta (lo pegado más grande que la
+    // imagen, que va entero).
+    transformed(matrix, antialias = false, width = this.width, height = this.height) {
         if (!this.mask)
             return this;
-        const canvas = createCanvas(this.width, this.height);
+        const canvas = createCanvas(width, height);
         const ctx = context(canvas);
         ctx.imageSmoothingEnabled = antialias;
         ctx.setTransform(matrix);

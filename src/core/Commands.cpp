@@ -413,7 +413,10 @@ QRect FloatingPixels::boundsFor(const QTransform& t) const
 Selection FloatingPixels::placedSelection(const QTransform& t) const
 {
     if (m_placed.isEmpty() || m_placedFor != t) {
-        m_placed = selectionBase.transformed(t);
+        m_placed = pixelShape.isEmpty() ? Selection() : pixelShape.transformedTo(pixelsToCanvas(t), base.size());
+        // (Sin forma propia, o con todo lo suyo fuera del lienzo.)
+        if (m_placed.isEmpty())
+            m_placed = selectionBase.transformed(t);
         m_placedFor = t;
     }
     return m_placed;
@@ -543,7 +546,8 @@ qint64 MovePixelsCommand::memoryBytes() const
     if (!m_floating || !m_first)
         return selectionBytes(m_selectionBefore);
     return imageBytes(m_floating->original) + imageBytes(m_floating->base) + imageBytes(m_floating->pixels)
-         + selectionBytes(m_floating->selectionBase) + selectionBytes(m_selectionBefore);
+         + selectionBytes(m_floating->selectionBase) + selectionBytes(m_floating->pixelShape)
+         + selectionBytes(m_selectionBefore);
 }
 
 void MovePixelsCommand::releaseMemory()
@@ -563,7 +567,7 @@ void MovePixelsCommand::undo()
         m_doc->setSelection(m_selectionBefore);
     } else {
         m_floating->render(m_before, r);
-        m_doc->setSelection(m_floating->selectionBase.transformed(m_before));
+        m_doc->setSelection(m_floating->placedSelection(m_before));
     }
     m_floating->transform = m_before;
     m_doc->notifyPixelsChanged(m_floating->layer.get(), r);
@@ -575,7 +579,7 @@ void MovePixelsCommand::redo()
         return;
     const QRect r = region();
     m_floating->render(m_after, r);
-    m_doc->setSelection(m_floating->selectionBase.transformed(m_after));
+    m_doc->setSelection(m_floating->placedSelection(m_after));
     m_floating->transform = m_after;
     m_doc->notifyPixelsChanged(m_floating->layer.get(), r);
 }

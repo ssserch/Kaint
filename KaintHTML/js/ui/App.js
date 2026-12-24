@@ -25,7 +25,7 @@ import { forgetCopiedFrames, GifEditor } from "./GifEditor.js";
 import { applyThemeColors, applyWindowButtons } from "./Themes.js";
 import { applyBackground } from "./Background.js";
 import {
-    aboutDialog, animationDialog, canvasSizeDialog, checkbox, colorProfileDialog, Dialog, dialogOpen, el, gifFramesDialog, layerPropertiesDialog, message, newImageDialog, promptNumber, promptText,
+    aboutDialog, animationDialog, canvasSizeDialog, checkbox, closeTopDialog, colorProfileDialog, Dialog, dialogOpen, el, gifFramesDialog, layerPropertiesDialog, message, newImageDialog, promptNumber, promptText,
     resizeDialog, saveAsDialog, settingsDialog, TaskDialog,
 } from "./Dialogs.js";
 import { delayFromName } from "../core/Codecs.js";
@@ -2528,6 +2528,11 @@ export class App extends EventTarget {
         return true;
     }
 
+    // Atrás en Kaint.APK: cierra el diálogo de delante. Devuelve si había alguno (si no, se sale).
+    back() {
+        return closeTopDialog();
+    }
+
     print() {
         const url = this.doc.flattened().toDataURL("image/png");
         const frame = el("iframe", { style: { position: "fixed", width: "0", height: "0", border: "0" } });
@@ -2649,35 +2654,31 @@ export class App extends EventTarget {
         const ours = !!this.copySignature && imageSignature(image) === this.copySignature;
         let shape = null, blend = false;
         if (ours && this.copyShape?.width === image.width && this.copyShape?.height === image.height)
-            shape = this.copyShape.remapped(doc.width, doc.height, x, y);
+            shape = this.copyShape;
         else if (!ours) {
-            shape = this.shapeFromAlpha(image, x, y);
+            shape = this.shapeFromAlpha(image);
             blend = !!shape;
         }
         this.tools.select("moveselectedpixels");
         this.tools.current.startFloating(image, x, y, tr("Pegar"), shape, blend);
     }
 
-    // Lo que tiene píxeles de una imagen pegada en (x, y), si alrededor es transparente; null si es
-    // opaca entera.
-    shapeFromAlpha(image, x, y) {
-        const doc = this.doc, c = createCanvas(image.width, image.height), g = context(c);
+    // Lo que tiene píxeles de una imagen (en sus píxeles, entera), si alrededor es transparente; null si
+    // es opaca entera.
+    shapeFromAlpha(image) {
+        const c = createCanvas(image.width, image.height), g = context(c);
         g.drawImage(image, 0, 0);
         const data = g.getImageData(0, 0, c.width, c.height).data;
-        const mask = new Uint8Array(doc.width * doc.height);
+        const mask = new Uint8Array(c.width * c.height);
         let clear = false, any = false;
-        for (let yy = 0; yy < c.height; ++yy) {
-            const ty = y + yy;
-            for (let xx = 0; xx < c.width; ++xx) {
-                const has = data[(yy * c.width + xx) * 4 + 3] !== 0;
-                any ||= has;
-                clear ||= !has;
-                const tx = x + xx;
-                if (has && tx >= 0 && ty >= 0 && tx < doc.width && ty < doc.height)
-                    mask[ty * doc.width + tx] = 255;
-            }
+        for (let i = 0, j = 3; i < mask.length; ++i, j += 4) {
+            const has = data[j] !== 0;
+            any ||= has;
+            clear ||= !has;
+            if (has)
+                mask[i] = 255;
         }
-        return clear && any ? Selection.fromMask(doc.width, doc.height, mask) : null;
+        return clear && any ? Selection.fromMask(c.width, c.height, mask) : null;
     }
 
     // Como MainWindow::pastePosition de Kaint: donde se copió, si lo que se pega es esa copia y ese

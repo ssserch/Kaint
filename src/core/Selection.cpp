@@ -463,7 +463,13 @@ Selection Selection::transformed(const QTransform& transform, bool smooth) const
 {
     if (!d || transform.isIdentity())
         return *this;
-    const QSize canvas = canvasSize();
+    return transformedTo(transform, canvasSize(), smooth);
+}
+
+Selection Selection::transformedTo(const QTransform& transform, QSize canvas, bool smooth) const
+{
+    if (!d || canvas.isEmpty())
+        return {};
     if (d->hasPath)
         return fromPath(transform.map(d->path), canvas);
 

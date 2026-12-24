@@ -362,6 +362,12 @@ export default {
         "Não perguntar novamente",
     "Quitar de las imágenes recientes":
         "Remover das imagens recentes",
+    "Guardar con el diálogo de Kaint (como el de Windows 10)":
+        "Salvar com a janela do Kaint (como a do Windows 10)",
+    "Dónde van el icono y el nombre de Kaint en la barra de título.":
+        "Onde ficam o ícone e o nome do Kaint na barra de título.",
+    "Posición del icono y el nombre:":
+        "Posição do ícone e do nome:",
     "Usar el selector de archivos nativo del sistema":
         "Usar o seletor de arquivos nativo do sistema",
     "Sin proteger tonos":

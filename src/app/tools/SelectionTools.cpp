@@ -398,7 +398,10 @@ bool MagicWandTool::keyPress(QKeyEvent* e)
 
 void MagicWandTool::paintOverlay(QPainter& p)
 {
-    SelectToolBase::paintOverlay(p);
+    // Sin las hormigas de la zona que se suma o se resta (SelectToolBase::paintOverlay), que son para la
+    // forma que se está trazando con el ratón. Aquí la sesión sigue abierta al soltar: con Alt sobre el
+    // fondo rodeaban también los trazos que no estaban seleccionados (fallo que contó Mildanner). Ya
+    // se ve la selección que queda.
     if (!m_session)
         return;
     const QPointF seed = canvas()->imageToView(QPointF(m_seed) + QPointF(0.5, 0.5));

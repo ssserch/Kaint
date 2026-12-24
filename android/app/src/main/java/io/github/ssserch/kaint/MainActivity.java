@@ -499,10 +499,14 @@ public class MainActivity extends Activity {
         back();
     }
 
-    // Atrás: con imágenes sin guardar, pregunta antes de salir.
+    // Atrás: cierra el diálogo abierto (Configuración ocupa toda la pantalla); si no hay ninguno, sale,
+    // y con imágenes sin guardar pregunta antes.
     private void back() {
-        web.evaluateJavascript("!!(window.kaint && window.kaint.docs && window.kaint.docs.some(function (d) { return d.isModified(); }))",
+        web.evaluateJavascript("window.kaint && window.kaint.back && window.kaint.back() ? 'closed'"
+                        + " : !!(window.kaint && window.kaint.docs && window.kaint.docs.some(function (d) { return d.isModified(); }))",
                 value -> {
+                    if ("\"closed\"".equals(value))
+                        return;
                     if (!"true".equals(value)) {
                         finish();
                         return;

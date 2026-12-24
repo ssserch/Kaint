@@ -105,6 +105,47 @@ QIcon placeIcon(std::initializer_list<const char*> names, QAbstractFileIconProvi
     return icon;
 }
 
+// En Windows, «C:» a secas es la carpeta actual de esa unidad: aquí es su raíz, como en el Explorador.
+QString driveRoot(const QString& text)
+{
+#ifdef Q_OS_WIN
+    if (text.size() == 2 && text.at(0).isLetter() && text.at(1) == QLatin1Char(':'))
+        return text + QLatin1Char('/');
+#endif
+    return text;
+}
+
+// Los nombres que Windows no admite. (Con «foto:1.png» se creaba un archivo «foto» vacío y la imagen
+// quedaba dentro de él, en un flujo NTFS que no se ve.)
+bool validName(const QString& text)
+{
+#ifdef Q_OS_WIN
+    static const QRegularExpression drive(QStringLiteral("^[A-Za-z]:[\\\\/]"));
+    static const QRegularExpression bad(QStringLiteral("[<>:\"|?*]"));
+    static const QRegularExpression reserved(QStringLiteral("^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\\..*)?$"),
+                                             QRegularExpression::CaseInsensitiveOption);
+    const QString rest = QString(text).remove(drive);
+    return !rest.contains(bad) && !QFileInfo(rest).fileName().contains(reserved);
+#else
+    Q_UNUSED(text);
+    return true;
+#endif
+}
+
+// Si se puede escribir 'path': se abre de verdad (en Android y en Windows, los permisos de la carpeta no
+// lo dicen todo). El que no existía se borra.
+bool canWrite(const QString& path)
+{
+    QFile file(path);
+    const bool existed = file.exists();
+    if (!file.open(existed ? QIODevice::ReadWrite : QIODevice::WriteOnly | QIODevice::NewOnly))
+        return false;
+    file.close();
+    if (!existed)
+        file.remove();
+    return true;
+}
+
 bool phoneLayout(const QWidget* parent)
 {
 #ifdef KAINT_ANDROID
@@ -455,6 +496,7 @@ void FileSaveDialog::navigateFromAddress()
     QString text = m_address->text().trimmed();
     if (text.startsWith(QLatin1Char('~')))
         text = QDir::homePath() + text.mid(1);
+    text = driveRoot(text);
     if (QFileInfo(text).isDir())
         navigate(text);
     else {
@@ -503,7 +545,12 @@ void FileSaveDialog::newFolder()
 
 void FileSaveDialog::sortAgain()
 {
-    m_view->sortByColumn(m_view->header()->sortIndicatorSection(), m_view->header()->sortIndicatorOrder());
+    // QFileSystemModel no vuelve a ordenar por la misma columna (como mucho, da la vuelta a la lista) y
+    // la carpeta nueva se quedaba al final: primero, por otra.
+    const int section = m_view->header()->sortIndicatorSection();
+    const Qt::SortOrder order = m_view->header()->sortIndicatorOrder();
+    m_model->sort(section == 0 ? 1 : 0, order);
+    m_view->sortByColumn(section, order);
 }
 
 void FileSaveDialog::filterChanged()
@@ -595,6 +642,13 @@ void FileSaveDialog::accept()
         return;
     if (text.startsWith(QLatin1Char('~')))
         text = QDir::homePath() + text.mid(1);
+    text = driveRoot(text);
+    if (!validName(text)) {
+        QMessageBox::warning(this, windowTitle(),
+                             tr("«%1» no es un nombre válido: en Windows no puede llevar < > : \" | ? * ni ser un nombre reservado "
+                                "(CON, NUL, COM1…).").arg(text));
+        return;
+    }
     QString path = QDir::cleanPath(QDir::isAbsolutePath(text) ? text : m_dir + QLatin1Char('/') + text);
     // El nombre de una carpeta: se entra en ella.
     if (QFileInfo(path).isDir()) {
@@ -610,6 +664,16 @@ void FileSaveDialog::accept()
     const QFileInfo info(path);
     if (!QFileInfo(info.absolutePath()).isDir()) {
         QMessageBox::warning(this, windowTitle(), tr("La carpeta «%1» no existe.").arg(QDir::toNativeSeparators(info.absolutePath())));
+        return;
+    }
+    // Donde no se puede escribir (Android solo deja en algunas carpetas), se dice ya: la ventana sigue abierta
+    // para elegir otra.
+    if (!canWrite(path)) {
+        QString text = tr("No se puede guardar «%1» en esta carpeta. Elige otra.").arg(info.fileName());
+#ifdef KAINT_ANDROID
+        text += QStringLiteral("\n\n") + tr("Android deja guardar imágenes en Imágenes y DCIM, y cualquier archivo en Descargas y Documentos.");
+#endif
+        QMessageBox::warning(this, windowTitle(), text);
         return;
     }
     if (info.exists()) {

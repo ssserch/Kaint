@@ -378,10 +378,7 @@ void Canvas::forgetSelectionCaches()
 
 void Canvas::onSelectionChanged()
 {
-    // 1.3.2 (fallo de la varita mágica que contó Mildanner: tras una selección rectangular, la varita
-    // sobre un trazo dibujaba el contorno también en otro trazo que no estaba seleccionado, hasta que
-    // algo volvía a pintar): con cada selección nueva, nada de lo guardado de la anterior y la vista
-    // entera otra vez.
+    // Con cada selección nueva, nada de lo guardado de la anterior y la vista entera otra vez.
     forgetSelectionCaches();
     if ((m_doc && !m_doc->selection().isEmpty()) || m_overlayAnts) {
         if (!m_antsTimer.isActive())

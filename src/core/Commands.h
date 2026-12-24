@@ -198,6 +198,10 @@ struct FloatingPixels {
     QImage pixels;
     QPoint origin;
     Selection selectionBase;
+    // La forma de lo pegado (lo que no es un rectángulo), en los píxeles de 'pixels' y entera: en el
+    // lienzo (selectionBase) quedaba cortada si lo pegado es más grande que él y, al encogerlo después,
+    // la selección era solo la del trozo que había cabido (1.3.2).
+    Selection pixelShape;
     QTransform transform;
     Resample::Interpolation interpolation = Resample::Interpolation::Bicubic;
     bool gammaCorrect = true;

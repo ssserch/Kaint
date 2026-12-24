@@ -107,6 +107,7 @@
 #include <QVBoxLayout>
 
 #include <atomic>
+#include <list>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -124,6 +125,42 @@ bool frameNeedsRestart(const AppSettings& s);
 bool AppSettings::roundedWindows() const
 {
     return windowsVersion == 11;
+}
+
+namespace {
+
+bool usesAeroLite(const AppSettings& s)
+{
+    return s.win8AeroLite && (s.colorScheme == int(Theme::Scheme::Windows8) || s.colorScheme == int(Theme::Scheme::Windows8Dark));
+}
+
+// El tema, para lo que se guarda por tema: su número, y Aero Lite y «Old» de macOS aparte (cambian la
+// barra de título entera).
+QString titleThemeKey(const AppSettings& s)
+{
+    QString key = QString::number(s.colorScheme);
+    if (usesAeroLite(s))
+        key += QStringLiteral("-aerolite");
+    else if (s.macOld && (s.colorScheme == int(Theme::Scheme::MacSierra) || s.colorScheme == int(Theme::Scheme::MacSierraDark)))
+        key += QStringLiteral("-old");
+    return key;
+}
+
+} // namespace
+
+int AppSettings::titlePosition() const
+{
+    const QVariant own = titlePositions.value(titleThemeKey(*this));
+    if (own.isValid())
+        return std::clamp(own.toInt(), 0, 2);
+    if (titleAlignment != 0)
+        return std::clamp(titleAlignment, 0, 2);
+    return usesAeroLite(*this) ? 1 : 0;
+}
+
+void AppSettings::setTitlePosition(int position)
+{
+    titlePositions.insert(titleThemeKey(*this), std::clamp(position, 0, 2));
 }
 
 namespace {
@@ -173,6 +210,13 @@ AppSettings AppSettings::load()
     a.systemFileDialogs = get("systemFileDialogs", a.systemFileDialogs);
 #endif
     a.ownSaveDialog = get("ownSaveDialog", a.ownSaveDialog);
+    // 1.3.2: de fábrica, la ventana de guardar del sistema (en kaint.app, la de Kaint). Quien tenía
+    // guardado lo de antes sin haberlo elegido (era lo de fábrica) pasa a lo de ahora una vez.
+    if (!s.value(QStringLiteral("saveDialog132")).toBool()) {
+        const AppSettings factory;
+        a.systemFileDialogs = factory.systemFileDialogs;
+        a.ownSaveDialog = a.ownSaveDialog || factory.ownSaveDialog;
+    }
     a.hardwareAcceleration = get("hardwareAcceleration", a.hardwareAcceleration);
     a.renderDevice = std::clamp(get("renderDevice", a.renderDevice), 0, 3);
     a.advancedColor = get("advancedColor", a.advancedColor);
@@ -266,6 +310,8 @@ AppSettings AppSettings::load()
     a.titleButtons = buttons < 0 ? defaultButtons : buttons;
     a.titleButtonsLeft = get("titleButtonsLeft", a.titleButtonsLeft);
     a.titleAlignment = std::clamp(get("titleAlignment", a.titleAlignment), 0, 2);
+    a.titlePositions = s.value(QStringLiteral("titlePositions")).toMap();
+    a.titleOverlap = std::clamp(get("titleOverlap", a.titleOverlap), 0, 2);
     a.win7PanelClose = std::clamp(get("win7PanelClose", a.win7PanelClose), 0, 2);
     a.win7ExtendedGlass = get("win7ExtendedGlass", a.win7ExtendedGlass);
     a.uiScale = std::clamp(get("uiScale", a.uiScale), 50, 300);
@@ -381,6 +427,7 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("systemFileDialogs"), systemFileDialogs);
 #endif
     s.setValue(QStringLiteral("ownSaveDialog"), ownSaveDialog);
+    s.setValue(QStringLiteral("saveDialog132"), true);
     s.setValue(QStringLiteral("hardwareAcceleration"), hardwareAcceleration);
     s.setValue(QStringLiteral("renderDevice"), renderDevice);
     s.setValue(QStringLiteral("advancedColor"), advancedColor);
@@ -433,6 +480,8 @@ void AppSettings::save() const
     s.setValue(QStringLiteral("titleButtonsAuto"), true);
     s.setValue(QStringLiteral("titleButtonsLeft"), titleButtonsLeft);
     s.setValue(QStringLiteral("titleAlignment"), titleAlignment);
+    s.setValue(QStringLiteral("titlePositions"), titlePositions);
+    s.setValue(QStringLiteral("titleOverlap"), titleOverlap);
     s.setValue(QStringLiteral("win7PanelClose"), win7PanelClose);
     s.setValue(QStringLiteral("win7ExtendedGlass"), win7ExtendedGlass);
     s.setValue(QStringLiteral("uiScale"), uiScale);
@@ -518,20 +567,211 @@ PageBox makePage(QWidget* parent)
     return {scroll, layout};
 }
 
-// Interfaz de usuario: la vista simple (cada sección en su pestaña, con aire) o la compacta (todo
-// seguido en una sola página, como antes). Se cambia arriba y se recuerda.
+QWidget* sectionHeader(const QString& title, QWidget* parent);
+
+// Un título de varias palabras, en dos líneas parecidas (los botones de las secciones).
+QString twoLines(const QString& text, const QFontMetrics& metrics)
+{
+    int best = -1, width = metrics.horizontalAdvance(text);
+    for (int i = text.indexOf(QLatin1Char(' ')); i >= 0; i = text.indexOf(QLatin1Char(' '), i + 1)) {
+        const int w = std::max(metrics.horizontalAdvance(text.left(i)), metrics.horizontalAdvance(text.mid(i + 1)));
+        if (w < width) {
+            width = w;
+            best = i;
+        }
+    }
+    return best < 0 ? text : text.left(best) + QLatin1Char('\n') + text.mid(best + 1);
+}
+
+// Las secciones de la vista simple: un botón con su icono y su nombre debajo para cada una, todos del
+// mismo ancho. Si no caben en una fila, en dos; y con menos sitio (el teléfono), solo los iconos y debajo el
+// nombre de la elegida: nunca hay que desplazarlas de lado.
+class SectionBar : public QWidget {
+public:
+    explicit SectionBar(QWidget* parent)
+        : QWidget(parent)
+        , m_group(new QButtonGroup(this))
+        , m_name(new QLabel(this))
+    {
+        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+        policy.setHeightForWidth(true);
+        setSizePolicy(policy);
+        QFont font = m_name->font();
+        font.setBold(true);
+        m_name->setFont(font);
+        m_name->setAlignment(Qt::AlignCenter);
+        connect(m_group, &QButtonGroup::idToggled, this, [this](int id, bool on) {
+            if (on)
+                m_name->setText(m_titles.value(id));
+        });
+    }
+
+    void addSection(const QString& title, const QIcon& icon)
+    {
+        auto* b = new QToolButton(this);
+        b->setText(twoLines(title, b->fontMetrics()));
+        b->setToolTip(title);
+        b->setIcon(icon);
+        b->setIconSize(QSize(24, 24));
+        b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+        b->setCheckable(true);
+        b->setAutoRaise(true);
+        m_group->addButton(b, int(m_buttons.size()));
+        m_buttons << b;
+        m_titles << title;
+        measure();
+    }
+    QButtonGroup* group() const { return m_group; }
+
+    bool hasHeightForWidth() const override { return true; }
+    int heightForWidth(int width) const override
+    {
+        if (iconsOnly(width))
+            return kIconCell + m_name->sizeHint().height() + 3 * kGap;
+        const int each = columns(width);
+        return (count() + each - 1) / each * (m_cell.height() + kGap) + kGap;
+    }
+    QSize sizeHint() const override
+    {
+        const int width = count() * (m_cell.width() + kGap) + kGap;
+        return {width, heightForWidth(width)};
+    }
+    QSize minimumSizeHint() const override { return {count() * (32 + kGap) + kGap, kIconCell}; }
+
+protected:
+    void resizeEvent(QResizeEvent* e) override
+    {
+        QWidget::resizeEvent(e);
+        arrange();
+    }
+
+    void changeEvent(QEvent* e) override
+    {
+        QWidget::changeEvent(e);
+        if (e->type() == QEvent::FontChange || e->type() == QEvent::StyleChange)
+            measure();
+    }
+
+private:
+    static constexpr int kGap = 4;
+    static constexpr int kIconCell = 40;
+
+    int count() const { return int(m_buttons.size()); }
+    // Lo que pide el botón más ancho, con el nombre.
+    void measure()
+    {
+        m_cell = QSize(72, 0);
+        for (QToolButton* b : std::as_const(m_buttons)) {
+            const Qt::ToolButtonStyle style = b->toolButtonStyle();
+            b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+            m_cell = m_cell.expandedTo(b->sizeHint());
+            b->setToolButtonStyle(style);
+        }
+        updateGeometry();
+        arrange();
+    }
+    // En una fila o en dos parejas (0: ni así).
+    int columns(int width) const
+    {
+        for (const int c : {count(), (count() + 1) / 2})
+            if (c * (m_cell.width() + kGap) + kGap <= width)
+                return c;
+        return 0;
+    }
+    bool iconsOnly(int width) const { return columns(width) == 0; }
+    void arrange()
+    {
+        if (m_buttons.isEmpty())
+            return;
+        const bool icons = iconsOnly(width());
+        const int each = icons ? count() : columns(width()), height = icons ? kIconCell : m_cell.height();
+        for (int i = 0; i < count(); ++i) {
+            const int left = kGap + (width() - kGap) * (i % each) / each, right = kGap + (width() - kGap) * (i % each + 1) / each;
+            m_buttons[i]->setToolButtonStyle(icons ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextUnderIcon);
+            m_buttons[i]->setGeometry(left, kGap + i / each * (height + kGap), right - left - kGap, height);
+        }
+        m_name->setVisible(icons);
+        m_name->setGeometry(0, 2 * kGap + kIconCell, width(), m_name->sizeHint().height());
+    }
+
+    QButtonGroup* m_group;
+    QList<QToolButton*> m_buttons;
+    QStringList m_titles;
+    QSize m_cell;
+    QLabel* m_name;
+};
+
+// Un grupo de opciones de la vista simple: su título y las opciones, en un recuadro.
+class SettingsCard : public QWidget {
+public:
+    SettingsCard(const QString& title, QWidget* parent)
+        : QWidget(parent)
+        , m_layout(new QVBoxLayout(this))
+    {
+        m_layout->setContentsMargins(14, 10, 14, 12);
+        m_layout->setSpacing(8);
+        if (!title.isEmpty()) {
+            auto* label = new QLabel(title, this);
+            QFont font = label->font();
+            font.setBold(true);
+            label->setFont(font);
+            m_layout->addWidget(label);
+        }
+    }
+    QVBoxLayout* content() const { return m_layout; }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        const Theme::Spec& theme = Theme::active();
+        QColor fill = palette().color(QPalette::Base), line = palette().color(QPalette::WindowText);
+        fill.setAlpha(theme.dark ? 90 : 150);
+        line.setAlpha(theme.highContrast ? 255 : 48);
+        p.setPen(line);
+        p.setBrush(theme.highContrast ? QBrush(Qt::NoBrush) : QBrush(fill));
+        const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        if (theme.classic) {
+            p.drawRect(box);
+            return;
+        }
+        p.setRenderHint(QPainter::Antialiasing);
+        p.drawRoundedRect(box, 6, 6);
+    }
+
+private:
+    QVBoxLayout* m_layout;
+};
+
+// Interfaz de usuario: la vista simple (cada sección aparte, con un botón arriba, y sus opciones
+// agrupadas) o la compacta (todo seguido en una sola página, como antes). Se cambia y se recuerda.
 class SectionedPage : public QWidget {
 public:
-    SectionedPage(const PageBox& page, const QList<std::pair<QString, int>>& marks, QWidget* parent)
+    // Dónde empieza cada grupo de la página: a qué sección y a qué grupo van las filas desde 'start'. Una
+    // sección o un grupo que ya salió sigue donde estaba. 'header': el título se ve también en la compacta.
+    struct Mark {
+        QString section, group;
+        bool header = false;
+        int start = 0;
+    };
+    struct Title {
+        QString text;
+        QIcon icon;
+    };
+
+    SectionedPage(const PageBox& page, const QList<Title>& titles, const QList<Mark>& marks, QWidget* parent)
         : QWidget(parent)
     {
-        // Las entradas de la página (controles y filas), cada una en su sección.
+        for (const Title& t : titles)
+            m_sections.append({t, {}});
+        // Las entradas de la página (controles y filas), cada una en su grupo.
+        Group* current = nullptr;
         for (int index = 0; page.layout->count() > 0; ++index) {
-            for (const auto& [title, start] : marks)
-                if (start == index)
-                    m_sections.append({title, {}});
-            if (m_sections.isEmpty())
-                m_sections.append({QString(), {}});
+            for (const Mark& m : marks)
+                if (m.start == index)
+                    current = &groupOf(m);
+            if (!current)
+                current = &groupOf({titles.first().text, {}, false, 0});
             QLayoutItem* item = page.layout->takeAt(0);
             Entry e;
             if (item->widget()) {
@@ -543,19 +783,27 @@ public:
                 e.spacing = item->sizeHint().height();
                 delete item;
             }
-            m_sections.last().entries << e;
+            current->entries << e;
         }
         m_old = page.widget;
         auto* root = new QVBoxLayout(this);
         root->setContentsMargins(0, 0, 0, 0);
         root->setSpacing(4);
+        // Cada sección en su botón; el cambio de vista, abajo (se usa poco).
+        m_bar = new SectionBar(this);
+        m_bar->setObjectName(QStringLiteral("SettingsSections"));
+        for (const Section& section : std::as_const(m_sections))
+            m_bar->addSection(section.title.text, section.title.icon);
+        connect(m_bar->group(), &QButtonGroup::idClicked, this, &SectionedPage::showSection);
+        root->addWidget(m_bar);
         auto* bar = new QHBoxLayout;
-        bar->setContentsMargins(12, 6, 12, 0);
+        bar->setContentsMargins(12, 2, 12, 2);
+        bar->addStretch();
         bar->addWidget(new QLabel(SettingsDialog::tr("Vista:"), this));
         auto* group = new QButtonGroup(this);
         const bool simple = QSettings().value(QStringLiteral("settings/interfaceSimpleView"), true).toBool();
         for (const auto& [text, tip, isSimple] :
-             {std::tuple{SettingsDialog::tr("Simple"), SettingsDialog::tr("Cada sección en su pestaña"), true},
+             {std::tuple{SettingsDialog::tr("Simple"), SettingsDialog::tr("Cada sección aparte, con sus opciones agrupadas"), true},
               std::tuple{SettingsDialog::tr("Compacta"), SettingsDialog::tr("Todo en una sola página"), false}}) {
             auto* b = new QToolButton(this);
             b->setText(text);
@@ -572,7 +820,6 @@ public:
                 arrange(value);
             });
         }
-        bar->addStretch();
         root->addLayout(bar);
         arrange(simple);
         // La página de antes se queda escondida (sin borrarla): algunos objetos de la página (menús,
@@ -581,67 +828,104 @@ public:
         m_old->hide();
     }
 
+    void showSection(int index)
+    {
+        m_section = std::clamp(index, 0, int(m_sections.size()) - 1);
+        if (QAbstractButton* b = m_bar->group()->button(m_section))
+            b->setChecked(true);
+        if (auto* stack = qobject_cast<QStackedWidget*>(m_body))
+            stack->setCurrentIndex(m_section);
+    }
+
 private:
     struct Entry {
         QPointer<QWidget> widget;
         QPointer<QLayout> layout;
         int spacing = 0;
     };
-    struct Section {
+    struct Group {
         QString title;
+        bool header = false;
         QList<Entry> entries;
     };
+    struct Section {
+        Title title;
+        // (std::list: los grupos no cambian de sitio al añadir otros.)
+        std::list<Group> groups;
+    };
+
+    Group& groupOf(const Mark& mark)
+    {
+        for (Section& section : m_sections) {
+            if (section.title.text != mark.section)
+                continue;
+            for (Group& group : section.groups)
+                if (group.title == mark.group)
+                    return group;
+            section.groups.push_back({mark.group, mark.header, {}});
+            return section.groups.back();
+        }
+        Q_ASSERT(false);
+        m_sections.append({{mark.section, {}}, {{mark.group, mark.header, {}}}});
+        return m_sections.last().groups.back();
+    }
+
+    static void add(QVBoxLayout* layout, const Entry& e)
+    {
+        if (e.widget)
+            layout->addWidget(e.widget);
+        else if (e.layout)
+            layout->addLayout(e.layout);
+        else if (e.spacing > 0)
+            layout->addSpacing(e.spacing);
+    }
 
     void arrange(bool simple)
     {
         // Cada entrada sale de donde estaba (la vista anterior) y va a la nueva.
         for (Section& section : m_sections)
-            for (Entry& e : section.entries) {
-                if (e.widget && e.widget->parentWidget() && e.widget->parentWidget()->layout())
-                    e.widget->parentWidget()->layout()->removeWidget(e.widget);
-                if (e.layout) {
-                    if (auto* owner = qobject_cast<QLayout*>(e.layout->parent()))
-                        owner->removeItem(e.layout);
-                    e.layout->setParent(nullptr);
+            for (Group& group : section.groups)
+                for (Entry& e : group.entries) {
+                    if (e.widget && e.widget->parentWidget() && e.widget->parentWidget()->layout())
+                        e.widget->parentWidget()->layout()->removeWidget(e.widget);
+                    if (e.layout) {
+                        if (auto* owner = qobject_cast<QLayout*>(e.layout->parent()))
+                            owner->removeItem(e.layout);
+                        e.layout->setParent(nullptr);
+                    }
                 }
-            }
-        auto fill = [](QVBoxLayout* layout, const Section& section) {
-            for (const Entry& e : section.entries) {
-                if (e.widget)
-                    layout->addWidget(e.widget);
-                else if (e.layout)
-                    layout->addLayout(e.layout);
-                else if (e.spacing > 0)
-                    layout->addSpacing(e.spacing);
-            }
-            layout->addStretch();
-        };
         QWidget* body = nullptr;
         if (simple) {
-            auto* tabs = new QTabWidget(this);
-            tabs->setDocumentMode(true);
+            auto* stack = new QStackedWidget(this);
             for (const Section& section : std::as_const(m_sections)) {
-                PageBox box = makePage(tabs);
-                box.layout->setContentsMargins(16, 12, 16, 12);
-                box.layout->setSpacing(8);
-                fill(box.layout, section);
-                tabs->addTab(box.widget, section.title);
+                PageBox box = makePage(stack);
+                box.layout->setContentsMargins(12, 6, 12, 10);
+                box.layout->setSpacing(10);
+                for (const Group& group : section.groups) {
+                    if (group.entries.isEmpty())
+                        continue;
+                    auto* card = new SettingsCard(group.title, box.widget);
+                    for (const Entry& e : group.entries)
+                        add(card->content(), e);
+                    box.layout->addWidget(card);
+                }
+                box.layout->addStretch();
+                stack->addWidget(box.widget);
             }
-            if (m_tab >= 0 && m_tab < tabs->count())
-                tabs->setCurrentIndex(m_tab);
-            connect(tabs, &QTabWidget::currentChanged, this, [this](int i) { m_tab = i; });
-            body = tabs;
+            body = stack;
         } else {
             PageBox box = makePage(this);
-            for (const Section& section : std::as_const(m_sections))
-                for (const Entry& e : section.entries) {
-                    if (e.widget)
-                        box.layout->addWidget(e.widget);
-                    else if (e.layout)
-                        box.layout->addLayout(e.layout);
-                    else if (e.spacing > 0)
-                        box.layout->addSpacing(e.spacing);
+            for (const Section& section : std::as_const(m_sections)) {
+                // El título de la sección, si no empieza ya por el de su primer grupo.
+                if (!section.groups.empty() && !section.groups.front().header)
+                    box.layout->addWidget(sectionHeader(section.title.text, box.widget));
+                for (const Group& group : section.groups) {
+                    if (group.header && !group.entries.isEmpty())
+                        box.layout->addWidget(sectionHeader(group.title, box.widget));
+                    for (const Entry& e : group.entries)
+                        add(box.layout, e);
                 }
+            }
             box.layout->addStretch();
             body = box.widget;
         }
@@ -649,15 +933,18 @@ private:
             layout()->replaceWidget(m_body, body);
             m_body->deleteLater();
         } else {
-            static_cast<QVBoxLayout*>(layout())->addWidget(body, 1);
+            static_cast<QVBoxLayout*>(layout())->insertWidget(1, body, 1);
         }
         m_body = body;
+        m_bar->setVisible(simple);
+        showSection(m_section);
     }
 
     QList<Section> m_sections;
+    SectionBar* m_bar = nullptr;
     QWidget* m_old = nullptr;
     QWidget* m_body = nullptr;
-    int m_tab = 0;
+    int m_section = 0;
 };
 
 // Llama a 'done' cuando el campo pierde el foco (QPlainTextEdit no tiene editingFinished).
@@ -754,10 +1041,18 @@ QWidget* sectionHeader(const QString& title, QWidget* parent)
 
 } // namespace
 
+// El ancho de fábrica.
+static constexpr int kWidth = 960;
+
 SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, QWidget* parent)
     : QDialog(parent)
     , m_settings(current)
 {
+    // En el teléfono (pantalla estrecha), como una pantalla más de Kaint y no como una ventana: ocupa todo
+    // el sitio, sin marco ni barra de título (antes de ponerle el título: con él se le pone el marco).
+    const bool compact = SmallScreen::narrow(parent ? parent : this);
+    if (compact)
+        SmallScreen::fillScreen(this);
     setWindowTitle(tr("Configuración"));
     setWindowIcon(Icons::theme({"configure", "settings-configure"}));
 
@@ -804,11 +1099,25 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
     addLazyPage(tr("Atajos de teclado"), {"settings-keyboard", "preferences-desktop-keyboard-shortcut", "input-keyboard"},
                 [this] { return createKeyboardPage(); });
 
-    // En el teléfono (pantalla estrecha), como en Kaint.APK de JavaScript: las secciones solo con su
-    // icono (su nombre, al dejar el dedo encima) y el de la elegida en el título: «Configuración -
-    // Lienzo». Así la página tiene casi todo el ancho.
-    const bool compact = SmallScreen::narrow(parent ? parent : this);
+    // En el teléfono, como en Kaint.APK de JavaScript: las secciones solo con su icono (su nombre, al dejar
+    // el dedo encima) y el de la elegida en el título: «Configuración - Lienzo». Así la página tiene casi
+    // todo el ancho.
+    QLabel* heading = nullptr;
+    QToolButton* backButton = nullptr;
     if (compact) {
+        backButton = new QToolButton(this);
+        backButton->setObjectName(QStringLiteral("SettingsBack"));
+        backButton->setIcon(Icons::theme({"go-previous"}));
+        backButton->setIconSize(QSize(24, 24));
+        backButton->setMinimumSize(44, 44);
+        backButton->setAutoRaise(true);
+        backButton->setToolTip(tr("Volver"));
+        connect(backButton, &QToolButton::clicked, this, &QDialog::accept);
+        heading = new QLabel(this);
+        QFont font = heading->font();
+        font.setBold(true);
+        font.setPointSizeF(font.pointSizeF() * 1.2);
+        heading->setFont(font);
         for (int i = 0; i < m_pages->count(); ++i)
             if (!m_lazyPages.contains(i))
                 compactPage(m_pages->widget(i), parent ? parent : this);
@@ -823,13 +1132,15 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
             item->setTextAlignment(Qt::AlignCenter);
         }
     }
-    connect(m_sections, &QListWidget::currentRowChanged, this, [this, compact](int row) {
+    connect(m_sections, &QListWidget::currentRowChanged, this, [this, heading](int row) {
         if (row < 0)
             return;
         ensurePage(row);
         m_pages->setCurrentIndex(row);
-        if (compact)
+        if (heading) {
             setWindowTitle(tr("Configuración") + QStringLiteral(" - ") + m_sections->item(row)->toolTip());
+            heading->setText(m_sections->item(row)->toolTip());
+        }
     });
     m_sections->setCurrentRow(0);
 
@@ -883,27 +1194,68 @@ SettingsDialog::SettingsDialog(const AppSettings& current, ToolManager* tools, Q
     }
     top->addWidget(m_pages, 1);
     auto* layout = new QVBoxLayout(this);
+    if (compact) {
+        auto* header = new QHBoxLayout;
+        header->addWidget(backButton);
+        header->addWidget(heading, 1);
+        layout->addLayout(header);
+    }
     if (m_findAbove)
         layout->addWidget(m_findAbove);
     layout->addLayout(top, 1);
     layout->addWidget(box);
     if (compact) {
-        // Los botones de abajo, uno encima de otro si no caben, y la ventana del tamaño de la pantalla.
+        // Los botones de abajo, uno encima de otro si no caben.
         layout->setContentsMargins(6, 6, 6, 6);
-        const QScreen* screen = parent ? parent->screen() : QGuiApplication::primaryScreen();
-        if (screen) {
-            const QSize room = screen->availableGeometry().size() - QSize(16, 16);
-            if (box->sizeHint().width() > room.width() - 12)
-                box->setOrientation(Qt::Vertical);
-            resize(room);
-            return;
-        }
+        if (box->sizeHint().width() > width() - 12)
+            box->setOrientation(Qt::Vertical);
+        return;
     }
-    // Algo más alta que antes: en Complementos caben la lista y los detalles del elegido sin barras
-    // de desplazamiento (sin pasarse de la pantalla).
+    // Tan ancha como para que ninguna página se desplace de lado y algo más alta que antes: en Complementos
+    // caben la lista y los detalles del elegido sin barras (sin pasarse de la pantalla).
     const QScreen* screen = parent ? parent->screen() : QGuiApplication::primaryScreen();
-    const int available = screen ? screen->availableGeometry().height() - 80 : 680;
-    resize(860, std::clamp(available, 600, 680));
+    const QSize room = screen ? screen->availableGeometry().size() - QSize(40, 80) : QSize(kWidth, 720);
+    resize(std::min(room.width(), kWidth), std::clamp(room.height(), 600, 720));
+    for (int i = 0; i < m_pages->count(); ++i)
+        widenFor(i);
+}
+
+// La página 'row' entera a lo ancho: si no cabe (otro idioma, una letra más grande...), la ventana crece
+// hasta donde deje la pantalla.
+void SettingsDialog::widenFor(int row)
+{
+    if (SmallScreen::narrow(parentWidget() ? parentWidget() : this) || isMaximized())
+        return;
+    int missing = 0;
+    QList<QScrollArea*> areas = m_pages->widget(row)->findChildren<QScrollArea*>();
+    if (auto* own = qobject_cast<QScrollArea*>(m_pages->widget(row)))
+        areas << own;
+    for (const QScrollArea* area : std::as_const(areas)) {
+        if (!area->widget() || area->horizontalScrollBarPolicy() == Qt::ScrollBarAlwaysOff)
+            continue;
+        const int bar = area->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, area) + 2;
+        missing = std::max(missing, area->widget()->minimumSizeHint().width() + bar - pageWidth());
+    }
+    if (missing <= 0)
+        return;
+    const QScreen* screen = this->screen();
+    const int most = screen ? screen->availableGeometry().width() - 40 : width() + missing;
+    if (width() < most)
+        resize(std::min(most, width() + missing), height());
+}
+
+int SettingsDialog::pageWidth() const
+{
+    const QMargins margins = layout()->contentsMargins();
+    return width() - margins.left() - margins.right() - contentsMargins().left() - contentsMargins().right() - m_sections->width()
+        - std::max(0, layout()->spacing());
+}
+
+void SettingsDialog::showInterfaceSection(int index)
+{
+    showPage(Page::Interface);
+    if (m_showSection)
+        m_showSection(index);
 }
 
 void SettingsDialog::showPage(Page page)
@@ -947,10 +1299,28 @@ bool SettingsDialog::askRestart(const QString& question, const QString& restartT
 QWidget* SettingsDialog::createInterfacePage()
 {
     PageBox page = makePage(this);
-    // Dónde empieza cada sección (para la vista simple, en pestañas).
-    QList<std::pair<QString, int>> sections;
-    auto mark = [&](const QString& title) { sections.append({title, int(page.layout->count())}); };
-    mark(tr("Comportamiento"));
+    // Las secciones de la vista simple, en orden, y en qué grupo de cuál va cada opción.
+    const QString behaviour = tr("Comportamiento"), appearance = tr("Tema y aspecto"), languageAndFont = tr("Idioma y letra"),
+                  program = tr("Programa y colores"), titleBar = tr("Barra de título y ventanas"), startAndClose = tr("Inicio y cierre");
+    const QList<SectionedPage::Title> sections{
+        {behaviour, Icons::theme({"settings-configure", "configure"})},
+        {appearance, Icons::theme({"preferences-desktop-theme"})},
+        {languageAndFont, Icons::theme({"preferences-desktop-font", "font"})},
+        {program, Icons::theme({"preferences-desktop-color", "color-management"})},
+        {titleBar, Icons::theme({"window", "window-new"})},
+        {startAndClose, Icons::theme({"system-run", "application-exit"})},
+    };
+    QList<SectionedPage::Mark> marks;
+    auto mark = [&](const QString& section, const QString& group, bool header = false) {
+        marks.append({section, group, header, int(page.layout->count())});
+    };
+    mark(behaviour, tr("Ventanas y animaciones"));
+    // Una fila de controles que sigue debajo si no cabe (en el teléfono, sin desplazarse de lado).
+    auto flowRow = [](QWidget* parent) {
+        auto* row = new FlowLayout(parent);
+        row->setCenterLines(true);
+        return row;
+    };
     auto check = [&](const QString& text, bool AppSettings::*field, const QString& tip = {}) {
         auto* c = new QCheckBox(text, page.widget);
         c->setChecked(m_settings.*field);
@@ -1009,6 +1379,10 @@ QWidget* SettingsDialog::createInterfacePage()
         overImage->setEnabled(translucent->isChecked());
         connect(translucent, &QCheckBox::toggled, overImage, &QWidget::setEnabled);
     }
+    check(tr("Las miniaturas de las imágenes ocupan toda la altura de la parte de arriba"), &AppSettings::stripFullHeight,
+          tr("Como en Paint.NET: el recuadro de la imagen actual y el de la que tiene el puntero llegan hasta arriba de la "
+             "ventana (también la barra de título). Desactivado, solo la altura de la miniatura."));
+    mark(behaviour, tr("Moverse por la imagen"));
     check(tr("Desplazamiento más allá del borde de la imagen (overscroll)"), &AppSettings::overscroll,
           tr("Permite ver un margen alrededor de la imagen; así el zum hacia el cursor funciona también en las esquinas."));
     check(tr("Desplazamiento automático al dibujar en el borde de la ventana"), &AppSettings::autoScroll);
@@ -1016,8 +1390,10 @@ QWidget* SettingsDialog::createInterfacePage()
           tr("Con la rueda del ratón y los botones de zum, el zum y el desplazamiento se animan en lugar de saltar."));
     check(tr("Arrastre suave"), &AppSettings::smoothDrag,
           tr("Al soltar la vista tras arrastrarla (con la mano, el botón central, la barra espaciadora o dos dedos), sigue deslizándose y se frena poco a poco."));
+    mark(behaviour, tr("Capas, historial y colores"));
     check(tr("Seleccionar automáticamente la capa visible más cercana tras ocultar una capa"),
           &AppSettings::autoSelectVisibleLayer);
+    mark(behaviour, tr("Herramientas, menús y botones"));
     check(tr("Iconos de herramientas con los colores activos"), &AppSettings::coloredToolIcons,
           tr("El cubo de pintura, el pincel, cambiar color y el degradado muestran el color principal y el secundario."));
     check(tr("Subrayar las letras de acceso de los menús"), &AppSettings::menuMnemonics,
@@ -1025,20 +1401,53 @@ QWidget* SettingsDialog::createInterfacePage()
     check(tr("Usar el puntero del sistema en los cursores con la herramienta en miniatura"), &AppSettings::systemPointer,
           tr("La selección, el degradado, la línea, el texto y las formas muestran la flecha (o la I) del tema de cursores "
              "del escritorio con su icono al lado. Desactivado, la flecha de Kaint."));
+    mark(behaviour, tr("Guardar y abrir"));
+    {
+        // Qué ventana sale al guardar: la del sistema, la de Kaint (como la de Windows 10) o la de Qt.
+        enum { FromSystem, FromKaint, FromQt };
+        auto* row = new QHBoxLayout;
+        auto* dialogs = new QComboBox(page.widget);
+        dialogs->setObjectName(QStringLiteral("saveDialog"));
 #ifdef KAINT_ANDROID
-    check(tr("Usar el selector de archivos de Android para abrir y guardar"), &AppSettings::systemFileDialogs,
-          tr("El del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a Drive. Desactivado, se usa el "
-             "de Kaint, que solo ve las carpetas a las que Android le deja entrar."));
+        dialogs->addItem(tr("La de Kaint", "ventana para guardar"), FromKaint);
+        dialogs->addItem(tr("La de Android"), FromSystem);
+        dialogs->setItemData(1, tr("El selector de archivos del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a "
+                                   "Drive."),
+                             Qt::ToolTipRole);
 #else
-    check(tr("Usar el diálogo de archivos del sistema para abrir y guardar"), &AppSettings::systemFileDialogs,
-          tr("El mismo que usan Firefox y los demás programas del escritorio. Desactivado, se usa el de Qt que trae Kaint."));
+        dialogs->addItem(tr("La del sistema", "ventana para guardar"), FromSystem);
+        dialogs->setItemData(0, tr("La ventana de siempre de Windows o de tu escritorio de Linux, la misma que usan los demás programas."),
+                             Qt::ToolTipRole);
+        dialogs->addItem(tr("La de Kaint (como la de Windows 10)"), FromKaint);
 #endif
-    check(tr("Guardar con el diálogo de Kaint (como el de Windows 10)"), &AppSettings::ownSaveDialog,
-          tr("Al guardar como: los accesos a las carpetas, la barra de dirección con atrás, adelante y subir, «Nueva carpeta», "
-             "solo los archivos del tipo elegido, el aviso antes de reemplazar y la última carpeta usada. En el teléfono, a "
-             "pantalla completa."));
+        dialogs->setItemData(dialogs->findData(FromKaint),
+                             tr("Al guardar como: los accesos a las carpetas, la barra de dirección con atrás, adelante y subir, «Nueva "
+                                "carpeta», solo los archivos del tipo elegido, el aviso antes de reemplazar y la última carpeta usada. En "
+                                "el teléfono, a pantalla completa."),
+                             Qt::ToolTipRole);
+#ifndef KAINT_ANDROID
+        dialogs->addItem(tr("La de Qt"), FromQt);
+        dialogs->setItemData(2, tr("La que trae Qt, igual en todos los sistemas. También para abrir."), Qt::ToolTipRole);
+#endif
+        dialogs->setCurrentIndex(std::max(0, dialogs->findData(m_settings.ownSaveDialog       ? FromKaint
+                                                               : m_settings.systemFileDialogs ? FromSystem
+                                                                                              : FromQt)));
+        dialogs->setToolTip(tr("La ventana que sale al guardar una imagen con otro nombre o en otra carpeta."));
+        row->addWidget(new QLabel(tr("Ventana para guardar:"), page.widget));
+        row->addWidget(dialogs);
+        row->addStretch();
+        page.layout->addLayout(row);
+        connect(dialogs, &QComboBox::activated, this, [this, dialogs](int i) {
+            const int chosen = dialogs->itemData(i).toInt();
+            m_settings.ownSaveDialog = chosen == FromKaint;
+            m_settings.systemFileDialogs = chosen != FromQt;
+            changed();
+        });
+    }
+    mark(behaviour, tr("Capas, historial y colores"));
     check(tr("Al arrastrar una capa, marcar con una línea dónde quedará"), &AppSettings::layerDropLine,
           tr("Desactivado, la capa se mueve en la lista con el ratón mientras se arrastra."));
+    mark(startAndClose, tr("Al iniciar"), true);
     {
         QCheckBox* intro = check(tr("Mostrar la intro siempre al abrir Kaint"), &AppSettings::introAlways,
                                  tr("Si no, solo la primera vez. Se salta manteniendo pulsada Intro o Espacio."));
@@ -1078,16 +1487,15 @@ QWidget* SettingsDialog::createInterfacePage()
                 path->setText(file);
         });
     }
+    mark(behaviour, tr("Capas, historial y colores"));
     check(tr("Mostrar el candado (bloquear la transparencia) en los botones de Capas"), &AppSettings::layerLockButton,
           tr("Desactivado, la opción está en el menú del clic derecho de cada capa y en el menú Capas."));
     check(tr("Mostrar los botones de ir al principio y al final del historial"), &AppSettings::historyJumpButtons,
           tr("En la ventana Historial, junto a deshacer y rehacer: vuelven a la imagen original o al último cambio."));
-    check(tr("Las miniaturas de las imágenes ocupan toda la altura de la parte de arriba"), &AppSettings::stripFullHeight,
-          tr("Como en Paint.NET: el recuadro de la imagen actual y el de la que tiene el puntero llegan hasta arriba de la "
-             "ventana (también la barra de título). Desactivado, solo la altura de la miniatura."));
     check(tr("Mostrar los colores semitransparentes de la paleta en la vista ampliada de Colores"), &AppSettings::paletteTranslucent,
           tr("Las filas de abajo de la paleta de fábrica, como en Paint.NET. El blanco con que se rellenan las paletas de "
              "menos colores no se muestra nunca."));
+    mark(behaviour, tr("Herramientas, menús y botones"));
     // El botón está en Complementos (se muestra o se esconde al momento).
     QCheckBox* browsePlugins = check(tr("Mostrar el botón «Explorar complementos…»"), &AppSettings::browsePlugins,
                                      tr("En Complementos, un botón con una lista de complementos elegidos para Kaint (de "
@@ -1098,8 +1506,8 @@ QWidget* SettingsDialog::createInterfacePage()
     });
 
     // Modo móvil: el de Kaint.HTML en el teléfono (desactivado de fábrica).
+    mark(behaviour, tr("Modo móvil"), true);
     {
-        page.layout->addWidget(sectionHeader(tr("Modo móvil"), page.widget));
         page.layout->addWidget(wrapped(tr("Como Kaint.HTML en el teléfono: los botones se juntan (Archivo en el disquete; "
                                           "las ventanas, Configuración y Ayuda en la rueda; las opciones de la herramienta "
                                           "tras su botón), sin la tira de miniaturas, y las ventanas pueden esconderse en "
@@ -1156,10 +1564,10 @@ QWidget* SettingsDialog::createInterfacePage()
         });
     }
 
-    mark(tr("Tema y aspecto"));
+    mark(appearance, tr("Tema"));
     // Temas: los cuatro primeros imitan Paint.NET; KDE usa el del escritorio. En Windows no hay
     // tema nativo aparte: claro y oscuro ya son los de Windows, como en Paint.NET.
-    auto* schemeRow = new QHBoxLayout;
+    FlowLayout* schemeRow = flowRow(nullptr);
     auto* scheme = new QComboBox(page.widget);
     auto addScheme = [scheme](const QString& text, Theme::Scheme id, const QString& tip) {
         scheme->addItem(text, int(id));
@@ -1255,7 +1663,6 @@ QWidget* SettingsDialog::createInterfacePage()
     schemeRow->addWidget(scheme);
     schemeRow->addWidget(customize);
     schemeRow->addWidget(allThemes);
-    schemeRow->addStretch();
     page.layout->addLayout(schemeRow);
     // Windows 7 Basic: el de Windows 7 (claro u oscuro) con el marco opaco, sin cristal.
     auto* win7Basic = new QCheckBox(tr("Windows 7 Basic (sin cristal)"), page.widget);
@@ -1480,7 +1887,7 @@ QWidget* SettingsDialog::createInterfacePage()
     // Seguir al sistema (los de Windows 10). Los cuatro temas de contraste de Windows 11 y uno propio, que
     // se edita en una ventana como la de Windows 10 («Editar…» parte de los colores del elegido).
     auto* contrastRowWidget = new QWidget(page.widget);
-    auto* contrastRow = new QHBoxLayout(contrastRowWidget);
+    FlowLayout* contrastRow = flowRow(contrastRowWidget);
     contrastRow->setContentsMargins(20, 0, 0, 0);
     auto* contrastOn = new QCheckBox(tr("Alto contraste"), contrastRowWidget);
     contrastOn->setToolTip(tr("Como los temas de contraste de Windows: el fondo liso, el texto y los bordes muy marcados y "
@@ -1498,7 +1905,6 @@ QWidget* SettingsDialog::createInterfacePage()
     contrastRow->addWidget(contrastOn);
     contrastRow->addWidget(contrastCombo);
     contrastRow->addWidget(contrastEdit);
-    contrastRow->addStretch();
     page.layout->addWidget(contrastRowWidget);
     auto syncContrast = [this, contrastRowWidget, contrastOn, contrastCombo, contrastEdit] {
         contrastRowWidget->setVisible(Theme::contrastScheme(Theme::Scheme(m_settings.colorScheme)));
@@ -1562,6 +1968,7 @@ QWidget* SettingsDialog::createInterfacePage()
     // Al cambiar el estilo del personalizado (Personalizar…).
     connect(Theme::notifier(), &Theme::Notifier::changed, this, syncAeroGlass);
 
+    mark(appearance, tr("Estilo y cursores"));
     // Aspecto: el de Kaint o la recreación de Paint.NET (solo lo visual).
     auto* lookRow = new QHBoxLayout;
     auto* look = new QComboBox(page.widget);
@@ -1611,7 +2018,7 @@ QWidget* SettingsDialog::createInterfacePage()
         changed();
     });
 
-    auto* languageRow = new QHBoxLayout;
+    FlowLayout* languageRow = flowRow(nullptr);
     auto* language = new QComboBox(page.widget);
     // Inglés, español y los idiomas personalizados instalados.
     auto fillLanguages = [language] {
@@ -1644,8 +2051,7 @@ QWidget* SettingsDialog::createInterfacePage()
     removeLanguage->setToolTip(tr("Quitar el idioma personalizado elegido"));
     for (QPushButton* b : {importLanguage, newLanguage, editLanguage, exportLanguage, removeLanguage})
         languageRow->addWidget(b);
-    languageRow->addStretch();
-    mark(tr("Idioma y letra"));
+    mark(languageAndFont, tr("Idioma"));
     page.layout->addLayout(languageRow);
     page.layout->addWidget(wrapped(tr("En un idioma personalizado, lo que no esté traducido sale en inglés."), page.widget));
     auto chosenCustom = [language]() -> std::optional<CustomLanguages::Language> {
@@ -1736,7 +2142,7 @@ QWidget* SettingsDialog::createInterfacePage()
     });
 
     // Fuente de la interfaz: la del sistema (o la del tema) o cualquiera instalada, y su tamaño.
-    auto* fontRow = new QHBoxLayout;
+    FlowLayout* fontRow = flowRow(nullptr);
     auto* uiFont = new QComboBox(page.widget);
     uiFont->addItem(tr("La del sistema"), QString());
     for (const QString& family : QFontDatabase::families())
@@ -1755,7 +2161,7 @@ QWidget* SettingsDialog::createInterfacePage()
     fontRow->addWidget(new QLabel(tr("Fuente de la interfaz:"), page.widget));
     fontRow->addWidget(uiFont);
     fontRow->addWidget(withUnit(uiFontSize, tr("pt"), {}, page.widget));
-    fontRow->addStretch();
+    mark(languageAndFont, tr("Letra y tamaño"));
     page.layout->addLayout(fontRow);
     // Tamaño de la interfaz: todo Kaint (ventanas, menús, iconos, letra) más grande o más pequeño, como
     // el zum del navegador con Kaint.HTML. Qt lo toma al abrir el programa: se ofrece reiniciar.
@@ -1861,7 +2267,7 @@ QWidget* SettingsDialog::createInterfacePage()
     programRow->addWidget(programIcon);
     programRow->addWidget(programName, 1);
     programRow->addWidget(programReset);
-    mark(tr("Programa y colores"));
+    mark(program, tr("Programa"));
     page.layout->addWidget(programRowWidget);
     {
         auto* box = new QCheckBox(tr("Mostrar la versión junto al nombre en la barra de título"), page.widget);
@@ -1878,7 +2284,7 @@ QWidget* SettingsDialog::createInterfacePage()
     // en las barras de título de Windows. En Windows, con la barra de título de Kaint (sin ella, la
     // de Windows lleva su color de énfasis).
     auto* titleRowWidget = new QWidget(page.widget);
-    auto* titleRow = new QHBoxLayout(titleRowWidget);
+    FlowLayout* titleRow = flowRow(titleRowWidget);
     titleRow->setContentsMargins(0, 0, 0, 0);
     auto* titleMode = new QComboBox(page.widget);
     titleMode->addItem(tr("La del tema"), 0);
@@ -1901,7 +2307,7 @@ QWidget* SettingsDialog::createInterfacePage()
     titleRow->addWidget(new QLabel(tr("Barra superior:"), page.widget));
     titleRow->addWidget(titleMode);
     titleRow->addWidget(titleColor);
-    titleRow->addStretch();
+    mark(program, tr("Colores"));
     page.layout->addWidget(titleRowWidget);
     auto applyTitle = [this, titleMode, titleColor] {
         m_settings.titleBarMode = titleMode->currentData().toInt();
@@ -1915,7 +2321,7 @@ QWidget* SettingsDialog::createInterfacePage()
     // El color de selección de los temas Claro y Oscuro (lo elegido en las ventanas, la barra
     // superior y las listas): uno para cada modo, así «Seguir al sistema» usa el que toque.
     auto* selectionRowWidget = new QWidget(page.widget);
-    auto* selectionRow = new QHBoxLayout(selectionRowWidget);
+    FlowLayout* selectionRow = flowRow(selectionRowWidget);
     selectionRow->setContentsMargins(0, 0, 0, 0);
     auto* ownSelection = new QCheckBox(tr("Color de selección propio:"), page.widget);
     ownSelection->setToolTip(tr("El fondo de lo elegido en las ventanas (Herramientas, Colores, Historial, Capas), en la barra "
@@ -1935,11 +2341,9 @@ QWidget* SettingsDialog::createInterfacePage()
     selectionRow->addWidget(ownSelection);
     selectionRow->addWidget(new QLabel(tr("Claro"), page.widget));
     selectionRow->addWidget(lightSelection);
-    selectionRow->addSpacing(8);
     selectionRow->addWidget(new QLabel(tr("Oscuro"), page.widget));
     selectionRow->addWidget(darkSelection);
     selectionRow->addWidget(resetSelection);
-    selectionRow->addStretch();
     page.layout->addWidget(selectionRowWidget);
     auto applySelection = [this, ownSelection, lightSelection, darkSelection, resetSelection] {
         const bool on = ownSelection->isChecked();
@@ -1973,14 +2377,14 @@ QWidget* SettingsDialog::createInterfacePage()
 
 
     // Paquete de iconos (como en paint.js; se administran en su página).
-    auto* packRow = new QHBoxLayout;
+    FlowLayout* packRow = flowRow(nullptr);
     m_iconPackChoice = new QComboBox(page.widget);
     auto* managePacks = new QPushButton(tr("Administrar…"), page.widget);
     managePacks->setToolTip(tr("Añadir o quitar paquetes de iconos."));
     packRow->addWidget(new QLabel(tr("Paquete de iconos:"), page.widget));
     packRow->addWidget(m_iconPackChoice);
     packRow->addWidget(managePacks);
-    packRow->addStretch();
+    mark(program, tr("Iconos"));
     page.layout->addLayout(packRow);
     connect(m_iconPackChoice, &QComboBox::activated, this, [this](int i) {
         IconPacks::activate(m_iconPackChoice->itemData(i).toString());
@@ -1993,8 +2397,7 @@ QWidget* SettingsDialog::createInterfacePage()
     // escritorio: en KDE, la de Plasma). Con el estilo Paint.NET, además, la recreación de Windows 10
     // u 11 (esquinas redondeadas en modo ventana). Por defecto, la de Kaint en Linux y la del
     // sistema en Windows.
-    mark(tr("Barra de título y ventanas"));
-    page.layout->addWidget(sectionHeader(tr("Barra de título y ventanas"), page.widget));
+    mark(titleBar, tr("Barra de título"));
     auto* customFrame = new QCheckBox(tr("Usar la barra de título y el marco de ventana de Kaint"), page.widget);
     customFrame->setChecked(m_settings.customFrame);
 #ifdef Q_OS_WIN
@@ -2047,23 +2450,48 @@ QWidget* SettingsDialog::createInterfacePage()
     titleAlign->addItem(tr("A la izquierda"), 0);
     titleAlign->addItem(tr("En el centro"), 1);
     titleAlign->addItem(tr("A la derecha"), 2);
-    titleAlign->setCurrentIndex(std::clamp(m_settings.titleAlignment, 0, 2));
-    titleAlign->setToolTip(tr("Dónde van el icono y el nombre de Kaint en la barra de título."));
-    titleForm->addRow(tr("Posición del icono y el nombre:"), titleAlign);
+    titleAlign->setObjectName(QStringLiteral("titlePosition"));
+    titleAlign->setCurrentIndex(m_settings.titlePosition());
+    titleAlign->setToolTip(tr("Dónde van el icono y el nombre de Kaint en la barra de título. Cada tema guarda la suya: "
+                              "Aero Lite los lleva en el centro y los demás, a la izquierda, hasta que elijas otra."));
+    titleForm->addRow(tr("Posición del icono y el nombre (en este tema):"), titleAlign);
     connect(titleAlign, &QComboBox::activated, this, [this, titleAlign](int i) {
-        m_settings.titleAlignment = titleAlign->itemData(i).toInt();
+        m_settings.setTitlePosition(titleAlign->itemData(i).toInt());
         changed();
     });
-    titleForm->addRow(tr("Bordes:"), recreation);
+    // Al cambiar de tema (o marcar Aero Lite u «Old»), la del tema nuevo.
+    connect(this, &SettingsDialog::settingsChanged, titleAlign,
+            [this, titleAlign] { titleAlign->setCurrentIndex(m_settings.titlePosition()); });
+    // Con el título en el centro, qué hace cuando las miniaturas de las imágenes abiertas llegan a él.
+    auto* titleOverlap = new QComboBox(page.widget);
+    titleOverlap->setObjectName(QStringLiteral("titleOverlap"));
+    titleOverlap->addItem(tr("Se aparta a la derecha"), 0);
+    titleOverlap->addItem(tr("Queda detrás de las miniaturas"), 1);
+    titleOverlap->addItem(tr("Queda encima de las miniaturas"), 2);
+    titleOverlap->setCurrentIndex(m_settings.titleOverlap);
+    titleOverlap->setToolTip(tr("Con el icono y el nombre en el centro: qué hacen cuando las miniaturas de las imágenes abiertas llegan "
+                                "hasta ellos. Si queda encima, las X de cerrar las imágenes siguen a la vista."));
+    titleForm->addRow(tr("Si las miniaturas llegan al centro:"), titleOverlap);
+    connect(titleOverlap, &QComboBox::activated, this, [this](int i) {
+        m_settings.titleOverlap = i;
+        changed();
+    });
+    auto syncOverlap = [this, titleForm, titleOverlap] { titleForm->setRowVisible(titleOverlap, m_settings.titlePosition() == 1); };
+    syncOverlap();
+    connect(this, &SettingsDialog::settingsChanged, titleOverlap, syncOverlap);
+    page.layout->addLayout(titleForm);
+    mark(titleBar, tr("Ventanas"));
+    auto* panelForm = new QFormLayout;
+    panelForm->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    panelForm->addRow(tr("Bordes:"), recreation);
     // El grosor del borde de las ventanas flotantes (con los bordes redondeados, también con el
     // aspecto de Paint.NET).
     auto* panelBorder = new QSpinBox(page.widget);
     panelBorder->setRange(1, 12);
     panelBorder->setValue(m_settings.panelBorder);
     QWidget* borderField = withUnit(panelBorder, tr("px"), {}, page.widget);
-    titleForm->addRow(tr("Grosor del borde de las ventanas:"), borderField);
-    QFormLayout* panelForm = titleForm;
-    page.layout->addLayout(titleForm);
+    panelForm->addRow(tr("Grosor del borde de las ventanas:"), borderField);
+    page.layout->addLayout(panelForm);
     check(tr("Acoplar las ventanas a los bordes y a las demás ventanas al moverlas"), &AppSettings::snapPanels,
           tr("Al soltar una ventana cerca de un borde del área de trabajo o de otra ventana, se coloca junto a él."));
     // Poner o quitar la barra de Kaint pide reiniciar (los bordes, no: cambian al momento). Si se
@@ -2116,7 +2544,7 @@ QWidget* SettingsDialog::createInterfacePage()
     });
     // Los botones, su posición y la recreación solo con la barra de Kaint (y la recreación, con el
     // estilo Paint.NET); con el tema KDE, siempre la barra del escritorio.
-    auto syncTitle = [this, titleForm, customFrame, recreation, buttonsSide, buttonsStyle] {
+    auto syncTitle = [this, titleForm, panelForm, customFrame, recreation, buttonsSide, buttonsStyle] {
         const bool kde = m_settings.colorScheme == int(Theme::Scheme::Kde);
         const bool own = m_settings.customFrame && !kde;
         customFrame->setEnabled(!kde);
@@ -2128,9 +2556,11 @@ QWidget* SettingsDialog::createInterfacePage()
         buttonsSide->setEnabled(own);
         buttonsStyle->setEnabled(own);
         buttonsStyle->setCurrentIndex(std::max(0, buttonsStyle->findData(m_settings.titleButtons)));
-        for (QWidget* field : {static_cast<QWidget*>(recreation), static_cast<QWidget*>(buttonsSide), static_cast<QWidget*>(buttonsStyle)})
+        if (QWidget* label = panelForm->labelForField(recreation))
+            label->setEnabled(!kde);
+        for (QWidget* field : {static_cast<QWidget*>(buttonsSide), static_cast<QWidget*>(buttonsStyle)})
             if (QWidget* label = titleForm->labelForField(field))
-                label->setEnabled(field->isEnabled());
+                label->setEnabled(own);
     };
     syncTitle();
     connect(this, &SettingsDialog::settingsChanged, this, syncTitle);
@@ -2270,12 +2700,11 @@ QWidget* SettingsDialog::createInterfacePage()
         }
     });
 
-    mark(tr("Inicio y cierre"));
-    page.layout->addWidget(sectionHeader(tr("Al iniciar"), page.widget));
+    mark(startAndClose, tr("Al iniciar"), true);
     check(tr("Volver a abrir las imágenes de la última sesión"), &AppSettings::reopenLast);
 
     // GIF animados: como capas de una imagen (se vuelve a guardar como GIF) o un fotograma por imagen.
-    auto* gifRow = new QHBoxLayout;
+    FlowLayout* gifRow = flowRow(nullptr);
     auto* gifOpen = new QComboBox(page.widget);
     gifOpen->addItem(tr("Preguntar"), 0);
     gifOpen->addItem(tr("Como capas"), 1);
@@ -2290,32 +2719,32 @@ QWidget* SettingsDialog::createInterfacePage()
     gifOpen->setCurrentIndex(std::max(0, gifOpen->findData(m_settings.gifOpenMode)));
     gifRow->addWidget(new QLabel(tr("Al abrir un GIF animado:"), page.widget));
     gifRow->addWidget(gifOpen);
-    gifRow->addStretch();
     page.layout->addLayout(gifRow);
     connect(gifOpen, &QComboBox::activated, this, [this, gifOpen](int i) {
         m_settings.gifOpenMode = gifOpen->itemData(i).toInt();
         changed();
     });
 
-    page.layout->addWidget(sectionHeader(tr("Al cerrar"), page.widget));
+    mark(startAndClose, tr("Al cerrar"), true);
     check(tr("Preguntar una sola vez por todas las imágenes sin guardar"), &AppSettings::askOnceOnClose,
           tr("Como en Paint.NET: «No guardar» descarta todas a la vez. Desactivado, se pregunta imagen por imagen."));
 
     // Copias de recuperación por si Kaint se cierra de golpe.
-    page.layout->addWidget(sectionHeader(tr("Recuperación"), page.widget));
-    auto* autosaveRow = new QHBoxLayout;
+    mark(startAndClose, tr("Recuperación"), true);
+    FlowLayout* autosaveRow = flowRow(nullptr);
     auto* autosave = new QSpinBox(page.widget);
     autosave->setRange(0, 120);
     autosave->setValue(m_settings.autosaveMinutes);
     autosaveRow->addWidget(new QLabel(tr("Guardar una copia de recuperación de las imágenes sin guardar cada:"), page.widget));
     autosaveRow->addWidget(withUnit(autosave, tr("min"), tr("(0: nunca)"), page.widget));
-    autosaveRow->addStretch();
     page.layout->addLayout(autosaveRow);
     connect(autosave, &QSpinBox::valueChanged, this, [this](int v) {
         m_settings.autosaveMinutes = v;
         changed();
     });
-    return new SectionedPage(page, sections, this);
+    auto* sectioned = new SectionedPage(page, sections, marks, this);
+    m_showSection = [sectioned](int index) { sectioned->showSection(index); };
+    return sectioned;
 }
 
 QWidget* SettingsDialog::createCanvasPage()
@@ -3330,6 +3759,7 @@ void SettingsDialog::ensurePage(int row)
         placeholder->deleteLater();
         if (current)
             m_pages->setCurrentIndex(row);
+        widenFor(row);
     }
 }
 

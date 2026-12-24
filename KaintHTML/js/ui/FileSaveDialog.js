@@ -163,6 +163,7 @@ export async function fileSaveDialog(formats, suggested, title = tr("Guardar com
     const dlg = new Dialog(title, { iconName: "document-save-as" });
     dlg.element.classList.add("file-save-dialog");
     dlg.element.classList.toggle("phone-full", phone);
+    dlg.fillScreenOnPhone();
     const formatFor = (n) => formats.find((f) => f.ext === extOf(n) || f.aliases?.includes(extOf(n)));
 
     // La barra de dirección y la de órdenes.

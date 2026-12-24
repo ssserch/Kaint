@@ -706,7 +706,7 @@ export default {
     "Coincidencia por proximidad": "Corrispondenza per vicinanza",
     "Colaboración": "Collaborazione",
     "Colocación:": "Posizionamento:",
-    "Color": "Colorazione",
+    "Color": "Colore",
     "Color 1": "Colore 1",
     "Color 2": "Colore 2",
     "Color a alfa": "Colore in alfa",

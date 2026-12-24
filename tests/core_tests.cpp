@@ -376,6 +376,86 @@ static void testEffects()
     }
 }
 
+// Contorno del objeto: por fuera, centrado, por dentro, solo el contorno, y contra la fuerza bruta.
+static void testObjectOutline()
+{
+    const Effect* e = Effects::find(QStringLiteral("outlineobject"));
+    CHECK(e != nullptr);
+    if (!e)
+        return;
+    std::atomic_bool cancel{false};
+    const QRgb red = qRgb(255, 0, 0), green = qRgb(0, 160, 60);
+    auto run = [&](const QImage& src, double width, int position, bool only = false, const Selection& sel = Selection()) {
+        ParamValues v = Effects::defaults(*e);
+        v[QStringLiteral("width")] = width;
+        v[QStringLiteral("position")] = position;
+        v[QStringLiteral("color")] = QColor(red);
+        v[QStringLiteral("only")] = only;
+        return Effects::apply(*e, src, sel, v, EffectContext(), cancel);
+    };
+    QImage src(60, 50, QImage::Format_ARGB32_Premultiplied);
+    src.fill(Qt::transparent);
+    const QRect object(20, 17, 20, 16);
+    for (int y = object.top(); y <= object.bottom(); ++y)
+        for (int x = object.left(); x <= object.right(); ++x)
+            src.setPixel(x, y, green);
+
+    const QImage outside = run(src, 4, 0);
+    CHECK(outside.pixel(19, 25) == red && outside.pixel(16, 25) == red && outside.pixel(43, 25) == red);
+    CHECK(outside.pixel(30, 13) == red && outside.pixel(30, 36) == red);
+    CHECK(qAlpha(outside.pixel(15, 25)) == 0 && qAlpha(outside.pixel(44, 25)) == 0 && qAlpha(outside.pixel(30, 12)) == 0);
+    CHECK(qAlpha(outside.pixel(16, 13)) == 0 && qAlpha(outside.pixel(0, 0)) == 0); // la esquina, redonda
+    CHECK(outside.copy(object) == src.convertToFormat(outside.format()).copy(object));
+    CHECK(std::abs(qAlpha(run(src, 0.5, 0).pixel(19, 25)) - 128) <= 1); // medio píxel
+
+    const QImage centered = run(src, 4, 1);
+    CHECK(centered.pixel(18, 25) == red && centered.pixel(21, 25) == red);
+    CHECK(qAlpha(centered.pixel(17, 25)) == 0 && centered.pixel(22, 25) == green);
+
+    const QImage inside = run(src, 4, 2);
+    CHECK(inside.pixel(20, 25) == red && inside.pixel(23, 25) == red && inside.pixel(24, 25) == green);
+    CHECK(qAlpha(inside.pixel(19, 25)) == 0);
+    // Una capa llena: por dentro, el contorno sigue los bordes de la imagen.
+    QImage full(40, 30, QImage::Format_ARGB32_Premultiplied);
+    full.fill(green);
+    const QImage framed = run(full, 3, 2);
+    CHECK(framed.pixel(0, 15) == red && framed.pixel(2, 15) == red && framed.pixel(3, 15) == green && framed.pixel(39, 29) == red);
+    CHECK(sameImage(run(full, 3, 0), full));
+
+    const QImage only = run(src, 4, 0, true);
+    CHECK(only.pixel(19, 25) == red && qAlpha(only.pixel(20, 25)) == 0 && qAlpha(only.pixel(30, 25)) == 0);
+
+    // Con una selección, dentro de ella sale lo mismo que en la imagen entera y fuera no cambia nada.
+    const QRect area(10, 8, 21, 20);
+    const QImage part = run(src, 4, 1, false, Selection::fromRect(area, src.size()));
+    CHECK(part.copy(area) == centered.copy(area));
+    CHECK(part.pixel(41, 25) == src.pixel(41, 25) && part.pixel(30, 33) == src.pixel(30, 33));
+
+    // Píxeles sueltos de cualquier transparencia: el máximo de ancho + alfa - distancia entre todos.
+    QImage noise(70, 60, QImage::Format_ARGB32_Premultiplied);
+    noise.fill(Qt::transparent);
+    QRandomGenerator random(18);
+    for (int i = 0; i < 90; ++i)
+        noise.setPixel(random.bounded(70), random.bounded(60), qPremultiply(qRgba(200, 30, 90, random.bounded(256))));
+    for (const double width : {0.5, 3.0, 7.5}) {
+        const QImage stroke = run(noise, width, 0, true);
+        int wrong = 0;
+        for (int y = 0; y < noise.height(); ++y)
+            for (int x = 0; x < noise.width(); ++x) {
+                double best = -100;
+                for (int sy = 0; sy < noise.height(); ++sy)
+                    for (int sx = 0; sx < noise.width(); ++sx)
+                        if (const int al = qAlpha(noise.pixel(sx, sy)))
+                            best = std::max(best, al / 255.0 - std::hypot(sx - x, sy - y));
+                const double expected = std::clamp(width + best, 0.0, 1.0) * (255 - qAlpha(noise.pixel(x, y)));
+                wrong += std::abs(qAlpha(stroke.pixel(x, y)) - expected) > 1.6;
+            }
+        CHECK(wrong == 0);
+    }
+    cancel = true;
+    CHECK(run(src, 4, 1).isNull());
+}
+
 // BMP con todas las profundidades: 1, 2, 4, 8, 16, 24 y 32 bits (los de 1, 2, 4 y 16, de Kaint).
 static void testBmpDepths()
 {
@@ -823,6 +903,36 @@ static void testMovePixels()
         const QRgb turned = doc->layer(0)->image.pixel(25, 25);
         CHECK(replace ? qAlpha(turned) == 0 : QColor(turned) == QColor(Qt::white));
         g->layer->image = g->original;
+    }
+
+    // Pegar algo más grande que el lienzo y encogerlo: la selección es la forma entera de lo pegado, no
+    // solo la del trozo que cabía al pegar.
+    {
+        std::unique_ptr<Document> small(Document::createBlank(QSize(40, 40), Qt::transparent));
+        QImage big(160, 160, kLayerFormat);
+        big.fill(Qt::transparent);
+        QPainter(&big).fillRect(100, 100, 40, 40, Qt::red);
+        QImage mask(big.size(), QImage::Format_Alpha8);
+        mask.fill(0);
+        for (int y = 100; y < 140; ++y)
+            std::memset(mask.scanLine(y) + 100, 255, 40);
+        auto g = std::make_shared<FloatingPixels>();
+        g->layer = small->layerPtr(0);
+        g->original = g->layer->image;
+        g->base = g->original.copy();
+        g->pixels = big;
+        g->origin = QPoint(0, 0);
+        g->pixelShape = Selection::fromMask(mask);
+        g->selectionBase = Selection::fromRect(QRect(QPoint(0, 0), big.size()), small->size());
+        const QTransform shrink = QTransform::fromScale(0.25, 0.25);
+        small->undoStack()->push(new MovePixelsCommand(small.get(), g, QTransform(), QTransform(), true, true, {}, QStringLiteral("Pegar")));
+        small->undoStack()->push(new MovePixelsCommand(small.get(), g, QTransform(), shrink, false, false, {}, QStringLiteral("Mover")));
+        CHECK(small->selection().bounds() == QRect(25, 25, 10, 10));
+        CHECK(qAlpha(small->layer(0)->image.pixel(30, 30)) == 255 && small->selection().coverage(30, 30) == 255);
+        CHECK(small->selection().coverage(10, 10) == 0);
+        small->undoStack()->undo();
+        small->undoStack()->redo();
+        CHECK(small->selection().bounds() == QRect(25, 25, 10, 10));
     }
 }
 
@@ -3804,6 +3914,7 @@ int main(int argc, char** argv)
     testFloodFill();
     testOraRoundTrip();
     testEffects();
+    testObjectOutline();
     testEffectExtremes();
     testTransparentGifRoundTrip();
     testBmpDepths();

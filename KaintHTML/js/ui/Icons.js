@@ -81,7 +81,7 @@ const files = {
     "effect-julia": "julia_fractal_effect_icon", "effect-levels": "levels_effect",
     "effect-mandelbrot": "mandelbrot_fractal_effect_icon", "effect-median": "median_effect_icon",
     "effect-morphology": "morphology_effect_icon", "effect-motionblur": "motion_blur_effect",
-    "effect-oilpainting": "oil_painting_effect", "effect-outline": "outline_effect_icon",
+    "effect-oilpainting": "oil_painting_effect", "effect-outline": "outline_effect_icon", "effect-outlineobject": "outline_object_effect",
     "effect-pencilsketch": "pencil_sketch_effect_icon", "effect-pixelate": "pixelate_effect",
     "effect-polarinversion": "polar_inversion_effect", "effect-posterize": "posterize_effect_icon", "effect-quantize": "quantize_effect_icon",
     "effect-radialblur": "radial_blur_effect", "effect-redeye": "red_eye_remove_effect",

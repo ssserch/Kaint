@@ -34,6 +34,10 @@ struct AppSettings {
     // Ventanas con las esquinas redondeadas (en modo ventana): «Bordes: redondeados» (los temas
     // de Windows 7 lo traen por defecto, pero se puede cambiar).
     bool roundedWindows() const;
+    // Dónde van el icono y el nombre en la barra de título con el tema actual: lo elegido para él o, si
+    // no se ha elegido, lo suyo (Aero Lite, en el centro; los demás, a la izquierda).
+    int titlePosition() const;
+    void setTitlePosition(int position);
     // Interfaz de usuario
     bool animations = true;
     // Al abrir una ventana (Configuración, un ajuste...), como en Windows: aparece desde un poco
@@ -71,16 +75,16 @@ struct AppSettings {
     bool autoSelectVisibleLayer = false;
     bool coloredToolIcons = true;
     // Abrir y Guardar como con el diálogo del sistema (el de Firefox y los demás programas) o con
-    // el de Qt. En kaint.app, el selector de Android (de fábrica: solo él llega a las carpetas del
-    // teléfono y a Drive); desde 1.3.1 se puede cambiar por el de Kaint.
-#ifdef KAINT_ANDROID
+    // el de Qt. De fábrica, el del sistema (1.3.2; en kaint.app solo él llega a las carpetas del teléfono
+    // y a Drive).
     bool systemFileDialogs = true;
+    // «Guardar como» con el diálogo propio de Kaint, parecido al de Windows 10 (1.3.2, FileSaveDialog): de
+    // fábrica, solo en kaint.app.
+#ifdef KAINT_ANDROID
+    bool ownSaveDialog = true;
 #else
-    bool systemFileDialogs = false;
-#endif
-    // «Guardar como» con el diálogo propio de Kaint, parecido al de Windows 10 (1.3.2, FileSaveDialog):
-    // desactivado de fábrica.
     bool ownSaveDialog = false;
+#endif
     // Configuración › Gráficos (1.3.1, como en Paint.NET; se aplica al abrir Kaint): el lienzo con
     // la GPU (OpenGL) y qué GPU usa (Graphics::Device: la de Windows, la de alto rendimiento, la de
     // bajo consumo o el procesador). De fábrica, con el procesador (1.3.2, por la memoria y las GPU
@@ -212,8 +216,14 @@ struct AppSettings {
     int uiScale = 100;
     // Los botones a la izquierda de la barra de título.
     bool titleButtonsLeft = false;
-    // El icono y el nombre de la barra de título: 0 izquierda, 1 centro, 2 derecha.
+    // El icono y el nombre de la barra de título: 0 izquierda, 1 centro, 2 derecha. Lo elegido va por
+    // tema (titlePositions, con la clave de titleThemeKey); titleAlignment es la única que había hasta la
+    // 1.3.1 y vale para los temas en los que no se ha elegido otra.
     int titleAlignment = 0;
+    QVariantMap titlePositions;
+    // Con el título en el centro, cuando las miniaturas llegan a él (WindowFrame::TitleOverlap): 0 se
+    // aparta a la derecha, 1 queda detrás de ellas, 2 queda encima.
+    int titleOverlap = 0;
     // Recreación de Windows (solo con el estilo Paint.NET): 10 u 11 (esquinas redondeadas en modo
     // ventana y, por defecto, los botones de Windows 11).
     int windowsVersion = 10;
@@ -333,6 +343,8 @@ public:
     SettingsDialog(const AppSettings& current, ToolManager* tools, QWidget* parent = nullptr);
     AppSettings settings() const { return m_settings; }
     void showPage(Page page);
+    // Una sección de Interfaz de usuario con la vista simple (para las capturas).
+    void showInterfaceSection(int index);
     // Despliega y lleva a la vista una sección de la página actual (objectName; la de P2P o LAN).
     void revealSection(const QString& name);
 
@@ -390,6 +402,10 @@ private:
     QHash<int, std::function<QWidget*()>> m_lazyPages;
     // Crea la página 'row' si aún no se creó (las que tardan se crean la primera vez que se abren).
     void ensurePage(int row);
+    // La página 'row' entera a lo ancho, sin barra horizontal: la ventana crece si hace falta.
+    void widenFor(int row);
+    int pageWidth() const;
+    std::function<void(int)> m_showSection;
     // Barras de búsqueda: deja en la lista solo las páginas con opciones que coinciden.
     void filterSections(const QString& query);
     QHash<int, QString> m_pageText;

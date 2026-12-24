@@ -38,6 +38,7 @@
 #include "app/GifClassicEditor.h"
 #include "app/GifEditor.h"
 #include "core/Motion.h"
+#include "core/Commands.h"
 #include "app/dialogs/TaskDialog.h"
 #include "app/dialogs/WelcomeDialog.h"
 #include "app/panels/ColorsPanel.h"
@@ -2739,6 +2740,100 @@ int main(int argc, char** argv)
         s.remove(QStringLiteral("settings/canvasBorderLight"));
     }
 
+    // La posición del icono y el nombre en la barra de título va por tema: Aero Lite, en el centro; los
+    // demás, a la izquierda, o la única que se guardaba hasta la 1.3.1 si era otra.
+    {
+        QSettings s;
+        const QVariant alignment = s.value(QStringLiteral("settings/titleAlignment"));
+        const QVariant positions = s.value(QStringLiteral("settings/titlePositions"));
+        s.remove(QStringLiteral("settings/titleAlignment"));
+        s.remove(QStringLiteral("settings/titlePositions"));
+        AppSettings a = AppSettings::load();
+        const AppSettings before = a;
+        a.colorScheme = int(Theme::Scheme::Windows8);
+        a.win8AeroLite = false;
+        CHECK(a.titlePosition() == 0);
+        a.win8AeroLite = true;
+        CHECK(a.titlePosition() == 1);
+        // (Aero Lite marcado no cuenta con un tema que no es de Windows 8.)
+        a.colorScheme = int(Theme::Scheme::Light);
+        CHECK(a.titlePosition() == 0);
+        a.setTitlePosition(2);
+        a.colorScheme = int(Theme::Scheme::Windows8);
+        CHECK(a.titlePosition() == 1);
+        a.setTitlePosition(0);
+        a.save();
+        AppSettings back = AppSettings::load();
+        CHECK(back.titlePosition() == 0);
+        back.win8AeroLite = false;
+        back.titleAlignment = 1;
+        CHECK(back.titlePosition() == 1);
+        back.colorScheme = int(Theme::Scheme::Light);
+        CHECK(back.titlePosition() == 2);
+        before.save();
+        for (const auto& [key, value] : {std::pair{QStringLiteral("settings/titleAlignment"), alignment},
+                                         std::pair{QStringLiteral("settings/titlePositions"), positions}}) {
+            if (value.isValid())
+                s.setValue(key, value);
+            else
+                s.remove(key);
+        }
+    }
+
+    // La ventana de guardar: de fábrica, la del sistema. Lo que se guardaba hasta la 1.3.1 sin haberlo
+    // elegido pasa a ella una sola vez (quien usaba la de Kaint la conserva) y lo elegido después se
+    // respeta. Y qué hace el título centrado cuando llegan las miniaturas.
+    {
+        QSettings s;
+        const AppSettings before = AppSettings::load();
+        const auto old = [&](bool system, bool own) {
+            s.setValue(QStringLiteral("settings/systemFileDialogs"), system);
+            s.setValue(QStringLiteral("settings/ownSaveDialog"), own);
+            s.remove(QStringLiteral("settings/saveDialog132"));
+            return AppSettings::load();
+        };
+        CHECK(AppSettings().systemFileDialogs && !AppSettings().ownSaveDialog && AppSettings().titleOverlap == 0);
+        AppSettings a = old(false, false);
+        CHECK(a.systemFileDialogs && !a.ownSaveDialog);
+        a = old(false, true);
+        CHECK(a.systemFileDialogs && a.ownSaveDialog);
+        a.systemFileDialogs = false;
+        a.ownSaveDialog = false;
+        a.titleOverlap = 2;
+        a.save();
+        a = AppSettings::load();
+        CHECK(!a.systemFileDialogs && !a.ownSaveDialog && a.titleOverlap == 2);
+        s.setValue(QStringLiteral("settings/titleOverlap"), 9);
+        CHECK(AppSettings::load().titleOverlap == 2);
+        before.save();
+    }
+
+    // Los botones del historial: al principio, solo hacia delante; al final, solo hacia atrás.
+    if (auto* start = w.findChild<QToolButton*>(QStringLiteral("HistoryToStart"))) {
+        auto* end = w.findChild<QToolButton*>(QStringLiteral("HistoryToEnd"));
+        CHECK(end != nullptr);
+        Document* d = canvas->document();
+        QUndoStack* stack = d->undoStack();
+        const int index = stack->index();
+        for (const QString& name : {QStringLiteral("uno"), QStringLiteral("dos")})
+            stack->push(new InsertLayerCommand(d, d->layerCount(), std::make_shared<Layer>(name, d->size()), name));
+        settle();
+        CHECK(start->isEnabled() && !end->isEnabled());
+        stack->undo();
+        settle();
+        CHECK(start->isEnabled() && end->isEnabled());
+        start->click();
+        settle();
+        CHECK(stack->index() == 0 && !start->isEnabled() && end->isEnabled());
+        end->click();
+        settle();
+        CHECK(stack->index() == stack->count() && start->isEnabled() && !end->isEnabled());
+        stack->setIndex(index);
+        settle();
+    } else {
+        CHECK(!"los botones del historial");
+    }
+
     // La barra de título de Kaint ahora es una casilla (por defecto en Linux sí y en Windows no):
     // los botones -1 de antes («Los del escritorio») pasan a la casilla desactivada con los botones
     // de su recreación de Windows, y lo elegido se guarda tal cual.
@@ -3846,6 +3941,35 @@ int main(int argc, char** argv)
         CHECK(!d->selection().isEmpty() && d->selection().isPathBased());
         state->updateTools([](ToolSettings& t) { t.selectionAntialias = false; });
         findAction(&w, QStringLiteral("Anular la selección"))->trigger();
+        // Alt sobre el fondo, con una selección alrededor de un trazo: queda ese trazo y no sale ningún
+        // contorno en el otro (1.3.1: el de la zona restada, mientras duraba la sesión).
+        {
+            QImage& px = d->activeLayer()->image;
+            px.fill(Qt::transparent);
+            QPainter painter(&px);
+            painter.fillRect(QRect(320, 250, 6, 80), Qt::black);
+            painter.fillRect(QRect(440, 250, 6, 80), Qt::black);
+            painter.end();
+            d->notifyPixelsChanged(d->activeLayer(), d->rect());
+            settle();
+            const QRect other(canvas->imageToView(QPointF(425, 235)).toPoint(), canvas->imageToView(QPointF(461, 345)).toPoint());
+            auto look = [&] { return canvas->viewport()->grab(other).toImage(); };
+            const QImage clean = look();
+            tools->select(ToolId::RectSelect);
+            drag(canvas, {QPointF(300, 235), QPointF(330, 300), QPointF(345, 345)});
+            tools->select(ToolId::MagicWand);
+            drag(canvas, {QPointF(250, 200)}, Qt::LeftButton, Qt::AltModifier);
+            CHECK(d->selection().bounds() == QRect(320, 250, 6, 80));
+            CHECK(look() == clean);
+            tools->current()->finish();
+            CHECK(d->selection().bounds() == QRect(320, 250, 6, 80));
+            // Con Ctrl sí se añade el otro.
+            drag(canvas, {QPointF(443, 290)}, Qt::LeftButton, Qt::ControlModifier);
+            CHECK(d->selection().bounds() == QRect(320, 250, 126, 80));
+            CHECK(look() != clean);
+            tools->current()->finish();
+            findAction(&w, QStringLiteral("Anular la selección"))->trigger();
+        }
         CHECK(state->tools().fillAccumulate);
         CHECK(tools->tool(ToolId::PaintBucket)->options() & Tool::OptFillAccumulate);
         CHECK(ToolOptionsBar::order(ToolId::PaintBucket).contains(QStringLiteral("accumulate")));
@@ -4106,8 +4230,8 @@ int main(int argc, char** argv)
         settle();
     }
 
-    // Desde la 1.3.0, los diálogos de archivos de Kaint por defecto (los del sistema, en Configuración).
-    CHECK(QApplication::testAttribute(Qt::AA_DontUseNativeDialogs));
+    // Desde la 1.3.2, los diálogos de archivos del sistema por defecto (los de Kaint y Qt, en Configuración).
+    CHECK(!QApplication::testAttribute(Qt::AA_DontUseNativeDialogs));
     CHECK(!Icons::system({"edit-undo"}).isNull());
 
     // Cursores con miniatura: la flecha del tema de cursores del sistema (XCursor) con la

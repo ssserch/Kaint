@@ -896,12 +896,19 @@ struct Job : QObject {
 
     // La versión portable de Windows: un programa no puede cambiar sus propios archivos mientras
     // está abierto. Un script de PowerShell espera a que Kaint se cierre, descomprime el .zip encima
-    // de la carpeta de Kaint (sin borrar nada más de ella) y lo abre de nuevo.
+    // de la carpeta de Kaint (sin borrar nada más de ella) y lo abre de nuevo. Mientras tanto muestra un
+    // aviso pequeño: descomprimir puede llevar un minuto y, sin nada a la vista, parecía que Kaint no
+    // volvía.
     void replaceFromZip(const QString& zip, const QString& root, const QString& temp)
     {
         installing = true;
         temporary.removeAll(zip);
-        auto quote = [](QString s) { return QLatin1Char('\'') + s.replace(QLatin1Char('\''), QStringLiteral("''")) + QLatin1Char('\''); };
+        // Entre comillas simples. Para PowerShell también lo son las tipográficas (‘ ’ ‚ ‛): se duplican
+        // todas, o una ruta o una traducción con «’» cortaría el texto.
+        auto quote = [](QString s) {
+            static const QRegularExpression quotes(QStringLiteral("(['\u2018\u2019\u201A\u201B])"));
+            return QLatin1Char('\'') + s.replace(quotes, QStringLiteral("\\1\\1")) + QLatin1Char('\'');
+        };
         const QString work = QDir(temp).filePath(QStringLiteral("unpacked"));
         const QString script = QDir(temp).filePath(QStringLiteral("update-kaint.ps1"));
         const QString exe = QDir(root).filePath(QStringLiteral("bin/kaint.exe"));
@@ -910,6 +917,52 @@ struct Job : QObject {
         ps += QStringLiteral("$zip = %1\r\n$root = %2\r\n$work = %3\r\n$exe = %4\r\n")
                   .arg(quote(QDir::toNativeSeparators(zip)), quote(QDir::toNativeSeparators(root)), quote(QDir::toNativeSeparators(work)),
                        quote(QDir::toNativeSeparators(exe)));
+        ps += QStringLiteral("$title = %1\r\n$text = %2\r\n")
+                  .arg(quote(UpdaterText::tr("Actualizar Kaint")),
+                       quote(UpdaterText::tr("Kaint se está actualizando a la versión %1. Puede tardar un minuto o más y se abrirá "
+                                             "solo al terminar: no lo abras mientras tanto.")
+                                 .arg(bare(tag))));
+        // El aviso, en su propio hilo (el script está ocupado). No se puede cerrar: se cierra solo al
+        // terminar. Si no se puede mostrar, la actualización sigue igual.
+        ps += QStringLiteral("$ui = [hashtable]::Synchronized(@{ Done = $false; Title = $title; Text = $text; Exe = $exe })\r\n"
+                             "$notice = $null\r\n"
+                             "try {\r\n"
+                             "  $space = [runspacefactory]::CreateRunspace()\r\n"
+                             "  $space.ApartmentState = 'STA'\r\n"
+                             "  $space.ThreadOptions = 'ReuseThread'\r\n"
+                             "  $space.Open()\r\n"
+                             "  $space.SessionStateProxy.SetVariable('ui', $ui)\r\n"
+                             "  $notice = [powershell]::Create()\r\n"
+                             "  $notice.Runspace = $space\r\n"
+                             "  [void]$notice.AddScript({\r\n"
+                             "    Add-Type -AssemblyName System.Windows.Forms, System.Drawing\r\n"
+                             "    [Windows.Forms.Application]::EnableVisualStyles()\r\n"
+                             "    $form = New-Object Windows.Forms.Form\r\n"
+                             "    $form.Text = $ui.Title\r\n"
+                             "    $form.Font = [Drawing.SystemFonts]::MessageBoxFont\r\n"
+                             "    $form.FormBorderStyle = 'FixedSingle'\r\n"
+                             "    $form.ControlBox = $false\r\n"
+                             "    $form.StartPosition = 'CenterScreen'\r\n"
+                             "    try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon($ui.Exe) } catch {}\r\n"
+                             "    $label = New-Object Windows.Forms.Label\r\n"
+                             "    $label.Text = $ui.Text\r\n"
+                             "    $label.MaximumSize = New-Object Drawing.Size(400, 0)\r\n"
+                             "    $label.AutoSize = $true\r\n"
+                             "    $label.Location = New-Object Drawing.Point(16, 16)\r\n"
+                             "    $form.Controls.Add($label)\r\n"
+                             "    $bar = New-Object Windows.Forms.ProgressBar\r\n"
+                             "    $bar.Style = 'Marquee'\r\n"
+                             "    $bar.SetBounds(16, $label.Bottom + 14, 400, 18)\r\n"
+                             "    $form.Controls.Add($bar)\r\n"
+                             "    $form.ClientSize = New-Object Drawing.Size(432, ($bar.Bottom + 18))\r\n"
+                             "    $timer = New-Object Windows.Forms.Timer\r\n"
+                             "    $timer.Interval = 200\r\n"
+                             "    $timer.Add_Tick({ if ($ui.Done) { $timer.Stop(); $form.Close() } })\r\n"
+                             "    $timer.Start()\r\n"
+                             "    [Windows.Forms.Application]::Run($form)\r\n"
+                             "  })\r\n"
+                             "  $shown = $notice.BeginInvoke()\r\n"
+                             "} catch { $notice = $null }\r\n");
         ps += QStringLiteral("try { Wait-Process -Id %1 -Timeout 120 -ErrorAction SilentlyContinue } catch {}\r\n")
                   .arg(QCoreApplication::applicationPid());
         ps += QStringLiteral("Start-Sleep -Milliseconds 500\r\n");
@@ -924,12 +977,22 @@ struct Job : QObject {
                              "  & robocopy $src $root /E /R:10 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null\r\n"
                              "} catch {}\r\n"
                              "finally {\r\n"
-                             "  Start-Process -FilePath $exe\r\n"
+                             "  $kaint = Start-Process -FilePath $exe -PassThru\r\n"
+                             "  try {\r\n"
+                             "    for ($i = 0; $i -lt 75 -and -not $kaint.HasExited -and $kaint.MainWindowHandle -eq 0; $i++) {\r\n"
+                             "      Start-Sleep -Milliseconds 200\r\n"
+                             "      $kaint.Refresh()\r\n"
+                             "    }\r\n"
+                             "  } catch {}\r\n"
+                             "  $ui.Done = $true\r\n"
+                             "  try { if ($notice) { [void]$shown.AsyncWaitHandle.WaitOne(5000); $notice.Dispose() } } catch {}\r\n"
                              "  Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue\r\n"
                              "  Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue\r\n"
                              "}\r\n");
         QFile f(script);
-        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(ps.toUtf8()) < 0) {
+        // Con la marca UTF-8 (BOM): sin ella, Windows PowerShell 5.1 lee el script en la página de códigos
+        // del sistema y, con tildes en la ruta, la versión nueva acababa en otra carpeta («Ã±» por «ñ»).
+        if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(QByteArrayLiteral("\xEF\xBB\xBF") + ps.toUtf8()) < 0) {
             installing = false;
             QFile::remove(zip);
             fail(UpdaterText::tr("No se pudo guardar %1 (%2).").arg(QDir::toNativeSeparators(script), f.errorString()));

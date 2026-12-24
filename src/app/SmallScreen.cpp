@@ -394,6 +394,15 @@ void fit(QWidget* dialog)
     const QRect area = available(dialog);
     if (!area.isValid())
         return;
+    if (dialog->property("kaintFillScreen").toBool()) {
+        // Lo que no quepa (el teléfono apaisado, con poco alto), desplazándose.
+        const QSize minimum = dialog->minimumSizeHint();
+        if (minimum.width() > area.width() || minimum.height() > area.height())
+            wrapInScroll(dialog);
+        dialog->setMinimumSize(dialog->minimumSize().boundedTo(area.size()));
+        dialog->setGeometry(area);
+        return;
+    }
     // El marco de la ventana (la barra de título del sistema) también tiene que caber.
     const QSize frame = dialog->frameGeometry().size() - dialog->geometry().size();
     const QSize room = (area.size() - QSize(2 * kMargin, 2 * kMargin) - frame).expandedTo(QSize(200, 160));
@@ -414,6 +423,23 @@ void fit(QWidget* dialog)
     QRect g = dialog->frameGeometry();
     g.moveCenter(area.center());
     dialog->move(g.topLeft());
+}
+
+void fillScreen(QWidget* dialog)
+{
+    dialog->setProperty("kaintFillScreen", true);
+    dialog->setWindowFlag(Qt::FramelessWindowHint);
+    if (const QRect area = available(dialog); area.isValid())
+        dialog->setGeometry(area);
+    // Al girar el teléfono (la ventana principal ya cambió: de ella sale lo que tapan las barras).
+    QScreen* screen = dialog->screen() ? dialog->screen() : QGuiApplication::primaryScreen();
+    if (screen)
+        QObject::connect(screen, &QScreen::availableGeometryChanged, dialog, [dialog] {
+            QTimer::singleShot(0, dialog, [dialog] {
+                if (dialog->isVisible())
+                    fit(dialog);
+            });
+        });
 }
 
 } // namespace SmallScreen

@@ -183,10 +183,8 @@ void MoveSelectedTool::startPaste(Document* doc, const QImage& image, QPoint pos
     f->origin = pos;
     // Con la forma de lo copiado (la varita, el lazo...), como Paint.NET: antes era siempre el
     // rectángulo, y lo transparente de alrededor reemplazaba a lo de la capa.
-    if (!shape.isEmpty())
-        f->selectionBase = shape.placed(pos, doc->size());
-    if (f->selectionBase.isEmpty())
-        f->selectionBase = Selection::fromRect(QRect(pos, image.size()), doc->size());
+    f->pixelShape = shape;
+    f->selectionBase = Selection::fromRect(QRect(pos, image.size()), doc->size());
     f->interpolation = AppState::instance()->tools().moveInterpolation;
     f->gammaCorrect = AppState::instance()->tools().moveGamma;
     f->replace = !blend && AppState::instance()->preferences().replacePixels;

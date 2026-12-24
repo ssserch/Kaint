@@ -27,11 +27,20 @@ import { installPinch, isPhone, mobileMode, PanelScaleRange } from "./Mobile.js"
 import { collabSettingsPage } from "../collab/CollabUI.js";
 
 let openDialogs = 0;
+// Todos los abiertos, también los que no bloquean (el último, delante).
+const dialogStack = [];
 // Configuración, mientras está abierta (se cierra al abrir desde ella la ventana de la sesión).
 let openSettings = null;
 
 export function dialogOpen() {
     return openDialogs > 0;
+}
+
+// Cierra el diálogo de delante, como con Esc (Atrás en Kaint.APK). Devuelve si había alguno.
+export function closeTopDialog() {
+    const top = dialogStack.at(-1);
+    top?.close(null);
+    return !!top;
 }
 
 // Cierra Configuración si está abierta (sus cambios ya están aplicados).
@@ -111,7 +120,7 @@ export class Dialog {
     makeDraggable(handle) {
         let start = null;
         handle.addEventListener("pointerdown", (e) => {
-            if (e.target.closest("button") || e.button > 0)
+            if (e.target.closest("button") || e.button > 0 || this.fillsScreen())
                 return;
             const r = this.element.getBoundingClientRect();
             // La posición sin la escala (offsetLeft/Top) y la de lo que se ve (para no salirse).
@@ -136,10 +145,23 @@ export class Dialog {
         if (isPhone())
             this.setScale(Number(Settings.get("phoneDialogScale")) || 1);
         installPinch(this.element, {
-            begin: () => (isPhone() ? this.scale || 1 : null),
+            begin: () => (isPhone() && !this.fillsScreen() ? this.scale || 1 : null),
             update: (scale) => this.setScale(scale),
             end: (scale) => Settings.set("phoneDialogScale", scale),
         });
+    }
+
+    // En el teléfono, este diálogo ocupa toda la pantalla en vez de ser una ventana (kaint.css): sin
+    // mover ni cambiar de tamaño, con una flecha para volver en lugar de la X.
+    fillScreenOnPhone() {
+        this.element.classList.add("fill-on-phone");
+        this.back = el("button", { className: "back", title: tr("Volver") });
+        this.back.addEventListener("click", () => this.close(null));
+        this.element.querySelector(".title").prepend(this.back);
+    }
+
+    fillsScreen() {
+        return isPhone() && this.element.classList.contains("fill-on-phone");
     }
 
     setScale(scale) {
@@ -169,10 +191,12 @@ export class Dialog {
         // Al cerrarse, el foco vuelve a donde estaba (por ejemplo, al diálogo de un efecto después
         // de elegir un color).
         this.returnFocus = document.activeElement;
+        dialogStack.push(this);
         document.body.appendChild(this.backdrop);
         // El foco entra ya (si no, un Esc o un Intro pulsado justo al abrirse se perdía); se repite
         // tras el primer pintado por si el navegador aún no lo aceptaba.
-        const focus = this.element.querySelector("input, select, textarea") || this.element.querySelector(".pushbutton.default")
+        // (A pantalla completa en el teléfono, no a un campo: sacaría el teclado nada más abrirse.)
+        const focus = (this.fillsScreen() && this.back) || this.element.querySelector("input, select, textarea") || this.element.querySelector(".pushbutton.default")
             || this.element.querySelector(".title .close");
         focus?.focus({ preventScroll: true });
         setTimeout(() => this.backdrop.contains(document.activeElement) || focus?.focus({ preventScroll: true }), 0);
@@ -184,6 +208,7 @@ export class Dialog {
             return;
         if (!this.modeless)
             openDialogs--;
+        dialogStack.splice(dialogStack.indexOf(this), 1);
         this.backdrop.remove();
         if (this.returnFocus?.isConnected)
             this.returnFocus.focus({ preventScroll: true });
@@ -882,6 +907,7 @@ export async function promptText(title, label, value = "") {
 
 export async function settingsDialog(app = null, startPage = "interface") {
     const dlg = new Dialog(tr("Configuración"), { iconName: "configure" });
+    dlg.fillScreenOnPhone();
     const sections = el("div", { className: "sections" });
     const page = el("div", { className: "page" });
     const check = (text, key, tip = "") => {

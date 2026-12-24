@@ -168,6 +168,7 @@ const QHash<QString, QString>& files()
         {QStringLiteral("effect-motionblur"), QStringLiteral("motion_blur_effect")},
         {QStringLiteral("effect-oilpainting"), QStringLiteral("oil_painting_effect")},
         {QStringLiteral("effect-outline"), QStringLiteral("outline_effect_icon")},
+        {QStringLiteral("effect-outlineobject"), QStringLiteral("outline_object_effect")},
         {QStringLiteral("effect-pencilsketch"), QStringLiteral("pencil_sketch_effect_icon")},
         {QStringLiteral("effect-pixelate"), QStringLiteral("pixelate_effect")},
         {QStringLiteral("effect-polarinversion"), QStringLiteral("polar_inversion_effect")},

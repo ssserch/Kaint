@@ -522,10 +522,14 @@ InlineColorEditor::InlineColorEditor(bool alpha, QWidget* parent)
     const QStringList labels{tr("R:"), tr("V:"), tr("A:"), tr("A:", "alfa")};
     const QStringList tips{tr("Rojo"), tr("Verde"), tr("Azul"), tr("Transparencia (alfa)")};
     const int count = m_alpha ? 4 : 3;
+    int spinWidth = 52;
     for (int i = 0; i < count; ++i) {
         m_spins[i] = new QSpinBox(this);
         m_spins[i]->setRange(0, 255);
-        m_spins[i]->setFixedWidth(52);
+        // (Lo que pida el estilo si es más: en Windows, con sus flechas, «255» se cortaba en 52 px.)
+        m_spins[i]->ensurePolished();
+        spinWidth = std::max(spinWidth, m_spins[i]->sizeHint().width());
+        m_spins[i]->setFixedWidth(spinWidth);
         m_spins[i]->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
         m_spins[i]->setToolTip(tips[i]);
         auto* label = new QLabel(labels[i], this);
@@ -549,7 +553,7 @@ InlineColorEditor::InlineColorEditor(bool alpha, QWidget* parent)
     auto* reset = new QPushButton(this);
     reset->setIcon(Icons::theme({"edit-reset", "edit-undo", "view-refresh"}));
     reset->setToolTip(tr("Restablecer"));
-    reset->setFixedWidth(52 + 16);
+    reset->setFixedWidth(spinWidth + 16);
     connect(reset, &QPushButton::clicked, this, &InlineColorEditor::resetRequested);
     grid->addWidget(reset, count, 0, 1, 2, Qt::AlignRight);
     grid->setRowStretch(count + 1, 1);

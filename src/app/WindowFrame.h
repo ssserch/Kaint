@@ -2,8 +2,11 @@
 
 #include <QColor>
 #include <QList>
+#include <QPointer>
 #include <QRect>
 #include <QWidget>
+
+#include <functional>
 
 class QPainter;
 
@@ -48,6 +51,12 @@ bool buttonsOnLeft();
 // 1 en el centro, 2 a la derecha.
 void setTitleAlignment(int alignment);
 int titleAlignment();
+// Con el título en el centro, qué pasa cuando las miniaturas de las imágenes abiertas llegan a él: se
+// aparta a la derecha (desaparece y aparece allí), se queda detrás de ellas o encima (las X de cerrar,
+// por encima de él).
+enum class TitleOverlap { MoveAside, Behind, Above };
+void setTitleOverlap(TitleOverlap overlap);
+TitleOverlap titleOverlap();
 // Recreación de Windows 11 (estilo Paint.NET): esquinas redondeadas en modo ventana. Cambia al
 // momento: en Linux las ventanas con el marco de Kaint son siempre translúcidas (liveCorners) y en
 // Windows las redondea el propio Windows 11 (roundedCorners() es entonces false).
@@ -126,6 +135,15 @@ public:
     explicit CaptionTitle(QWidget* parent = nullptr);
     QSize sizeHint() const override;
     QSize minimumSizeHint() const override;
+    // Se vuelve a colocar y a pintar (también la fila, que puede tenerlo en el centro).
+    void refresh();
+    // La tira de miniaturas, a la que puede llegar el título del centro, y cómo se pintan (en coordenadas
+    // de la fila) sus X de cerrar, que van por encima de él.
+    struct Strip {
+        QPointer<QWidget> widget;
+        std::function<void(QPainter&)> paintClose;
+    };
+    void setStrip(const Strip& strip);
 
 protected:
     void paintEvent(QPaintEvent* e) override;
@@ -135,7 +153,15 @@ protected:
     bool eventFilter(QObject* watched, QEvent* e) override;
 
 private:
+    // El título en el centro (titleAlignment 1) es un widget aparte, hijo de la fila, que es la que llega
+    // de lado a lado: este solo mide lo que los menús.
+    class Centered;
+    Centered* centered() const;
+    void placeCentered();
+
     bool m_watching = false;
+    QPointer<QWidget> m_centered;
+    Strip m_strip;
 };
 
 // Minimizar, maximizar (o restaurar) y cerrar con el estilo elegido (WindowFrame::Buttons): los de

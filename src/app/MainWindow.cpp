@@ -492,6 +492,15 @@ public:
     // Se llama cuando cambia thumbBox(): las miniaturas se vuelven a crear con el tamaño nuevo.
     std::function<void()> onThumbBoxChanged;
 
+    // Las X de cerrar que se ven, para el título en el centro encima de las miniaturas: quedan por encima
+    // de él.
+    void paintCloseButtons(QPainter& p) const
+    {
+        for (int i = 0; i < count(); ++i)
+            if (isTabVisible(i))
+                paintClose(p, i, shiftOf(i));
+    }
+
     // Miniatura de una pestaña, centrada en su hueco. Con el recuadro a lo alto de toda la fila, el
     // hueco va abajo (como en Paint.NET: la miniatura junto a la barra de herramientas y el recuadro
     // subiendo por encima de ella).
@@ -1179,20 +1188,28 @@ protected:
         } else if (m & kUnsaved) {
             Icons::paintUnsavedStar(p, QRectF(unsavedRect(i).translated(dx, 0)));
         }
-        // La X (no mientras se arrastra).
+        p.restore();
+        paintClose(p, i, dx);
+    }
+
+    // La X (no mientras se arrastra).
+    void paintClose(QPainter& p, int i, int dx) const
+    {
         const qreal level = m_dragging ? 0.0 : closeLevel(i);
-        if (level > 0) {
-            p.setOpacity(level);
-            const QRectF r = QRectF(closeRect(i).translated(dx, 0)).adjusted(0.5, 0.5, -0.5, -0.5);
-            const bool hot = i == m_hoverTab && m_hoverClose;
-            p.setPen(QPen(QColor(150, 30, 30), 1));
-            p.setBrush(hot ? QColor(240, 80, 70) : QColor(215, 60, 55));
-            p.drawRoundedRect(r, 2, 2);
-            p.setPen(QPen(Qt::white, 1.6, Qt::SolidLine, Qt::RoundCap));
-            const QRectF x = r.adjusted(4, 4, -4, -4);
-            p.drawLine(x.topLeft(), x.bottomRight());
-            p.drawLine(x.topRight(), x.bottomLeft());
-        }
+        if (level <= 0)
+            return;
+        p.save();
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setOpacity(p.opacity() * level);
+        const QRectF r = QRectF(closeRect(i).translated(dx, 0)).adjusted(0.5, 0.5, -0.5, -0.5);
+        const bool hot = i == m_hoverTab && m_hoverClose;
+        p.setPen(QPen(QColor(150, 30, 30), 1));
+        p.setBrush(hot ? QColor(240, 80, 70) : QColor(215, 60, 55));
+        p.drawRoundedRect(r, 2, 2);
+        p.setPen(QPen(Qt::white, 1.6, Qt::SolidLine, Qt::RoundCap));
+        const QRectF x = r.adjusted(4, 4, -4, -4);
+        p.drawLine(x.topLeft(), x.bottomRight());
+        p.drawLine(x.topRight(), x.bottomLeft());
         p.restore();
     }
 
@@ -1604,7 +1621,7 @@ protected:
 public:
     std::function<void()> m_onResize;
 
-    void setCaption(QWidget* caption)
+    void setCaption(CaptionTitle* caption)
     {
         m_caption = caption;
         // Los huecos de la franja mueven la ventana (en Windows, como su barra de título).
@@ -1653,7 +1670,7 @@ protected:
 
 private:
     QWidget* m_menu = nullptr;
-    QWidget* m_caption = nullptr;
+    CaptionTitle* m_caption = nullptr;
     bool m_watching = false;
 };
 
@@ -2058,6 +2075,9 @@ MainWindow::MainWindow()
 
 MainWindow::~MainWindow()
 {
+    // Lo que tenga a medias la herramienta (una sesión de la varita...) se aplica con todo en pie: al
+    // soltar el documento, más abajo, avisaba a la colaboración ya borrada.
+    finishTool();
     // Una sesión colaborativa que siga abierta (si se cierra sin pasar por closeEvent) termina
     // ahora, mientras la ventana existe: sus avisos ya no llegan a una ventana a medio destruir.
     if (m_collab) {
@@ -2823,6 +2843,16 @@ void MainWindow::createTopRow()
     m_tabs->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
     m_topLayout->addWidget(m_tabs, 0, 1, m_menuRow + 2, 1, Qt::AlignBottom);
     m_tabsColumnRows = m_menuRow + 2;
+    if (m_captionTitle) {
+        auto* strip = static_cast<ImageStrip*>(m_tabs);
+        m_captionTitle->setStrip({strip, [strip](QPainter& p) {
+                                      p.save();
+                                      p.translate(strip->pos());
+                                      p.setClipRect(strip->rect(), Qt::IntersectClip);
+                                      strip->paintCloseButtons(p);
+                                      p.restore();
+                                  }});
+    }
     connect(m_tabs, &QTabBar::currentChanged, this, [this](int i) { setCurrentDocument(m_docs.value(i)); });
     connect(m_tabs, &QTabBar::tabCloseRequested, this, [this](int i) { closeDocument(m_docs.value(i)); });
     connect(m_tabs, &QTabBar::tabMoved, this, [this](int from, int to) { m_docs.move(from, to); });
@@ -2930,7 +2960,7 @@ void MainWindow::placeCaptionButtons()
     m_captionButtons->raise();
     m_captionButtons->updateGeometry();
     if (m_captionTitle)
-        m_captionTitle->update();
+        m_captionTitle->refresh();
 }
 
 void MainWindow::updateCaptionRow()
@@ -4455,18 +4485,14 @@ QString MainWindow::screenPreview(const QStringList& files, const QString& outpu
             QApplication::processEvents(QEventLoop::AllEvents, 20);
         shot = dlg.grab().toImage();
     } else if (popup.startsWith(QLatin1String("settings:"))) {
-        // Una página de Configuración por su número (settings:4, Gráficos) y, con «@n», su pestaña
+        // Una página de Configuración por su número (settings:4, Gráficos) y, con «@n», su sección
         // (settings:0@1, Tema y aspecto).
         const QStringList parts = popup.mid(9).split(QLatin1Char('@'));
         SettingsDialog dlg(m_settings, m_tools, this);
         dlg.showPage(SettingsDialog::Page(std::clamp(parts.first().toInt(), 0, int(SettingsDialog::Page::Keyboard))));
         dlg.show();
         if (parts.size() > 1)
-            for (QTabWidget* tabs : dlg.findChildren<QTabWidget*>())
-                if (tabs->isVisible()) {
-                    tabs->setCurrentIndex(parts[1].toInt());
-                    break;
-                }
+            dlg.showInterfaceSection(parts[1].toInt());
         wait.restart();
         while (wait.elapsed() < 600)
             QApplication::processEvents(QEventLoop::AllEvents, 20);
@@ -7078,9 +7104,10 @@ void MainWindow::applySettings()
         }
     }
     WindowFrame::setButtonsOnLeft(m_settings.titleButtonsLeft);
-    WindowFrame::setTitleAlignment(m_settings.titleAlignment);
+    WindowFrame::setTitleAlignment(m_settings.titlePosition());
+    WindowFrame::setTitleOverlap(WindowFrame::TitleOverlap(m_settings.titleOverlap));
     if (m_captionTitle)
-        m_captionTitle->update();
+        m_captionTitle->refresh();
     placeCaptionButtons();
     WindowFrame::refreshAll();
     // La fuente de la interfaz y (Linux) el color de la barra superior se ven al volver a aplicar

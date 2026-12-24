@@ -2026,6 +2026,10 @@ Ctrl: только тон · Alt: только насыщенность · Shift
         <translation>Его параметры (например, качество или глубина цвета) выбираются при сохранении.</translation>
     </message>
     <message>
+        <source>«%1» no es un nombre válido: en Windows no puede llevar &lt; &gt; : &quot; | ? * ni ser un nombre reservado (CON, NUL, COM1…).</source>
+        <translation>«%1» — недопустимое имя: в Windows оно не может содержать &lt; &gt; : &quot; | ? * или быть зарезервированным (CON, NUL, COM1…).</translation>
+    </message>
+    <message>
         <source>La carpeta «%1» no existe.</source>
         <translation>Папка «%1» не существует.</translation>
     </message>
@@ -2046,6 +2050,14 @@ Ctrl: только тон · Alt: только насыщенность · Shift
     <message>
         <source>No</source>
         <translation>Нет</translation>
+    </message>
+    <message>
+        <source>No se puede guardar «%1» en esta carpeta. Elige otra.</source>
+        <translation>Не удаётся сохранить «%1» в эту папку. Выберите другую.</translation>
+    </message>
+    <message>
+        <source>Android deja guardar imágenes en Imágenes y DCIM, y cualquier archivo en Descargas y Documentos.</source>
+        <translation>Android разрешает сохранять изображения в «Изображения» и DCIM, а любые файлы — в «Загрузки» и «Документы».</translation>
     </message>
 </context>
 <context>
@@ -7455,7 +7467,7 @@ Clic izquierdo: ranura activa · clic derecho: ranura inactiva</source>
     </message>
     <message>
         <source>Color</source>
-        <translation>Раскраска</translation>
+        <translation>Цвет</translation>
     </message>
     <message>
         <source>Pintura al óleo</source>
@@ -10723,6 +10735,34 @@ Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
         <source>FFmpeg no pudo guardar la imagen%1</source>
         <translation>FFmpeg не смог сохранить изображение%1</translation>
     </message>
+    <message>
+        <source>Ancho</source>
+        <translation>Ширина</translation>
+    </message>
+    <message>
+        <source>Contorno del objeto</source>
+        <translation>Обводка объекта</translation>
+    </message>
+    <message>
+        <source>Por fuera</source>
+        <translation>Снаружи</translation>
+    </message>
+    <message>
+        <source>Por dentro</source>
+        <translation>Внутри</translation>
+    </message>
+    <message>
+        <source>Posición</source>
+        <translation>Положение</translation>
+    </message>
+    <message>
+        <source>Solo el contorno</source>
+        <translation>Только обводка</translation>
+    </message>
+    <message>
+        <source>Este efecto requiere una capa con transparencia. Asegúrese de que el texto o el objeto al que desea poner un contorno esté en su propia capa.</source>
+        <translation>Для этого эффекта нужен слой с прозрачностью. Убедитесь, что текст или объект, который нужно обвести, находится на отдельном слое.</translation>
+    </message>
 </context>
 <context>
     <name>QPrintPreviewDialog</name>
@@ -11838,14 +11878,6 @@ Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
         <translation>Инструменты выделения, градиент, линия, текст и фигуры показывают стрелку (или I-образный курсор) из темы курсоров рабочего стола со своим значком рядом. Если выключено — собственную стрелку Kaint.</translation>
     </message>
     <message>
-        <source>Usar el diálogo de archivos del sistema para abrir y guardar</source>
-        <translation>Использовать системный диалог файлов для открытия и сохранения</translation>
-    </message>
-    <message>
-        <source>El mismo que usan Firefox y los demás programas del escritorio. Desactivado, se usa el de Qt que trae Kaint.</source>
-        <translation>Тот же, что используют Firefox и другие программы рабочего стола. Если выключено, Kaint использует встроенный диалог Qt.</translation>
-    </message>
-    <message>
         <source>Al arrastrar una capa, marcar con una línea dónde quedará</source>
         <translation>При перетаскивании слоя отмечать линией, куда он попадёт</translation>
     </message>
@@ -12242,10 +12274,6 @@ Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
         <translation>Использовать заголовок и рамку окна Kaint</translation>
     </message>
     <message>
-        <source>Guardar con el diálogo de Kaint (como el de Windows 10)</source>
-        <translation>Сохранять через диалог Kaint (как в Windows 10)</translation>
-    </message>
-    <message>
         <source>Al guardar como: los accesos a las carpetas, la barra de dirección con atrás, adelante y subir, «Nueva carpeta», solo los archivos del tipo elegido, el aviso antes de reemplazar y la última carpeta usada. En el teléfono, a pantalla completa.</source>
         <translation>При «Сохранить как»: ярлыки папок, адресная строка с кнопками «Назад», «Вперёд» и «Вверх», «Новая папка», только файлы выбранного типа, предупреждение перед заменой и последняя использованная папка. На телефоне — во весь экран.</translation>
     </message>
@@ -12550,10 +12578,6 @@ Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
     <message>
         <source>Simple</source>
         <translation>Простой</translation>
-    </message>
-    <message>
-        <source>Cada sección en su pestaña</source>
-        <translation>Каждый раздел на своей вкладке</translation>
     </message>
     <message>
         <source>Todo en una sola página</source>
@@ -13100,12 +13124,12 @@ Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
         <translation>По центру</translation>
     </message>
     <message>
-        <source>Dónde van el icono y el nombre de Kaint en la barra de título.</source>
-        <translation>Где располагаются значок и название Kaint в заголовке окна.</translation>
+        <source>Dónde van el icono y el nombre de Kaint en la barra de título. Cada tema guarda la suya: Aero Lite los lleva en el centro y los demás, a la izquierda, hasta que elijas otra.</source>
+        <translation>Где располагаются значок и название Kaint в заголовке окна. У каждой темы своё положение: в Aero Lite — по центру, в остальных — слева, пока вы не выберете другое.</translation>
     </message>
     <message>
-        <source>Posición del icono y el nombre:</source>
-        <translation>Положение значка и названия:</translation>
+        <source>Posición del icono y el nombre (en este tema):</source>
+        <translation>Положение значка и названия (в этой теме):</translation>
     </message>
     <message>
         <source>Una ventana que aparece y desaparece con cada clic</source>
@@ -13182,14 +13206,6 @@ Con FFmpeg (https://ffmpeg.org) junto a Kaint se abren más formatos.</source>
     <message>
         <source>Gestión de colores</source>
         <translation>Управление цветом</translation>
-    </message>
-    <message>
-        <source>Usar el selector de archivos de Android para abrir y guardar</source>
-        <translation>Использовать средство выбора файлов Android для открытия и сохранения</translation>
-    </message>
-    <message>
-        <source>El del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a Drive. Desactivado, se usa el de Kaint, que solo ve las carpetas a las que Android le deja entrar.</source>
-        <translation>Системное: имеет доступ ко всем папкам телефона, SD-карте и Диску. Если выключено, используется встроенное средство Kaint, которое видит только папки, разрешённые Android.</translation>
     </message>
     <message>
         <source>Windows Vista</source>
@@ -14532,6 +14548,128 @@ Incluido en Kaint (sección Kaint de Explorar complementos). Se desactiva desde 
     <message>
         <source>En tiempo real también entre Kaint y Kaint para la web. Con confirmaciones, el invitado edita un borrador con su propio historial y lo sugiere; al aceptarlo, el cambio aparece para todos y en tu historial como «Cambio hecho por…».</source>
         <translation>В реальном времени также между Kaint и веб-версией Kaint. С подтверждениями гость редактирует черновик со своим журналом и предлагает его; когда вы его принимаете, изменение появляется у всех и в вашем журнале как «Изменение от…».</translation>
+    </message>
+    <message>
+        <source>Cada sección aparte, con sus opciones agrupadas</source>
+        <translation>Каждый раздел отдельно, параметры сгруппированы</translation>
+    </message>
+    <message>
+        <source>Volver</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Ventanas y animaciones</source>
+        <translation>Окна и анимация</translation>
+    </message>
+    <message>
+        <source>Moverse por la imagen</source>
+        <translation>Перемещение по изображению</translation>
+    </message>
+    <message>
+        <source>Capas, historial y colores</source>
+        <translation>Слои, журнал и цвета</translation>
+    </message>
+    <message>
+        <source>Herramientas, menús y botones</source>
+        <translation>Инструменты, меню и кнопки</translation>
+    </message>
+    <message>
+        <source>Guardar y abrir</source>
+        <translation>Сохранение и открытие</translation>
+    </message>
+    <message>
+        <source>La de Kaint</source>
+        <comment>ventana para guardar</comment>
+        <translation>Окно Kaint</translation>
+    </message>
+    <message>
+        <source>La de Android</source>
+        <translation>Окно Android</translation>
+    </message>
+    <message>
+        <source>El selector de archivos del sistema: llega a todas las carpetas del teléfono, a la tarjeta SD y a Drive.</source>
+        <translation>Системное средство выбора файлов: имеет доступ ко всем папкам телефона, SD-карте и Диску.</translation>
+    </message>
+    <message>
+        <source>La del sistema</source>
+        <comment>ventana para guardar</comment>
+        <translation>Системное окно</translation>
+    </message>
+    <message>
+        <source>La ventana de siempre de Windows o de tu escritorio de Linux, la misma que usan los demás programas.</source>
+        <translation>Обычное окно Windows или вашего рабочего стола Linux — то же, что и в других программах.</translation>
+    </message>
+    <message>
+        <source>La de Kaint (como la de Windows 10)</source>
+        <translation>Окно Kaint (как в Windows 10)</translation>
+    </message>
+    <message>
+        <source>La de Qt</source>
+        <translation>Окно Qt</translation>
+    </message>
+    <message>
+        <source>La que trae Qt, igual en todos los sistemas. También para abrir.</source>
+        <translation>Встроенное окно Qt, одинаковое во всех системах. Также для открытия.</translation>
+    </message>
+    <message>
+        <source>La ventana que sale al guardar una imagen con otro nombre o en otra carpeta.</source>
+        <translation>Окно, которое появляется при сохранении изображения под другим именем или в другую папку.</translation>
+    </message>
+    <message>
+        <source>Ventana para guardar:</source>
+        <translation>Окно сохранения:</translation>
+    </message>
+    <message>
+        <source>Tema</source>
+        <translation>Тема</translation>
+    </message>
+    <message>
+        <source>Estilo y cursores</source>
+        <translation>Стиль и курсоры</translation>
+    </message>
+    <message>
+        <source>Idioma</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Letra y tamaño</source>
+        <translation>Шрифт и размер</translation>
+    </message>
+    <message>
+        <source>Programa</source>
+        <translation>Программа</translation>
+    </message>
+    <message>
+        <source>Colores</source>
+        <translation>Цвета</translation>
+    </message>
+    <message>
+        <source>Iconos</source>
+        <translation>Значки</translation>
+    </message>
+    <message>
+        <source>Barra de título</source>
+        <translation>Заголовок окна</translation>
+    </message>
+    <message>
+        <source>Se aparta a la derecha</source>
+        <translation>Сдвигаются вправо</translation>
+    </message>
+    <message>
+        <source>Queda detrás de las miniaturas</source>
+        <translation>Остаются за миниатюрами</translation>
+    </message>
+    <message>
+        <source>Queda encima de las miniaturas</source>
+        <translation>Остаются поверх миниатюр</translation>
+    </message>
+    <message>
+        <source>Con el icono y el nombre en el centro: qué hacen cuando las miniaturas de las imágenes abiertas llegan hasta ellos. Si queda encima, las X de cerrar las imágenes siguen a la vista.</source>
+        <translation>Когда значок и название в центре: что с ними происходит, если до них доходят миниатюры открытых изображений. Если они поверх, крестики закрытия изображений по-прежнему видны.</translation>
+    </message>
+    <message>
+        <source>Si las miniaturas llegan al centro:</source>
+        <translation>Если миниатюры доходят до центра:</translation>
     </message>
 </context>
 <context>
@@ -16557,6 +16695,10 @@ Incluido en Kaint (sección Kaint de Explorar complementos). Se desactiva desde 
     <message>
         <source>No se pudo poner el AppImage nuevo en %1.</source>
         <translation>Не удалось поместить новый AppImage в %1.</translation>
+    </message>
+    <message>
+        <source>Kaint se está actualizando a la versión %1. Puede tardar un minuto o más y se abrirá solo al terminar: no lo abras mientras tanto.</source>
+        <translation>Kaint обновляется до версии %1. Это может занять минуту или больше; по окончании он откроется сам — не открывайте его до этого.</translation>
     </message>
     <message>
         <source>Kaint se cerrará, se actualizará y se abrirá de nuevo…</source>

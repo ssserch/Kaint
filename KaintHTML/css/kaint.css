@@ -4624,6 +4624,110 @@ fieldset.group > legend {
     max-width: 100%;
 }
 
+/* 1.3.2: en el teléfono, Configuración y el «Guardar como» de Kaint ocupan toda la pantalla en vez de
+   ser una ventana: una flecha para volver a la izquierda del título (sin la X) y nada de bordes,
+   esquinas ni sombra, con todos los temas (de ahí los :not) y sin la escala recordada de las demás. */
+.dialog > .title .back {
+    display: none;
+}
+
+:root.phone .backdrop:has(> .fill-on-phone) {
+    background: var(--window);
+}
+
+:root.phone:not(#k):not(#k) .dialog.fill-on-phone {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    scale: none !important;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    animation: none;
+}
+
+:root.phone:not(#k):not(#k) .dialog.fill-on-phone > .title {
+    margin: 0;
+    padding: 0 12px 0 0;
+    min-height: 48px;
+    border-radius: 0;
+    cursor: default;
+    font-size: 1.15em;
+}
+
+:root.phone:not(#k):not(#k) .dialog.fill-on-phone > .title .close {
+    display: none;
+}
+
+:root.phone .dialog.fill-on-phone > .title .back {
+    display: block;
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    background: transparent;
+    border: none;
+    color: inherit;
+}
+
+:root.phone .dialog.fill-on-phone > .title .back::before {
+    content: "";
+    position: absolute;
+    left: 20px;
+    top: 18px;
+    width: 11px;
+    height: 11px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+
+:root.phone .dialog.fill-on-phone > .title .back:active {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+:root.phone:not(#k):not(#k) .dialog.fill-on-phone > .body {
+    flex: 1;
+    height: auto;
+    border: none;
+    box-shadow: none;
+}
+
+:root.phone:not(#k):not(#k) .dialog.fill-on-phone > .body:has(> .settings) {
+    display: flex;
+    padding: 8px;
+    overflow: hidden;
+}
+
+:root.phone:not(#k):not(#k) .dialog.fill-on-phone > .buttons {
+    flex-wrap: wrap;
+    padding: 8px;
+    border: none;
+    border-top: 1px solid var(--line);
+    box-shadow: none;
+}
+
+/* (La barra de desplazamiento del teléfono va encima de la página: con su hueco no tapa el texto.) */
+:root.phone .fill-on-phone .settings .page {
+    padding-right: 8px;
+}
+
+:root.phone .fill-on-phone .settings {
+    flex: 1;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+}
+
 /* 1.3.1: las filas se parten en varias líneas en vez de salirse por la derecha (con lo que la
    página se desplazaba a lo ancho): Tema y sus botones, los de los idiomas y los paquetes de
    iconos, la letra de la interfaz, la lista del suavizado y la letra de las opciones del texto. */
@@ -8414,23 +8518,6 @@ body:has(#kaint-welcome) > .backdrop { z-index: 6000; }
 .fsd-note {
     font-size: 0.92em;
     opacity: 0.75;
-}
-
-.dialog.file-save-dialog.phone-full {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100dvh;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    border-radius: 0;
-    scale: none;
-}
-
-.file-save-dialog.phone-full > .body {
-    flex: 1;
-    height: auto;
 }
 
 .phone-full .fsd-main {

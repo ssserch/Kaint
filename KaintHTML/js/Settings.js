@@ -80,8 +80,9 @@ const defaults = {
     // El selector de archivos del sistema (con acceso a los archivos: guardar encima, elegir carpeta).
     nativeFilePicker: false,
     // «Guardar como» con el diálogo de Kaint, como el de Windows 10 (1.3.2, FileSaveDialog.js), y la
-    // última carpeta en la que se guardó con él.
-    ownSaveDialog: false,
+    // última carpeta en la que se guardó con él. De fábrica, solo en Kaint.APK: en el ordenador se
+    // guarda como siempre en cada navegador.
+    ownSaveDialog: typeof window !== "undefined" && !!window.KaintAndroid,
     saveDialogLast: null,
     saveAllArchive: "",
     saveAllArchiveName: "",

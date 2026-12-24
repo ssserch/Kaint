@@ -19,6 +19,10 @@ bool narrow(const QWidget* w);
 // Ajusta ya la ventana 'dialog' a su pantalla (lo mismo que hace el filtro al mostrarla).
 void fit(QWidget* dialog);
 
+// 'dialog', a pantalla completa: ocupa todo el sitio (sin el que tapan las barras de Android), sin marco, y
+// lo sigue al girar el teléfono. Antes de ponerle el título (WindowFrame le pone el marco con él).
+void fillScreen(QWidget* dialog);
+
 // Si las listas se desplazan arrastrándolas con el dedo (en Android; en el escritorio, con
 // KAINT_KINETIC).
 bool kinetic();

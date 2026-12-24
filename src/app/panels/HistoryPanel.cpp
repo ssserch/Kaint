@@ -89,13 +89,37 @@ QPixmap historyArrowPixmap(bool forward, const QColor& color, qreal dpr)
     return pm;
 }
 
-QIcon historyArrow(bool forward)
+// Rebobinar y avance rápido (ir al principio y al final), con el mismo azul que las flechas: dos
+// triángulos seguidos.
+QPixmap historyJumpPixmap(bool forward, const QColor& color, qreal dpr)
+{
+    const int side = 16;
+    QPixmap pm(QSize(side, side) * dpr);
+    pm.setDevicePixelRatio(dpr);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    if (forward) {
+        p.translate(side, 0);
+        p.scale(-1, 1);
+    }
+    // Las esquinas, un poco redondeadas (el trazo del mismo color).
+    p.setPen(QPen(color, 1, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(color);
+    for (const qreal x : {1.5, 8.0})
+        p.drawPolygon(QPolygonF{QPointF(x, 8), QPointF(x + 5.5, 3.5), QPointF(x + 5.5, 12.5)});
+    return pm;
+}
+
+// 'jump': ir al principio o al final; si no, deshacer o rehacer un paso.
+QIcon historyIcon(bool jump, bool forward)
 {
     const bool dark = Theme::active().dark;
+    auto draw = jump ? historyJumpPixmap : historyArrowPixmap;
     QIcon icon;
     for (qreal dpr : {1.0, 2.0}) {
-        icon.addPixmap(historyArrowPixmap(forward, dark ? QColor(0x6c, 0xae, 0xf0) : QColor(0x1f, 0x6f, 0xc5), dpr), QIcon::Normal);
-        icon.addPixmap(historyArrowPixmap(forward, dark ? QColor(0x6a, 0x6a, 0x6a) : QColor(0xa8, 0xa8, 0xa8), dpr), QIcon::Disabled);
+        icon.addPixmap(draw(forward, dark ? QColor(0x6c, 0xae, 0xf0) : QColor(0x1f, 0x6f, 0xc5), dpr), QIcon::Normal);
+        icon.addPixmap(draw(forward, dark ? QColor(0x6a, 0x6a, 0x6a) : QColor(0xa8, 0xa8, 0xa8), dpr), QIcon::Disabled);
     }
     return icon;
 }
@@ -122,9 +146,14 @@ HistoryPanel::HistoryPanel(QUndoGroup* group, QAction* undo, QAction* redo, QWid
     auto* buttons = new QHBoxLayout(strip);
     buttons->setContentsMargins(2, 2, 2, 2);
     buttons->setSpacing(0);
-    auto jumpButton = [this](const char* icon, const QString& tip, bool toEnd) {
+    // Apagados en el extremo al que llevan, a la vez que deshacer y rehacer (siguen a su acción).
+    auto jumpButton = [this](QAction* step, const QString& tip, bool toEnd) {
         auto* b = new QToolButton(this);
-        b->setIcon(Icons::theme({icon}));
+        b->setObjectName(toEnd ? QStringLiteral("HistoryToEnd") : QStringLiteral("HistoryToStart"));
+        b->setIcon(historyIcon(true, toEnd));
+        b->setEnabled(step->isEnabled());
+        connect(step, &QAction::changed, b, [b, step] { b->setEnabled(step->isEnabled()); });
+        connect(Theme::notifier(), &Theme::Notifier::changed, b, [b, toEnd] { b->setIcon(historyIcon(true, toEnd)); });
         b->setToolTip(tip);
         b->setAutoRaise(true);
         connect(b, &QToolButton::clicked, this, [this, toEnd] {
@@ -136,7 +165,7 @@ HistoryPanel::HistoryPanel(QUndoGroup* group, QAction* undo, QAction* redo, QWid
         });
         return b;
     };
-    m_jumps.append(jumpButton("media-skip-backward", tr("Volver al principio"), false));
+    m_jumps.append(jumpButton(undo, tr("Volver al principio"), false));
     buttons->addWidget(m_jumps.last());
     // Con las flechas de la ventana Historial de Paint.NET (no las del menú Edición): los botones
     // siguen a la acción (activada o no, su texto) y la ejecutan.
@@ -144,7 +173,7 @@ HistoryPanel::HistoryPanel(QUndoGroup* group, QAction* undo, QAction* redo, QWid
         auto* b = new QToolButton(this);
         const bool forward = a == redo;
         b->setAutoRaise(true);
-        b->setIcon(historyArrow(forward));
+        b->setIcon(historyIcon(false, forward));
         auto sync = [b, a] {
             b->setEnabled(a->isEnabled());
             b->setToolTip(a->toolTip());
@@ -153,10 +182,10 @@ HistoryPanel::HistoryPanel(QUndoGroup* group, QAction* undo, QAction* redo, QWid
         sync();
         connect(a, &QAction::changed, b, sync);
         connect(b, &QToolButton::clicked, a, &QAction::trigger);
-        connect(Theme::notifier(), &Theme::Notifier::changed, b, [b, forward] { b->setIcon(historyArrow(forward)); });
+        connect(Theme::notifier(), &Theme::Notifier::changed, b, [b, forward] { b->setIcon(historyIcon(false, forward)); });
         buttons->addWidget(b);
     }
-    m_jumps.append(jumpButton("media-skip-forward", tr("Avanzar hasta el final"), true));
+    m_jumps.append(jumpButton(redo, tr("Avanzar hasta el final"), true));
     buttons->addWidget(m_jumps.last());
     buttons->addStretch();
 

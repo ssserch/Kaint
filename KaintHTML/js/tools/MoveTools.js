@@ -587,7 +587,7 @@ class MoveToolBase extends Tool {
         // tampoco (MoveSelectedTool::paintOverlay de Kaint).
         const hide = dragging && Settings.get("hideMoveBox") !== false;
         if (s && dragging && !hide)
-            view.strokeSelection(ctx, s.selBase, box.matrix());
+            view.strokeSelection(ctx, s.selBase, selectionMatrix(s, box.matrix()));
         const g = this.viewGeometry(box);
         ctx.save();
         // Los tiradores laten como en Paint.NET (handlePulse), cada uno con su desfase.
@@ -626,6 +626,12 @@ function alphaBounds(layer) {
                 y1 = y;
             }
     return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+// La matriz que lleva la selección de una sesión de Mover a la imagen: la del recuadro o, si es la
+// forma de algo pegado (en sus propios píxeles), esa desde donde se pegó.
+function selectionMatrix(session, matrix) {
+    return session.selAt ? matrix.multiply(new DOMMatrix().translate(session.selAt.x, session.selAt.y)) : matrix;
 }
 
 export class MoveSelectedTool extends MoveToolBase {
@@ -980,7 +986,7 @@ export class MoveSelectedTool extends MoveToolBase {
             // La máscara de la selección colocada tal como quedará (pixelada o suavizada, según la
             // calidad de la selección): con la escalada suavizada se salía medio píxel.
             const maskSmooth = smooth && AppState.selectionAntialias();
-            p.setTransform(m);
+            p.setTransform(selectionMatrix(s, m));
             p.globalCompositeOperation = "destination-out";
             p.imageSmoothingEnabled = maskSmooth;
             p.drawImage(s.selBase.maskCanvas(), 0, 0);
@@ -999,7 +1005,7 @@ export class MoveSelectedTool extends MoveToolBase {
             t.rect(area.x, area.y, area.w, area.h);
             t.clip();
             this.drawFloating(s, t, full, exact);
-            t.setTransform(m);
+            t.setTransform(selectionMatrix(s, m));
             t.globalCompositeOperation = "destination-in";
             t.imageSmoothingEnabled = maskSmooth;
             t.drawImage(s.selBase.maskCanvas(), 0, 0);
@@ -1120,7 +1126,10 @@ export class MoveSelectedTool extends MoveToolBase {
         layer.ctx.clearRect(area.x, area.y, area.w, area.h);
         layer.ctx.drawImage(s.preview, area.x, area.y, area.w, area.h, area.x, area.y, area.w, area.h);
         const after = layer.ctx.getImageData(area.x, area.y, area.w, area.h);
-        const selAfter = s.selBase.transformed(s.box.matrix(), this.settings.selectionAntialias);
+        let selAfter = s.selBase.transformed(selectionMatrix(s, s.box.matrix()), this.settings.selectionAntialias, doc.width, doc.height);
+        // (Con todo lo pegado que tiene píxeles fuera del lienzo: su recuadro.)
+        if (s.selAt && selAfter.isEmpty())
+            selAfter = Selection.rect(doc.width, doc.height, now.x, now.y, now.w, now.h);
         const apply = (data, sel) => {
             layer.ctx.putImageData(data, area.x, area.y);
             doc.setSelection(sel);
@@ -1137,8 +1146,8 @@ export class MoveSelectedTool extends MoveToolBase {
 
     // Píxeles pegados: se colocan como un paso "Pegar" y quedan flotando (sin hueco debajo) para
     // moverlos después.
-    // 'shape': la forma de lo pegado (ya colocada en la imagen); sin ella, el rectángulo. 'blend':
-    // se mezcla con lo de debajo en vez de reemplazarlo (lo que viene de fuera con transparencia).
+    // 'shape': la forma de lo pegado (en sus píxeles, entera); sin ella, el rectángulo. 'blend': se
+    // mezcla con lo de debajo en vez de reemplazarlo (lo que viene de fuera con transparencia).
     startFloating(image, x, y, name, shape = null, blend = false) {
         const doc = this.doc;
         this.finish();
@@ -1147,7 +1156,11 @@ export class MoveSelectedTool extends MoveToolBase {
         const rect = { x, y, w: image.width, h: image.height };
         const s = {
             doc, layer: doc.activeLayer, base: cloneCanvas(doc.activeLayer.canvas), floating,
-            selBase: shape && !shape.isEmpty() ? shape : Selection.rect(doc.width, doc.height, x, y, image.width, image.height),
+            // En los píxeles de lo pegado y con su sitio aparte (selAt): colocada en el lienzo quedaba
+            // cortada si lo pegado es más grande que él y, al encogerlo, la selección era solo la del
+            // trozo que había cabido (1.3.2).
+            selBase: shape && !shape.isEmpty() ? shape : Selection.rect(image.width, image.height, 0, 0, image.width, image.height),
+            selAt: { x, y },
             box: new TransformBox(rect), preview: createCanvas(doc.width, doc.height), step: null, blend,
         };
         this.render(s);

@@ -1,5 +1,6 @@
 #include "app/WindowFrame.h"
 
+#include "app/Animations.h"
 #include "app/Icons.h"
 #include "app/Theme.h"
 #include "core/effects/EffectUtils.h"
@@ -14,6 +15,7 @@
 #include <QRadialGradient>
 #include <QPointer>
 #include <QTimer>
+#include <QVariantAnimation>
 #include <QWindow>
 
 #ifdef KAINT_HAVE_KWINDOWSHADOW
@@ -2045,6 +2047,18 @@ int titleAlignment()
     return g_titleAlignment;
 }
 
+TitleOverlap g_titleOverlap = TitleOverlap::MoveAside;
+
+void setTitleOverlap(TitleOverlap overlap)
+{
+    g_titleOverlap = overlap;
+}
+
+TitleOverlap titleOverlap()
+{
+    return g_titleOverlap;
+}
+
 void setButtonsOnLeft(bool on)
 {
     g_left = on;
@@ -2714,6 +2728,195 @@ void paintPanelClose(QPainter& p, const QRect& box, Buttons style, bool hot, boo
 
 // ---------------------------------------------------------------------------
 
+// El icono y el nombre en el centro de la ventana. No se mueven al abrir imágenes mientras las
+// miniaturas no lleguen a ellos; entonces, lo que diga titleOverlap().
+class CaptionTitle::Centered : public QWidget {
+public:
+    explicit Centered(CaptionTitle* caption)
+        : QWidget(caption->parentWidget())
+        , m_caption(caption)
+    {
+        setObjectName(QStringLiteral("CenteredTitle"));
+        // El ratón es de lo que hay debajo: la fila (mover la ventana) o las miniaturas.
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        setFocusPolicy(Qt::NoFocus);
+        hide();
+    }
+
+    // Lo que se añade después a la fila queda encima.
+    void forgetOrder() { m_order = -1; }
+
+    void place()
+    {
+        const QWidget* row = parentWidget();
+        if (WindowFrame::titleAlignment() != 1 || !m_caption->isVisibleTo(row)) {
+            stopFade();
+            hide();
+            return;
+        }
+        restack();
+        const Spot spot = findSpot();
+        // Cambia de lado: desaparece donde está y aparece en su sitio nuevo.
+        if (isVisible() && Animations::enabled() && spot.side != m_side) {
+            if (!m_leaving) {
+                m_leaving = true;
+                fade(0, 120, [this] {
+                    m_leaving = false;
+                    apply(findSpot());
+                    fade(1, 180);
+                });
+            }
+            return;
+        }
+        // (Vuelve a caber donde está antes de haberse ido.)
+        if (m_leaving) {
+            m_leaving = false;
+            fade(1, 120);
+        } else if (!m_fade) {
+            m_opacity = 1;
+        }
+        apply(spot);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        const bool active = window()->isActiveWindow();
+        const bool classic = WindowFrame::classicTitle();
+        const int gap = classic ? 4 : 8;
+        p.setOpacity(m_opacity);
+        p.setFont(titleFont());
+        const QRect r = rect().adjusted(kPad, 0, -kPad, 0);
+        Icons::app().paint(&p, QRect(r.left(), (r.height() - 16) / 2, 16, 16));
+        const QRect text = r.adjusted(16 + gap, 0, 1, 0);
+        const QString title = p.fontMetrics().elidedText(window()->windowTitle(), Qt::ElideRight, text.width());
+        if (WindowFrame::aeroTitle()) {
+            WindowFrame::paintAeroTitleText(p, text, title, active);
+        } else {
+            p.setPen(WindowFrame::titleTextColor(active));
+            p.drawText(text, Qt::AlignVCenter | Qt::AlignLeft, title);
+        }
+        // Encima de las miniaturas, las X de cerrarlas siguen a la vista (y se pueden pulsar).
+        if (m_overStrip) {
+            p.setOpacity(1);
+            p.translate(-pos());
+            m_caption->m_strip.paintClose(p);
+        }
+    }
+
+private:
+    enum class Side { Centre, Right, Left };
+    struct Spot {
+        Side side = Side::Centre;
+        QRect rect;
+    };
+    // El aire a los lados del icono y el texto.
+    static constexpr int kPad = 10;
+
+    QFont titleFont() const
+    {
+        QFont font = m_caption->font();
+        font.setBold(WindowFrame::classicTitle());
+        return font;
+    }
+
+    // Sobre las miniaturas o debajo de ellas; los botones de la ventana, siempre encima.
+    void restack()
+    {
+        const int order = int(WindowFrame::titleOverlap() == WindowFrame::TitleOverlap::Behind);
+        if (m_order == order)
+            return;
+        m_order = order;
+        if (order) {
+            lower();
+            return;
+        }
+        raise();
+        for (QObject* child : parentWidget()->children())
+            if (auto* buttons = dynamic_cast<CaptionButtons*>(child)) {
+                buttons->raise();
+                break;
+            }
+    }
+
+    Spot findSpot() const
+    {
+        const QWidget* row = parentWidget();
+        const int top = m_caption->y(), height = m_caption->height();
+        // Lo que queda entre los botones de la ventana y el otro borde.
+        int from = 4, to = row->width() - 4;
+        for (const QObject* child : row->children())
+            if (const auto* buttons = dynamic_cast<const CaptionButtons*>(child); buttons && buttons->isVisibleTo(row)) {
+                if (WindowFrame::buttonsOnLeft())
+                    from = buttons->geometry().right() + 5;
+                else
+                    to = buttons->x() - 4;
+            }
+        const int full = 16 + (WindowFrame::classicTitle() ? 4 : 8) + QFontMetrics(titleFont()).horizontalAdvance(window()->windowTitle())
+            + 2 * kPad;
+        const int middle = row->width() / 2;
+        const auto at = [&](Side side, int left, int width) { return Spot{side, QRect(left, top, std::max(0, width), height)}; };
+        // En el centro de la ventana, acortado si no cabe hasta los botones.
+        const int centred = std::min(full, 2 * std::max(0, std::min(middle - from, to - middle)));
+        const Spot centre = at(Side::Centre, middle - centred / 2, centred);
+        const QRect strip = stripRect();
+        if (WindowFrame::titleOverlap() != WindowFrame::TitleOverlap::MoveAside || !strip.intersects(centre.rect))
+            return centre;
+        // A la derecha, junto a los botones de la ventana: tampoco ahí se mueve con cada imagen nueva. Con
+        // la tira llena no cabe: sobre los menús, como el título a la izquierda.
+        const int right = to - strip.right() - 1, left = strip.left() - from;
+        if (right >= full)
+            return at(Side::Right, to - full, full);
+        if (left >= full || left > right)
+            return at(Side::Left, from, std::min(left, full));
+        return at(Side::Right, to - right, right);
+    }
+
+    QRect stripRect() const
+    {
+        const QWidget* strip = m_caption->m_strip.widget;
+        return strip && strip->isVisibleTo(parentWidget()) ? strip->geometry() : QRect();
+    }
+
+    void apply(const Spot& spot)
+    {
+        m_side = spot.side;
+        m_overStrip = WindowFrame::titleOverlap() == WindowFrame::TitleOverlap::Above && stripRect().intersects(spot.rect);
+        setGeometry(spot.rect);
+        show();
+        update();
+    }
+
+    void stopFade()
+    {
+        if (m_fade)
+            m_fade->stop();
+        m_leaving = false;
+        m_opacity = 1;
+    }
+
+    void fade(qreal to, int ms, const std::function<void()>& done = {})
+    {
+        if (m_fade)
+            m_fade->stop();
+        m_fade = Animations::run(this, m_opacity, to, ms, QEasingCurve::OutCubic, [this](qreal v) {
+            m_opacity = v;
+            update();
+        }, done);
+    }
+
+    CaptionTitle* m_caption;
+    Side m_side = Side::Centre;
+    int m_order = -1;
+    qreal m_opacity = 1;
+    bool m_leaving = false;
+    QPointer<QVariantAnimation> m_fade;
+    // Si está encima de alguna miniatura.
+    bool m_overStrip = false;
+};
+
 CaptionTitle::CaptionTitle(QWidget* parent)
     : QWidget(parent)
 {
@@ -2722,6 +2925,35 @@ CaptionTitle::CaptionTitle(QWidget* parent)
     setProperty("kaintCaption", true);
     setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     WindowFrame::watchCaption(this);
+    if (parent)
+        parent->installEventFilter(this);
+}
+
+void CaptionTitle::setStrip(const Strip& strip)
+{
+    m_strip = strip;
+    if (strip.widget)
+        strip.widget->installEventFilter(this);
+    if (m_centered)
+        centered()->forgetOrder();
+    placeCentered();
+}
+
+CaptionTitle::Centered* CaptionTitle::centered() const
+{
+    return static_cast<Centered*>(m_centered.data());
+}
+
+void CaptionTitle::placeCentered()
+{
+    if (!parentWidget())
+        return;
+    if (!m_centered) {
+        if (WindowFrame::titleAlignment() != 1)
+            return;
+        m_centered = new Centered(this);
+    }
+    centered()->place();
 }
 
 QSize CaptionTitle::sizeHint() const
@@ -2741,18 +2973,48 @@ bool CaptionTitle::event(QEvent* e)
         window()->installEventFilter(this);
         m_watching = true;
     }
-    return QWidget::event(e);
+    const bool done = QWidget::event(e);
+    // (Maximizada, la fila es más baja; en el modo móvil no está.)
+    switch (e->type()) {
+    case QEvent::Resize:
+    case QEvent::Move:
+    case QEvent::ShowToParent:
+    case QEvent::HideToParent:
+    case QEvent::FontChange:
+        placeCentered();
+        break;
+    default:
+        break;
+    }
+    return done;
 }
 
 bool CaptionTitle::eventFilter(QObject* watched, QEvent* e)
 {
-    if (watched == window() && (e->type() == QEvent::WindowTitleChange || e->type() == QEvent::ActivationChange))
-        update();
+    if (watched == window() && (e->type() == QEvent::WindowTitleChange || e->type() == QEvent::ActivationChange)) {
+        refresh();
+        return false;
+    }
+    // Al abrir o cerrar imágenes cambia lo que ocupa la tira, y con la fila, el centro de la ventana.
+    if ((watched == m_strip.widget && (e->type() == QEvent::Resize || e->type() == QEvent::Move || e->type() == QEvent::ShowToParent
+                                || e->type() == QEvent::HideToParent))
+        || (watched == parentWidget() && e->type() == QEvent::Resize))
+        placeCentered();
     return false;
+}
+
+void CaptionTitle::refresh()
+{
+    update();
+    if (parentWidget())
+        parentWidget()->update();
+    placeCentered();
 }
 
 void CaptionTitle::paintEvent(QPaintEvent*)
 {
+    if (WindowFrame::titleAlignment() == 1)
+        return; // (Centered)
     QPainter p(this);
     const bool active = window()->isActiveWindow();
     const bool classic = WindowFrame::classicTitle();
@@ -2763,16 +3025,14 @@ void CaptionTitle::paintEvent(QPaintEvent*)
     QFont font = this->font();
     font.setBold(classic);
     p.setFont(font);
-    // Configuración > Barra de título: el icono y el nombre a la izquierda, en el centro o a la
-    // derecha (del espacio de la barra que queda libre).
+    // Configuración > Barra de título: el icono y el nombre a la izquierda o a la derecha (del espacio
+    // que queda libre antes de las miniaturas).
     const int areaRight = r.width() - 4;
     const int available = std::max(0, areaRight - x0 - 16 - gap);
     const QString title = p.fontMetrics().elidedText(window()->windowTitle(), Qt::ElideRight, available);
     const int block = 16 + gap + p.fontMetrics().horizontalAdvance(title);
     int left = x0;
-    if (WindowFrame::titleAlignment() == 1)
-        left = std::max(x0, (r.width() - block) / 2);
-    else if (WindowFrame::titleAlignment() == 2)
+    if (WindowFrame::titleAlignment() == 2)
         left = std::max(x0, areaRight - block);
     Icons::app().paint(&p, QRect(left, (r.height() - 16) / 2, 16, 16));
     const QRect text = QRect(left + 16 + gap, r.top(), std::max(0, areaRight - left - 16 - gap), r.height());
@@ -2782,7 +3042,7 @@ void CaptionTitle::paintEvent(QPaintEvent*)
         return;
     }
     p.setPen(WindowFrame::titleTextColor(active));
-    // (Con todos los temas, también Windows 8, a la izquierda, junto al icono.)
+    // (El texto, siempre junto al icono; el bloque entero va donde diga titleAlignment.)
     p.drawText(text, Qt::AlignVCenter | Qt::AlignLeft, title);
 }
 

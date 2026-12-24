@@ -511,28 +511,28 @@ export function historyPanel(app, filter = "image") {
     app.addEventListener("history", refresh);
     app.addEventListener("document", refresh);
     const buttons = el("div", { className: "panel-buttons" });
-    const jump = (text, iconName, fn, tip) => {
-        // Ir al principio y al final no están con el aspecto de Paint.NET (solo deshacer y rehacer).
-        const b = el("button", { className: iconName ? "tbutton" : "tbutton history-jump", title: tip },
-                     [iconName ? icon(iconName, 16) : el("span", { textContent: text })]);
-        b.addEventListener("click", fn);
-        buttons.appendChild(b);
-    };
-    jump("⏮", null, () => app.jumpHistory(0), tr("Volver al principio"));
-    // Las flechas de la ventana Historial de Paint.NET (como Kaint): un arco con la punta abajo.
-    const arrow = (forward) => {
+    // Las flechas de la ventana Historial de Paint.NET (como Kaint): un arco con la punta abajo; las
+    // de ir al principio y al final, dos triángulos seguidos.
+    const arrow = (forward, jump) => {
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("viewBox", "0 0 16 16");
         svg.setAttribute("width", "16");
         svg.setAttribute("height", "16");
         svg.setAttribute("class", "history-arrow");
         svg.innerHTML = `<g${forward ? ' transform="translate(16 0) scale(-1 1)"' : ""}>`
-            + '<path d="M12.5 12.5C13.5 6.5 10 3.5 7.5 3.5S3.4 5.2 3.2 8.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'
-            + '<path d="M.2 7.6h6l-3 4.6z" fill="currentColor"/></g>';
+            + (jump
+                ? '<path d="M1.5 8 7 3.5v9zM8 8l5.5-4.5v9z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></g>'
+                : '<path d="M12.5 12.5C13.5 6.5 10 3.5 7.5 3.5S3.4 5.2 3.2 8.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'
+                    + '<path d="M.2 7.6h6l-3 4.6z" fill="currentColor"/></g>');
         return svg;
     };
-    for (const [forward, fn, tip] of [[false, () => app.undo(), plain(tr("&Deshacer"))], [true, () => app.redo(), plain(tr("&Rehacer"))]]) {
-        const b = el("button", { className: "tbutton history-step", title: tip }, [arrow(forward)]);
+    for (const [forward, jump, fn, tip] of [
+        [false, true, () => app.jumpHistory(0), tr("Volver al principio")],
+        [false, false, () => app.undo(), plain(tr("&Deshacer"))],
+        [true, false, () => app.redo(), plain(tr("&Rehacer"))],
+        [true, true, () => app.jumpHistory(Infinity), tr("Avanzar hasta el final")],
+    ]) {
+        const b = el("button", { className: "tbutton history-step" + (jump ? " history-jump" : ""), title: tip }, [arrow(forward, jump)]);
         b.addEventListener("click", fn);
         buttons.appendChild(b);
         // Grises cuando no hay nada que deshacer o rehacer (como Paint.NET).
@@ -544,7 +544,6 @@ export function historyPanel(app, filter = "image") {
         app.addEventListener("document", sync);
         queueMicrotask(sync);
     }
-    jump("⏭", null, () => app.jumpHistory(Infinity), tr("Avanzar hasta el final"));
     // Solo en el modo colaborativo: el historial del anfitrión (y volver a una versión para todos).
     const collab = el("button", { className: "tbutton history-collab", title: tr("El historial del anfitrión: volver a una versión anterior para todos"), hidden: true },
                       [icon("collab", 16)]);

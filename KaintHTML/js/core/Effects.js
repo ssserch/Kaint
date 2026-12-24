@@ -2496,6 +2496,94 @@ const noise = [
 
 // --- Objeto -------------------------------------------------------------------------------
 
+// Multiplica todos los canales de un píxel premultiplicado por m/255.
+function scalePixel(p, m) {
+    if (m >= 255)
+        return p;
+    if (m <= 0)
+        return 0;
+    const sc = (c) => {
+        const t = c * m;
+        return (t + (t >> 8) + 0x80) >> 8;
+    };
+    return qRgba(sc(qRed(p)), sc(qGreen(p)), sc(qBlue(p)), sc(qAlpha(p)));
+}
+
+// Cuánto cubre (0-255) cada píxel de 'area' la forma de 'alpha' (el alfa de los píxeles de 'region')
+// agrandada 'grow' píxeles, con el borde suave (grownCoverage de Kaint, Photo.cpp): el máximo, entre los
+// píxeles q con alfa, de grow + alfa(q) - distancia a q. Con la distancia al más cercano se sabe ya qué
+// queda dentro y qué fuera; solo en el borde, de un par de píxeles, se buscan los que cubren más.
+function grownCoverage(alpha, region, area, grow) {
+    const w = region.width, h = region.height, limit = Math.ceil(grow) + 1, NONE = 32767;
+    // En cada columna, a cuántas filas está el más cercano (NONE: a más de 'limit').
+    const near = new Int16Array(w * h).fill(NONE);
+    for (let y = 0, i = 0; y < h; ++y)
+        for (let x = 0; x < w; ++x, ++i) {
+            const up = y > 0 ? near[i - w] : NONE;
+            near[i] = alpha[i] ? 0 : up !== NONE && up > -limit ? up - 1 : NONE;
+        }
+    for (let i = w * (h - 1) - 1; i >= 0; --i) {
+        const down = near[i + w];
+        if (down !== NONE && down >= 0 && down < limit && down + 1 < Math.abs(near[i]))
+            near[i] = down + 1;
+    }
+    const out = image(area.width, area.height), left = area.left - region.left, top = area.top - region.top;
+    // Las columnas más cercanas: la envolvente inferior de las parábolas (x - q)² + filas(q)².
+    const hull = new Int32Array(w), from = new Float64Array(w);
+    for (let r = 0; r < area.height; ++r) {
+        const y = top + r, row = y * w;
+        let n = 0;
+        for (let q = 0; q < w; ++q) {
+            const rows = near[row + q];
+            if (rows === NONE)
+                continue;
+            const fq = rows * rows + q * q;
+            let start = 0;
+            while (n > 0) {
+                const v = hull[n - 1], rv = near[row + v];
+                start = (fq - (rv * rv + v * v)) / (2 * (q - v));
+                if (start > from[n - 1])
+                    break;
+                --n;
+            }
+            hull[n] = q;
+            from[n] = n === 0 ? -1 : start;
+            ++n;
+        }
+        for (let c = 0, i = 0; c < area.width; ++c) {
+            const x = left + c;
+            while (i + 1 < n && from[i + 1] < x)
+                ++i;
+            let nearest = grow + 1, best = -nearest; // a partir de aquí no llega nada
+            if (n > 0) {
+                const q = hull[i], rows = near[row + q];
+                nearest = Math.sqrt((q - x) * (q - x) + rows * rows);
+                best = alpha[(y + rows) * w + q] / 255 - nearest;
+            }
+            if (grow + best < 1) {
+                // Los que pueden cubrir más: a menos de un píxel más lejos (el alfa no da para más).
+                let farthest = Math.min(1 - best, grow + 1);
+                const reach = nearest < farthest ? Math.floor(farthest) : -1;
+                for (let dy = -Math.min(reach, y); dy <= Math.min(reach, h - 1 - y); ++dy) {
+                    const outer = farthest * farthest - dy * dy, inner = nearest * nearest - dy * dy;
+                    if (outer <= 0)
+                        continue;
+                    const line = (y + dy) * w;
+                    for (let dx = inner > 0 ? Math.floor(Math.sqrt(inner)) : 0, end = Math.floor(Math.sqrt(outer)); dx <= end; ++dx) {
+                        const al = Math.max(x >= dx ? alpha[line + x - dx] : 0, x + dx < w ? alpha[line + x + dx] : 0);
+                        if (al)
+                            best = Math.max(best, al / 255 - Math.sqrt(dx * dx + dy * dy));
+                    }
+                    farthest = Math.min(farthest, 1 - best);
+                }
+            }
+            const v = clamp255(Math.floor((grow + best) * 255 + 0.5));
+            out.px[r * out.w + c] = qRgba(v, v, v, v);
+        }
+    }
+    return out;
+}
+
 const object = [
     {
         id: "dropshadow", name: "Sombra paralela", category: "object",
@@ -2531,6 +2619,47 @@ const object = [
                     const al = idiv(idiv(qAlpha(bl.px[(y - a.y0) * bl.w + x - a.roi.left]) * opacity, 255) * col.a, 255);
                     const shadow = qPremultiply(qRgba(col.r, col.g, col.b, al));
                     d[y * w + x] = only ? shadow : overPixel(shadow, S[y * w + x]);
+                }
+        },
+    },
+    {
+        id: "outlineobject", name: "Contorno del objeto", category: "object",
+        params: [P.real("width", "Ancho", 0.5, 100, 5, 1), P.choice("position", "Posición", ["Por fuera", "Centrado", "Por dentro"], 0),
+                 P.real("blur", "Desenfoque", 0, 100, 0, 1), P.color("color", "Color", "black"), P.bool("only", "Solo el contorno", false)],
+        note: "Este efecto requiere una capa con transparencia. Asegúrese de que el texto o el objeto al que desea poner un contorno esté en su propia capa.",
+        run(a) {
+            // Un trazo alrededor de lo que tiene píxeles en la capa (un texto, un recorte...).
+            const v = a.values, position = v.position | 0, blur = lround(v.blur), col = v.color, only = !!v.only, src = a.src;
+            const outside = position === 0 ? v.width : position === 1 ? v.width / 2 : 0, inside = v.width - outside;
+            // Lo de fuera de la imagen cuenta como vacío: por dentro, el contorno sigue también sus bordes.
+            const everything = adjusted(imageRect(src), 1), rows = band(a);
+            const area = intersected(adjusted(rows, blur > 0 ? tentMargin(blur) : 0), everything);
+            const mask = (grow, inverted) => {
+                const region = intersected(adjusted(area, Math.ceil(grow) + 2), everything);
+                const alpha = new Uint8Array(region.width * region.height).fill(inverted ? 255 : 0);
+                for (let y = Math.max(0, region.top); y <= Math.min(src.h - 1, region.bottom); ++y)
+                    for (let x = Math.max(0, region.left); x <= Math.min(src.w - 1, region.right); ++x) {
+                        const al = qAlpha(at(src, x, y));
+                        alpha[(y - region.top) * region.width + x - region.left] = inverted ? 255 - al : al;
+                    }
+                return tentBlur(grownCoverage(alpha, region, area, grow), translated(rows, -area.left, -area.top), blur);
+            };
+            const outer = outside > 0 ? mask(outside, false) : null, inner = inside > 0 ? mask(inside, true) : null;
+            const stroke = (cover, k) => (cover ? qPremultiply(qRgba(col.r, col.g, col.b, idiv(qAlpha(cover.px[k]) * col.a, 255))) : 0);
+            const S = src.px, d = a.dst.px, w = src.w;
+            for (let y = a.y0, k = 0; y <= a.y1; ++y)
+                for (let x = a.roi.left; x <= a.roi.right; ++x, ++k) {
+                    const p = S[y * w + x], al = qAlpha(p);
+                    // Por fuera, debajo del objeto; por dentro, encima de él y con su transparencia.
+                    const below = stroke(outer, k), top = stroke(inner, k), above = scalePixel(top, al);
+                    if (only) {
+                        d[y * w + x] = overPixel(scalePixel(below, 255 - al), above);
+                        continue;
+                    }
+                    const kept = scalePixel(p, 255 - qAlpha(top));
+                    const object = qRgba(Math.min(al, qRed(kept) + qRed(above)), Math.min(al, qGreen(kept) + qGreen(above)),
+                                         Math.min(al, qBlue(kept) + qBlue(above)), al);
+                    d[y * w + x] = overPixel(below, object);
                 }
         },
     },

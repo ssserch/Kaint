@@ -5,6 +5,7 @@
 #include "core/effects/EffectUtils.h"
 
 #include <cstring>
+#include <limits>
 
 namespace fx {
 
@@ -202,6 +203,164 @@ void renderDropShadow(const RenderArgs& a)
     });
 }
 
+// Cuánto cubre (0-255) cada píxel de 'area' la forma de 'alpha' (el alfa de los píxeles de 'region')
+// agrandada 'grow' píxeles, con el borde suave: el máximo, entre los píxeles q con alfa, de
+// grow + alfa(q) - distancia a q. (Un píxel cubierto a medias tiene el borde en su centro; uno
+// entero, medio píxel más allá.) Con la distancia al píxel con alfa más cercano se sabe ya qué queda
+// dentro y qué fuera; solo en el borde, de un par de píxeles, se buscan los que cubren más. Devuelve
+// una imagen con esa cobertura en los cuatro canales.
+QImage grownCoverage(const std::vector<uchar>& alpha, const QRect& region, const QRect& area, double grow, const std::atomic_bool& cancel)
+{
+    const int w = region.width(), h = region.height(), limit = int(std::ceil(grow)) + 1;
+    constexpr qint16 kNone = std::numeric_limits<qint16>::max();
+    // En cada columna, a cuántas filas está el más cercano (kNone: a más de 'limit').
+    std::vector<qint16> nearRow(size_t(w) * size_t(h), kNone);
+    parallelRows(0, w, [&](int x0, int x1) {
+        for (int y = 0; y < h && !cancel; ++y) {
+            const uchar* a = alpha.data() + size_t(y) * size_t(w);
+            qint16* row = nearRow.data() + size_t(y) * size_t(w);
+            for (int x = x0; x < x1; ++x) {
+                const qint16 up = y > 0 ? row[x - w] : kNone;
+                row[x] = a[x] ? qint16(0) : up != kNone && up > -limit ? qint16(up - 1) : kNone;
+            }
+        }
+        for (int y = h - 2; y >= 0 && !cancel; --y) {
+            qint16* row = nearRow.data() + size_t(y) * size_t(w);
+            for (int x = x0; x < x1; ++x) {
+                const qint16 down = row[x + w];
+                if (down != kNone && down >= 0 && down < limit && down + 1 < std::abs(int(row[x])))
+                    row[x] = qint16(down + 1);
+            }
+        }
+    }, 64);
+
+    QImage out(area.size(), QImage::Format_ARGB32_Premultiplied);
+    const Pixels cover(out);
+    const int left = area.left() - region.left(), top = area.top() - region.top();
+    parallelRows(0, area.height(), [&](int r0, int r1) {
+        // Las columnas más cercanas: la envolvente inferior de las parábolas (x - q)² + filas(q)².
+        std::vector<int> hull(static_cast<size_t>(w));
+        std::vector<double> from(static_cast<size_t>(w));
+        for (int r = r0; r < r1 && !cancel; ++r) {
+            const int y = top + r;
+            const qint16* row = nearRow.data() + size_t(y) * size_t(w);
+            int n = 0;
+            for (int q = 0; q < w; ++q) {
+                if (row[q] == kNone)
+                    continue;
+                const double fq = double(row[q]) * row[q] + double(q) * q;
+                double start = 0;
+                while (n > 0) {
+                    const int v = hull[size_t(n - 1)];
+                    start = (fq - (double(row[v]) * row[v] + double(v) * v)) / (2.0 * (q - v));
+                    if (start > from[size_t(n - 1)])
+                        break;
+                    --n;
+                }
+                hull[size_t(n)] = q;
+                from[size_t(n)] = n == 0 ? -1.0 : start;
+                ++n;
+            }
+            QRgb* d = cover.row(r);
+            for (int c = 0, i = 0; c < area.width(); ++c) {
+                const int x = left + c;
+                while (i + 1 < n && from[size_t(i + 1)] < x)
+                    ++i;
+                double nearest = grow + 1; // a partir de aquí no llega nada
+                double best = -nearest;
+                if (n > 0) {
+                    const int q = hull[size_t(i)];
+                    nearest = std::hypot(q - x, row[q]);
+                    best = alpha[size_t(y + row[q]) * size_t(w) + size_t(q)] / 255.0 - nearest;
+                }
+                if (grow + best < 1) {
+                    // Los que pueden cubrir más: a menos de un píxel más lejos (el alfa no da para más).
+                    double farthest = std::min(1 - best, grow + 1);
+                    const int reach = nearest < farthest ? int(farthest) : -1;
+                    for (int dy = -std::min(reach, y); dy <= std::min(reach, h - 1 - y); ++dy) {
+                        const double outer = farthest * farthest - dy * dy, inner = nearest * nearest - dy * dy;
+                        if (outer <= 0)
+                            continue;
+                        const uchar* line = alpha.data() + size_t(y + dy) * size_t(w);
+                        for (int dx = inner > 0 ? int(std::sqrt(inner)) : 0, end = int(std::sqrt(outer)); dx <= end; ++dx) {
+                            const int al = std::max(x >= dx ? line[x - dx] : 0, x + dx < w ? line[x + dx] : 0);
+                            if (al)
+                                best = std::max(best, al / 255.0 - std::sqrt(double(dx * dx + dy * dy)));
+                        }
+                        farthest = std::min(farthest, 1 - best);
+                    }
+                }
+                const int v = clamp255(int(std::floor((grow + best) * 255 + 0.5)));
+                d[c] = qRgba(v, v, v, v);
+            }
+        }
+    });
+    return cancel ? QImage() : out;
+}
+
+// Contorno del objeto: un trazo alrededor de lo que tiene píxeles en la capa (un texto, un recorte...).
+void renderObjectOutline(const RenderArgs& a)
+{
+    const double width = dval(a.values, "width");
+    const int position = ival(a.values, "position");
+    const int blur = int(std::lround(dval(a.values, "blur")));
+    const QColor color = cval(a.values, "color");
+    const bool only = bval(a.values, "only");
+    const double outside = position == 0 ? width : position == 1 ? width / 2 : 0;
+    const double inside = width - outside;
+
+    const ConstPixels in(a.src);
+    // Lo de fuera de la imagen cuenta como vacío: por dentro, el contorno sigue también sus bordes.
+    const QRect everything = a.src.rect().adjusted(-1, -1, 1, 1);
+    const int soft = blur > 0 ? tentMargin(blur) : 0;
+    const QRect area = a.roi.adjusted(-soft, -soft, soft, soft).intersected(everything);
+    auto mask = [&](double grow, bool inverted) {
+        const int margin = int(std::ceil(grow)) + 2;
+        const QRect region = area.adjusted(-margin, -margin, margin, margin).intersected(everything);
+        std::vector<uchar> alpha(size_t(region.width()) * size_t(region.height()));
+        parallelRows(0, region.height(), [&](int r0, int r1) {
+            for (int r = r0; r < r1; ++r) {
+                uchar* row = alpha.data() + size_t(r) * size_t(region.width());
+                const int y = region.top() + r;
+                for (int c = 0; c < region.width(); ++c) {
+                    const int x = region.left() + c;
+                    const int al = x >= 0 && y >= 0 && x < in.w && y < in.h ? qAlpha(in.at(x, y)) : 0;
+                    row[c] = uchar(inverted ? 255 - al : al);
+                }
+            }
+        }, 64);
+        const QImage cover = grownCoverage(alpha, region, area, grow, a.cancel);
+        return cover.isNull() ? cover : tentBlur(cover, QRect(a.roi.topLeft() - area.topLeft(), a.roi.size()), blur, a.cancel);
+    };
+    const QImage outer = outside > 0 ? mask(outside, false) : QImage();
+    const QImage inner = inside > 0 ? mask(inside, true) : QImage();
+    if (a.cancel)
+        return;
+    const Pixels out(a.dst);
+    auto stroke = [&](const QImage& cover, int x, int y) {
+        const int al = cover.isNull() ? 0 : qAlpha(ConstPixels(cover).at(x - a.roi.left(), y - a.roi.top()));
+        return qPremultiply(qRgba(color.red(), color.green(), color.blue(), al * color.alpha() / 255));
+    };
+    forRows(a, [&](int y) {
+        const QRgb* s = in.row(y);
+        QRgb* d = out.row(y);
+        for (int x = a.roi.left(); x <= a.roi.right(); ++x) {
+            const int al = qAlpha(s[x]);
+            // Por fuera, debajo del objeto; por dentro, encima de él y con su transparencia.
+            const QRgb below = stroke(outer, x, y), above = scalePixel(stroke(inner, x, y), al);
+            if (only) {
+                d[x] = overPixel(scalePixel(below, 255 - al), above);
+                continue;
+            }
+            const int keep = 255 - qAlpha(stroke(inner, x, y));
+            const QRgb kept = scalePixel(s[x], keep);
+            const QRgb object = qRgba(std::min(al, qRed(kept) + qRed(above)), std::min(al, qGreen(kept) + qGreen(above)),
+                                      std::min(al, qBlue(kept) + qBlue(above)), al);
+            d[x] = overPixel(below, object);
+        }
+    });
+}
+
 } // namespace
 
 void registerPhoto(QList<const Effect*>& list)
@@ -252,6 +411,19 @@ void registerObject(QList<const Effect*>& list)
     def.note = QObject::tr("Este efecto requiere una capa con transparencia. Asegúrese de que el objeto para el que desea "
                            "una sombra paralela esté en su propia capa.");
     list.append(new SimpleEffect(std::move(def)));
+
+    // Como «Outline Object» de los complementos de Paint.NET, para el trazo de un texto.
+    SimpleEffect::Def outline{"outlineobject", QObject::tr("Contorno del objeto"), catObject(), {}, {},
+                              {P::real("width", QObject::tr("Ancho"), 0.5, 100, 5, 1),
+                               P::choice("position", QObject::tr("Posición"),
+                                         {QObject::tr("Por fuera"), QObject::tr("Centrado"), QObject::tr("Por dentro")}, 0),
+                               P::real("blur", QObject::tr("Desenfoque"), 0, 100, 0, 1),
+                               P::color("color", QObject::tr("Color"), P::ColorDefault::Black),
+                               P::boolean("only", QObject::tr("Solo el contorno"), false)},
+                              renderObjectOutline};
+    outline.note = QObject::tr("Este efecto requiere una capa con transparencia. Asegúrese de que el texto o el objeto al que "
+                               "desea poner un contorno esté en su propia capa.");
+    list.append(new SimpleEffect(std::move(outline)));
 }
 
 } // namespace fx

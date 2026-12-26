@@ -1237,4 +1237,5 @@ software Kaint is inspired by.
   <p><b>Kaint</b> · made by <a href="https://github.com/ssserch">ssserch</a></p>
 
   [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/E1E5ZOEH6)
+  <a href="https://www.opensourcealternatives.to"><img src="https://www.opensourcealternatives.to/badge-osa.svg" alt="As seen on Open Source Alternatives"></a>
 </div>
